@@ -1,0 +1,70 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>04 content-visibility</title>
+<style>
+  .caja { width: 320px; height: 200px; }
+  .oculta-cv { content-visibility: hidden; }
+  .oculta-vis { visibility: hidden; }
+  .oculta-dn { display: none; }
+</style>
+<div id="cajas"></div>
+<script>
+  const B = new URLSearchParams(location.search).get('b');
+  const cajas = {};
+  const marcos = {};
+
+  function caja(clave) {
+    const d = document.createElement('div');
+    d.className = 'caja';
+    document.getElementById('cajas').append(d);
+    cajas[clave] = d;
+    return d;
+  }
+  for (const [clave, src] of [['mismo', '/01-movebefore/marco.html'], ['otro', B + '/01-movebefore/marco.html']]) {
+    const f = document.createElement('iframe');
+    f.src = src;
+    caja(clave).append(f);
+    marcos[clave] = f;
+  }
+  const v = document.createElement('video');
+  v.muted = new URLSearchParams(location.search).get("muted") !== "0"; v.loop = true; v.playsInline = true;
+  const auto = new URLSearchParams(location.search).get("autoplay") === "1";
+  v.autoplay = auto;
+  const conAudio = new URLSearchParams(location.search).get('audio') === '1';
+  v.src = conAudio ? '/media/prueba-audio.mp4' : v.canPlayType('video/mp4; codecs="avc1.42E01E"') === 'probably' ? '/media/prueba.mp4' : '/media/prueba.webm';
+  const pausas = [];
+  v.addEventListener('pause', () => pausas.push(performance.now()));
+  caja('video').append(v);
+  if (!auto) v.play();
+
+  let seq = 0;
+  function preguntar(clave) {
+    return new Promise((resolve, reject) => {
+      const id = ++seq;
+      const timer = setTimeout(() => { removeEventListener('message', on); reject(new Error('sin respuesta: ' + clave)); }, 2000);
+      function on(e) {
+        if (e.data?.r !== 'estado' || e.data.id !== id) return;
+        clearTimeout(timer); removeEventListener('message', on); resolve(e.data);
+      }
+      addEventListener('message', on);
+      marcos[clave].contentWindow.postMessage({ q: 'estado', id }, '*');
+    });
+  }
+
+  window.prueba = {
+    listo: () => !v.paused && v.currentTime > 0.3,
+    async marca() {
+      pausas.length = 0;
+      return { t: performance.now(), ct: v.currentTime, mismo: (await preguntar('mismo')).frames, otro: (await preguntar('otro')).frames };
+    },
+    async medir(m) {
+      const dt = (performance.now() - m.t) / 1000;
+      const mismo = (await preguntar('mismo')).frames - m.mismo;
+      const otro = (await preguntar('otro')).frames - m.otro;
+      return { reloj: dt, fpsMismo: mismo / dt, fpsOtro: otro / dt, videoAvance: v.currentTime - m.ct, videoPaused: v.paused, pausas: pausas.length };
+    },
+    estadoVideo: () => ({ ct: v.currentTime, paused: v.paused }),
+    ocultar(clase) { for (const c of Object.values(cajas)) { c.className = 'caja' + (clase ? ' ' + clase : ''); } },
+    // Reading the accessibility exposure is not possible from script; record the focusable state instead.
+  };
+</script>

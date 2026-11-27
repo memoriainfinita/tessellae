@@ -1,0 +1,92 @@
+{
+  "id": "07-nvda-chrome",
+  "date": "2026-11-27T15:26:24.652Z",
+  "motor": "chrome",
+  "navegador": "158.0.8127.88",
+  "nvda": "2026.3.1",
+  "tieneAriaNotify": true,
+  "veredicto": {
+    "controlNombra": false,
+    "controlSinRol": true,
+    "dialog": false,
+    "region": false,
+    "bordeAbre": false,
+    "bordeEscapeCierra": true,
+    "bordeEscapeDevuelveFoco": true,
+    "bordeEscapeAnuncia": false,
+    "ariaNotify": false,
+    "vivo": false,
+    "siempreEnPrimerPlano": true
+  },
+  "pasos": [
+    {
+      "nombre": "control",
+      "t0": 59163676,
+      "t1": 59165522,
+      "activa": "True",
+      "foco": true,
+      "habla": []
+    },
+    {
+      "nombre": "dialog",
+      "t0": 59166291,
+      "t1": 59168101,
+      "activa": "True",
+      "foco": true,
+      "habla": []
+    },
+    {
+      "nombre": "control-2",
+      "t0": 59168852,
+      "t1": 59170662,
+      "activa": "True",
+      "foco": true,
+      "habla": []
+    },
+    {
+      "nombre": "region",
+      "t0": 59171437,
+      "t1": 59173252,
+      "activa": "True",
+      "foco": true,
+      "habla": []
+    },
+    {
+      "nombre": "borde-abrir",
+      "t0": 59174017,
+      "t1": 59175832,
+      "activa": "True",
+      "foco": true,
+      "extra": true,
+      "habla": []
+    },
+    {
+      "nombre": "borde-escape",
+      "t0": 59176586,
+      "t1": 59178405,
+      "activa": "True",
+      "foco": true,
+      "extra": {
+        "abierto": false,
+        "foco": "abrir-borde"
+      },
+      "habla": []
+    },
+    {
+      "nombre": "ariaNotify",
+      "t0": 59179127,
+      "t1": 59180931,
+      "activa": "True",
+      "foco": true,
+      "habla": []
+    },
+    {
+      "nombre": "vivo",
+      "t0": 59181677,
+      "t1": 59183483,
+      "activa": "True",
+      "foco": true,
+      "habla": []
+    }
+  ]
+}

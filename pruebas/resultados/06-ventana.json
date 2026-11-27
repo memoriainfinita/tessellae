@@ -1,0 +1,785 @@
+{
+  "id": "06-ventana",
+  "date": "2026-11-27T03:49:12.434Z",
+  "results": {
+    "chromium": {
+      "version": "158.0.8127.88",
+      "result": {
+        "controles": {
+          "iframeRecargaEnMismoDocumento": {
+            "mismo": true,
+            "otro": true
+          },
+          "videoPausadoAvance": 0,
+          "videoPausadoDetectado": true,
+          "reanuda": "ok"
+        },
+        "inicio": {
+          "react": {
+            "cuenta": "1",
+            "valor": "a",
+            "eco": "a",
+            "clic": true,
+            "teclado": true
+          },
+          "preact": {
+            "cuenta": "1",
+            "valor": "a",
+            "eco": "a",
+            "clic": true,
+            "teclado": true
+          },
+          "vue": {
+            "cuenta": "1",
+            "valor": "a",
+            "eco": "a",
+            "clic": true,
+            "teclado": true
+          },
+          "svelte": {
+            "cuenta": "1",
+            "valor": "a",
+            "eco": "a",
+            "clic": true,
+            "teclado": true
+          },
+          "solid": {
+            "cuenta": "1",
+            "valor": "a",
+            "eco": "a",
+            "clic": true,
+            "teclado": true
+          },
+          "angular": {
+            "cuenta": "1",
+            "valor": "a",
+            "eco": "a",
+            "clic": true,
+            "teclado": true
+          }
+        },
+        "videoAntes": {
+          "paused": false,
+          "avance": 1.5021,
+          "reloj": 1.5020999999940394,
+          "eventos": [],
+          "readyState": 4
+        },
+        "ventana": {
+          "movimiento": {
+            "iframe-mismo": {
+              "moveBefore": "HierarchyRequestError",
+              "documento": "ventana"
+            },
+            "iframe-otro": {
+              "moveBefore": "HierarchyRequestError",
+              "documento": "ventana"
+            },
+            "video": {
+              "moveBefore": "HierarchyRequestError",
+              "documento": "ventana"
+            },
+            "marco-react": {
+              "moveBefore": "HierarchyRequestError",
+              "documento": "ventana"
+            },
+            "marco-preact": {
+              "moveBefore": "HierarchyRequestError",
+              "documento": "ventana"
+            },
+            "marco-vue": {
+              "moveBefore": "HierarchyRequestError",
+              "documento": "ventana"
+            },
+            "marco-svelte": {
+              "moveBefore": "HierarchyRequestError",
+              "documento": "ventana"
+            },
+            "marco-solid": {
+              "moveBefore": "HierarchyRequestError",
+              "documento": "ventana"
+            },
+            "marco-angular": {
+              "moveBefore": "HierarchyRequestError",
+              "documento": "ventana"
+            }
+          },
+          "iframeRecarga": {
+            "mismo": true,
+            "otro": true
+          },
+          "iframeResponde": true,
+          "video": {
+            "paused": false,
+            "avance": 1.5035999999999998,
+            "reloj": 1.5036999999880791,
+            "eventos": [],
+            "readyState": 4
+          },
+          "reanudaVentana": null,
+          "videoVentanaTrasPlay": null,
+          "marcos": {
+            "react": {
+              "cuenta": "2",
+              "valor": "ab",
+              "eco": "ab",
+              "clic": true,
+              "teclado": true
+            },
+            "preact": {
+              "cuenta": "2",
+              "valor": "ab",
+              "eco": "ab",
+              "clic": true,
+              "teclado": true
+            },
+            "vue": {
+              "cuenta": "2",
+              "valor": "ab",
+              "eco": "ab",
+              "clic": true,
+              "teclado": true
+            },
+            "svelte": {
+              "cuenta": "2",
+              "valor": "ab",
+              "eco": "ab",
+              "clic": true,
+              "teclado": true
+            },
+            "solid": {
+              "cuenta": "2",
+              "valor": "ab",
+              "eco": "ab",
+              "clic": true,
+              "teclado": true
+            },
+            "angular": {
+              "cuenta": "2",
+              "valor": "ab",
+              "eco": "ab",
+              "clic": true,
+              "teclado": true
+            }
+          }
+        },
+        "vuelta": {
+          "movimiento": {
+            "iframe-mismo": {
+              "moveBefore": "HierarchyRequestError",
+              "documento": "principal"
+            },
+            "iframe-otro": {
+              "moveBefore": "HierarchyRequestError",
+              "documento": "principal"
+            },
+            "video": {
+              "moveBefore": "HierarchyRequestError",
+              "documento": "principal"
+            },
+            "marco-react": {
+              "moveBefore": "HierarchyRequestError",
+              "documento": "principal"
+            },
+            "marco-preact": {
+              "moveBefore": "HierarchyRequestError",
+              "documento": "principal"
+            },
+            "marco-vue": {
+              "moveBefore": "HierarchyRequestError",
+              "documento": "principal"
+            },
+            "marco-svelte": {
+              "moveBefore": "HierarchyRequestError",
+              "documento": "principal"
+            },
+            "marco-solid": {
+              "moveBefore": "HierarchyRequestError",
+              "documento": "principal"
+            },
+            "marco-angular": {
+              "moveBefore": "HierarchyRequestError",
+              "documento": "principal"
+            }
+          },
+          "iframeRecarga": {
+            "mismo": true,
+            "otro": true
+          },
+          "video": {
+            "paused": false,
+            "avance": 1.5036,
+            "reloj": 1.5035999999940395,
+            "eventos": [],
+            "readyState": 4
+          },
+          "marcos": {
+            "react": {
+              "cuenta": "3",
+              "valor": "abc",
+              "eco": "abc",
+              "clic": true,
+              "teclado": true
+            },
+            "preact": {
+              "cuenta": "3",
+              "valor": "abc",
+              "eco": "abc",
+              "clic": true,
+              "teclado": true
+            },
+            "vue": {
+              "cuenta": "3",
+              "valor": "abc",
+              "eco": "abc",
+              "clic": true,
+              "teclado": true
+            },
+            "svelte": {
+              "cuenta": "3",
+              "valor": "abc",
+              "eco": "abc",
+              "clic": true,
+              "teclado": true
+            },
+            "solid": {
+              "cuenta": "3",
+              "valor": "abc",
+              "eco": "abc",
+              "clic": true,
+              "teclado": true
+            },
+            "angular": {
+              "cuenta": "3",
+              "valor": "abc",
+              "eco": "abc",
+              "clic": true,
+              "teclado": true
+            }
+          }
+        },
+        "errores": [
+          "principal: Failed to load resource: the server responded with a status of 404 (Not Found)"
+        ]
+      }
+    },
+    "firefox": {
+      "version": "155.0",
+      "result": {
+        "controles": {
+          "iframeRecargaEnMismoDocumento": {
+            "mismo": true,
+            "otro": true
+          },
+          "videoPausadoAvance": 0,
+          "videoPausadoDetectado": true,
+          "reanuda": "ok"
+        },
+        "inicio": {
+          "react": {
+            "cuenta": "1",
+            "valor": "a",
+            "eco": "a",
+            "clic": true,
+            "teclado": true
+          },
+          "preact": {
+            "cuenta": "1",
+            "valor": "a",
+            "eco": "a",
+            "clic": true,
+            "teclado": true
+          },
+          "vue": {
+            "cuenta": "1",
+            "valor": "a",
+            "eco": "a",
+            "clic": true,
+            "teclado": true
+          },
+          "svelte": {
+            "cuenta": "1",
+            "valor": "a",
+            "eco": "a",
+            "clic": true,
+            "teclado": true
+          },
+          "solid": {
+            "cuenta": "1",
+            "valor": "a",
+            "eco": "a",
+            "clic": true,
+            "teclado": true
+          },
+          "angular": {
+            "cuenta": "1",
+            "valor": "a",
+            "eco": "a",
+            "clic": true,
+            "teclado": true
+          }
+        },
+        "videoAntes": {
+          "paused": false,
+          "avance": 1.4908279999999996,
+          "reloj": 1.506,
+          "eventos": [],
+          "readyState": 4
+        },
+        "ventana": {
+          "movimiento": {
+            "iframe-mismo": {
+              "moveBefore": "HierarchyRequestError",
+              "documento": "ventana"
+            },
+            "iframe-otro": {
+              "moveBefore": "HierarchyRequestError",
+              "documento": "ventana"
+            },
+            "video": {
+              "moveBefore": "HierarchyRequestError",
+              "documento": "ventana"
+            },
+            "marco-react": {
+              "moveBefore": "HierarchyRequestError",
+              "documento": "ventana"
+            },
+            "marco-preact": {
+              "moveBefore": "HierarchyRequestError",
+              "documento": "ventana"
+            },
+            "marco-vue": {
+              "moveBefore": "HierarchyRequestError",
+              "documento": "ventana"
+            },
+            "marco-svelte": {
+              "moveBefore": "HierarchyRequestError",
+              "documento": "ventana"
+            },
+            "marco-solid": {
+              "moveBefore": "HierarchyRequestError",
+              "documento": "ventana"
+            },
+            "marco-angular": {
+              "moveBefore": "HierarchyRequestError",
+              "documento": "ventana"
+            }
+          },
+          "iframeRecarga": {
+            "mismo": true,
+            "otro": true
+          },
+          "iframeResponde": true,
+          "video": {
+            "paused": false,
+            "avance": 1.511139,
+            "reloj": 1.506,
+            "eventos": [],
+            "readyState": 4
+          },
+          "reanudaVentana": null,
+          "videoVentanaTrasPlay": null,
+          "marcos": {
+            "react": {
+              "cuenta": "2",
+              "valor": "ab",
+              "eco": "ab",
+              "clic": true,
+              "teclado": true
+            },
+            "preact": {
+              "cuenta": "2",
+              "valor": "ab",
+              "eco": "ab",
+              "clic": true,
+              "teclado": true
+            },
+            "vue": {
+              "cuenta": "2",
+              "valor": "ab",
+              "eco": "ab",
+              "clic": true,
+              "teclado": true
+            },
+            "svelte": {
+              "cuenta": "2",
+              "valor": "ab",
+              "eco": "ab",
+              "clic": true,
+              "teclado": true
+            },
+            "solid": {
+              "cuenta": "2",
+              "valor": "ab",
+              "eco": "ab",
+              "clic": true,
+              "teclado": true
+            },
+            "angular": {
+              "cuenta": "2",
+              "valor": "ab",
+              "eco": "ab",
+              "clic": true,
+              "teclado": true
+            }
+          }
+        },
+        "vuelta": {
+          "movimiento": {
+            "iframe-mismo": {
+              "moveBefore": "HierarchyRequestError",
+              "documento": "principal"
+            },
+            "iframe-otro": {
+              "moveBefore": "HierarchyRequestError",
+              "documento": "principal"
+            },
+            "video": {
+              "moveBefore": "HierarchyRequestError",
+              "documento": "principal"
+            },
+            "marco-react": {
+              "moveBefore": "HierarchyRequestError",
+              "documento": "principal"
+            },
+            "marco-preact": {
+              "moveBefore": "HierarchyRequestError",
+              "documento": "principal"
+            },
+            "marco-vue": {
+              "moveBefore": "HierarchyRequestError",
+              "documento": "principal"
+            },
+            "marco-svelte": {
+              "moveBefore": "HierarchyRequestError",
+              "documento": "principal"
+            },
+            "marco-solid": {
+              "moveBefore": "HierarchyRequestError",
+              "documento": "principal"
+            },
+            "marco-angular": {
+              "moveBefore": "HierarchyRequestError",
+              "documento": "principal"
+            }
+          },
+          "iframeRecarga": {
+            "mismo": true,
+            "otro": true
+          },
+          "video": {
+            "paused": false,
+            "avance": 1.4869090000000007,
+            "reloj": 1.503,
+            "eventos": [],
+            "readyState": 4
+          },
+          "marcos": {
+            "react": {
+              "cuenta": "3",
+              "valor": "abc",
+              "eco": "abc",
+              "clic": true,
+              "teclado": true
+            },
+            "preact": {
+              "cuenta": "3",
+              "valor": "abc",
+              "eco": "abc",
+              "clic": true,
+              "teclado": true
+            },
+            "vue": {
+              "cuenta": "3",
+              "valor": "abc",
+              "eco": "abc",
+              "clic": true,
+              "teclado": true
+            },
+            "svelte": {
+              "cuenta": "3",
+              "valor": "abc",
+              "eco": "abc",
+              "clic": true,
+              "teclado": true
+            },
+            "solid": {
+              "cuenta": "3",
+              "valor": "abc",
+              "eco": "abc",
+              "clic": true,
+              "teclado": true
+            },
+            "angular": {
+              "cuenta": "3",
+              "valor": "abc",
+              "eco": "abc",
+              "clic": true,
+              "teclado": true
+            }
+          }
+        },
+        "errores": []
+      }
+    },
+    "webkit": {
+      "version": "26.6",
+      "result": {
+        "controles": {
+          "iframeRecargaEnMismoDocumento": {
+            "mismo": true,
+            "otro": true
+          },
+          "videoPausadoAvance": 0,
+          "videoPausadoDetectado": true,
+          "reanuda": "ok"
+        },
+        "inicio": {
+          "react": {
+            "cuenta": "1",
+            "valor": "a",
+            "eco": "a",
+            "clic": true,
+            "teclado": true
+          },
+          "preact": {
+            "cuenta": "1",
+            "valor": "a",
+            "eco": "a",
+            "clic": true,
+            "teclado": true
+          },
+          "vue": {
+            "cuenta": "1",
+            "valor": "a",
+            "eco": "a",
+            "clic": true,
+            "teclado": true
+          },
+          "svelte": {
+            "cuenta": "1",
+            "valor": "a",
+            "eco": "a",
+            "clic": true,
+            "teclado": true
+          },
+          "solid": {
+            "cuenta": "1",
+            "valor": "a",
+            "eco": "a",
+            "clic": true,
+            "teclado": true
+          },
+          "angular": {
+            "cuenta": "1",
+            "valor": "a",
+            "eco": "a",
+            "clic": true,
+            "teclado": true
+          }
+        },
+        "videoAntes": {
+          "paused": false,
+          "avance": 1.5038673999999999,
+          "reloj": 1.503,
+          "eventos": [],
+          "readyState": 4
+        },
+        "ventana": {
+          "movimiento": {
+            "iframe-mismo": {
+              "moveBefore": "no existe",
+              "documento": "ventana"
+            },
+            "iframe-otro": {
+              "moveBefore": "no existe",
+              "documento": "ventana"
+            },
+            "video": {
+              "moveBefore": "no existe",
+              "documento": "ventana"
+            },
+            "marco-react": {
+              "moveBefore": "no existe",
+              "documento": "ventana"
+            },
+            "marco-preact": {
+              "moveBefore": "no existe",
+              "documento": "ventana"
+            },
+            "marco-vue": {
+              "moveBefore": "no existe",
+              "documento": "ventana"
+            },
+            "marco-svelte": {
+              "moveBefore": "no existe",
+              "documento": "ventana"
+            },
+            "marco-solid": {
+              "moveBefore": "no existe",
+              "documento": "ventana"
+            },
+            "marco-angular": {
+              "moveBefore": "no existe",
+              "documento": "ventana"
+            }
+          },
+          "iframeRecarga": {
+            "mismo": true,
+            "otro": true
+          },
+          "iframeResponde": true,
+          "video": {
+            "paused": false,
+            "avance": 1.5030726000000003,
+            "reloj": 1.503,
+            "eventos": [],
+            "readyState": 4
+          },
+          "reanudaVentana": null,
+          "videoVentanaTrasPlay": null,
+          "marcos": {
+            "react": {
+              "cuenta": "2",
+              "valor": "ab",
+              "eco": "ab",
+              "clic": true,
+              "teclado": true
+            },
+            "preact": {
+              "cuenta": "2",
+              "valor": "ab",
+              "eco": "ab",
+              "clic": true,
+              "teclado": true
+            },
+            "vue": {
+              "cuenta": "2",
+              "valor": "ab",
+              "eco": "ab",
+              "clic": true,
+              "teclado": true
+            },
+            "svelte": {
+              "cuenta": "2",
+              "valor": "ab",
+              "eco": "ab",
+              "clic": true,
+              "teclado": true
+            },
+            "solid": {
+              "cuenta": "2",
+              "valor": "ab",
+              "eco": "ab",
+              "clic": true,
+              "teclado": true
+            },
+            "angular": {
+              "cuenta": "2",
+              "valor": "ab",
+              "eco": "ab",
+              "clic": true,
+              "teclado": true
+            }
+          }
+        },
+        "vuelta": {
+          "movimiento": {
+            "iframe-mismo": {
+              "moveBefore": "no existe",
+              "documento": "principal"
+            },
+            "iframe-otro": {
+              "moveBefore": "no existe",
+              "documento": "principal"
+            },
+            "video": {
+              "moveBefore": "no existe",
+              "documento": "principal"
+            },
+            "marco-react": {
+              "moveBefore": "no existe",
+              "documento": "principal"
+            },
+            "marco-preact": {
+              "moveBefore": "no existe",
+              "documento": "principal"
+            },
+            "marco-vue": {
+              "moveBefore": "no existe",
+              "documento": "principal"
+            },
+            "marco-svelte": {
+              "moveBefore": "no existe",
+              "documento": "principal"
+            },
+            "marco-solid": {
+              "moveBefore": "no existe",
+              "documento": "principal"
+            },
+            "marco-angular": {
+              "moveBefore": "no existe",
+              "documento": "principal"
+            }
+          },
+          "iframeRecarga": {
+            "mismo": true,
+            "otro": true
+          },
+          "video": {
+            "paused": false,
+            "avance": 1.5078126000000012,
+            "reloj": 1.508,
+            "eventos": [],
+            "readyState": 4
+          },
+          "marcos": {
+            "react": {
+              "cuenta": "3",
+              "valor": "abc",
+              "eco": "abc",
+              "clic": true,
+              "teclado": true
+            },
+            "preact": {
+              "cuenta": "3",
+              "valor": "abc",
+              "eco": "abc",
+              "clic": true,
+              "teclado": true
+            },
+            "vue": {
+              "cuenta": "3",
+              "valor": "abc",
+              "eco": "abc",
+              "clic": true,
+              "teclado": true
+            },
+            "svelte": {
+              "cuenta": "3",
+              "valor": "abc",
+              "eco": "abc",
+              "clic": true,
+              "teclado": true
+            },
+            "solid": {
+              "cuenta": "3",
+              "valor": "abc",
+              "eco": "abc",
+              "clic": true,
+              "teclado": true
+            },
+            "angular": {
+              "cuenta": "3",
+              "valor": "abc",
+              "eco": "abc",
+              "clic": true,
+              "teclado": true
+            }
+          }
+        },
+        "errores": []
+      }
+    }
+  }
+}

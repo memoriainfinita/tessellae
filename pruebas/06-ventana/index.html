@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>06 ventana</title>
+</head>
+<body>
+<button id="abrir" type="button">Abrir ventana</button>
+<div id="a"></div>
+<div id="b"></div>
+<script type="module">
+// Content moved into a separate window (another document). Each item is first tried
+// with moveBefore (expected to throw across documents), then appended (adopted).
+const MARCOS = ['react', 'preact', 'vue', 'svelte', 'solid', 'angular'];
+const B = new URLSearchParams(location.search).get('b');
+const a = document.getElementById('a');
+const b = document.getElementById('b');
+const errores = [];
+addEventListener('error', (e) => errores.push(String(e.message)));
+addEventListener('unhandledrejection', (e) => errores.push(String(e.reason)));
+
+// Iframes
+const iframes = {};
+const loads = {};
+for (const [clave, src] of [['mismo', '/01-movebefore/marco.html'], ['otro', B + '/01-movebefore/marco.html']]) {
+  const f = document.createElement('iframe');
+  f.src = src;
+  f.dataset.item = 'iframe-' + clave;
+  loads[clave] = 0;
+  f.addEventListener('load', () => loads[clave]++);
+  a.append(f);
+  iframes[clave] = f;
+}
+let seq = 0;
+function preguntar(clave) {
+  return new Promise((resolve, reject) => {
+    const id = ++seq;
+    const timer = setTimeout(() => { removeEventListener('message', on); reject(new Error('sin respuesta: ' + clave)); }, 2000);
+    function on(e) {
+      if (e.data?.r !== 'estado' || e.data.id !== id) return;
+      clearTimeout(timer);
+      removeEventListener('message', on);
+      resolve(e.data);
+    }
+    // The reply goes to e.source: this window, wherever the iframe now lives.
+    addEventListener('message', on);
+    iframes[clave].contentWindow.postMessage({ q: 'estado', id }, '*');
+  });
+}
+
+// Video, started with play() (not autoplay)
+const VEVENTS = ['emptied', 'loadstart', 'abort', 'pause', 'play', 'waiting', 'stalled', 'ended'];
+const vlog = [];
+const v = document.createElement('video');
+v.muted = true;
+v.loop = true;
+v.playsInline = true;
+v.dataset.item = 'video';
+const mp4 = v.canPlayType('video/mp4; codecs="avc1.42E01E"') === 'probably';
+v.src = mp4 ? '/media/prueba.mp4' : '/media/prueba.webm';
+for (const e of VEVENTS) v.addEventListener(e, () => vlog.push(e));
+a.append(v);
+v.play().catch((err) => errores.push('play: ' + err));
+
+// Framework hosts
+for (const m of MARCOS) {
+  const host = document.createElement('div');
+  host.dataset.marco = m;
+  host.dataset.item = 'marco-' + m;
+  a.append(host);
+  try {
+    const mod = await import(`/05-marcos/dist/${m}.js`);
+    await mod.montar(host);
+  } catch (err) {
+    errores.push(`${m}: ${err}`);
+  }
+}
+
+let win = null;
+document.getElementById('abrir').addEventListener('click', () => {
+  win = window.open('/06-ventana/ventana.html', 'dock-ventana', 'popup,width=900,height=600');
+});
+
+const items = () => [...document.querySelectorAll('[data-item]'), ...(win ? win.document.querySelectorAll('[data-item]') : [])];
+
+window.prueba = {
+  listo: true,
+  errores: () => errores.slice(),
+  loads: () => ({ ...loads }),
+  ventanaLista: () => !!win && win.document.readyState === 'complete' && !!win.document.getElementById('destino'),
+  async iframes() {
+    return { mismo: await preguntar('mismo'), otro: await preguntar('otro'), loads: { ...loads } };
+  },
+  // dest: 'ventana' | 'principal' | 'b' (same document, control)
+  // soloAppend: the control, a plain appendChild with no moveBefore attempt.
+  mover(dest, soloAppend = false) {
+    const destino = dest === 'ventana' ? win.document.getElementById('destino') : dest === 'principal' ? a : b;
+    const out = {};
+    const lista = [...new Set(items())];
+    for (const el of lista) {
+      const r = {};
+      if (soloAppend) r.moveBefore = 'no intentado';
+      else if (typeof destino.moveBefore === 'function') {
+        try { destino.moveBefore(el, null); r.moveBefore = 'ok'; } catch (err) { r.moveBefore = err.name; }
+      } else r.moveBefore = 'no existe';
+      if (el.parentNode !== destino) destino.appendChild(el);
+      r.documento = el.ownerDocument === document ? 'principal' : 'ventana';
+      out[el.dataset.item] = r;
+    }
+    return out;
+  },
+  video: {
+    marca() { vlog.length = 0; return { ct: v.currentTime, t: performance.now() }; },
+    medir(m) {
+      return { paused: v.paused, avance: v.currentTime - m.ct, reloj: (performance.now() - m.t) / 1000, eventos: vlog.slice(), readyState: v.readyState };
+    },
+    reanudar() { return v.play().then(() => 'ok', (err) => err.name); },
+    pausar() { v.pause(); },
+  },
+};
+</script>
+</body>
+</html>

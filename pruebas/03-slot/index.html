@@ -1,0 +1,59 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>03 slot</title>
+<div id="host"></div>
+<script>
+  // The iframes stay light-DOM children of #host; only their slot assignment changes.
+  const host = document.getElementById('host');
+  const root = host.attachShadow({ mode: 'open' });
+  root.innerHTML = `
+    <style>div { height: 200px; border: 1px solid; }</style>
+    <div id="x"><slot name="x"></slot></div>
+    <div id="y"><slot name="y"></slot></div>`;
+
+  const B = new URLSearchParams(location.search).get('b');
+  const marcos = {};
+  const loads = {};
+  function crear(clave, src) {
+    const f = document.createElement('iframe');
+    f.src = src;
+    f.slot = 'x';
+    loads[clave] = 0;
+    f.addEventListener('load', () => loads[clave]++);
+    host.append(f);
+    marcos[clave] = f;
+  }
+  crear('mismo', '/01-movebefore/marco.html');
+  crear('otro', B + '/01-movebefore/marco.html');
+
+  let seq = 0;
+  function preguntar(clave) {
+    return new Promise((resolve, reject) => {
+      const id = ++seq;
+      const timer = setTimeout(() => { removeEventListener('message', on); reject(new Error('sin respuesta: ' + clave)); }, 2000);
+      function on(e) {
+        if (e.data?.r !== 'estado' || e.data.id !== id) return;
+        clearTimeout(timer);
+        removeEventListener('message', on);
+        resolve(e.data);
+      }
+      addEventListener('message', on);
+      marcos[clave].contentWindow.postMessage({ q: 'estado', id }, '*');
+    });
+  }
+
+  window.prueba = {
+    loads: () => ({ ...loads }),
+    async estado() {
+      return { mismo: await preguntar('mismo'), otro: await preguntar('otro'), loads: { ...loads } };
+    },
+    // Where each iframe is drawn: the shadow container it is assigned to.
+    sitio: () => Object.fromEntries(Object.entries(marcos).map(([k, f]) => [k, f.assignedSlot?.parentElement.id ?? null])),
+    mover(metodo) {
+      for (const f of Object.values(marcos)) {
+        if (metodo === 'slot') f.slot = f.slot === 'x' ? 'y' : 'x';
+        else { f.slot = f.slot === 'x' ? 'y' : 'x'; host.appendChild(f); }
+      }
+    },
+  };
+</script>

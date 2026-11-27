@@ -1,0 +1,753 @@
+{
+  "id": "07-nvda-foco-raf-chrome",
+  "date": "2026-11-27T15:28:58.081Z",
+  "motor": "chrome",
+  "navegador": "158.0.8127.88",
+  "nvda": "2026.3.1",
+  "pasos": [
+    {
+      "ronda": 1,
+      "variante": "pop-navegador",
+      "nombre": "mixer",
+      "t0": 59193581,
+      "t1": 59195634,
+      "activa": "True",
+      "foco": true,
+      "habla": [
+        "+96ms Speaking [LangChangeCommand ('en'), 'Floating Mixer', 'region', 'Mixer button', 'button']"
+      ]
+    },
+    {
+      "ronda": 1,
+      "variante": "pop-navegador",
+      "nombre": "abrir",
+      "t0": 59196379,
+      "t1": 59198388,
+      "activa": "True",
+      "foco": true,
+      "extra": true,
+      "habla": [
+        "+90ms Speaking [LangChangeCommand ('en'), 'Edge Library', 'dialog', CancellableSpeech (still valid)]",
+        "+92ms Speaking [LangChangeCommand ('en'), 'Library button', 'button']",
+        "+96ms Speaking [LangChangeCommand ('en'), 'Edge Library', CancellableSpeech (still valid)]",
+        "+107ms Speaking [CallbackCommand(name=say-all:lineReached), LangChangeCommand ('en'), 'button', 'Library button']",
+        "+108ms Speaking [CallbackCommand(name=say-all:stop)]"
+      ]
+    },
+    {
+      "ronda": 1,
+      "variante": "pop-navegador",
+      "nombre": "escape",
+      "t0": 59199123,
+      "t1": 59201839,
+      "activa": "True",
+      "foco": true,
+      "extra": {
+        "abierto": false,
+        "foco": "abrir-borde"
+      },
+      "habla": [
+        "+43ms Speaking [LangChangeCommand ('en'), 'button', 'Mixer button']",
+        "+48ms Speaking [LangChangeCommand ('en'), 'Open edge panel', 'button', 'collapsed']"
+      ]
+    },
+    {
+      "ronda": 1,
+      "variante": "div-0",
+      "nombre": "mixer",
+      "t0": 59202574,
+      "t1": 59204591,
+      "activa": "True",
+      "foco": true,
+      "habla": [
+        "+68ms Speaking [LangChangeCommand ('en'), 'Floating Mixer', 'region', 'Mixer button', 'button']"
+      ]
+    },
+    {
+      "ronda": 1,
+      "variante": "div-0",
+      "nombre": "abrir",
+      "t0": 59205370,
+      "t1": 59207374,
+      "activa": "True",
+      "foco": true,
+      "extra": true,
+      "habla": [
+        "+56ms Speaking [LangChangeCommand ('en'), 'Edge Notes', 'dialog', CancellableSpeech (still valid)]",
+        "+58ms Speaking [LangChangeCommand ('en'), 'Notes button', 'button']",
+        "+63ms Speaking [LangChangeCommand ('en'), 'Edge Notes', CancellableSpeech (still valid)]",
+        "+73ms Speaking [CallbackCommand(name=say-all:lineReached), LangChangeCommand ('en'), 'button', 'Notes button']",
+        "+74ms Speaking [CallbackCommand(name=say-all:stop)]"
+      ]
+    },
+    {
+      "ronda": 1,
+      "variante": "div-0",
+      "nombre": "escape",
+      "t0": 59208100,
+      "t1": 59210816,
+      "activa": "True",
+      "foco": true,
+      "extra": {
+        "abierto": false,
+        "foco": "abrir-borde3",
+        "expanded": "false"
+      },
+      "habla": [
+        "+47ms Speaking [LangChangeCommand ('en'), 'button', 'Mixer button']",
+        "+51ms Speaking [LangChangeCommand ('en'), 'Open notes panel', 'button', 'collapsed']"
+      ]
+    },
+    {
+      "ronda": 1,
+      "variante": "div-t0",
+      "nombre": "mixer",
+      "t0": 59211666,
+      "t1": 59213684,
+      "activa": "True",
+      "foco": true,
+      "habla": [
+        "+76ms Speaking [LangChangeCommand ('en'), 'Floating Mixer', 'region', 'Mixer button', 'button']"
+      ]
+    },
+    {
+      "ronda": 1,
+      "variante": "div-t0",
+      "nombre": "abrir",
+      "t0": 59214439,
+      "t1": 59216445,
+      "activa": "True",
+      "foco": true,
+      "extra": true,
+      "habla": [
+        "+61ms Speaking [LangChangeCommand ('en'), 'Edge Notes', 'dialog', CancellableSpeech (still valid)]",
+        "+63ms Speaking [LangChangeCommand ('en'), 'Notes button', 'button']",
+        "+67ms Speaking [LangChangeCommand ('en'), 'Edge Notes', CancellableSpeech (still valid)]",
+        "+79ms Speaking [CallbackCommand(name=say-all:lineReached), LangChangeCommand ('en'), 'button', 'Notes button']",
+        "+79ms Speaking [CallbackCommand(name=say-all:stop)]"
+      ]
+    },
+    {
+      "ronda": 1,
+      "variante": "div-t0",
+      "nombre": "escape",
+      "t0": 59217707,
+      "t1": 59220421,
+      "activa": "True",
+      "foco": true,
+      "extra": {
+        "abierto": false,
+        "foco": "abrir-borde3",
+        "expanded": "false"
+      },
+      "habla": [
+        "+63ms Speaking [LangChangeCommand ('en'), 'button', 'Mixer button']",
+        "+67ms Speaking [LangChangeCommand ('en'), 'Open notes panel', 'button', 'collapsed']"
+      ]
+    },
+    {
+      "ronda": 1,
+      "variante": "div-raf",
+      "nombre": "mixer",
+      "t0": 59221162,
+      "t1": 59223181,
+      "activa": "True",
+      "foco": true,
+      "habla": [
+        "+86ms Speaking [LangChangeCommand ('en'), 'Floating Mixer', 'region', 'Mixer button', 'button']"
+      ]
+    },
+    {
+      "ronda": 1,
+      "variante": "div-raf",
+      "nombre": "abrir",
+      "t0": 59224095,
+      "t1": 59226099,
+      "activa": "True",
+      "foco": true,
+      "extra": true,
+      "habla": [
+        "+69ms Speaking [LangChangeCommand ('en'), 'Edge Notes', 'dialog', CancellableSpeech (still valid)]",
+        "+70ms Speaking [LangChangeCommand ('en'), 'Notes button', 'button']",
+        "+74ms Speaking [LangChangeCommand ('en'), 'Edge Notes', CancellableSpeech (still valid)]",
+        "+84ms Speaking [CallbackCommand(name=say-all:lineReached), LangChangeCommand ('en'), 'button', 'Notes button']",
+        "+85ms Speaking [CallbackCommand(name=say-all:stop)]"
+      ]
+    },
+    {
+      "ronda": 1,
+      "variante": "div-raf",
+      "nombre": "escape",
+      "t0": 59226829,
+      "t1": 59229534,
+      "activa": "True",
+      "foco": true,
+      "extra": {
+        "abierto": false,
+        "foco": "abrir-borde3",
+        "expanded": "false"
+      },
+      "habla": [
+        "+33ms Speaking [LangChangeCommand ('en'), 'button', 'Mixer button']",
+        "+38ms Speaking [LangChangeCommand ('en'), 'Open notes panel', 'button', 'collapsed']"
+      ]
+    },
+    {
+      "ronda": 1,
+      "variante": "div-raf2",
+      "nombre": "mixer",
+      "t0": 59230244,
+      "t1": 59232251,
+      "activa": "True",
+      "foco": true,
+      "habla": [
+        "+51ms Speaking [LangChangeCommand ('en'), 'Floating Mixer', 'region', 'Mixer button', 'button']"
+      ]
+    },
+    {
+      "ronda": 1,
+      "variante": "div-raf2",
+      "nombre": "abrir",
+      "t0": 59233012,
+      "t1": 59235014,
+      "activa": "True",
+      "foco": true,
+      "extra": true,
+      "habla": [
+        "+61ms Speaking [LangChangeCommand ('en'), 'Edge Notes', 'dialog', CancellableSpeech (still valid)]",
+        "+63ms Speaking [LangChangeCommand ('en'), 'Notes button', 'button']",
+        "+67ms Speaking [LangChangeCommand ('en'), 'Edge Notes', CancellableSpeech (still valid)]",
+        "+79ms Speaking [CallbackCommand(name=say-all:lineReached), LangChangeCommand ('en'), 'button', 'Notes button']",
+        "+79ms Speaking [CallbackCommand(name=say-all:stop)]"
+      ]
+    },
+    {
+      "ronda": 1,
+      "variante": "div-raf2",
+      "nombre": "escape",
+      "t0": 59235742,
+      "t1": 59238454,
+      "activa": "True",
+      "foco": true,
+      "extra": {
+        "abierto": false,
+        "foco": "abrir-borde3",
+        "expanded": "false"
+      },
+      "habla": [
+        "+68ms Speaking [LangChangeCommand ('en'), 'button', 'Mixer button']",
+        "+72ms Speaking [LangChangeCommand ('en'), 'Open notes panel', 'button', 'collapsed']"
+      ]
+    },
+    {
+      "ronda": 1,
+      "variante": "pop-t0",
+      "nombre": "mixer",
+      "t0": 59239179,
+      "t1": 59241192,
+      "activa": "True",
+      "foco": true,
+      "habla": [
+        "+61ms Speaking [LangChangeCommand ('en'), 'Floating Mixer', 'region', 'Mixer button', 'button']"
+      ]
+    },
+    {
+      "ronda": 1,
+      "variante": "pop-t0",
+      "nombre": "abrir",
+      "t0": 59241956,
+      "t1": 59243959,
+      "activa": "True",
+      "foco": true,
+      "extra": true,
+      "habla": [
+        "+70ms Speaking [LangChangeCommand ('en'), 'Edge Library', 'dialog', CancellableSpeech (still valid)]",
+        "+72ms Speaking [LangChangeCommand ('en'), 'Library button', 'button']",
+        "+76ms Speaking [LangChangeCommand ('en'), 'Edge Library', CancellableSpeech (still valid)]",
+        "+88ms Speaking [CallbackCommand(name=say-all:lineReached), LangChangeCommand ('en'), 'button', 'Library button']",
+        "+89ms Speaking [CallbackCommand(name=say-all:stop)]"
+      ]
+    },
+    {
+      "ronda": 1,
+      "variante": "pop-t0",
+      "nombre": "escape",
+      "t0": 59244675,
+      "t1": 59247386,
+      "activa": "True",
+      "foco": true,
+      "extra": {
+        "abierto": false,
+        "foco": "abrir-borde"
+      },
+      "habla": [
+        "+49ms Speaking [LangChangeCommand ('en'), 'button', 'Mixer button']",
+        "+104ms Speaking [LangChangeCommand ('en'), 'Open edge panel', 'button', 'collapsed']"
+      ]
+    },
+    {
+      "ronda": 1,
+      "variante": "pop-raf",
+      "nombre": "mixer",
+      "t0": 59248130,
+      "t1": 59250138,
+      "activa": "True",
+      "foco": true,
+      "habla": [
+        "+53ms Speaking [LangChangeCommand ('en'), 'Floating Mixer', 'region', 'Mixer button', 'button']"
+      ]
+    },
+    {
+      "ronda": 1,
+      "variante": "pop-raf",
+      "nombre": "abrir",
+      "t0": 59250860,
+      "t1": 59252867,
+      "activa": "True",
+      "foco": true,
+      "extra": true,
+      "habla": [
+        "+84ms Speaking [LangChangeCommand ('en'), 'Edge Library', 'dialog', CancellableSpeech (still valid)]",
+        "+86ms Speaking [LangChangeCommand ('en'), 'Library button', 'button']",
+        "+89ms Speaking [LangChangeCommand ('en'), 'Edge Library', CancellableSpeech (still valid)]",
+        "+99ms Speaking [CallbackCommand(name=say-all:lineReached), LangChangeCommand ('en'), 'button', 'Library button']",
+        "+100ms Speaking [CallbackCommand(name=say-all:stop)]"
+      ]
+    },
+    {
+      "ronda": 1,
+      "variante": "pop-raf",
+      "nombre": "escape",
+      "t0": 59253621,
+      "t1": 59256331,
+      "activa": "True",
+      "foco": true,
+      "extra": {
+        "abierto": false,
+        "foco": "abrir-borde"
+      },
+      "habla": [
+        "+38ms Speaking [LangChangeCommand ('en'), 'button', 'Mixer button']",
+        "+42ms Speaking [LangChangeCommand ('en'), 'Open edge panel', 'button', 'collapsed']"
+      ]
+    },
+    {
+      "ronda": 1,
+      "variante": "pop-150",
+      "nombre": "mixer",
+      "t0": 59257090,
+      "t1": 59259097,
+      "activa": "True",
+      "foco": true,
+      "habla": [
+        "+56ms Speaking [LangChangeCommand ('en'), 'Floating Mixer', 'region', 'Mixer button', 'button']"
+      ]
+    },
+    {
+      "ronda": 1,
+      "variante": "pop-150",
+      "nombre": "abrir",
+      "t0": 59259822,
+      "t1": 59261828,
+      "activa": "True",
+      "foco": true,
+      "extra": true,
+      "habla": [
+        "+83ms Speaking [LangChangeCommand ('en'), 'Edge Library', 'dialog', CancellableSpeech (still valid)]",
+        "+85ms Speaking [LangChangeCommand ('en'), 'Library button', 'button']",
+        "+89ms Speaking [LangChangeCommand ('en'), 'Edge Library', CancellableSpeech (still valid)]",
+        "+102ms Speaking [CallbackCommand(name=say-all:lineReached), LangChangeCommand ('en'), 'button', 'Library button']",
+        "+103ms Speaking [CallbackCommand(name=say-all:stop)]"
+      ]
+    },
+    {
+      "ronda": 1,
+      "variante": "pop-150",
+      "nombre": "escape",
+      "t0": 59262583,
+      "t1": 59265295,
+      "activa": "True",
+      "foco": true,
+      "extra": {
+        "abierto": false,
+        "foco": "abrir-borde"
+      },
+      "habla": [
+        "+45ms Speaking [LangChangeCommand ('en'), 'button', 'Mixer button']",
+        "+179ms Speaking [LangChangeCommand ('en'), 'Open edge panel', 'button', 'collapsed']"
+      ]
+    },
+    {
+      "ronda": 2,
+      "variante": "pop-navegador",
+      "nombre": "mixer",
+      "t0": 59266041,
+      "t1": 59268059,
+      "activa": "True",
+      "foco": true,
+      "habla": [
+        "+71ms Speaking [LangChangeCommand ('en'), 'Floating Mixer', 'region', 'Mixer button', 'button']"
+      ]
+    },
+    {
+      "ronda": 2,
+      "variante": "pop-navegador",
+      "nombre": "abrir",
+      "t0": 59268808,
+      "t1": 59270811,
+      "activa": "True",
+      "foco": true,
+      "extra": true,
+      "habla": [
+        "+64ms Speaking [LangChangeCommand ('en'), 'Edge Library', 'dialog', CancellableSpeech (still valid)]",
+        "+66ms Speaking [LangChangeCommand ('en'), 'Library button', 'button']",
+        "+71ms Speaking [LangChangeCommand ('en'), 'Edge Library', CancellableSpeech (still valid)]",
+        "+86ms Speaking [CallbackCommand(name=say-all:lineReached), LangChangeCommand ('en'), 'button', 'Library button']",
+        "+87ms Speaking [CallbackCommand(name=say-all:stop)]"
+      ]
+    },
+    {
+      "ronda": 2,
+      "variante": "pop-navegador",
+      "nombre": "escape",
+      "t0": 59271548,
+      "t1": 59274259,
+      "activa": "True",
+      "foco": true,
+      "extra": {
+        "abierto": false,
+        "foco": "abrir-borde"
+      },
+      "habla": [
+        "+40ms Speaking [LangChangeCommand ('en'), 'button', 'Mixer button']",
+        "+44ms Speaking [LangChangeCommand ('en'), 'Open edge panel', 'button', 'collapsed']"
+      ]
+    },
+    {
+      "ronda": 2,
+      "variante": "div-0",
+      "nombre": "mixer",
+      "t0": 59275075,
+      "t1": 59277092,
+      "activa": "True",
+      "foco": true,
+      "habla": [
+        "+74ms Speaking [LangChangeCommand ('en'), 'Floating Mixer', 'region', 'Mixer button', 'button']"
+      ]
+    },
+    {
+      "ronda": 2,
+      "variante": "div-0",
+      "nombre": "abrir",
+      "t0": 59277875,
+      "t1": 59279879,
+      "activa": "True",
+      "foco": true,
+      "extra": true,
+      "habla": [
+        "+59ms Speaking [LangChangeCommand ('en'), 'Edge Notes', 'dialog', CancellableSpeech (still valid)]",
+        "+61ms Speaking [LangChangeCommand ('en'), 'Notes button', 'button']",
+        "+65ms Speaking [LangChangeCommand ('en'), 'Edge Notes', CancellableSpeech (still valid)]",
+        "+76ms Speaking [CallbackCommand(name=say-all:lineReached), LangChangeCommand ('en'), 'button', 'Notes button']",
+        "+76ms Speaking [CallbackCommand(name=say-all:stop)]"
+      ]
+    },
+    {
+      "ronda": 2,
+      "variante": "div-0",
+      "nombre": "escape",
+      "t0": 59280628,
+      "t1": 59283337,
+      "activa": "True",
+      "foco": true,
+      "extra": {
+        "abierto": false,
+        "foco": "abrir-borde3",
+        "expanded": "false"
+      },
+      "habla": [
+        "+34ms Speaking [LangChangeCommand ('en'), 'button', 'Mixer button']",
+        "+40ms Speaking [LangChangeCommand ('en'), 'Open notes panel', 'button', 'collapsed']"
+      ]
+    },
+    {
+      "ronda": 2,
+      "variante": "div-t0",
+      "nombre": "mixer",
+      "t0": 59284070,
+      "t1": 59286082,
+      "activa": "True",
+      "foco": true,
+      "habla": [
+        "+67ms Speaking [LangChangeCommand ('en'), 'Floating Mixer', 'region', 'Mixer button', 'button']"
+      ]
+    },
+    {
+      "ronda": 2,
+      "variante": "div-t0",
+      "nombre": "abrir",
+      "t0": 59286809,
+      "t1": 59288815,
+      "activa": "True",
+      "foco": true,
+      "extra": true,
+      "habla": [
+        "+60ms Speaking [LangChangeCommand ('en'), 'Edge Notes', 'dialog', CancellableSpeech (still valid)]",
+        "+62ms Speaking [LangChangeCommand ('en'), 'Notes button', 'button']",
+        "+66ms Speaking [LangChangeCommand ('en'), 'Edge Notes', CancellableSpeech (still valid)]",
+        "+79ms Speaking [CallbackCommand(name=say-all:lineReached), LangChangeCommand ('en'), 'button', 'Notes button']",
+        "+80ms Speaking [CallbackCommand(name=say-all:stop)]"
+      ]
+    },
+    {
+      "ronda": 2,
+      "variante": "div-t0",
+      "nombre": "escape",
+      "t0": 59289551,
+      "t1": 59292267,
+      "activa": "True",
+      "foco": true,
+      "extra": {
+        "abierto": false,
+        "foco": "abrir-borde3",
+        "expanded": "false"
+      },
+      "habla": [
+        "+74ms Speaking [LangChangeCommand ('en'), 'button', 'Mixer button']",
+        "+77ms Speaking [LangChangeCommand ('en'), 'Open notes panel', 'button', 'collapsed']"
+      ]
+    },
+    {
+      "ronda": 2,
+      "variante": "div-raf",
+      "nombre": "mixer",
+      "t0": 59292979,
+      "t1": 59294991,
+      "activa": "True",
+      "foco": true,
+      "habla": [
+        "+59ms Speaking [LangChangeCommand ('en'), 'Floating Mixer', 'region', 'Mixer button', 'button']"
+      ]
+    },
+    {
+      "ronda": 2,
+      "variante": "div-raf",
+      "nombre": "abrir",
+      "t0": 59295707,
+      "t1": 59297709,
+      "activa": "True",
+      "foco": true,
+      "extra": true,
+      "habla": [
+        "+61ms Speaking [LangChangeCommand ('en'), 'Edge Notes', 'dialog', CancellableSpeech (still valid)]",
+        "+63ms Speaking [LangChangeCommand ('en'), 'Notes button', 'button']",
+        "+67ms Speaking [LangChangeCommand ('en'), 'Edge Notes', CancellableSpeech (still valid)]",
+        "+78ms Speaking [CallbackCommand(name=say-all:lineReached), LangChangeCommand ('en'), 'button', 'Notes button']",
+        "+78ms Speaking [CallbackCommand(name=say-all:stop)]"
+      ]
+    },
+    {
+      "ronda": 2,
+      "variante": "div-raf",
+      "nombre": "escape",
+      "t0": 59298427,
+      "t1": 59301132,
+      "activa": "True",
+      "foco": true,
+      "extra": {
+        "abierto": false,
+        "foco": "abrir-borde3",
+        "expanded": "false"
+      },
+      "habla": [
+        "+39ms Speaking [LangChangeCommand ('en'), 'button', 'Mixer button']",
+        "+45ms Speaking [LangChangeCommand ('en'), 'Open notes panel', 'button', 'collapsed']"
+      ]
+    },
+    {
+      "ronda": 2,
+      "variante": "div-raf2",
+      "nombre": "mixer",
+      "t0": 59301866,
+      "t1": 59303873,
+      "activa": "True",
+      "foco": true,
+      "habla": [
+        "+58ms Speaking [LangChangeCommand ('en'), 'Floating Mixer', 'region', 'Mixer button', 'button']"
+      ]
+    },
+    {
+      "ronda": 2,
+      "variante": "div-raf2",
+      "nombre": "abrir",
+      "t0": 59304589,
+      "t1": 59306593,
+      "activa": "True",
+      "foco": true,
+      "extra": true,
+      "habla": [
+        "+57ms Speaking [LangChangeCommand ('en'), 'Edge Notes', 'dialog', CancellableSpeech (still valid)]",
+        "+59ms Speaking [LangChangeCommand ('en'), 'Notes button', 'button']",
+        "+62ms Speaking [LangChangeCommand ('en'), 'Edge Notes', CancellableSpeech (still valid)]",
+        "+71ms Speaking [CallbackCommand(name=say-all:lineReached), LangChangeCommand ('en'), 'button', 'Notes button']",
+        "+71ms Speaking [CallbackCommand(name=say-all:stop)]"
+      ]
+    },
+    {
+      "ronda": 2,
+      "variante": "div-raf2",
+      "nombre": "escape",
+      "t0": 59307335,
+      "t1": 59310042,
+      "activa": "True",
+      "foco": true,
+      "extra": {
+        "abierto": false,
+        "foco": "abrir-borde3",
+        "expanded": "false"
+      },
+      "habla": [
+        "+67ms Speaking [LangChangeCommand ('en'), 'button', 'Mixer button']",
+        "+72ms Speaking [LangChangeCommand ('en'), 'Open notes panel', 'button', 'collapsed']"
+      ]
+    },
+    {
+      "ronda": 2,
+      "variante": "pop-t0",
+      "nombre": "mixer",
+      "t0": 59310780,
+      "t1": 59312787,
+      "activa": "True",
+      "foco": true,
+      "habla": [
+        "+52ms Speaking [LangChangeCommand ('en'), 'Floating Mixer', 'region', 'Mixer button', 'button']"
+      ]
+    },
+    {
+      "ronda": 2,
+      "variante": "pop-t0",
+      "nombre": "abrir",
+      "t0": 59313497,
+      "t1": 59315502,
+      "activa": "True",
+      "foco": true,
+      "extra": true,
+      "habla": [
+        "+72ms Speaking [LangChangeCommand ('en'), 'Edge Library', 'dialog', CancellableSpeech (still valid)]",
+        "+74ms Speaking [LangChangeCommand ('en'), 'Library button', 'button']",
+        "+78ms Speaking [LangChangeCommand ('en'), 'Edge Library', CancellableSpeech (still valid)]",
+        "+89ms Speaking [CallbackCommand(name=say-all:lineReached), LangChangeCommand ('en'), 'button', 'Library button']",
+        "+90ms Speaking [CallbackCommand(name=say-all:stop)]"
+      ]
+    },
+    {
+      "ronda": 2,
+      "variante": "pop-t0",
+      "nombre": "escape",
+      "t0": 59316233,
+      "t1": 59318945,
+      "activa": "True",
+      "foco": true,
+      "extra": {
+        "abierto": false,
+        "foco": "abrir-borde"
+      },
+      "habla": [
+        "+71ms Speaking [LangChangeCommand ('en'), 'button', 'Mixer button']",
+        "+121ms Speaking [LangChangeCommand ('en'), 'Open edge panel', 'button', 'collapsed']"
+      ]
+    },
+    {
+      "ronda": 2,
+      "variante": "pop-raf",
+      "nombre": "mixer",
+      "t0": 59319658,
+      "t1": 59321675,
+      "activa": "True",
+      "foco": true,
+      "habla": [
+        "+67ms Speaking [LangChangeCommand ('en'), 'Floating Mixer', 'region', 'Mixer button', 'button']"
+      ]
+    },
+    {
+      "ronda": 2,
+      "variante": "pop-raf",
+      "nombre": "abrir",
+      "t0": 59322400,
+      "t1": 59324403,
+      "activa": "True",
+      "foco": true,
+      "extra": true,
+      "habla": [
+        "+68ms Speaking [LangChangeCommand ('en'), 'Edge Library', 'dialog', CancellableSpeech (still valid)]",
+        "+70ms Speaking [LangChangeCommand ('en'), 'Library button', 'button']",
+        "+73ms Speaking [LangChangeCommand ('en'), 'Edge Library', CancellableSpeech (still valid)]",
+        "+84ms Speaking [CallbackCommand(name=say-all:lineReached), LangChangeCommand ('en'), 'button', 'Library button']",
+        "+84ms Speaking [CallbackCommand(name=say-all:stop)]"
+      ]
+    },
+    {
+      "ronda": 2,
+      "variante": "pop-raf",
+      "nombre": "escape",
+      "t0": 59325141,
+      "t1": 59327853,
+      "activa": "True",
+      "foco": true,
+      "extra": {
+        "abierto": false,
+        "foco": "abrir-borde"
+      },
+      "habla": [
+        "+33ms Speaking [LangChangeCommand ('en'), 'button', 'Mixer button']",
+        "+37ms Speaking [LangChangeCommand ('en'), 'Open edge panel', 'button', 'collapsed']"
+      ]
+    },
+    {
+      "ronda": 2,
+      "variante": "pop-150",
+      "nombre": "mixer",
+      "t0": 59328605,
+      "t1": 59330612,
+      "activa": "True",
+      "foco": true,
+      "habla": [
+        "+57ms Speaking [LangChangeCommand ('en'), 'Floating Mixer', 'region', 'Mixer button', 'button']"
+      ]
+    },
+    {
+      "ronda": 2,
+      "variante": "pop-150",
+      "nombre": "abrir",
+      "t0": 59331398,
+      "t1": 59333401,
+      "activa": "True",
+      "foco": true,
+      "extra": true,
+      "habla": [
+        "+63ms Speaking [LangChangeCommand ('en'), 'Edge Library', 'dialog', CancellableSpeech (still valid)]",
+        "+64ms Speaking [LangChangeCommand ('en'), 'Library button', 'button']",
+        "+69ms Speaking [LangChangeCommand ('en'), 'Edge Library', CancellableSpeech (still valid)]",
+        "+79ms Speaking [CallbackCommand(name=say-all:lineReached), LangChangeCommand ('en'), 'button', 'Library button']",
+        "+80ms Speaking [CallbackCommand(name=say-all:stop)]"
+      ]
+    },
+    {
+      "ronda": 2,
+      "variante": "pop-150",
+      "nombre": "escape",
+      "t0": 59334124,
+      "t1": 59336839,
+      "activa": "True",
+      "foco": true,
+      "extra": {
+        "abierto": false,
+        "foco": "abrir-borde"
+      },
+      "habla": [
+        "+53ms Speaking [LangChangeCommand ('en'), 'button', 'Mixer button']",
+        "+220ms Speaking [LangChangeCommand ('en'), 'Open edge panel', 'button', 'collapsed']"
+      ]
+    }
+  ]
+}

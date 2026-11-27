@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>07 nvda</title>
+<style>
+  body { font: 16px system-ui, sans-serif; }
+  section, [role="dialog"], dialog { border: 1px solid #888; padding: 8px; margin: 8px 0; }
+  #flot-dialog, #flot-region { position: relative; }
+</style>
+</head>
+<body>
+<!-- English content: NVDA runs in English so role words are stable to parse. -->
+<h1>Dock test</h1>
+
+<div id="plano">
+  <button id="b-plano" type="button">Plain button</button>
+</div>
+
+<div role="dialog" aria-modal="false" aria-labelledby="t1" id="flot-dialog">
+  <h2 id="t1">Floating Inspector</h2>
+  <button id="b-dialog" type="button">Inspector button</button>
+</div>
+
+<section aria-labelledby="t2" id="flot-region">
+  <h2 id="t2">Floating Mixer</h2>
+  <button id="b-region" type="button">Mixer button</button>
+</section>
+
+<button id="abrir-borde" type="button" popovertarget="borde">Open edge panel</button>
+<dialog popover id="borde" aria-labelledby="t3">
+  <h2 id="t3">Edge Library</h2>
+  <button id="b-borde" type="button">Library button</button>
+</dialog>
+
+<!-- Variant: no popovertarget; aria-expanded set by hand before focus returns. -->
+<button id="abrir-borde2" type="button" aria-expanded="false" aria-controls="borde2">Open tools panel</button>
+<dialog popover id="borde2" aria-labelledby="t4">
+  <h2 id="t4">Edge Tools</h2>
+  <button id="b-borde2" type="button">Tools button</button>
+</dialog>
+
+<!-- Variant: no popover at all, a hidden div; the page closes it on Escape and
+     returns focus itself, after a chosen delay. -->
+<button id="abrir-borde3" type="button" aria-expanded="false" aria-controls="borde3">Open notes panel</button>
+<div role="dialog" aria-modal="false" aria-labelledby="t5" id="borde3" hidden>
+  <h2 id="t5">Edge Notes</h2>
+  <button id="b-borde3" type="button">Notes button</button>
+</div>
+
+<div id="vivo" aria-live="polite"></div>
+
+<script>
+  const btn2 = document.getElementById('abrir-borde2');
+  const borde2 = document.getElementById('borde2');
+  btn2.addEventListener('click', () => borde2.togglePopover());
+  // beforetoggle fires before the popover hides and before focus is restored.
+  borde2.addEventListener('beforetoggle', (e) => btn2.setAttribute('aria-expanded', String(e.newState === 'open')));
+  const btn3 = document.getElementById('abrir-borde3');
+  const borde3 = document.getElementById('borde3');
+  let retardo3 = 0;
+  // Return focus now (0), after N ms, after one or two animation frames, or after a 0 ms timeout.
+  function devolver(el, cuando) {
+    if (cuando === 0) el.focus();
+    else if (cuando === 'raf') requestAnimationFrame(() => el.focus());
+    else if (cuando === 'raf2') requestAnimationFrame(() => requestAnimationFrame(() => el.focus()));
+    else if (cuando === 't0') setTimeout(() => el.focus(), 0);
+    else setTimeout(() => el.focus(), cuando);
+  }
+  borde3.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    btn3.setAttribute('aria-expanded', 'false');
+    borde3.hidden = true;
+    devolver(btn3, retardo3);
+  });
+  // Native popover (popovertarget): by default the browser closes it on Escape and
+  // restores focus itself. With a mode set, the page takes over: it stops the
+  // Escape, moves focus out of the popover (so the browser restores nothing),
+  // hides it, and returns focus later.
+  const borde = document.getElementById('borde');
+  let modoBorde = 'navegador';
+  borde.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || modoBorde === 'navegador') return;
+    e.preventDefault();
+    document.activeElement?.blur();
+    borde.hidePopover();
+    devolver(document.getElementById('abrir-borde'), modoBorde);
+  });
+  window.prueba = {
+    modoBorde(m) { modoBorde = m; },
+    abrirBorde3(ms) {
+      retardo3 = ms;
+      btn3.focus();
+      btn3.setAttribute('aria-expanded', 'true');
+      borde3.hidden = false;
+      document.getElementById('b-borde3').focus();
+      return !borde3.hidden;
+    },
+    estadoBorde3: () => ({
+      abierto: !borde3.hidden,
+      foco: document.activeElement?.id ?? null,
+      expanded: btn3.getAttribute('aria-expanded'),
+    }),
+    abrirBorde2() {
+      btn2.focus();
+      btn2.click();
+      document.getElementById('b-borde2').focus();
+      return borde2.matches(':popover-open');
+    },
+    estadoBorde2: () => ({
+      abierto: borde2.matches(':popover-open'),
+      foco: document.activeElement?.id ?? null,
+      expanded: btn2.getAttribute('aria-expanded'),
+    }),
+    tieneAriaNotify: () => typeof document.ariaNotify === 'function',
+    abrirBorde() {
+      const btn = document.getElementById('abrir-borde');
+      btn.focus();
+      btn.click();
+      document.getElementById('b-borde').focus();
+      return document.getElementById('borde').matches(':popover-open');
+    },
+    estadoBorde: () => ({
+      abierto: document.getElementById('borde').matches(':popover-open'),
+      foco: document.activeElement?.id ?? null,
+    }),
+    notificar(texto) { document.ariaNotify(texto); },
+    vivo(texto) { document.getElementById('vivo').textContent = texto; },
+    tieneFoco: () => document.hasFocus(),
+  };
+</script>
+</body>
+</html>

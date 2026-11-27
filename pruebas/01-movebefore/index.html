@@ -1,0 +1,54 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>01 moveBefore</title>
+<div id="a"></div>
+<div id="b"></div>
+<script>
+  const B = new URLSearchParams(location.search).get('b');
+  const marcos = {};
+  const loads = {};
+
+  function crear(clave, src) {
+    const f = document.createElement('iframe');
+    f.src = src;
+    loads[clave] = 0;
+    f.addEventListener('load', () => loads[clave]++);
+    document.getElementById('a').append(f);
+    marcos[clave] = f;
+  }
+  crear('mismo', '/01-movebefore/marco.html');
+  crear('otro', B + '/01-movebefore/marco.html');
+
+  let seq = 0;
+  function preguntar(clave) {
+    return new Promise((resolve, reject) => {
+      const id = ++seq;
+      const timer = setTimeout(() => { removeEventListener('message', on); reject(new Error('sin respuesta: ' + clave)); }, 2000);
+      function on(e) {
+        if (e.data?.r !== 'estado' || e.data.id !== id) return;
+        clearTimeout(timer);
+        removeEventListener('message', on);
+        resolve(e.data);
+      }
+      addEventListener('message', on);
+      marcos[clave].contentWindow.postMessage({ q: 'estado', id }, '*');
+    });
+  }
+
+  window.prueba = {
+    soporta: () => 'moveBefore' in Element.prototype,
+    loads: () => ({ ...loads }),
+    async estado() {
+      return { mismo: await preguntar('mismo'), otro: await preguntar('otro'), loads: { ...loads } };
+    },
+    mover(metodo) {
+      const actual = marcos.mismo.parentElement.id;
+      const destino = document.getElementById(actual === 'a' ? 'b' : 'a');
+      for (const f of Object.values(marcos)) {
+        if (metodo === 'moveBefore') destino.moveBefore(f, null);
+        else destino.appendChild(f);
+      }
+      return Object.values(marcos).map((f) => f.parentElement.id);
+    },
+  };
+</script>

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>05 marcos</title>
+<style>
+  #a, #b { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px; min-height: 60px; }
+  #a { outline: 1px solid #888; }
+  #b { outline: 1px dashed #888; }
+  [data-marco] { border: 1px solid #ccc; padding: 4px; }
+</style>
+</head>
+<body>
+<div id="a"></div>
+<div id="b"></div>
+<script type="module">
+// One host node per framework, mounted by that framework; the dock only moves the host.
+const MARCOS = ['react', 'preact', 'vue', 'svelte', 'solid', 'angular'];
+const a = document.getElementById('a');
+const b = document.getElementById('b');
+const errores = [];
+addEventListener('error', (e) => errores.push(String(e.message)));
+addEventListener('unhandledrejection', (e) => errores.push(String(e.reason)));
+
+const montados = {};
+for (const m of MARCOS) {
+  const host = document.createElement('div');
+  host.dataset.marco = m;
+  a.append(host);
+  try {
+    const mod = await import(`./dist/${m}.js`);
+    montados[m] = await mod.montar(host);
+  } catch (err) {
+    errores.push(`${m}: ${err}`);
+  }
+}
+
+window.prueba = {
+  listo: true,
+  errores: () => errores.slice(),
+  tieneMoveBefore: () => typeof Element.prototype.moveBefore === 'function',
+  mover(m, metodo) {
+    const host = a.querySelector(`[data-marco="${m}"]`);
+    if (metodo === 'moveBefore') b.moveBefore(host, null);
+    else b.appendChild(host);
+    return host.parentElement.id;
+  },
+  foco() {
+    const el = document.activeElement;
+    return el ? { marco: el.closest('[data-marco]')?.dataset.marco ?? null, prueba: el.dataset?.prueba ?? null, caret: el.selectionStart ?? null } : null;
+  },
+};
+</script>
+</body>
+</html>

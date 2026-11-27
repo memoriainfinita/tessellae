@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>marco</title>
+<script>
+  // A fresh nonce per document load: if it changes, the iframe reloaded.
+  const nonce = globalThis.crypto?.randomUUID?.() ?? String(Math.random()).slice(2);
+  let frames = 0;
+  (function tick() { frames++; requestAnimationFrame(tick); })();
+  addEventListener('message', (e) => {
+    if (e.data?.q !== 'estado') return;
+    e.source.postMessage({ r: 'estado', id: e.data.id, nonce, frames, origin: location.origin }, '*');
+  });
+</script>
+<p>marco</p>

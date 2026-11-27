@@ -1,0 +1,117 @@
+{
+  "id": "07-nvda",
+  "date": "2026-11-27T03:56:50.730Z",
+  "firefox": "155.0",
+  "nvda": "2026.3.1",
+  "tieneAriaNotify": true,
+  "veredicto": {
+    "controlNombra": true,
+    "controlSinRol": true,
+    "dialog": true,
+    "region": true,
+    "bordeAbre": true,
+    "bordeEscapeCierra": true,
+    "bordeEscapeDevuelveFoco": true,
+    "bordeEscapeAnuncia": true,
+    "ariaNotify": true,
+    "vivo": true,
+    "siempreEnPrimerPlano": true
+  },
+  "pasos": [
+    {
+      "nombre": "control",
+      "t0": 17785629,
+      "t1": 17787504,
+      "activa": "True",
+      "foco": true,
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Plain button', 'button']\r"
+      ]
+    },
+    {
+      "nombre": "dialog",
+      "t0": 17788541,
+      "t1": 17790366,
+      "activa": "True",
+      "foco": true,
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Floating Inspector', 'dialog', CancellableSpeech (still valid)]\r",
+        "Speaking [LangChangeCommand ('en'), 'Inspector button', 'button']\r",
+        "Speaking [LangChangeCommand ('en'), 'Floating Inspector', CancellableSpeech (still valid)]\r",
+        "Speaking [CallbackCommand(name=say-all:lineReached), LangChangeCommand ('en'), 'button', 'Inspector button']\r",
+        "Speaking [CallbackCommand(name=say-all:stop)]\r"
+      ]
+    },
+    {
+      "nombre": "control-2",
+      "t0": 17791294,
+      "t1": 17793115,
+      "activa": "True",
+      "foco": true,
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'button', 'Plain button']\r",
+        "Speaking [LangChangeCommand ('en'), 'Plain button', 'button']\r"
+      ]
+    },
+    {
+      "nombre": "region",
+      "t0": 17794125,
+      "t1": 17795940,
+      "activa": "True",
+      "foco": true,
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Floating Mixer', 'region', 'Mixer button', 'button']\r"
+      ]
+    },
+    {
+      "nombre": "borde-abrir",
+      "t0": 17796937,
+      "t1": 17798746,
+      "activa": "True",
+      "foco": true,
+      "extra": true,
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Edge Library', 'dialog', CancellableSpeech (still valid)]\r",
+        "Speaking [LangChangeCommand ('en'), 'Library button', 'button']\r",
+        "Speaking [LangChangeCommand ('en'), 'Edge Library', CancellableSpeech (still valid)]\r",
+        "Speaking [CallbackCommand(name=say-all:lineReached), LangChangeCommand ('en'), 'button', 'Library button']\r",
+        "Speaking [CallbackCommand(name=say-all:stop)]\r"
+      ]
+    },
+    {
+      "nombre": "borde-escape",
+      "t0": 17799938,
+      "t1": 17801775,
+      "activa": "True",
+      "foco": true,
+      "extra": {
+        "abierto": false,
+        "foco": "abrir-borde"
+      },
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'button', 'Mixer button']\r",
+        "Speaking [LangChangeCommand ('en'), 'Open edge panel', 'button', 'expanded']\r"
+      ]
+    },
+    {
+      "nombre": "ariaNotify",
+      "t0": 17802882,
+      "t1": 17804687,
+      "activa": "True",
+      "foco": true,
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Panel moved to the right']\r"
+      ]
+    },
+    {
+      "nombre": "vivo",
+      "t0": 17805992,
+      "t1": 17807796,
+      "activa": "True",
+      "foco": true,
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Panel moved to the left ']\r"
+      ]
+    }
+  ]
+}

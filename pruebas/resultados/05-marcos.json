@@ -1,0 +1,972 @@
+{
+  "id": "05-marcos",
+  "date": "2026-11-27T03:46:33.278Z",
+  "results": {
+    "chromium": {
+      "version": "158.0.8127.88",
+      "result": {
+        "tieneMoveBefore": true,
+        "marcos": {
+          "react": {
+            "control": {
+              "metodo": "appendChild",
+              "antes": {
+                "cuenta": "3",
+                "eco": "hola",
+                "foco": {
+                  "marco": "react",
+                  "prueba": "texto",
+                  "caret": 3
+                }
+              },
+              "despues": {
+                "destino": "b",
+                "valor": "hola",
+                "cuenta": "3",
+                "foco": {
+                  "marco": null,
+                  "prueba": null,
+                  "caret": null
+                },
+                "ecoTrasTeclear": "hola",
+                "cuentaTrasClic": "4",
+                "ecoTrasReenfocar": "hola!"
+              },
+              "errores": [],
+              "estadoConservado": true,
+              "focoConservado": false,
+              "caretConservado": false,
+              "sigueReaccionando": true
+            },
+            "moveBefore": {
+              "metodo": "moveBefore",
+              "antes": {
+                "cuenta": "3",
+                "eco": "hola",
+                "foco": {
+                  "marco": "react",
+                  "prueba": "texto",
+                  "caret": 3
+                }
+              },
+              "despues": {
+                "destino": "b",
+                "valor": "hola",
+                "cuenta": "3",
+                "foco": {
+                  "marco": "react",
+                  "prueba": "texto",
+                  "caret": 3
+                },
+                "ecoTrasTeclear": "holXa",
+                "cuentaTrasClic": "4",
+                "ecoTrasReenfocar": "holXa!"
+              },
+              "errores": [],
+              "estadoConservado": true,
+              "focoConservado": true,
+              "caretConservado": true,
+              "sigueReaccionando": true
+            }
+          },
+          "preact": {
+            "control": {
+              "metodo": "appendChild",
+              "antes": {
+                "cuenta": "3",
+                "eco": "hola",
+                "foco": {
+                  "marco": "preact",
+                  "prueba": "texto",
+                  "caret": 3
+                }
+              },
+              "despues": {
+                "destino": "b",
+                "valor": "hola",
+                "cuenta": "3",
+                "foco": {
+                  "marco": null,
+                  "prueba": null,
+                  "caret": null
+                },
+                "ecoTrasTeclear": "hola",
+                "cuentaTrasClic": "4",
+                "ecoTrasReenfocar": "hola!"
+              },
+              "errores": [],
+              "estadoConservado": true,
+              "focoConservado": false,
+              "caretConservado": false,
+              "sigueReaccionando": true
+            },
+            "moveBefore": {
+              "metodo": "moveBefore",
+              "antes": {
+                "cuenta": "3",
+                "eco": "hola",
+                "foco": {
+                  "marco": "preact",
+                  "prueba": "texto",
+                  "caret": 3
+                }
+              },
+              "despues": {
+                "destino": "b",
+                "valor": "hola",
+                "cuenta": "3",
+                "foco": {
+                  "marco": "preact",
+                  "prueba": "texto",
+                  "caret": 3
+                },
+                "ecoTrasTeclear": "holXa",
+                "cuentaTrasClic": "4",
+                "ecoTrasReenfocar": "holXa!"
+              },
+              "errores": [],
+              "estadoConservado": true,
+              "focoConservado": true,
+              "caretConservado": true,
+              "sigueReaccionando": true
+            }
+          },
+          "vue": {
+            "control": {
+              "metodo": "appendChild",
+              "antes": {
+                "cuenta": "3",
+                "eco": "hola",
+                "foco": {
+                  "marco": "vue",
+                  "prueba": "texto",
+                  "caret": 3
+                }
+              },
+              "despues": {
+                "destino": "b",
+                "valor": "hola",
+                "cuenta": "3",
+                "foco": {
+                  "marco": null,
+                  "prueba": null,
+                  "caret": null
+                },
+                "ecoTrasTeclear": "hola",
+                "cuentaTrasClic": "4",
+                "ecoTrasReenfocar": "hola!"
+              },
+              "errores": [],
+              "estadoConservado": true,
+              "focoConservado": false,
+              "caretConservado": false,
+              "sigueReaccionando": true
+            },
+            "moveBefore": {
+              "metodo": "moveBefore",
+              "antes": {
+                "cuenta": "3",
+                "eco": "hola",
+                "foco": {
+                  "marco": "vue",
+                  "prueba": "texto",
+                  "caret": 3
+                }
+              },
+              "despues": {
+                "destino": "b",
+                "valor": "hola",
+                "cuenta": "3",
+                "foco": {
+                  "marco": "vue",
+                  "prueba": "texto",
+                  "caret": 3
+                },
+                "ecoTrasTeclear": "holXa",
+                "cuentaTrasClic": "4",
+                "ecoTrasReenfocar": "holXa!"
+              },
+              "errores": [],
+              "estadoConservado": true,
+              "focoConservado": true,
+              "caretConservado": true,
+              "sigueReaccionando": true
+            }
+          },
+          "svelte": {
+            "control": {
+              "metodo": "appendChild",
+              "antes": {
+                "cuenta": "3",
+                "eco": "hola",
+                "foco": {
+                  "marco": "svelte",
+                  "prueba": "texto",
+                  "caret": 3
+                }
+              },
+              "despues": {
+                "destino": "b",
+                "valor": "hola",
+                "cuenta": "3",
+                "foco": {
+                  "marco": null,
+                  "prueba": null,
+                  "caret": null
+                },
+                "ecoTrasTeclear": "hola",
+                "cuentaTrasClic": "4",
+                "ecoTrasReenfocar": "hola!"
+              },
+              "errores": [],
+              "estadoConservado": true,
+              "focoConservado": false,
+              "caretConservado": false,
+              "sigueReaccionando": true
+            },
+            "moveBefore": {
+              "metodo": "moveBefore",
+              "antes": {
+                "cuenta": "3",
+                "eco": "hola",
+                "foco": {
+                  "marco": "svelte",
+                  "prueba": "texto",
+                  "caret": 3
+                }
+              },
+              "despues": {
+                "destino": "b",
+                "valor": "hola",
+                "cuenta": "3",
+                "foco": {
+                  "marco": "svelte",
+                  "prueba": "texto",
+                  "caret": 3
+                },
+                "ecoTrasTeclear": "holXa",
+                "cuentaTrasClic": "4",
+                "ecoTrasReenfocar": "holXa!"
+              },
+              "errores": [],
+              "estadoConservado": true,
+              "focoConservado": true,
+              "caretConservado": true,
+              "sigueReaccionando": true
+            }
+          },
+          "solid": {
+            "control": {
+              "metodo": "appendChild",
+              "antes": {
+                "cuenta": "3",
+                "eco": "hola",
+                "foco": {
+                  "marco": "solid",
+                  "prueba": "texto",
+                  "caret": 3
+                }
+              },
+              "despues": {
+                "destino": "b",
+                "valor": "hola",
+                "cuenta": "3",
+                "foco": {
+                  "marco": null,
+                  "prueba": null,
+                  "caret": null
+                },
+                "ecoTrasTeclear": "hola",
+                "cuentaTrasClic": "4",
+                "ecoTrasReenfocar": "hola!"
+              },
+              "errores": [],
+              "estadoConservado": true,
+              "focoConservado": false,
+              "caretConservado": false,
+              "sigueReaccionando": true
+            },
+            "moveBefore": {
+              "metodo": "moveBefore",
+              "antes": {
+                "cuenta": "3",
+                "eco": "hola",
+                "foco": {
+                  "marco": "solid",
+                  "prueba": "texto",
+                  "caret": 3
+                }
+              },
+              "despues": {
+                "destino": "b",
+                "valor": "hola",
+                "cuenta": "3",
+                "foco": {
+                  "marco": "solid",
+                  "prueba": "texto",
+                  "caret": 3
+                },
+                "ecoTrasTeclear": "holXa",
+                "cuentaTrasClic": "4",
+                "ecoTrasReenfocar": "holXa!"
+              },
+              "errores": [],
+              "estadoConservado": true,
+              "focoConservado": true,
+              "caretConservado": true,
+              "sigueReaccionando": true
+            }
+          },
+          "angular": {
+            "control": {
+              "metodo": "appendChild",
+              "antes": {
+                "cuenta": "3",
+                "eco": "ho",
+                "foco": {
+                  "marco": "angular",
+                  "prueba": "texto",
+                  "caret": 3
+                }
+              },
+              "despues": {
+                "destino": "b",
+                "valor": "hola",
+                "cuenta": "3",
+                "foco": {
+                  "marco": null,
+                  "prueba": null,
+                  "caret": null
+                },
+                "ecoTrasTeclear": "hola",
+                "cuentaTrasClic": "4",
+                "ecoTrasReenfocar": "hola!"
+              },
+              "errores": [],
+              "estadoConservado": true,
+              "focoConservado": false,
+              "caretConservado": false,
+              "sigueReaccionando": true
+            },
+            "moveBefore": {
+              "metodo": "moveBefore",
+              "antes": {
+                "cuenta": "3",
+                "eco": "hola",
+                "foco": {
+                  "marco": "angular",
+                  "prueba": "texto",
+                  "caret": 3
+                }
+              },
+              "despues": {
+                "destino": "b",
+                "valor": "hola",
+                "cuenta": "3",
+                "foco": {
+                  "marco": "angular",
+                  "prueba": "texto",
+                  "caret": 3
+                },
+                "ecoTrasTeclear": "holXa",
+                "cuentaTrasClic": "4",
+                "ecoTrasReenfocar": "holXa!"
+              },
+              "errores": [],
+              "estadoConservado": true,
+              "focoConservado": true,
+              "caretConservado": true,
+              "sigueReaccionando": true
+            }
+          }
+        }
+      }
+    },
+    "firefox": {
+      "version": "155.0",
+      "result": {
+        "tieneMoveBefore": true,
+        "marcos": {
+          "react": {
+            "control": {
+              "metodo": "appendChild",
+              "antes": {
+                "cuenta": "3",
+                "eco": "hola",
+                "foco": {
+                  "marco": "react",
+                  "prueba": "texto",
+                  "caret": 3
+                }
+              },
+              "despues": {
+                "destino": "b",
+                "valor": "hola",
+                "cuenta": "3",
+                "foco": {
+                  "marco": null,
+                  "prueba": null,
+                  "caret": null
+                },
+                "ecoTrasTeclear": "hola",
+                "cuentaTrasClic": "4",
+                "ecoTrasReenfocar": "hola!"
+              },
+              "errores": [],
+              "estadoConservado": true,
+              "focoConservado": false,
+              "caretConservado": false,
+              "sigueReaccionando": true
+            },
+            "moveBefore": {
+              "metodo": "moveBefore",
+              "antes": {
+                "cuenta": "3",
+                "eco": "hola",
+                "foco": {
+                  "marco": "react",
+                  "prueba": "texto",
+                  "caret": 3
+                }
+              },
+              "despues": {
+                "destino": "b",
+                "valor": "hola",
+                "cuenta": "3",
+                "foco": {
+                  "marco": "react",
+                  "prueba": "texto",
+                  "caret": 3
+                },
+                "ecoTrasTeclear": "holXa",
+                "cuentaTrasClic": "4",
+                "ecoTrasReenfocar": "holXa!"
+              },
+              "errores": [],
+              "estadoConservado": true,
+              "focoConservado": true,
+              "caretConservado": true,
+              "sigueReaccionando": true
+            }
+          },
+          "preact": {
+            "control": {
+              "metodo": "appendChild",
+              "antes": {
+                "cuenta": "3",
+                "eco": "hola",
+                "foco": {
+                  "marco": "preact",
+                  "prueba": "texto",
+                  "caret": 3
+                }
+              },
+              "despues": {
+                "destino": "b",
+                "valor": "hola",
+                "cuenta": "3",
+                "foco": {
+                  "marco": null,
+                  "prueba": null,
+                  "caret": null
+                },
+                "ecoTrasTeclear": "hola",
+                "cuentaTrasClic": "4",
+                "ecoTrasReenfocar": "hola!"
+              },
+              "errores": [],
+              "estadoConservado": true,
+              "focoConservado": false,
+              "caretConservado": false,
+              "sigueReaccionando": true
+            },
+            "moveBefore": {
+              "metodo": "moveBefore",
+              "antes": {
+                "cuenta": "3",
+                "eco": "hola",
+                "foco": {
+                  "marco": "preact",
+                  "prueba": "texto",
+                  "caret": 3
+                }
+              },
+              "despues": {
+                "destino": "b",
+                "valor": "hola",
+                "cuenta": "3",
+                "foco": {
+                  "marco": "preact",
+                  "prueba": "texto",
+                  "caret": 3
+                },
+                "ecoTrasTeclear": "hola",
+                "cuentaTrasClic": "4",
+                "ecoTrasReenfocar": "hola!"
+              },
+              "errores": [],
+              "estadoConservado": true,
+              "focoConservado": true,
+              "caretConservado": true,
+              "sigueReaccionando": true
+            }
+          },
+          "vue": {
+            "control": {
+              "metodo": "appendChild",
+              "antes": {
+                "cuenta": "3",
+                "eco": "hola",
+                "foco": {
+                  "marco": "vue",
+                  "prueba": "texto",
+                  "caret": 3
+                }
+              },
+              "despues": {
+                "destino": "b",
+                "valor": "hola",
+                "cuenta": "3",
+                "foco": {
+                  "marco": null,
+                  "prueba": null,
+                  "caret": null
+                },
+                "ecoTrasTeclear": "hola",
+                "cuentaTrasClic": "4",
+                "ecoTrasReenfocar": "hola!"
+              },
+              "errores": [],
+              "estadoConservado": true,
+              "focoConservado": false,
+              "caretConservado": false,
+              "sigueReaccionando": true
+            },
+            "moveBefore": {
+              "metodo": "moveBefore",
+              "antes": {
+                "cuenta": "3",
+                "eco": "hola",
+                "foco": {
+                  "marco": "vue",
+                  "prueba": "texto",
+                  "caret": 3
+                }
+              },
+              "despues": {
+                "destino": "b",
+                "valor": "hola",
+                "cuenta": "3",
+                "foco": {
+                  "marco": "vue",
+                  "prueba": "texto",
+                  "caret": 3
+                },
+                "ecoTrasTeclear": "holXa",
+                "cuentaTrasClic": "4",
+                "ecoTrasReenfocar": "holXa!"
+              },
+              "errores": [],
+              "estadoConservado": true,
+              "focoConservado": true,
+              "caretConservado": true,
+              "sigueReaccionando": true
+            }
+          },
+          "svelte": {
+            "control": {
+              "metodo": "appendChild",
+              "antes": {
+                "cuenta": "3",
+                "eco": "hola",
+                "foco": {
+                  "marco": "svelte",
+                  "prueba": "texto",
+                  "caret": 3
+                }
+              },
+              "despues": {
+                "destino": "b",
+                "valor": "hola",
+                "cuenta": "3",
+                "foco": {
+                  "marco": null,
+                  "prueba": null,
+                  "caret": null
+                },
+                "ecoTrasTeclear": "hola",
+                "cuentaTrasClic": "4",
+                "ecoTrasReenfocar": "hola!"
+              },
+              "errores": [],
+              "estadoConservado": true,
+              "focoConservado": false,
+              "caretConservado": false,
+              "sigueReaccionando": true
+            },
+            "moveBefore": {
+              "metodo": "moveBefore",
+              "antes": {
+                "cuenta": "3",
+                "eco": "hola",
+                "foco": {
+                  "marco": "svelte",
+                  "prueba": "texto",
+                  "caret": 3
+                }
+              },
+              "despues": {
+                "destino": "b",
+                "valor": "hola",
+                "cuenta": "3",
+                "foco": {
+                  "marco": "svelte",
+                  "prueba": "texto",
+                  "caret": 3
+                },
+                "ecoTrasTeclear": "holXa",
+                "cuentaTrasClic": "4",
+                "ecoTrasReenfocar": "holXa!"
+              },
+              "errores": [],
+              "estadoConservado": true,
+              "focoConservado": true,
+              "caretConservado": true,
+              "sigueReaccionando": true
+            }
+          },
+          "solid": {
+            "control": {
+              "metodo": "appendChild",
+              "antes": {
+                "cuenta": "3",
+                "eco": "hola",
+                "foco": {
+                  "marco": "solid",
+                  "prueba": "texto",
+                  "caret": 3
+                }
+              },
+              "despues": {
+                "destino": "b",
+                "valor": "hola",
+                "cuenta": "3",
+                "foco": {
+                  "marco": null,
+                  "prueba": null,
+                  "caret": null
+                },
+                "ecoTrasTeclear": "hola",
+                "cuentaTrasClic": "4",
+                "ecoTrasReenfocar": "hola!"
+              },
+              "errores": [],
+              "estadoConservado": true,
+              "focoConservado": false,
+              "caretConservado": false,
+              "sigueReaccionando": true
+            },
+            "moveBefore": {
+              "metodo": "moveBefore",
+              "antes": {
+                "cuenta": "3",
+                "eco": "hola",
+                "foco": {
+                  "marco": "solid",
+                  "prueba": "texto",
+                  "caret": 3
+                }
+              },
+              "despues": {
+                "destino": "b",
+                "valor": "hola",
+                "cuenta": "3",
+                "foco": {
+                  "marco": "solid",
+                  "prueba": "texto",
+                  "caret": 3
+                },
+                "ecoTrasTeclear": "holXa",
+                "cuentaTrasClic": "4",
+                "ecoTrasReenfocar": "holXa!"
+              },
+              "errores": [],
+              "estadoConservado": true,
+              "focoConservado": true,
+              "caretConservado": true,
+              "sigueReaccionando": true
+            }
+          },
+          "angular": {
+            "control": {
+              "metodo": "appendChild",
+              "antes": {
+                "cuenta": "3",
+                "eco": "hola",
+                "foco": {
+                  "marco": "angular",
+                  "prueba": "texto",
+                  "caret": 3
+                }
+              },
+              "despues": {
+                "destino": "b",
+                "valor": "hola",
+                "cuenta": "3",
+                "foco": {
+                  "marco": null,
+                  "prueba": null,
+                  "caret": null
+                },
+                "ecoTrasTeclear": "hola",
+                "cuentaTrasClic": "4",
+                "ecoTrasReenfocar": "hola!"
+              },
+              "errores": [],
+              "estadoConservado": true,
+              "focoConservado": false,
+              "caretConservado": false,
+              "sigueReaccionando": true
+            },
+            "moveBefore": {
+              "metodo": "moveBefore",
+              "antes": {
+                "cuenta": "3",
+                "eco": "hola",
+                "foco": {
+                  "marco": "angular",
+                  "prueba": "texto",
+                  "caret": 3
+                }
+              },
+              "despues": {
+                "destino": "b",
+                "valor": "hola",
+                "cuenta": "3",
+                "foco": {
+                  "marco": "angular",
+                  "prueba": "texto",
+                  "caret": 3
+                },
+                "ecoTrasTeclear": "holXa",
+                "cuentaTrasClic": "4",
+                "ecoTrasReenfocar": "holXa!"
+              },
+              "errores": [],
+              "estadoConservado": true,
+              "focoConservado": true,
+              "caretConservado": true,
+              "sigueReaccionando": true
+            }
+          }
+        }
+      }
+    },
+    "webkit": {
+      "version": "26.6",
+      "result": {
+        "tieneMoveBefore": false,
+        "marcos": {
+          "react": {
+            "control": {
+              "metodo": "appendChild",
+              "antes": {
+                "cuenta": "3",
+                "eco": "hola",
+                "foco": {
+                  "marco": "react",
+                  "prueba": "texto",
+                  "caret": 3
+                }
+              },
+              "despues": {
+                "destino": "b",
+                "valor": "hola",
+                "cuenta": "3",
+                "foco": {
+                  "marco": null,
+                  "prueba": null,
+                  "caret": null
+                },
+                "ecoTrasTeclear": "hola",
+                "cuentaTrasClic": "4",
+                "ecoTrasReenfocar": "hola!"
+              },
+              "errores": [],
+              "estadoConservado": true,
+              "focoConservado": false,
+              "caretConservado": false,
+              "sigueReaccionando": true
+            },
+            "moveBefore": null
+          },
+          "preact": {
+            "control": {
+              "metodo": "appendChild",
+              "antes": {
+                "cuenta": "3",
+                "eco": "hola",
+                "foco": {
+                  "marco": "preact",
+                  "prueba": "texto",
+                  "caret": 3
+                }
+              },
+              "despues": {
+                "destino": "b",
+                "valor": "hola",
+                "cuenta": "3",
+                "foco": {
+                  "marco": null,
+                  "prueba": null,
+                  "caret": null
+                },
+                "ecoTrasTeclear": "hola",
+                "cuentaTrasClic": "4",
+                "ecoTrasReenfocar": "hola!"
+              },
+              "errores": [],
+              "estadoConservado": true,
+              "focoConservado": false,
+              "caretConservado": false,
+              "sigueReaccionando": true
+            },
+            "moveBefore": null
+          },
+          "vue": {
+            "control": {
+              "metodo": "appendChild",
+              "antes": {
+                "cuenta": "3",
+                "eco": "hola",
+                "foco": {
+                  "marco": "vue",
+                  "prueba": "texto",
+                  "caret": 3
+                }
+              },
+              "despues": {
+                "destino": "b",
+                "valor": "hola",
+                "cuenta": "3",
+                "foco": {
+                  "marco": null,
+                  "prueba": null,
+                  "caret": null
+                },
+                "ecoTrasTeclear": "hola",
+                "cuentaTrasClic": "4",
+                "ecoTrasReenfocar": "hola!"
+              },
+              "errores": [],
+              "estadoConservado": true,
+              "focoConservado": false,
+              "caretConservado": false,
+              "sigueReaccionando": true
+            },
+            "moveBefore": null
+          },
+          "svelte": {
+            "control": {
+              "metodo": "appendChild",
+              "antes": {
+                "cuenta": "3",
+                "eco": "hola",
+                "foco": {
+                  "marco": "svelte",
+                  "prueba": "texto",
+                  "caret": 3
+                }
+              },
+              "despues": {
+                "destino": "b",
+                "valor": "hola",
+                "cuenta": "3",
+                "foco": {
+                  "marco": null,
+                  "prueba": null,
+                  "caret": null
+                },
+                "ecoTrasTeclear": "hola",
+                "cuentaTrasClic": "4",
+                "ecoTrasReenfocar": "hola!"
+              },
+              "errores": [],
+              "estadoConservado": true,
+              "focoConservado": false,
+              "caretConservado": false,
+              "sigueReaccionando": true
+            },
+            "moveBefore": null
+          },
+          "solid": {
+            "control": {
+              "metodo": "appendChild",
+              "antes": {
+                "cuenta": "3",
+                "eco": "hola",
+                "foco": {
+                  "marco": "solid",
+                  "prueba": "texto",
+                  "caret": 3
+                }
+              },
+              "despues": {
+                "destino": "b",
+                "valor": "hola",
+                "cuenta": "3",
+                "foco": {
+                  "marco": null,
+                  "prueba": null,
+                  "caret": null
+                },
+                "ecoTrasTeclear": "hola",
+                "cuentaTrasClic": "4",
+                "ecoTrasReenfocar": "hola!"
+              },
+              "errores": [],
+              "estadoConservado": true,
+              "focoConservado": false,
+              "caretConservado": false,
+              "sigueReaccionando": true
+            },
+            "moveBefore": null
+          },
+          "angular": {
+            "control": {
+              "metodo": "appendChild",
+              "antes": {
+                "cuenta": "3",
+                "eco": "hola",
+                "foco": {
+                  "marco": "angular",
+                  "prueba": "texto",
+                  "caret": 3
+                }
+              },
+              "despues": {
+                "destino": "b",
+                "valor": "hola",
+                "cuenta": "3",
+                "foco": {
+                  "marco": null,
+                  "prueba": null,
+                  "caret": null
+                },
+                "ecoTrasTeclear": "hola",
+                "cuentaTrasClic": "4",
+                "ecoTrasReenfocar": "hola!"
+              },
+              "errores": [],
+              "estadoConservado": true,
+              "focoConservado": false,
+              "caretConservado": false,
+              "sigueReaccionando": true
+            },
+            "moveBefore": null
+          }
+        }
+      }
+    }
+  }
+}

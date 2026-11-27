@@ -1,0 +1,68 @@
+{
+  "id": "02-video",
+  "date": "2026-11-27T03:23:29.475Z",
+  "results": {
+    "chromium": {
+      "version": "158.0.8127.88",
+      "result": {
+        "soportaMoveBefore": true,
+        "fuente": "http://localhost:58467/media/prueba.mp4",
+        "control": {
+          "metodo": "appendChild",
+          "paused": false,
+          "avance": 1.5053999999999998,
+          "reloj": 1.505399999976158,
+          "eventos": [],
+          "sigue": true
+        },
+        "move": {
+          "metodo": "moveBefore",
+          "paused": false,
+          "avance": 1.5064000000000002,
+          "reloj": 1.5064000000059605,
+          "eventos": [],
+          "sigue": true
+        }
+      }
+    },
+    "firefox": {
+      "version": "155.0",
+      "result": {
+        "soportaMoveBefore": true,
+        "fuente": "http://localhost:58467/media/prueba.mp4",
+        "control": {
+          "metodo": "appendChild",
+          "paused": false,
+          "avance": 1.5373299999999999,
+          "reloj": 1.523,
+          "eventos": [],
+          "sigue": true
+        },
+        "move": {
+          "metodo": "moveBefore",
+          "paused": false,
+          "avance": 1.5100079999999998,
+          "reloj": 1.51,
+          "eventos": [],
+          "sigue": true
+        }
+      }
+    },
+    "webkit": {
+      "version": "26.6",
+      "result": {
+        "soportaMoveBefore": false,
+        "fuente": "http://localhost:58467/media/prueba.mp4",
+        "control": {
+          "metodo": "appendChild",
+          "paused": false,
+          "avance": 1.5080395,
+          "reloj": 1.508,
+          "eventos": [],
+          "sigue": true
+        },
+        "move": null
+      }
+    }
+  }
+}

@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>02 video</title>
+<div id="a"></div>
+<div id="b"></div>
+<script>
+  const EVENTS = ['emptied', 'loadstart', 'abort', 'pause', 'play', 'waiting', 'stalled', 'ended'];
+  const log = [];
+  const v = document.createElement('video');
+  v.muted = true;
+  v.loop = true;
+  v.playsInline = true;
+  v.autoplay = true;
+  // Playwright's WebKit on Windows says "probably" for webm but never loads it; mp4 plays.
+  const mp4 = v.canPlayType('video/mp4; codecs="avc1.42E01E"') === 'probably';
+  v.src = mp4 ? '/media/prueba.mp4' : '/media/prueba.webm';
+  for (const e of EVENTS) v.addEventListener(e, () => log.push({ e, t: performance.now() }));
+  document.getElementById('a').append(v);
+
+  window.prueba = {
+    soporta: () => 'moveBefore' in Element.prototype,
+    fuente: () => v.currentSrc,
+    listo: () => !v.paused && v.currentTime > 0.5,
+    marca() {
+      log.length = 0;
+      return { ct: v.currentTime, t: performance.now() };
+    },
+    mover(metodo) {
+      const destino = document.getElementById(v.parentElement.id === 'a' ? 'b' : 'a');
+      if (metodo === 'moveBefore') destino.moveBefore(v, null);
+      else destino.appendChild(v);
+    },
+    medir(marca) {
+      const dt = (performance.now() - marca.t) / 1000;
+      return { paused: v.paused, avance: v.currentTime - marca.ct, reloj: dt, eventos: log.map((x) => x.e) };
+    },
+  };
+</script>

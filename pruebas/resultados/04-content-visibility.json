@@ -1,0 +1,162 @@
+{
+  "id": "04-content-visibility",
+  "date": "2026-11-27T03:28:13.208Z",
+  "results": {
+    "chromium": {
+      "version": "158.0.8127.88",
+      "result": {
+        "referenciaValida": true,
+        "modos": {
+          "visible": {
+            "reloj": 2.0079000000059604,
+            "fpsMismo": 59.76393246657891,
+            "fpsOtro": 59.76393246657891,
+            "videoAvance": 2.0088999999999997,
+            "videoPaused": false,
+            "pausas": 0
+          },
+          "content-visibility": {
+            "reloj": 2.004199999988079,
+            "fpsMismo": 0,
+            "fpsOtro": 0,
+            "videoAvance": 2.0052000000000003,
+            "videoPaused": false,
+            "pausas": 0
+          },
+          "visibility": {
+            "reloj": 2.0057000000178813,
+            "fpsMismo": 59.82948596446636,
+            "fpsOtro": 0,
+            "videoAvance": 2.0071,
+            "videoPaused": false,
+            "pausas": 0
+          },
+          "display-none": {
+            "reloj": 2.006899999976158,
+            "fpsMismo": 59.79371169536379,
+            "fpsOtro": 0,
+            "videoAvance": 2.0082999999999998,
+            "videoPaused": false,
+            "pausas": 0
+          }
+        },
+        "autoplay": {
+          "oculto": {
+            "ct": 1.815,
+            "paused": false
+          },
+          "visible": {
+            "ct": 3.3193,
+            "paused": false
+          },
+          "pausaOculto": false,
+          "reanuda": true
+        }
+      }
+    },
+    "firefox": {
+      "version": "155.0",
+      "result": {
+        "referenciaValida": true,
+        "modos": {
+          "visible": {
+            "reloj": 2.005,
+            "fpsMismo": 59.85037406483791,
+            "fpsOtro": 59.85037406483791,
+            "videoAvance": 1.991496,
+            "videoPaused": false,
+            "pausas": 0
+          },
+          "content-visibility": {
+            "reloj": 2.006,
+            "fpsMismo": 0.9970089730807579,
+            "fpsOtro": 0.9970089730807579,
+            "videoAvance": 2.036537,
+            "videoPaused": false,
+            "pausas": 0
+          },
+          "visibility": {
+            "reloj": 2.009,
+            "fpsMismo": 0.9955201592832256,
+            "fpsOtro": 0.9955201592832256,
+            "videoAvance": 2.014114,
+            "videoPaused": false,
+            "pausas": 0
+          },
+          "display-none": {
+            "reloj": 2.01,
+            "fpsMismo": 0,
+            "fpsOtro": 0,
+            "videoAvance": 2.039024,
+            "videoPaused": false,
+            "pausas": 0
+          }
+        },
+        "autoplay": {
+          "oculto": {
+            "ct": 0.333333,
+            "paused": true
+          },
+          "visible": {
+            "ct": 1.834388,
+            "paused": false
+          },
+          "pausaOculto": true,
+          "reanuda": true
+        }
+      }
+    },
+    "webkit": {
+      "version": "26.6",
+      "result": {
+        "referenciaValida": true,
+        "modos": {
+          "visible": {
+            "reloj": 2.008,
+            "fpsMismo": 90.13944223107569,
+            "fpsOtro": 30.87649402390438,
+            "videoAvance": 2.01107,
+            "videoPaused": false,
+            "pausas": 0
+          },
+          "content-visibility": {
+            "reloj": 2.008,
+            "fpsMismo": 91.13545816733068,
+            "fpsOtro": 30.87649402390438,
+            "videoAvance": 2.0115949000000004,
+            "videoPaused": false,
+            "pausas": 0
+          },
+          "visibility": {
+            "reloj": 2.01,
+            "fpsMismo": 61.194029850746276,
+            "fpsOtro": 30.84577114427861,
+            "videoAvance": 2.017728,
+            "videoPaused": false,
+            "pausas": 0
+          },
+          "display-none": {
+            "reloj": 2.015,
+            "fpsMismo": 62.034739454094286,
+            "fpsOtro": 31.265508684863523,
+            "videoAvance": 2.0180454,
+            "videoPaused": false,
+            "pausas": 0
+          }
+        },
+        "autoplay": {
+          "oculto": {
+            "ct": 1.8146613,
+            "paused": false
+          },
+          "visible": {
+            "ct": 3.3229893,
+            "paused": false
+          },
+          "pausaOculto": false,
+          "reanuda": true
+        }
+      }
+    }
+  }
+}

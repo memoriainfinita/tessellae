@@ -1,0 +1,6 @@
+node_modules/
+.backups/
+pruebas/resultados/tmp/
+*.log
+pruebas/05-marcos/dist/
+pruebas/.nvda/

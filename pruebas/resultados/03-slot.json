@@ -1,0 +1,201 @@
+{
+  "id": "03-slot",
+  "date": "2026-11-27T03:24:03.287Z",
+  "results": {
+    "chromium": {
+      "version": "158.0.8127.88",
+      "result": {
+        "controlDetecta": true,
+        "seMovio": true,
+        "conserva": {
+          "mismo": true,
+          "otro": true
+        },
+        "control": {
+          "metodo": "appendChild",
+          "sitioAntes": {
+            "mismo": "x",
+            "otro": "x"
+          },
+          "sitioDespues": {
+            "mismo": "y",
+            "otro": "y"
+          },
+          "recarga": {
+            "mismo": {
+              "nonceCambia": true,
+              "loadsAntes": 1,
+              "loadsDespues": 2,
+              "framesAntes": 7,
+              "framesDespues": 49
+            },
+            "otro": {
+              "nonceCambia": true,
+              "loadsAntes": 1,
+              "loadsDespues": 2,
+              "framesAntes": 5,
+              "framesDespues": 49
+            }
+          }
+        },
+        "slot": {
+          "metodo": "slot",
+          "sitioAntes": {
+            "mismo": "x",
+            "otro": "x"
+          },
+          "sitioDespues": {
+            "mismo": "y",
+            "otro": "y"
+          },
+          "recarga": {
+            "mismo": {
+              "nonceCambia": false,
+              "loadsAntes": 1,
+              "loadsDespues": 1,
+              "framesAntes": 5,
+              "framesDespues": 53
+            },
+            "otro": {
+              "nonceCambia": false,
+              "loadsAntes": 1,
+              "loadsDespues": 1,
+              "framesAntes": 5,
+              "framesDespues": 53
+            }
+          }
+        }
+      }
+    },
+    "firefox": {
+      "version": "155.0",
+      "result": {
+        "controlDetecta": true,
+        "seMovio": true,
+        "conserva": {
+          "mismo": true,
+          "otro": true
+        },
+        "control": {
+          "metodo": "appendChild",
+          "sitioAntes": {
+            "mismo": "x",
+            "otro": "x"
+          },
+          "sitioDespues": {
+            "mismo": "y",
+            "otro": "y"
+          },
+          "recarga": {
+            "mismo": {
+              "nonceCambia": true,
+              "loadsAntes": 1,
+              "loadsDespues": 2,
+              "framesAntes": 12,
+              "framesDespues": 47
+            },
+            "otro": {
+              "nonceCambia": true,
+              "loadsAntes": 1,
+              "loadsDespues": 2,
+              "framesAntes": 11,
+              "framesDespues": 46
+            }
+          }
+        },
+        "slot": {
+          "metodo": "slot",
+          "sitioAntes": {
+            "mismo": "x",
+            "otro": "x"
+          },
+          "sitioDespues": {
+            "mismo": "y",
+            "otro": "y"
+          },
+          "recarga": {
+            "mismo": {
+              "nonceCambia": false,
+              "loadsAntes": 1,
+              "loadsDespues": 1,
+              "framesAntes": 2,
+              "framesDespues": 51
+            },
+            "otro": {
+              "nonceCambia": false,
+              "loadsAntes": 1,
+              "loadsDespues": 1,
+              "framesAntes": 2,
+              "framesDespues": 51
+            }
+          }
+        }
+      }
+    },
+    "webkit": {
+      "version": "26.6",
+      "result": {
+        "controlDetecta": true,
+        "seMovio": true,
+        "conserva": {
+          "mismo": true,
+          "otro": true
+        },
+        "control": {
+          "metodo": "appendChild",
+          "sitioAntes": {
+            "mismo": "x",
+            "otro": "x"
+          },
+          "sitioDespues": {
+            "mismo": "y",
+            "otro": "y"
+          },
+          "recarga": {
+            "mismo": {
+              "nonceCambia": true,
+              "loadsAntes": 1,
+              "loadsDespues": 2,
+              "framesAntes": 3,
+              "framesDespues": 51
+            },
+            "otro": {
+              "nonceCambia": true,
+              "loadsAntes": 1,
+              "loadsDespues": 2,
+              "framesAntes": 3,
+              "framesDespues": 25
+            }
+          }
+        },
+        "slot": {
+          "metodo": "slot",
+          "sitioAntes": {
+            "mismo": "x",
+            "otro": "x"
+          },
+          "sitioDespues": {
+            "mismo": "y",
+            "otro": "y"
+          },
+          "recarga": {
+            "mismo": {
+              "nonceCambia": false,
+              "loadsAntes": 1,
+              "loadsDespues": 1,
+              "framesAntes": 4,
+              "framesDespues": 56
+            },
+            "otro": {
+              "nonceCambia": false,
+              "loadsAntes": 1,
+              "loadsDespues": 1,
+              "framesAntes": 2,
+              "framesDespues": 27
+            }
+          }
+        }
+      }
+    }
+  }
+}

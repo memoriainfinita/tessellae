@@ -1,0 +1,71 @@
+---
+created: 2026-11-26
+last_updated: 2026-11-27
+---
+
+# dock-v0 — state
+
+Qué es verdad ahora. Lo que ya pasó vive en `state-history.md`.
+
+## Project
+
+Sistema de disposición común para las apps de mykl y para cualquiera: que el usuario elija qué ver y cómo, como en VS Code, sin que cada app use una librería distinta o algo hecho a mano. Libre y gratuito entero, sin parte de pago. Nace el 2026-11-26 porque dockview separó funciones en un paquete de pago.
+
+Forma acordada con mykl el 2026-11-26: no un clon de dockview, sino dos capas.
+
+- Núcleo común: registro de paneles (cada uno montado una vez), estado, disposiciones de fábrica y propias con versión y migraciones, guardar y restaurar, órdenes de mover compartidas por teclado, menú y arrastre, ventana aparte, accesibilidad e idiomas
+- Presentaciones sobre ese núcleo, elegidas o combinadas por cada app: fija con paneles plegables, zonas con pilas de pestañas (como Spectra-visio y las vistas de VS Code), árbol libre de divisiones (como dockview y los editores de VS Code), ventanas flotantes y vista de móvil (pestañas y hojas). El punto de extensión se diseña desde el principio aunque no se construyan todas a la vez
+
+## Status
+
+**Retomar por:** paso 1 del TODO, pruebas aisladas: hechas las 1 a 6 en Chrome, Firefox y WebKit, y la 7 con NVDA en Firefox y Chrome (`docs/pruebas.md`, Resultados). De la 7: el «expanded» que NVDA dice tras Escape se evita devolviendo el foco tras un fotograma pintado (dos `requestAnimationFrame`) o en una tarea nueva; uno solo no basta. El popover nativo sirve si la página intercepta el Escape y lleva el foco. En Chrome con NVDA no hay fallo y el resto se comporta igual; devolver el foco tras un fotograma vale para los dos. Siguen Xiaomi (8), aplazada por mykl el 2026-11-27 y que se confirma con él antes de lanzarla, y la decisión sobre JAWS, Orca y TalkBack (9). PRD en `docs/prd.md`, investigación en `docs/investigacion.md`. No hay prisa: Simulacrum sigue con dockview-core.
+
+**Fase:** draft
+
+- Solo `state.md`, `docs/investigacion.md` y `docs/prd.md`. Sin código ni git
+- Nombre provisional `dock-v0`, elegido por mykl el 2026-11-26 a la espera del definitivo
+- Punto de partida (dockview) y lo hecho a mano en otros proyectos: `docs/investigacion.md`, movido desde aquí el 2026-11-27
+- PRD con el alcance decidido por mykl el 2026-11-27 sobre todas las investigaciones: qué va y qué no (sección «No va»). Copias anteriores en `.backups/`
+
+## Preferences
+
+- Licencia GPL-3.0-or-later, decidida por mykl el 2026-11-26
+- Accesible y con idiomas desde el núcleo (dicho por mykl el 2026-11-26): todos los textos y anuncios traducibles, uso completo con teclado y con lectores de pantalla
+- Cuanto más inclusivo, mejor: es lo que lo hace útil para otros desarrolladores (mykl, 2026-11-26). Entra:
+  - Escritura de derecha a izquierda: zonas, separadores, orden de pestañas y teclas de flecha espejados
+  - Lectores de pantalla: NVDA, JAWS y Narrador en Windows, VoiceOver en macOS e iOS, TalkBack en Android, Orca en Linux
+  - Navegadores: Chrome, Edge, Firefox y Safari
+  - Teclado completo, sin trampas de foco y con foco siempre visible; alternativa a todo arrastre
+  - Alto contraste del sistema (`forced-colors`), reducir movimiento, zoom y ampliación de texto sin que se rompa la disposición
+  - Objetivos táctiles amplios y puntero grueso; control por voz y por conmutador, que dependen de nombres accesibles visibles y de no exigir gestos
+
+- [modelo] Un solo árbol de contenedores con tipo; cada presentación son restricciones y un renderizador sobre él, no una estructura propia como en VS Code. Una serialización, una cadena de migraciones, un sitio recordado para el panel oculto y las mismas órdenes en todas las presentaciones. Decidido por mykl el 2026-11-27
+- [empaquetado] Núcleo TypeScript sin marco ni DOM, capa DOM sin marco, nodo anfitrión por panel montado por la app con su marco, sin Shadow DOM. Adaptadores oficiales para React, Preact, Vue, Svelte, Solid y Angular; HTML sin marco con la API directa. Decidido por mykl el 2026-11-27 tras `docs/investigacion.md`, Empaquetado y marcos de interfaz
+- [alcance] Decidido por mykl el 2026-11-27: desbordamiento en tres formas (por defecto botón «Más» con buscador), menú del separador para cambiar el tamaño sin arrastrar, ventanas aparte que vuelven al recargar con «Reabrir N ventanas», juego completo de atajos activo y reasignable por app y usuario, cerrar según el panel (ocultar salvo documentos), dock en inglés con catálogo que completa la app, asomar al pasar el ratón como opción del usuario. Añadido tras revisar otros gestores de docks: tablero libre como presentación, zona de documentos, reglas entre paneles, docks anidados, temas, hoja de impresión y el resto de huecos de `docs/investigacion.md`, «Otros gestores de docks». Resto del alcance en `docs/prd.md`
+- Todo libre: nada de lo que dockview cobra queda fuera por ser "avanzado" (dicho por mykl el 2026-11-26: "la alternativa perfecta, para mí y para cualquiera, sin pago")
+
+## TODO
+
+Orden de trabajo aprobado por mykl el 2026-11-26. Sin código hasta tener el diseño aprobado.
+
+1. [ ] Pruebas aisladas de lo difícil, en una carpeta propia sin tocar ninguna app:
+   - Antes: comprobar qué lectores de pantalla se pueden usar de verdad (VoiceOver en el Mac, Orca en qué máquina, JAWS si su modo de prueba basta)
+   - No recargar iframes ni vídeo, ventana aparte, arrastre con el dedo, anuncios con NVDA, espejado de derecha a izquierda
+   - Ventana flotante como `dialog` no modal o como `region` con nombre, con NVDA
+   - Contenido en `<slot>` movido cambiando su asignación: no recarga en Chrome, Firefox ni WebKit; falta Safari real (Mac aparcado)
+   - Causa de los fallos táctiles del Xiaomi
+   - Hecho: iframe y vídeo movidos con `moveBefore()` no se recargan en Chrome y Firefox
+   - Hecho: el `<video>` sigue reproduciéndose al pasar a una ventana aparte; los iframes se recargan
+   - Hecho: el nodo anfitrión movido con `moveBefore()` conserva estado, foco y cursor en los seis marcos
+   - Hecho: `content-visibility: hidden` frena iframes en Chrome y no pausa el vídeo
+   - Panel del borde y hoja de móvil con `<dialog popover>`, con NVDA y TalkBack; atrás de Android y Escape
+2. [ ] Spec técnica a partir de `docs/prd.md`, con alcance decidido el 2026-11-27: modelo del núcleo, registro de paneles, formato guardado y migraciones, órdenes compartidas. Capturar, verificar y estructurar
+3. [ ] Lienzo de diseño de cada presentación y tipo de contenedor, en claro, oscuro, alto contraste y de derecha a izquierda
+4. [ ] Git cuando empiece el código
+
+Aparte:
+
+- [ ] Nombre definitivo (`[PENDIENTE]` en `docs/prd.md`)
+- [ ] BandLab y Soundtrap, que piden cuenta de mykl, si se quiere
+- [ ] `[PENDIENTE]` de investigación aún abiertos: soporte de CloseWatcher por navegador; elemento personalizado sin sombra; patrón de la rejilla
+- [ ] Consultar con alguien que lea árabe o hebreo qué se espera al espejar la disposición (`docs/investigacion.md`, Derecha a izquierda)

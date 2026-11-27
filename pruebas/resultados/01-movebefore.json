@@ -1,0 +1,166 @@
+{
+  "id": "01-movebefore",
+  "date": "2026-11-27T03:21:06.346Z",
+  "origins": {
+    "a": "http://localhost:58352",
+    "b": "http://127.0.0.1:58353"
+  },
+  "results": {
+    "chromium": {
+      "version": "158.0.8127.88",
+      "result": {
+        "soportaMoveBefore": true,
+        "controlDetecta": true,
+        "conserva": {
+          "mismo": true,
+          "otro": true
+        },
+        "control": {
+          "metodo": "appendChild",
+          "padres": [
+            "b",
+            "b"
+          ],
+          "recarga": {
+            "mismo": {
+              "nonceCambia": true,
+              "loadsAntes": 1,
+              "loadsDespues": 2,
+              "framesAntes": 4,
+              "framesDespues": 47,
+              "origen": "http://localhost:58352"
+            },
+            "otro": {
+              "nonceCambia": true,
+              "loadsAntes": 1,
+              "loadsDespues": 2,
+              "framesAntes": 4,
+              "framesDespues": 49,
+              "origen": "http://127.0.0.1:58353"
+            }
+          }
+        },
+        "move": {
+          "metodo": "moveBefore",
+          "padres": [
+            "b",
+            "b"
+          ],
+          "recarga": {
+            "mismo": {
+              "nonceCambia": false,
+              "loadsAntes": 1,
+              "loadsDespues": 1,
+              "framesAntes": 4,
+              "framesDespues": 53,
+              "origen": "http://localhost:58352"
+            },
+            "otro": {
+              "nonceCambia": false,
+              "loadsAntes": 1,
+              "loadsDespues": 1,
+              "framesAntes": 3,
+              "framesDespues": 52,
+              "origen": "http://127.0.0.1:58353"
+            }
+          }
+        }
+      }
+    },
+    "firefox": {
+      "version": "155.0",
+      "result": {
+        "soportaMoveBefore": true,
+        "controlDetecta": true,
+        "conserva": {
+          "mismo": true,
+          "otro": true
+        },
+        "control": {
+          "metodo": "appendChild",
+          "padres": [
+            "b",
+            "b"
+          ],
+          "recarga": {
+            "mismo": {
+              "nonceCambia": true,
+              "loadsAntes": 1,
+              "loadsDespues": 2,
+              "framesAntes": 3,
+              "framesDespues": 43,
+              "origen": "http://localhost:58352"
+            },
+            "otro": {
+              "nonceCambia": true,
+              "loadsAntes": 1,
+              "loadsDespues": 2,
+              "framesAntes": 3,
+              "framesDespues": 43,
+              "origen": "http://127.0.0.1:58353"
+            }
+          }
+        },
+        "move": {
+          "metodo": "moveBefore",
+          "padres": [
+            "b",
+            "b"
+          ],
+          "recarga": {
+            "mismo": {
+              "nonceCambia": false,
+              "loadsAntes": 1,
+              "loadsDespues": 1,
+              "framesAntes": 3,
+              "framesDespues": 52,
+              "origen": "http://localhost:58352"
+            },
+            "otro": {
+              "nonceCambia": false,
+              "loadsAntes": 1,
+              "loadsDespues": 1,
+              "framesAntes": 2,
+              "framesDespues": 51,
+              "origen": "http://127.0.0.1:58353"
+            }
+          }
+        }
+      }
+    },
+    "webkit": {
+      "version": "26.6",
+      "result": {
+        "soportaMoveBefore": false,
+        "controlDetecta": true,
+        "conserva": null,
+        "control": {
+          "metodo": "appendChild",
+          "padres": [
+            "b",
+            "b"
+          ],
+          "recarga": {
+            "mismo": {
+              "nonceCambia": true,
+              "loadsAntes": 1,
+              "loadsDespues": 2,
+              "framesAntes": 3,
+              "framesDespues": 50,
+              "origen": "http://localhost:58352"
+            },
+            "otro": {
+              "nonceCambia": true,
+              "loadsAntes": 1,
+              "loadsDespues": 2,
+              "framesAntes": 2,
+              "framesDespues": 25,
+              "origen": "http://127.0.0.1:58353"
+            }
+          }
+        },
+        "move": null
+      }
+    }
+  }
+}
