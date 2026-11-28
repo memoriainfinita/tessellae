@@ -128,6 +128,47 @@
     vivo(texto) { document.getElementById('vivo').textContent = texto; },
     tieneFoco: () => document.hasFocus(),
   };
+
+  // ?auto=1: the page runs the steps by itself (for Orca in the VM, with no Playwright).
+  // Each step first sets document.title to "PASO n nombre" as a marker in the
+  // screen reader's log; the Escape is dispatched as a keydown (the page handlers
+  // close the panel); the browser-restored case uses hidePopover() directly.
+  if (new URLSearchParams(location.search).get('auto') === '1') {
+    const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+    const escape = (el) => el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    const foco = (id) => document.getElementById(id).focus();
+    const P = window.prueba;
+    const pasos = [
+      ['control', () => foco('b-plano')],
+      ['dialog', () => foco('b-dialog')],
+      ['control-2', () => foco('b-plano')],
+      ['region', () => foco('b-region')],
+    ];
+    const cierres = [
+      ['pop-navegador', () => { P.modoBorde('navegador'); P.abrirBorde(); }, () => document.getElementById('borde').hidePopover()],
+      ['pop-raf2', () => { P.modoBorde('raf2'); P.abrirBorde(); }, () => escape(document.getElementById('b-borde'))],
+      ['div-0', () => P.abrirBorde3(0), () => escape(document.getElementById('b-borde3'))],
+      ['div-raf', () => P.abrirBorde3('raf'), () => escape(document.getElementById('b-borde3'))],
+      ['div-raf2', () => P.abrirBorde3('raf2'), () => escape(document.getElementById('b-borde3'))],
+      ['div-t0', () => P.abrirBorde3('t0'), () => escape(document.getElementById('b-borde3'))],
+    ];
+    for (const [n, abrir, cerrar] of cierres) {
+      pasos.push([`${n}-mixer`, () => foco('b-region')], [`${n}-abrir`, abrir], [`${n}-cerrar`, cerrar]);
+    }
+    if (P.tieneAriaNotify()) pasos.push(['ariaNotify', () => P.notificar('Panel moved to the right')]);
+    pasos.push(['vivo', () => P.vivo('Panel moved to the left')]);
+    (async () => {
+      await esperar(6000);
+      let i = 0;
+      for (const [nombre, accion] of pasos) {
+        document.title = `PASO ${++i} ${nombre}`;
+        await esperar(400);
+        accion();
+        await esperar(2600);
+      }
+      document.title = 'FIN';
+    })();
+  }
 </script>
 </body>
 </html>

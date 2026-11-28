@@ -1,0 +1,438 @@
+{
+  "id": "10-rtl",
+  "date": "2026-11-27T15:47:06.896Z",
+  "results": {
+    "chromium": {
+      "version": "158.0.8127.88",
+      "result": {
+        "veredicto": {
+          "flexEspeja": true,
+          "gridEspeja": true,
+          "insetInlineEnd": {
+            "ltr": 480,
+            "rtl": 0,
+            "espeja": true
+          },
+          "pestanasInicioVisible": true,
+          "scrollLeftAlFinal": {
+            "ltr": 660,
+            "rtl": -660,
+            "max": 660
+          },
+          "scrollLeftNegativoEnRtl": true,
+          "barraVertical": "superpuesta, no medible",
+          "dirAuto": {
+            "ltrPagina": {
+              "ar": "rtl",
+              "en": "ltr",
+              "mixto": "ltr"
+            },
+            "rtlPagina": {
+              "ar": "rtl",
+              "en": "ltr",
+              "mixto": "ltr"
+            }
+          },
+          "pseudoDir": {
+            "arEsRtl": true,
+            "enEsLtr": true
+          },
+          "rangoFlechaDerecha": {
+            "ltr": 2,
+            "rtl": -2
+          },
+          "rangoClicDerecha": {
+            "ltr": 100,
+            "rtl": 0
+          },
+          "topLayerHereda": true,
+          "anclaje": {
+            "soportado": true,
+            "ltrALaDerecha": true,
+            "rtlALaIzquierda": true
+          }
+        },
+        "ltr": {
+          "dir": "ltr",
+          "fija": {
+            "inicio": 0,
+            "centro": 100,
+            "fin": 400
+          },
+          "rejilla": {
+            "g1": 0,
+            "g2": 100,
+            "g3": 400
+          },
+          "borde": 480,
+          "pestanas": {
+            "scrollInicio": 0,
+            "tab1": 0,
+            "scrollTrasUltima": 660,
+            "maxScroll": 660
+          },
+          "barraAncho": 0,
+          "barraIzquierda": false,
+          "autoDir": {
+            "ar": "rtl",
+            "en": "ltr",
+            "mixto": "ltr"
+          },
+          "pseudoDir": {
+            "arEsRtl": true,
+            "enEsLtr": true
+          },
+          "rango": {
+            "antes": 50,
+            "trasDerecha": 52,
+            "clicDerecha": 100
+          },
+          "topLayer": {
+            "popover": "ltr",
+            "dialogModal": "ltr"
+          },
+          "anclaje": {
+            "soportado": true,
+            "ladoDerecho": true,
+            "x": 100,
+            "anclaX": 0
+          }
+        },
+        "rtl": {
+          "dir": "rtl",
+          "fija": {
+            "inicio": 1180,
+            "centro": 880,
+            "fin": 680
+          },
+          "rejilla": {
+            "g1": 1180,
+            "g2": 880,
+            "g3": 680
+          },
+          "borde": 0,
+          "pestanas": {
+            "scrollInicio": 0,
+            "tab1": 220,
+            "scrollTrasUltima": -660,
+            "maxScroll": 660
+          },
+          "barraAncho": 0,
+          "barraIzquierda": false,
+          "autoDir": {
+            "ar": "rtl",
+            "en": "ltr",
+            "mixto": "ltr"
+          },
+          "pseudoDir": {
+            "arEsRtl": true,
+            "enEsLtr": true
+          },
+          "rango": {
+            "antes": 50,
+            "trasDerecha": 48,
+            "clicDerecha": 0
+          },
+          "topLayer": {
+            "popover": "rtl",
+            "dialogModal": "rtl"
+          },
+          "anclaje": {
+            "soportado": true,
+            "ladoDerecho": false,
+            "x": 1117,
+            "anclaX": 1180
+          }
+        }
+      }
+    },
+    "firefox": {
+      "version": "155.0",
+      "result": {
+        "veredicto": {
+          "flexEspeja": true,
+          "gridEspeja": true,
+          "insetInlineEnd": {
+            "ltr": 480,
+            "rtl": 0,
+            "espeja": true
+          },
+          "pestanasInicioVisible": true,
+          "scrollLeftAlFinal": {
+            "ltr": 660,
+            "rtl": -660,
+            "max": 660
+          },
+          "scrollLeftNegativoEnRtl": true,
+          "barraVertical": "superpuesta, no medible",
+          "dirAuto": {
+            "ltrPagina": {
+              "ar": "rtl",
+              "en": "ltr",
+              "mixto": "ltr"
+            },
+            "rtlPagina": {
+              "ar": "rtl",
+              "en": "ltr",
+              "mixto": "ltr"
+            }
+          },
+          "pseudoDir": {
+            "arEsRtl": true,
+            "enEsLtr": true
+          },
+          "rangoFlechaDerecha": {
+            "ltr": 2,
+            "rtl": -2
+          },
+          "rangoClicDerecha": {
+            "ltr": 100,
+            "rtl": 0
+          },
+          "topLayerHereda": true,
+          "anclaje": {
+            "soportado": true,
+            "ltrALaDerecha": true,
+            "rtlALaIzquierda": true
+          }
+        },
+        "ltr": {
+          "dir": "ltr",
+          "fija": {
+            "inicio": 0,
+            "centro": 100,
+            "fin": 400
+          },
+          "rejilla": {
+            "g1": 0,
+            "g2": 100,
+            "g3": 400
+          },
+          "borde": 480,
+          "pestanas": {
+            "scrollInicio": 0,
+            "tab1": 0,
+            "scrollTrasUltima": 660,
+            "maxScroll": 660
+          },
+          "barraAncho": 0,
+          "barraIzquierda": false,
+          "autoDir": {
+            "ar": "rtl",
+            "en": "ltr",
+            "mixto": "ltr"
+          },
+          "pseudoDir": {
+            "arEsRtl": true,
+            "enEsLtr": true
+          },
+          "rango": {
+            "antes": 50,
+            "trasDerecha": 52,
+            "clicDerecha": 100
+          },
+          "topLayer": {
+            "popover": "ltr",
+            "dialogModal": "ltr"
+          },
+          "anclaje": {
+            "soportado": true,
+            "ladoDerecho": true,
+            "x": 100,
+            "anclaX": 0
+          }
+        },
+        "rtl": {
+          "dir": "rtl",
+          "fija": {
+            "inicio": 1180,
+            "centro": 880,
+            "fin": 680
+          },
+          "rejilla": {
+            "g1": 1180,
+            "g2": 880,
+            "g3": 680
+          },
+          "borde": 0,
+          "pestanas": {
+            "scrollInicio": 0,
+            "tab1": 220,
+            "scrollTrasUltima": -660,
+            "maxScroll": 660
+          },
+          "barraAncho": 0,
+          "barraIzquierda": false,
+          "autoDir": {
+            "ar": "rtl",
+            "en": "ltr",
+            "mixto": "ltr"
+          },
+          "pseudoDir": {
+            "arEsRtl": true,
+            "enEsLtr": true
+          },
+          "rango": {
+            "antes": 50,
+            "trasDerecha": 48,
+            "clicDerecha": 0
+          },
+          "topLayer": {
+            "popover": "rtl",
+            "dialogModal": "rtl"
+          },
+          "anclaje": {
+            "soportado": true,
+            "ladoDerecho": false,
+            "x": 1117,
+            "anclaX": 1180
+          }
+        }
+      }
+    },
+    "webkit": {
+      "version": "26.6",
+      "result": {
+        "veredicto": {
+          "flexEspeja": true,
+          "gridEspeja": true,
+          "insetInlineEnd": {
+            "ltr": 480,
+            "rtl": 0,
+            "espeja": true
+          },
+          "pestanasInicioVisible": true,
+          "scrollLeftAlFinal": {
+            "ltr": 660,
+            "rtl": -660,
+            "max": 660
+          },
+          "scrollLeftNegativoEnRtl": true,
+          "barraVertical": "superpuesta, no medible",
+          "dirAuto": {
+            "ltrPagina": {
+              "ar": "rtl",
+              "en": "ltr",
+              "mixto": "ltr"
+            },
+            "rtlPagina": {
+              "ar": "rtl",
+              "en": "ltr",
+              "mixto": "ltr"
+            }
+          },
+          "pseudoDir": {
+            "arEsRtl": true,
+            "enEsLtr": true
+          },
+          "rangoFlechaDerecha": {
+            "ltr": 2,
+            "rtl": 2
+          },
+          "rangoClicDerecha": {
+            "ltr": 100,
+            "rtl": 0
+          },
+          "topLayerHereda": true,
+          "anclaje": {
+            "soportado": true,
+            "ltrALaDerecha": true,
+            "rtlALaIzquierda": true
+          }
+        },
+        "ltr": {
+          "dir": "ltr",
+          "fija": {
+            "inicio": 0,
+            "centro": 100,
+            "fin": 400
+          },
+          "rejilla": {
+            "g1": 0,
+            "g2": 100,
+            "g3": 400
+          },
+          "borde": 480,
+          "pestanas": {
+            "scrollInicio": 0,
+            "tab1": 0,
+            "scrollTrasUltima": 660,
+            "maxScroll": 660
+          },
+          "barraAncho": 0,
+          "barraIzquierda": false,
+          "autoDir": {
+            "ar": "rtl",
+            "en": "ltr",
+            "mixto": "ltr"
+          },
+          "pseudoDir": {
+            "arEsRtl": true,
+            "enEsLtr": true
+          },
+          "rango": {
+            "antes": 50,
+            "trasDerecha": 52,
+            "clicDerecha": 100
+          },
+          "topLayer": {
+            "popover": "ltr",
+            "dialogModal": "ltr"
+          },
+          "anclaje": {
+            "soportado": true,
+            "ladoDerecho": true,
+            "x": 100,
+            "anclaX": 0
+          }
+        },
+        "rtl": {
+          "dir": "rtl",
+          "fija": {
+            "inicio": 1180,
+            "centro": 880,
+            "fin": 680
+          },
+          "rejilla": {
+            "g1": 1180,
+            "g2": 880,
+            "g3": 680
+          },
+          "borde": 0,
+          "pestanas": {
+            "scrollInicio": 0,
+            "tab1": 220,
+            "scrollTrasUltima": -660,
+            "maxScroll": 660
+          },
+          "barraAncho": 0,
+          "barraIzquierda": false,
+          "autoDir": {
+            "ar": "rtl",
+            "en": "ltr",
+            "mixto": "ltr"
+          },
+          "pseudoDir": {
+            "arEsRtl": true,
+            "enEsLtr": true
+          },
+          "rango": {
+            "antes": 50,
+            "trasDerecha": 52,
+            "clicDerecha": 0
+          },
+          "topLayer": {
+            "popover": "rtl",
+            "dialogModal": "rtl"
+          },
+          "anclaje": {
+            "soportado": true,
+            "ladoDerecho": false,
+            "x": 1117,
+            "anclaX": 1180
+          }
+        }
+      }
+    }
+  }
+}

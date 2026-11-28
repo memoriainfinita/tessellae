@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>10 rtl</title>
+<style>
+  body { margin: 0; font: 14px system-ui, sans-serif; }
+  #fija { display: flex; width: 600px; height: 40px; }
+  #fija > * { flex: none; }
+  #inicio { width: 100px; } #centro { width: 300px; } #fin { width: 200px; }
+  #rejilla { display: grid; grid-template-columns: 100px 300px 200px; width: 600px; height: 40px; }
+  #marco { position: relative; width: 600px; height: 60px; }
+  #borde { position: absolute; inset-inline-end: 0; inset-block-start: 0; width: 120px; height: 60px; }
+  #pestanas { display: flex; width: 300px; overflow-x: auto; }
+  #pestanas > button { flex: none; width: 80px; }
+  #barra { width: 200px; height: 80px; overflow-y: scroll; }
+  #barra > div { height: 400px; }
+  #ancla { anchor-name: --ancla; width: 100px; height: 20px; }
+  #anclado { position: absolute; position-anchor: --ancla; position-area: inline-end; width: 50px; height: 20px; margin: 0; }
+</style>
+</head>
+<body>
+<!-- dir comes from ?dir=ltr|rtl on the root; everything below inherits it. -->
+<div id="fija"><div id="inicio">start</div><div id="centro">main</div><div id="fin">end</div></div>
+<div id="rejilla"><div id="g1">1</div><div id="g2">2</div><div id="g3">3</div></div>
+<div id="marco"><div id="borde">edge</div></div>
+<div id="pestanas"></div>
+<div id="barra"><div></div></div>
+<p><span id="titulo-ar" dir="auto">مكتبة الأصوات</span> <span id="titulo-en" dir="auto">Sound library</span> <span id="titulo-mixto" dir="auto">Mixer مكتبة</span></p>
+<input id="rango" type="range" min="0" max="100" value="50" aria-label="size">
+<div id="ancla">anchor</div><div id="anclado" popover="manual">pop</div>
+<div id="pop" popover="manual">top layer</div>
+<dialog id="dlg">dialog</dialog>
+<script>
+  const dir = new URLSearchParams(location.search).get('dir') ?? 'ltr';
+  document.documentElement.dir = dir;
+  const tabs = document.getElementById('pestanas');
+  for (let i = 1; i <= 12; i++) { const b = document.createElement('button'); b.textContent = 'Tab ' + i; b.id = 'tab' + i; tabs.append(b); }
+
+  const x = (id) => Math.round(document.getElementById(id).getBoundingClientRect().left);
+  const dirDe = (id) => getComputedStyle(document.getElementById(id)).direction;
+  const coincide = (id, sel) => { try { return document.getElementById(id).matches(sel); } catch { return 'no soportado'; } };
+
+  window.medir = async () => {
+    const r = { dir };
+    r.fija = { inicio: x('inicio'), centro: x('centro'), fin: x('fin') };
+    r.rejilla = { g1: x('g1'), g2: x('g2'), g3: x('g3') };
+    r.borde = x('borde') - x('marco'); // relative: the 600 px container itself moves in RTL
+    // Tab strip scrolling: where is the start, what does scrollLeft look like at the end.
+    tabs.scrollLeft = 0;
+    r.pestanas = { scrollInicio: tabs.scrollLeft, tab1: x('tab1') - x('pestanas') };
+    document.getElementById('tab12').scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    r.pestanas.scrollTrasUltima = Math.round(tabs.scrollLeft);
+    tabs.scrollLeft = 0;
+    r.pestanas.maxScroll = tabs.scrollWidth - tabs.clientWidth;
+    // Vertical scrollbar side: clientLeft > 0 means it is on the left.
+    const barra = document.getElementById('barra');
+    r.barraAncho = barra.offsetWidth - barra.clientWidth; // 0: overlay scrollbars, side not measurable
+    r.barraIzquierda = barra.clientLeft > 0;
+    r.autoDir = { ar: dirDe('titulo-ar'), en: dirDe('titulo-en'), mixto: dirDe('titulo-mixto') };
+    r.pseudoDir = { arEsRtl: coincide('titulo-ar', ':dir(rtl)'), enEsLtr: coincide('titulo-en', ':dir(ltr)') };
+    // Range with the keyboard: does ArrowRight raise or lower the value in this direction?
+    const rango = document.getElementById('rango');
+    rango.value = 50;
+    r.rango = { antes: 50 };
+    // Top layer inherits direction from its DOM place?
+    const pop = document.getElementById('pop');
+    pop.showPopover();
+    r.topLayer = { popover: dirDe('pop') };
+    pop.hidePopover();
+    const dlg = document.getElementById('dlg');
+    dlg.showModal();
+    r.topLayer.dialogModal = dirDe('dlg');
+    dlg.close();
+    // Anchor positioning with a logical area.
+    r.anclaje = { soportado: CSS.supports('position-area', 'inline-end') };
+    const an = document.getElementById('anclado');
+    an.showPopover();
+    r.anclaje.ladoDerecho = x('anclado') >= x('ancla') + 100 - 1;
+    r.anclaje.x = x('anclado');
+    r.anclaje.anclaX = x('ancla');
+    an.hidePopover();
+    return r;
+  };
+</script>
+</body>
+</html>

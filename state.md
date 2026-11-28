@@ -18,7 +18,7 @@ Forma acordada con mykl el 2026-11-26: no un clon de dockview, sino dos capas.
 
 ## Status
 
-**Retomar por:** paso 1 del TODO, pruebas aisladas: hechas las 1 a 6 en Chrome, Firefox y WebKit, y la 7 con NVDA en Firefox y Chrome (`docs/pruebas.md`, Resultados). De la 7: el «expanded» que NVDA dice tras Escape se evita devolviendo el foco tras un fotograma pintado (dos `requestAnimationFrame`) o en una tarea nueva; uno solo no basta. El popover nativo sirve si la página intercepta el Escape y lleva el foco. En Chrome con NVDA no hay fallo y el resto se comporta igual; devolver el foco tras un fotograma vale para los dos. Siguen Xiaomi (8), aplazada por mykl el 2026-11-27 y que se confirma con él antes de lanzarla, y la decisión sobre JAWS, Orca y TalkBack (9). PRD en `docs/prd.md`, investigación en `docs/investigacion.md`. No hay prisa: Simulacrum sigue con dockview-core.
+**Retomar por:** paso 1 del TODO, pruebas aisladas: hechas en el PC todas las que no dependen del móvil: 1 a 6 y 10 (espejado) en Chrome, Firefox y WebKit, y la 7 con NVDA en Firefox y Chrome (`docs/pruebas.md`, Resultados). De la 7: el «expanded» que NVDA dice tras Escape se evita devolviendo el foco tras un fotograma pintado (dos `requestAnimationFrame`) o en una tarea nueva; uno solo no basta. El popover nativo sirve si la página intercepta el Escape y lleva el foco. En Chrome con NVDA no hay fallo y el resto se comporta igual; devolver el foco tras un fotograma vale para los dos. Quedan: Xiaomi (8) con TalkBack, aplazada por mykl hasta tener el móvil conectado y que se confirma con él antes de lanzarla; Orca, preparado en la VM `arr` pero sin correr porque su pantalla sale en negro (probable: 32 MB de vídeo con `vmsvga`, sin comprobar); JAWS no por ahora (mykl, 2026-11-27). PRD en `docs/prd.md`, investigación en `docs/investigacion.md`. No hay prisa: Simulacrum sigue con dockview-core.
 
 **Fase:** draft
 
@@ -49,16 +49,17 @@ Forma acordada con mykl el 2026-11-26: no un clon de dockview, sino dos capas.
 Orden de trabajo aprobado por mykl el 2026-11-26. Sin código hasta tener el diseño aprobado.
 
 1. [ ] Pruebas aisladas de lo difícil, en una carpeta propia sin tocar ninguna app:
-   - Antes: comprobar qué lectores de pantalla se pueden usar de verdad (VoiceOver en el Mac, Orca en qué máquina, JAWS si su modo de prueba basta)
-   - No recargar iframes ni vídeo, ventana aparte, arrastre con el dedo, anuncios con NVDA, espejado de derecha a izquierda
-   - Ventana flotante como `dialog` no modal o como `region` con nombre, con NVDA
+   - Lectores: NVDA hecho en Firefox y Chrome; Orca preparado en la VM `arr`, bloqueado por la pantalla en negro; JAWS no por ahora; VoiceOver aparcado con el Mac
+   - Arrastre con el dedo (Xiaomi)
+   - Hecho: espejado de derecha a izquierda (el separador decide las flechas; `scrollLeft` negativo en RTL)
+   - Hecho: flotante como `region` mejor que `dialog` con NVDA (`dialog` lee todo el contenido al entrar)
    - Contenido en `<slot>` movido cambiando su asignación: no recarga en Chrome, Firefox ni WebKit; falta Safari real (Mac aparcado)
    - Causa de los fallos táctiles del Xiaomi
    - Hecho: iframe y vídeo movidos con `moveBefore()` no se recargan en Chrome y Firefox
    - Hecho: el `<video>` sigue reproduciéndose al pasar a una ventana aparte; los iframes se recargan
    - Hecho: el nodo anfitrión movido con `moveBefore()` conserva estado, foco y cursor en los seis marcos
    - Hecho: `content-visibility: hidden` frena iframes en Chrome y no pausa el vídeo
-   - Panel del borde y hoja de móvil con `<dialog popover>`, con NVDA y TalkBack; atrás de Android y Escape
+   - Hoja de móvil con `<dialog popover>` y TalkBack; atrás de Android (Xiaomi). Con NVDA y Escape, hecho
 2. [ ] Spec técnica a partir de `docs/prd.md`, con alcance decidido el 2026-11-27: modelo del núcleo, registro de paneles, formato guardado y migraciones, órdenes compartidas. Capturar, verificar y estructurar
 3. [ ] Lienzo de diseño de cada presentación y tipo de contenedor, en claro, oscuro, alto contraste y de derecha a izquierda
 4. [ ] Git cuando empiece el código

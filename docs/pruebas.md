@@ -27,6 +27,9 @@ Paso 1 del TODO de `state.md`. Diseño aprobado por mykl el 2026-11-27. Banco en
 7. NVDA en silencio con Firefox: flotante como `dialog` o `region`, `<dialog popover>`, `ariaNotify()`. Se confirma con mykl antes de lanzarlo
 8. Xiaomi: dockview-core con toques reales por `adb input` frente a toques por CDP. Se confirma con mykl antes
 9. Según lo que decida mykl: JAWS, Orca, TalkBack. Mac aparcado por mykl el 2026-11-27
+   - JAWS: no por ahora (mykl, 2026-11-27). No deja en un log de texto lo que dice y su demo exige instalar controladores; NVDA queda como referencia en Windows
+   - Orca: preparado y sin correr. Instalado en la VM `arr` (46.1), página automática (`07-nvda/index.html?auto=1`) y `07-nvda/orca.sh` copiados a `~/docker/orca-lab/`. La pantalla de la VM sale en negro, también capturada desde VirtualBox, así que no se puede entrar en el escritorio. Causa probable, sin comprobar: 32 MB de memoria de vídeo con `vmsvga`
+10. Espejado de derecha a izquierda en los tres motores, contra la misma página en LTR. Estaba en el TODO de `state.md` y faltaba en este orden
 
 ## Resultados
 
@@ -120,6 +123,7 @@ NVDA 2026.3.1 portátil en `pruebas/.nvda/` (fuera de git), sin instalar, en ing
   - NVDA lee el evento de foco antes de recibir el cambio de estado. El estado sí le llega: un poco después ya dice «collapsed»
   - Devolviendo el foco 150 ms más tarde se arregla. Queda sin probar si basta un `requestAnimationFrame` o un `setTimeout` de 0. Con un popover nativo no se puede retrasar el foco, porque el navegador lo devuelve él solo al cerrar
   - «Mixer button» sale también en las variantes con `div`, así que tampoco depende del popover
+  - En la segunda ronda, `div-500` y el último paso de `div-150` no cuentan: el PC se usó durante esos pasos y NVDA leyó otras ventanas. Esas líneas se han quitado del JSON
 - **Cuánto hay que esperar** (`07-nvda/foco-raf.mjs`). Se probaron las dos cosas a la vez:
   - con el `div`, qué retraso basta
   - con el popover nativo, si la página puede quitarle al navegador la devolución del foco. Se para el Escape, se saca el foco del popover antes de `hidePopover()` y se devuelve después. Comprobado antes sin NVDA: con 300 ms de retraso, el foco vuelve a los 302 ms, así que el navegador no lo devuelve por su cuenta
@@ -148,5 +152,29 @@ Chrome 158 del sistema, visible, con `--force-renderer-accessibility`, y NVDA 20
 - **Prueba base: igual que Firefox en todo.** `dialog` lee el contenido entero y `region` anuncia nombre y rol en una frase. `<dialog popover>` se comporta como `dialog`, y tanto `ariaNotify` como la región viva se leen. «Mixer button» sale también tras Escape
 - **Escape: en Chrome no hay fallo.** Las 16 pasadas dicen «collapsed», también los dos controles: el foco devuelto por el navegador y el foco devuelto en la misma tarea. Chrome entrega el cambio de estado antes que el foco. El control no falla aquí porque el fallo es de Firefox, no porque el detector no funcione: en Firefox el mismo detector sí lo detectó
 - **Conclusión para el dock:** devolver el foco tras un fotograma pintado arregla Firefox y no cambia nada en Chrome. Vale para los dos
-  - En la segunda ronda de la prueba anterior, `div-500` y el último paso de `div-150` no cuentan: el PC se usó durante esos pasos y NVDA leyó otras ventanas. Esas líneas se han quitado del JSON
-- Falta Chrome con NVDA, y JAWS
+
+### 10. Espejado de derecha a izquierda
+
+`dir="rtl"` en la raíz, en los tres motores. Control: todas las medidas se repiten en LTR, y una propiedad solo cuenta como espejada si cambia respecto a LTR en el sentido esperado. Una pasada; son medidas deterministas.
+
+| | Chrome | Firefox | WebKit |
+|---|---|---|---|
+| `flex` en fila y `grid` | se espejan | se espejan | se espejan |
+| `inset-inline-end: 0` (panel pegado al final) | pasa a la izquierda | pasa a la izquierda | pasa a la izquierda |
+| Tira de pestañas desbordada | empieza por la derecha; `scrollLeft` va de 0 a −660 | igual | igual |
+| `dir="auto"` en títulos | árabe → rtl, inglés → ltr, «Mixer مكتبة» → ltr (manda el primer carácter fuerte) | igual | igual |
+| `:dir()` | funciona | funciona | funciona |
+| Capa superior (`popover`, `dialog` modal) | hereda rtl de su sitio en el DOM | igual | igual |
+| Anclaje con `position-area: inline-end` | soportado, se espeja | soportado, se espeja | soportado, se espeja |
+| `input type=range`: flecha derecha | baja el valor (sigue la vista) | baja el valor | **sube el valor** |
+| `input type=range`: clic en el extremo derecho | 0 | 0 | 0 |
+| Lado de la barra de desplazamiento vertical | no medible: en headless las barras se superponen y no ocupan ancho | igual | igual |
+
+- **Lo que el navegador espeja solo:** la disposición hecha con propiedades lógicas, `flex`, `grid` y anclaje. Si el dock usa `start` y `end`, como dice el PRD, la presentación se espeja sin código propio
+- **Lo que tiene que hacer el dock:**
+  - las flechas del separador y de las pestañas (el navegador no las mapea por él)
+  - el desplazamiento de la tira de pestañas: `scrollLeft` es negativo en RTL en los tres, así que hay que usar `scrollIntoView` o contar con el signo
+  - el sentido del arrastre: `clientX` no se espeja
+- **Las flechas no coinciden entre navegadores:** en un `range` con RTL, flecha derecha baja el valor en Chrome y Firefox (sigue lo que se ve) y lo sube en WebKit. Confirma que el separador del dock tiene que decidir él qué hace cada flecha, sin delegarlo en un `range` nativo. La APG pide que sigan la dirección visual
+- **`dir="auto"`** decide por el primer carácter fuerte. Un título que empieza en inglés y sigue en árabe sale en ltr. Sirve para títulos de paneles que pone el usuario
+- Falta lo que solo puede decir quien lee árabe o hebreo (`state.md`, Aparte), y el lado de la barra de desplazamiento con barras clásicas
