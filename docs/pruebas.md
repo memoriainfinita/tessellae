@@ -28,7 +28,12 @@ Paso 1 del TODO de `state.md`. Diseño aprobado por mykl el 2026-11-27. Banco en
 8. Xiaomi: dockview-core con toques reales por `adb input` frente a toques por CDP. Se confirma con mykl antes
 9. Según lo que decida mykl: JAWS, Orca, TalkBack. Mac aparcado por mykl el 2026-11-27
    - JAWS: no por ahora (mykl, 2026-11-27). No deja en un log de texto lo que dice y su demo exige instalar controladores; NVDA queda como referencia en Windows
-   - Orca: preparado y sin correr. Instalado en la VM `arr` (46.1), página automática (`07-nvda/index.html?auto=1`) y `07-nvda/orca.sh` copiados a `~/docker/orca-lab/`. La pantalla de la VM sale en negro, también capturada desde VirtualBox, así que no se puede entrar en el escritorio. Causa probable, sin comprobar: 32 MB de memoria de vídeo con `vmsvga`
+   - Orca: parado por mykl el 2026-11-28 sin ninguna pasada válida. Instalado en la VM `arr` (46.1), página automática (`07-nvda/index.html?auto=1`) y `07-nvda/orca.sh` copiados a `~/docker/orca-lab/`. La pantalla en negro de la VM se arregló actualizando VirtualBox a 7.2.22. Tres pasadas:
+     - Lanzado desde SSH, Orca recibe SIGKILL a los pocos segundos. `orca.sh` lanza ahora Orca y Firefox como unidades de usuario (`systemd-run --user`) dentro de la sesión gráfica. `orca --quit` no existe en la 46.1
+     - Primera pasada: el control no dijo nada y Firefox abrió una pestaña nueva. Desde el paso 13 GNOME bloqueó la sesión (`idle-delay` de 300 s) y Orca pasó a leer la pantalla de bloqueo. `orca.sh` mantiene ahora la sesión despierta con `gnome-session-inhibit --inhibit idle` y no arranca si está bloqueada
+     - Segunda: empezó con la sesión ya bloqueada
+     - Tercera: gnome-shell 46.0 cayó con SIGSEGV a los 2 s de arrancar Orca y se llevó la sesión gráfica. Hipótesis sin comprobar: activar `toolkit-accessibility` con la sesión en marcha. Lo siguiente sería dejarla activa de forma fija e iniciar sesión después
+     - Indicio de la primera pasada, sin valor de resultado: con el foco devuelto por el navegador tras cerrar el popover, Orca dijo «Open edge panel collapsed», donde NVDA en Firefox decía «expanded». Con dos `requestAnimationFrame`, también «collapsed». `ariaNotify` se lee
 10. Espejado de derecha a izquierda en los tres motores, contra la misma página en LTR. Estaba en el TODO de `state.md` y faltaba en este orden
 
 ## Resultados
@@ -152,6 +157,26 @@ Chrome 158 del sistema, visible, con `--force-renderer-accessibility`, y NVDA 20
 - **Prueba base: igual que Firefox en todo.** `dialog` lee el contenido entero y `region` anuncia nombre y rol en una frase. `<dialog popover>` se comporta como `dialog`, y tanto `ariaNotify` como la región viva se leen. «Mixer button» sale también tras Escape
 - **Escape: en Chrome no hay fallo.** Las 16 pasadas dicen «collapsed», también los dos controles: el foco devuelto por el navegador y el foco devuelto en la misma tarea. Chrome entrega el cambio de estado antes que el foco. El control no falla aquí porque el fallo es de Firefox, no porque el detector no funcione: en Firefox el mismo detector sí lo detectó
 - **Conclusión para el dock:** devolver el foco tras un fotograma pintado arregla Firefox y no cambia nada en Chrome. Vale para los dos
+
+### 8. Xiaomi: toques reales y por CDP
+
+Xiaomi 24094RAD4G (HyperOS 2, Android 15), Chrome 157.0.8103.78, `devicePixelRatio` 2,95. dockview-core 8.9.0, la versión de Simulacrum, con dos grupos uno encima del otro (A1, A2, A3 arriba; B1 abajo) para que las pestañas no desborden. Cada gesto se inyecta de dos formas: toque real de Android (`input tap`, `input swipe`, `input motionevent`) y toque por CDP (`Input.dispatchTouchEvent`), como en Simulacrum. La página se lee siempre por CDP. Cinco repeticiones de cada caso (`08-tactil/prueba.mjs`, `08-tactil.json`).
+
+Controles: el toque de calibración cae en `#calib` a menos de 3 px de lo previsto y el toque en zona vacía no cambia nada. Los dos pasan 10 de 10.
+
+| Caso | Real | CDP |
+|---|---|---|
+| Toque en el centro de la pestaña inactiva | cierra el panel (5 de 5) | cierra el panel (5 de 5) |
+| Toque sobre el texto del título | la activa (5 de 5) | la activa (5 de 5) |
+| Arrastrar el separador 80 px | cambia 80 px (5 de 5) | cambia 80 px (5 de 5) |
+| Mantener 350 ms y llevar A3 al grupo B | se mueve (5 de 5) | se mueve (5 de 5) |
+
+- **El cierre al tocar una pestaña no es un fallo del toque.** La pestaña mide 62 × 35 px y su botón de cerrar 27 × 27 px, visible también en las pestañas inactivas, con el centro 10 px a la derecha del de la pestaña. El dedo en medio de la pestaña cae en el botón de cerrar (`dv-default-tab-action`). Lo único que solo activa es el texto del título: 15 × 15 px. Es lo que pasó en Simulacrum
+- **Real y CDP llegan igual a la página:** la misma secuencia (`pointerdown` táctil, captura de puntero, `touchstart`, `pointerup`, `click`) y el mismo resultado. Los toques por CDP sirven para probar el dock. Solo cambia la densidad de `pointermove` en el arrastre (33 reales frente a 10 por CDP, porque así se inyectaron)
+- **El separador funciona con los dos** cuando el toque cae exacto en él. Mide 4 px de alto (12 px físicos); un dedo real no acierta así. El fallo de Simulacrum con el separador no se reproduce aquí y su causa sigue sin saberse: puede ser la puntería o algo de Simulacrum, sin comprobar
+- **El arrastre de pestaña** con 350 ms de espera llega a moverla; adb lo sostuvo 390 a 401 ms, CDP 390 a 409 ms. No se probó la pulsación larga de 500 ms que compite con él
+- Para el dock: la zona que activa la pestaña y la que la cierra no se solapan, y las dos con objetivo táctil amplio; el separador con zona de toque mayor que su raya
+- Defecto del registro, sin efecto en los resultados: el evento `dv:activo` se anota como `undefined` porque `onDidActivePanelChange` no entrega el panel como se esperaba. El veredicto se toma del estado de dockview, que sí es correcto
 
 ### 10. Espejado de derecha a izquierda
 

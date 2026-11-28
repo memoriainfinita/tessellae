@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>08 tactil</title>
+<style>
+  /* Fixed, non-scrolling page: the browser's address bar must not move between taps,
+     or the screen-to-CSS offset measured by the calibration tap stops being valid. */
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; font: 16px system-ui, sans-serif; background: #fff; color: #111; }
+  #app { position: absolute; inset: 0 0 96px 0; }
+  #pie { position: absolute; left: 0; right: 0; bottom: 0; height: 96px; display: flex; }
+  #vacio { flex: 1; background: #eee; display: grid; place-items: center; }
+  #calib { width: 96px; background: #cde; display: grid; place-items: center; }
+  .contenido { padding: 12px; height: 100%; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="pie"><div id="vacio">empty</div><div id="calib">calib</div></div>
+<script src="vendor/dockview-core.js"></script>
+<script>
+  const dv = window['dockview-core'];
+  const app = document.getElementById('app');
+  let api = null;
+  const t0 = performance.now();
+  const registro = [];
+
+  // Short description of an event target: tag, id, dockview classes, panel title.
+  function describir(el) {
+    if (!(el instanceof Element)) return String(el);
+    const clases = [...el.classList].filter((c) => c.startsWith('dv-')).slice(0, 2).join('.');
+    const tab = el.closest('.dv-tab');
+    return [el.tagName.toLowerCase(), el.id && `#${el.id}`, clases && `.${clases}`, tab && `[tab ${tab.textContent.trim()}]`]
+      .filter(Boolean).join('');
+  }
+
+  const TIPOS = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'gotpointercapture', 'lostpointercapture',
+    'touchstart', 'touchmove', 'touchend', 'touchcancel', 'click', 'contextmenu', 'dragstart'];
+  for (const tipo of TIPOS) {
+    document.addEventListener(tipo, (e) => {
+      const p = e.touches?.[0] ?? e.changedTouches?.[0] ?? e;
+      registro.push({
+        t: Math.round(performance.now() - t0), tipo,
+        puntero: e.pointerType ?? null,
+        x: Math.round(p.clientX ?? 0), y: Math.round(p.clientY ?? 0),
+        diana: describir(e.target),
+        cancelable: e.cancelable,
+      });
+    }, { capture: true, passive: true });
+  }
+
+  function anotar(tipo, datos) {
+    registro.push({ t: Math.round(performance.now() - t0), tipo, ...datos });
+  }
+
+  function crear() {
+    if (api) api.dispose();
+    app.replaceChildren();
+    api = dv.createDockview(app, {
+      theme: dv.themeLight,
+      createComponent: ({ id }) => {
+        const element = document.createElement('div');
+        element.className = 'contenido';
+        element.textContent = `content ${id}`;
+        return { element, init() {} };
+      },
+    });
+    api.addPanel({ id: 'a1', component: 'c', title: 'A1' });
+    api.addPanel({ id: 'a2', component: 'c', title: 'A2', position: { referencePanel: 'a1' } });
+    api.addPanel({ id: 'a3', component: 'c', title: 'A3', position: { referencePanel: 'a1' } });
+    api.addPanel({ id: 'b1', component: 'c', title: 'B1', position: { referencePanel: 'a1', direction: 'below' } });
+    api.getPanel('a1').api.setActive();
+    api.onDidActivePanelChange((p) => anotar('dv:activo', { panel: p?.id ?? null }));
+    api.onDidRemovePanel((p) => anotar('dv:quitado', { panel: p.id }));
+    api.onDidMovePanel((e) => anotar('dv:movido', { panel: e.panel.id }));
+    api.onDidAddGroup((g) => anotar('dv:grupo+', { grupo: g.id }));
+    api.onDidRemoveGroup((g) => anotar('dv:grupo-', { grupo: g.id }));
+  }
+
+  function rect(el) {
+    const r = el.getBoundingClientRect();
+    return { x: r.x, y: r.y, w: r.width, h: r.height, cx: r.x + r.width / 2, cy: r.y + r.height / 2 };
+  }
+  const tab = (titulo) => [...document.querySelectorAll('.dv-tab')].find((t) => t.textContent.trim() === titulo);
+  const grupoDe = (id) => api.getPanel(id)?.group;
+
+  window.prueba = {
+    version: () => document.querySelector('script[src*=dockview]') && '8.9.0',
+    reiniciar() { crear(); registro.length = 0; return this.estado(); },
+    registro: () => registro.slice(),
+    limpiar() { registro.length = 0; },
+    estado() {
+      const a = grupoDe('a1');
+      return {
+        paneles: api.panels.map((p) => p.id).sort(),
+        grupos: api.groups.map((g) => ({ paneles: g.panels.map((p) => p.id), activo: g.activePanel?.id ?? null, alto: Math.round(g.height) })),
+        activoA: a?.activePanel?.id ?? null,
+        altoA: Math.round(a?.height ?? 0),
+        a3ConB1: grupoDe('a3') === grupoDe('b1'),
+      };
+    },
+    // Targets in CSS px of the layout viewport.
+    dianas() {
+      const sash = [...document.querySelectorAll('.dv-sash')].find((s) => s.getBoundingClientRect().width > 0);
+      return {
+        dpr: devicePixelRatio, vw: innerWidth, vh: innerHeight, screenH: screen.height, screenW: screen.width,
+        tabA2: rect(tab('A2')), tabA3: rect(tab('A3')),
+        // The close button is 27 px wide and covers the centre of a narrow tab:
+        // the title text is the part of the tab that only activates it.
+        tituloA2: rect(tab('A2').querySelector('.dv-default-tab-content')),
+        tituloA3: rect(tab('A3').querySelector('.dv-default-tab-content')),
+        cerrarA2: tab('A2').querySelector('.dv-default-tab-action') ? rect(tab('A2').querySelector('.dv-default-tab-action')) : null,
+        sash: sash ? rect(sash) : null,
+        contenidoB1: rect(grupoDe('b1').element.querySelector('.dv-content-container')),
+        vacio: rect(document.getElementById('vacio')),
+        calib: rect(document.getElementById('calib')),
+      };
+    },
+  };
+  crear();
+</script>
+</body>
+</html>

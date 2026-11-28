@@ -1,6 +1,6 @@
 ---
 created: 2026-11-26
-last_updated: 2026-11-27
+last_updated: 2026-11-28
 ---
 
 # dock-v0 — state
@@ -18,11 +18,11 @@ Forma acordada con mykl el 2026-11-26: no un clon de dockview, sino dos capas.
 
 ## Status
 
-**Retomar por:** paso 1 del TODO, pruebas aisladas: hechas en el PC todas las que no dependen del móvil: 1 a 6 y 10 (espejado) en Chrome, Firefox y WebKit, y la 7 con NVDA en Firefox y Chrome (`docs/pruebas.md`, Resultados). De la 7: el «expanded» que NVDA dice tras Escape se evita devolviendo el foco tras un fotograma pintado (dos `requestAnimationFrame`) o en una tarea nueva; uno solo no basta. El popover nativo sirve si la página intercepta el Escape y lleva el foco. En Chrome con NVDA no hay fallo y el resto se comporta igual; devolver el foco tras un fotograma vale para los dos. Quedan: Xiaomi (8) con TalkBack, aplazada por mykl hasta tener el móvil conectado y que se confirma con él antes de lanzarla; Orca, preparado en la VM `arr` pero sin correr porque su pantalla sale en negro (probable: 32 MB de vídeo con `vmsvga`, sin comprobar); JAWS no por ahora (mykl, 2026-11-27). PRD en `docs/prd.md`, investigación en `docs/investigacion.md`. No hay prisa: Simulacrum sigue con dockview-core.
+**Retomar por:** paso 1 del TODO, pruebas aisladas: hechas en el PC todas las que no dependen del móvil: 1 a 6 y 10 (espejado) en Chrome, Firefox y WebKit, y la 7 con NVDA en Firefox y Chrome (`docs/pruebas.md`, Resultados). De la 7: el «expanded» que NVDA dice tras Escape se evita devolviendo el foco tras un fotograma pintado (dos `requestAnimationFrame`) o en una tarea nueva; uno solo no basta. El popover nativo sirve si la página intercepta el Escape y lleva el foco. En Chrome con NVDA no hay fallo y el resto se comporta igual; devolver el foco tras un fotograma vale para los dos. Quedan: en el Xiaomi, TalkBack y la hoja de móvil con el botón atrás, que se confirman con mykl antes de lanzarlas (el arrastre con el dedo, prueba 8, hecho el 2026-11-28); Orca, parado por mykl el 2026-11-28 sin pasada válida (la tercera tumbó gnome-shell; detalle y siguiente paso en `docs/pruebas.md`, punto 9); JAWS no por ahora (mykl, 2026-11-27). PRD en `docs/prd.md`, investigación en `docs/investigacion.md`. No hay prisa: Simulacrum sigue con dockview-core.
 
 **Fase:** draft
 
-- Solo `state.md`, `docs/investigacion.md` y `docs/prd.md`. Sin código ni git
+- Sin código del dock. En git: `state.md`, `docs/` (investigación, PRD, pruebas) y el banco de pruebas aisladas en `pruebas/`
 - Nombre provisional `dock-v0`, elegido por mykl el 2026-11-26 a la espera del definitivo
 - Punto de partida (dockview) y lo hecho a mano en otros proyectos: `docs/investigacion.md`, movido desde aquí el 2026-11-27
 - PRD con el alcance decidido por mykl el 2026-11-27 sobre todas las investigaciones: qué va y qué no (sección «No va»). Copias anteriores en `.backups/`
@@ -49,12 +49,12 @@ Forma acordada con mykl el 2026-11-26: no un clon de dockview, sino dos capas.
 Orden de trabajo aprobado por mykl el 2026-11-26. Sin código hasta tener el diseño aprobado.
 
 1. [ ] Pruebas aisladas de lo difícil, en una carpeta propia sin tocar ninguna app:
-   - Lectores: NVDA hecho en Firefox y Chrome; Orca preparado en la VM `arr`, bloqueado por la pantalla en negro; JAWS no por ahora; VoiceOver aparcado con el Mac
-   - Arrastre con el dedo (Xiaomi)
+   - Lectores: NVDA hecho en Firefox y Chrome; Orca parado sin pasada válida (gnome-shell cae al arrancarlo); JAWS no por ahora; VoiceOver aparcado con el Mac
+   - Hecho: arrastre con el dedo (Xiaomi). Toques reales y por CDP dan lo mismo; el cierre al tocar una pestaña es el botón de cerrar de dockview tapando el centro de la pestaña (`docs/pruebas.md`, 8)
    - Hecho: espejado de derecha a izquierda (el separador decide las flechas; `scrollLeft` negativo en RTL)
    - Hecho: flotante como `region` mejor que `dialog` con NVDA (`dialog` lee todo el contenido al entrar)
    - Contenido en `<slot>` movido cambiando su asignación: no recarga en Chrome, Firefox ni WebKit; falta Safari real (Mac aparcado)
-   - Causa de los fallos táctiles del Xiaomi
+   - Causa de los fallos táctiles del Xiaomi: la de la pestaña, hallada; la del separador no se reproduce y sigue sin saberse
    - Hecho: iframe y vídeo movidos con `moveBefore()` no se recargan en Chrome y Firefox
    - Hecho: el `<video>` sigue reproduciéndose al pasar a una ventana aparte; los iframes se recargan
    - Hecho: el nodo anfitrión movido con `moveBefore()` conserva estado, foco y cursor en los seis marcos
@@ -62,7 +62,6 @@ Orden de trabajo aprobado por mykl el 2026-11-26. Sin código hasta tener el dis
    - Hoja de móvil con `<dialog popover>` y TalkBack; atrás de Android (Xiaomi). Con NVDA y Escape, hecho
 2. [ ] Spec técnica a partir de `docs/prd.md`, con alcance decidido el 2026-11-27: modelo del núcleo, registro de paneles, formato guardado y migraciones, órdenes compartidas. Capturar, verificar y estructurar
 3. [ ] Lienzo de diseño de cada presentación y tipo de contenedor, en claro, oscuro, alto contraste y de derecha a izquierda
-4. [ ] Git cuando empiece el código
 
 Aparte:
 

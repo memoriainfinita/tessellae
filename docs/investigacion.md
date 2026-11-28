@@ -582,7 +582,7 @@ Buscado el 2026-11-26.
 
 - Arrastrar y la pulsación larga del menú compiten por el mismo gesto; en Simulacrum la pulsación larga abre el menú de la pestaña. Los dos umbrales se fijan juntos
 - El arrastre por teclado de dnd-kit se basa en píxeles y no sirve para muelles. Lo nuestro es elegir un destino de una lista (pila, lado, zona nueva), que ya da el menú de mover; el arrastre de teclado sería esa misma orden con anuncios
-- [PENDIENTE] La causa de los fallos del Xiaomi no se sabe. dockview ya usa eventos de puntero con el dedo, así que no es el arrastre nativo. Se prueba en las pruebas aisladas (paso 1 del TODO)
+- Fallos del Xiaomi, probados el 2026-11-28 (`docs/pruebas.md`, 8): la pestaña que se cerraba al tocarla era el botón de cerrar de dockview, que tapa el centro de una pestaña estrecha; con toques reales pasa igual que por CDP. [PENDIENTE] El separador que no cambiaba de tamaño no se reproduce con el toque exacto; la causa sigue sin saberse
 
 Fuentes: https://w3c.github.io/aria/, https://github.com/clauderic/dnd-kit (`packages/dom`), dockview-core 8.9.0 instalado en `0_draft\simulacrum\node_modules`
 
