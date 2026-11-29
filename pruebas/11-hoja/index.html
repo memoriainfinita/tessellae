@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>11 hoja</title>
+<style>
+  /* Fixed, non-scrolling page, as in 08: the tap offset measured on inicio.html stays valid. */
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; font: 16px system-ui, sans-serif; background: #fff; color: #111; }
+  #abrir { position: absolute; left: 50%; top: 30%; translate: -50% -50%; width: 220px; height: 96px; font-size: 20px; }
+  /* The mobile sheet: bottom half of the screen, whatever element carries it. */
+  .hoja { position: fixed; inset: auto 0 0 0; top: auto; width: auto; max-width: none; height: 50%; margin: 0;
+    box-sizing: border-box; padding: 16px; border: 0; border-top: 2px solid #345; background: #eef; color: #111; }
+  .hoja[hidden] { display: none; }
+  .hoja button { font-size: 18px; padding: 8px 16px; }
+</style>
+</head>
+<body>
+<button id="abrir" type="button">Open sheet</button>
+<script>
+  // ?v=dialogModal|dialogPopover|divPopover|closeWatcher|control  &modo=toque|script  &n=case id
+  const q = new URLSearchParams(location.search);
+  const V = q.get('v');
+  const MODO = q.get('modo');
+  const CLAVE = `hoja11:${q.get('n')}`;
+  const t0 = performance.now();
+
+  // Log kept in sessionStorage: it survives the page being left by a back press.
+  function anotar(tipo, datos = {}) {
+    const reg = JSON.parse(sessionStorage.getItem(CLAVE) ?? '[]');
+    reg.push({ t: Math.round(performance.now() - t0), tipo, activacion: navigator.userActivation?.isActive ?? null, ...datos });
+    sessionStorage.setItem(CLAVE, JSON.stringify(reg));
+  }
+  function describir(el) {
+    if (!(el instanceof Element)) return String(el);
+    return el.id ? `#${el.id}` : el.tagName.toLowerCase();
+  }
+
+  // The sheet element for each variant.
+  const hoja = document.createElement(V === 'dialogModal' || V === 'dialogPopover' ? 'dialog' : 'div');
+  hoja.id = 'hoja';
+  hoja.className = 'hoja';
+  hoja.setAttribute('aria-label', 'Sheet');
+  if (V === 'dialogPopover' || V === 'divPopover') hoja.popover = 'auto';
+  if (V === 'closeWatcher' || V === 'control') { hoja.hidden = true; hoja.setAttribute('role', 'region'); }
+  hoja.innerHTML = '<p>Sheet content</p><button id="cerrar" type="button">Close</button>';
+  document.body.append(hoja);
+
+  let watcher = null;
+  function abierta() {
+    if (V === 'dialogModal') return hoja.open;
+    if (V === 'dialogPopover' || V === 'divPopover') return hoja.matches(':popover-open');
+    return !hoja.hidden;
+  }
+  function abrir() {
+    if (V === 'dialogModal') hoja.showModal();
+    else if (V === 'dialogPopover' || V === 'divPopover') hoja.showPopover();
+    else {
+      hoja.hidden = false;
+      if (V === 'closeWatcher') {
+        if (typeof CloseWatcher !== 'function') anotar('sinCloseWatcher');
+        else {
+          watcher = new CloseWatcher();
+          watcher.addEventListener('cancel', (e) => anotar('cw:cancel', { cancelable: e.cancelable }));
+          watcher.addEventListener('close', () => { anotar('cw:close'); hoja.hidden = true; watcher = null; });
+        }
+      }
+    }
+    anotar('abierta', { abierta: abierta(), foco: describir(document.activeElement) });
+  }
+  function cerrar() {
+    if (V === 'dialogModal') hoja.close();
+    else if (V === 'dialogPopover' || V === 'divPopover') hoja.hidePopover();
+    else if (watcher) watcher.close();
+    else hoja.hidden = true;
+  }
+
+  for (const tipo of ['cancel', 'close', 'beforetoggle', 'toggle']) {
+    hoja.addEventListener(tipo, (e) => anotar(tipo, { cancelable: e.cancelable, estado: e.newState ?? null }));
+  }
+  for (const tipo of ['popstate', 'pagehide', 'pageshow', 'keydown', 'keyup']) {
+    window.addEventListener(tipo, (e) => anotar(tipo, { key: e.key ?? null, persisted: e.persisted ?? null }), { capture: true });
+  }
+  document.addEventListener('pointerdown', (e) => anotar('pointerdown', { diana: describir(e.target) }), { capture: true, passive: true });
+  document.getElementById('abrir').addEventListener('click', abrir);
+  document.getElementById('cerrar').addEventListener('click', cerrar);
+
+  window.prueba = {
+    estado: () => ({ v: V, modo: MODO, abierta: abierta(), foco: describir(document.activeElement), closeWatcher: typeof CloseWatcher === 'function' }),
+    abrir: () => { const r = document.getElementById('abrir').getBoundingClientRect(); return { cx: r.x + r.width / 2, cy: r.y + r.height / 2 }; },
+  };
+  anotar('cargada', { v: V, modo: MODO });
+  // Script mode: opened from a timer, with no user activation on the page.
+  if (MODO === 'script') setTimeout(abrir, 600);
+</script>
+</body>
+</html>

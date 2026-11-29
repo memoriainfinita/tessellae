@@ -27,6 +27,7 @@ Paso 1 del TODO de `state.md`. Diseño aprobado por mykl el 2026-11-27. Banco en
 7. NVDA en silencio con Firefox: flotante como `dialog` o `region`, `<dialog popover>`, `ariaNotify()`. Se confirma con mykl antes de lanzarlo
 8. Xiaomi: dockview-core con toques reales por `adb input` frente a toques por CDP. Se confirma con mykl antes
 9. Según lo que decida mykl: JAWS, Orca, TalkBack. Mac aparcado por mykl el 2026-11-27
+   - TalkBack (17.1, Xiaomi), reconocimiento del 2026-11-29: se activa por adb (`settings put secure enabled_accessibility_services …TalkBackService` y `accessibility_enabled 1`) y abre su tutorial; se quita con `settings delete` y `accessibility_enabled 0`. Logcat no recoge lo que dice: solo que hubo voz (`SpeechControllerImpl`, motor de Google). Para leer las frases quedan su registro detallado (ajustes de desarrollador de TalkBack, sin probar) o el árbol de accesibilidad, que da nombre, rol y estado pero no los anuncios. El volumen de accesibilidad no baja de 1 y solo se cambia con las teclas de volumen
    - JAWS: no por ahora (mykl, 2026-11-27). No deja en un log de texto lo que dice y su demo exige instalar controladores; NVDA queda como referencia en Windows
    - Orca: parado por mykl el 2026-11-28 sin ninguna pasada válida. Instalado en la VM `arr` (46.1), página automática (`07-nvda/index.html?auto=1`) y `07-nvda/orca.sh` copiados a `~/docker/orca-lab/`. La pantalla en negro de la VM se arregló actualizando VirtualBox a 7.2.22. Tres pasadas:
      - Lanzado desde SSH, Orca recibe SIGKILL a los pocos segundos. `orca.sh` lanza ahora Orca y Firefox como unidades de usuario (`systemd-run --user`) dentro de la sesión gráfica. `orca --quit` no existe en la 46.1
@@ -35,6 +36,7 @@ Paso 1 del TODO de `state.md`. Diseño aprobado por mykl el 2026-11-27. Banco en
      - Tercera: gnome-shell 46.0 cayó con SIGSEGV a los 2 s de arrancar Orca y se llevó la sesión gráfica. Hipótesis sin comprobar: activar `toolkit-accessibility` con la sesión en marcha. Lo siguiente sería dejarla activa de forma fija e iniciar sesión después
      - Indicio de la primera pasada, sin valor de resultado: con el foco devuelto por el navegador tras cerrar el popover, Orca dijo «Open edge panel collapsed», donde NVDA en Firefox decía «expanded». Con dos `requestAnimationFrame`, también «collapsed». `ariaNotify` se lee
 10. Espejado de derecha a izquierda en los tres motores, contra la misma página en LTR. Estaba en el TODO de `state.md` y faltaba en este orden
+11. Xiaomi: hoja de móvil y botón atrás de Android, con `<dialog>`, `popover` y CloseWatcher. Confirmada por mykl el 2026-11-29
 
 ## Resultados
 
@@ -203,3 +205,44 @@ Controles: el toque de calibración cae en `#calib` a menos de 3 px de lo previs
 - **Las flechas no coinciden entre navegadores:** en un `range` con RTL, flecha derecha baja el valor en Chrome y Firefox (sigue lo que se ve) y lo sube en WebKit. Confirma que el separador del dock tiene que decidir él qué hace cada flecha, sin delegarlo en un `range` nativo. La APG pide que sigan la dirección visual
 - **`dir="auto"`** decide por el primer carácter fuerte. Un título que empieza en inglés y sigue en árabe sale en ltr. Sirve para títulos de paneles que pone el usuario
 - Falta lo que solo puede decir quien lee árabe o hebreo (`state.md`, Aparte), y el lado de la barra de desplazamiento con barras clásicas
+
+### 11. Xiaomi: hoja de móvil y botón atrás
+
+El mismo Xiaomi y el mismo Chrome 157.0.8103.78 que en la 8. Una hoja en la mitad inferior de la pantalla, hecha de cuatro formas: `<dialog>` modal (`showModal()`), `<dialog popover>`, `<div popover>` y `<div>` con su propio `CloseWatcher`. Cada una se abre de dos formas: con un toque real en el botón de abrir, que da activación de usuario, y con un temporizador al cargar, sin activación. Atrás es un `KEYCODE_BACK` real. Antes de cada caso se carga `inicio.html`, que es a donde vuelve atrás si sale de la página. La página se lee por CDP con `Runtime.evaluate` sin gesto, porque el `evaluate` de Playwright da activación y cambiaría lo medido. Tres repeticiones (`11-hoja/prueba.mjs`, `11-hoja.json`).
+
+Controles: un `<div>` sin nada, donde atrás sale de la página, y el toque de abrir cae en el botón. Pasan 6 de 6 y 15 de 15.
+
+| | Atrás 1 | Atrás 2 | Foco con la hoja abierta | Foco al cerrar | `cancel` |
+|---|---|---|---|---|---|
+| `<dialog>` modal | cierra, la página sigue | sale | botón de la hoja | lo enfocado antes | cancelable con toque; sin activación, no |
+| `<dialog popover>` | cierra, la página sigue | sale | botón de la hoja | lo enfocado antes | no llega |
+| `<div popover>` | cierra, la página sigue | sale | se queda fuera | lo enfocado antes | no llega |
+| `<div>` con CloseWatcher | cierra, la página sigue | sale | se queda fuera | lo enfocado antes | cancelable con toque; sin activación, no |
+
+Las 24 hojas cierran con el primer atrás y salen con el segundo, igual en las tres repeticiones.
+
+- **CloseWatcher existe en este Chrome** y el botón atrás le llega. Cierra el `[PENDIENTE]` de soporte para Chrome de Android; faltan Firefox de Android y Safari de iOS
+- **Cerrar con atrás no pide activación:** también se cierra la hoja abierta por un temporizador. Lo que pide activación es poder impedirlo: sin ella `cancel` llega con `cancelable` falso. Para el dock: una hoja que quiera preguntar antes de cerrarse («hay cambios sin guardar») solo puede hacerlo si se abrió por un gesto del usuario
+- **El popover no da `cancel`:** solo `beforetoggle` y `toggle`, sin forma de frenar el cierre. Si hace falta frenarlo, `<dialog>` modal o CloseWatcher
+- **Foco:** los dos `<dialog>` lo meten en la hoja al abrir; el `<div popover>` y el `<div>` lo dejan fuera y la capa DOM tendría que llevarlo. Al cerrar, todos lo devuelven a donde estaba (el botón de abrir, o `body` si no había nada)
+- **Atrás no llega como tecla:** la página no recibe `keydown`; solo el cierre. El dock no puede tratar atrás como un Escape más escuchando el teclado
+- **Ni `popstate` ni entrada de historial:** la hoja no añade entradas; el segundo atrás sale de la página. No hace falta `pushState` para que atrás cierre la hoja
+- Sin TalkBack: falta lo que dice al abrir y cerrar, y su gesto de atrás
+
+#### 11 con TalkBack
+
+TalkBack 17.1 con el registro en VERBOSE (ajustes de desarrollador de TalkBack), que deja cada frase en logcat (`SpeechControllerImpl: Speaking fragment text="…"`). Volumen de accesibilidad al mínimo, 1. La hoja se abre siempre por temporizador: con TalkBack un toque solo selecciona, así que el foco antes de abrir está en `body`. Dos repeticiones, iguales (`11-hoja/talkback.mjs`, `11-hoja-talkback.json`).
+
+Controles: al cargar, TalkBack anuncia la página («11 hoja. Web view») en 10 de 10; en el `<div>` sin nada, atrás sale y anuncia «11 inicio» en 2 de 2.
+
+| | Al abrir | Atrás 1 (cierra) | Atrás 2 |
+|---|---|---|---|
+| `<dialog>` modal | «Sheet content, Close» | «Unlabelled» | sale, anuncia inicio |
+| `<dialog popover>` | «Sheet content, Close» | «Unlabelled» | sale, anuncia inicio |
+| `<div popover>` | nada de la hoja | nada | sale, anuncia inicio |
+| `<div>` con CloseWatcher | nada de la hoja | nada | sale, anuncia inicio |
+
+- **Solo los `<dialog>` se anuncian al abrir**, porque meten el foco en la hoja; TalkBack lee su contenido. No dice «diálogo» ni el `aria-label` («Sheet»). Con `<div popover>` o CloseWatcher la hoja aparece sin que TalkBack diga nada: el dock tiene que llevar el foco o anunciarla
+- **Al cerrar, el foco devuelto a `body` se lee «Unlabelled».** Es lo que pasa cuando no había nada enfocado antes de abrir. El dock tiene que devolver el foco a algo con nombre (la pestaña o el botón que abrió la hoja) y no fiarse de la restauración del navegador
+- **Las hojas que no mueven el foco se cierran en silencio:** con `<div popover>` y CloseWatcher, atrás cierra sin que TalkBack diga nada. Hace falta un anuncio o mover el foco
+- Falta: abrir con el doble toque de TalkBack, para ver el foco devuelto al botón de abrir; y el gesto de atrás de TalkBack en lugar de la tecla

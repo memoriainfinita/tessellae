@@ -1,0 +1,894 @@
+{
+  "id": "11-hoja-talkback",
+  "date": "2026-11-29T03:35:27.392Z",
+  "chrome": "157.0.8103.78",
+  "talkback": "17.1.0.1003738110",
+  "repeticiones": 2,
+  "resultados": [
+    {
+      "rep": 1,
+      "v": "control",
+      "n": 101,
+      "alAbrir": {
+        "dicho": [
+          "11 hoja. Web view",
+          "Chrome: 11 hoja"
+        ],
+        "estado": {
+          "v": "control",
+          "modo": "script",
+          "abierta": true,
+          "foco": "body",
+          "closeWatcher": true
+        }
+      },
+      "atras1": {
+        "dicho": [
+          "11 inicio. Web view",
+          "Chrome: 11 inicio"
+        ],
+        "pagina": "inicio.html?n=101",
+        "estado": null
+      },
+      "atras2": null,
+      "valido": true,
+      "registro": [
+        {
+          "t": 5,
+          "tipo": "cargada",
+          "activacion": false,
+          "v": "control",
+          "modo": "script"
+        },
+        {
+          "t": 7,
+          "tipo": "pageshow",
+          "activacion": false,
+          "key": null,
+          "persisted": false
+        },
+        {
+          "t": 608,
+          "tipo": "abierta",
+          "activacion": false,
+          "abierta": true,
+          "foco": "body"
+        },
+        {
+          "t": 3911,
+          "tipo": "pagehide",
+          "activacion": false,
+          "key": null,
+          "persisted": true
+        }
+      ],
+      "controlOk": true
+    },
+    {
+      "rep": 1,
+      "v": "dialogModal",
+      "n": 102,
+      "alAbrir": {
+        "dicho": [
+          "11 hoja. Web view",
+          "Sheet content, Close"
+        ],
+        "estado": {
+          "v": "dialogModal",
+          "modo": "script",
+          "abierta": true,
+          "foco": "#cerrar",
+          "closeWatcher": true
+        }
+      },
+      "atras1": {
+        "dicho": [
+          "Sheet content, Close",
+          "Unlabelled"
+        ],
+        "pagina": "sigue",
+        "estado": {
+          "v": "dialogModal",
+          "modo": "script",
+          "abierta": false,
+          "foco": "body",
+          "closeWatcher": true
+        }
+      },
+      "atras2": {
+        "dicho": [
+          "Chrome: 11 hoja",
+          "11 inicio. Web view"
+        ],
+        "pagina": "inicio.html?n=102"
+      },
+      "valido": true,
+      "registro": [
+        {
+          "t": 2,
+          "tipo": "cargada",
+          "activacion": false,
+          "v": "dialogModal",
+          "modo": "script"
+        },
+        {
+          "t": 3,
+          "tipo": "pageshow",
+          "activacion": false,
+          "key": null,
+          "persisted": false
+        },
+        {
+          "t": 604,
+          "tipo": "beforetoggle",
+          "activacion": false,
+          "cancelable": true,
+          "estado": "open"
+        },
+        {
+          "t": 607,
+          "tipo": "abierta",
+          "activacion": false,
+          "abierta": true,
+          "foco": "#cerrar"
+        },
+        {
+          "t": 607,
+          "tipo": "toggle",
+          "activacion": false,
+          "cancelable": false,
+          "estado": "open"
+        },
+        {
+          "t": 3580,
+          "tipo": "cancel",
+          "activacion": false,
+          "cancelable": false,
+          "estado": null
+        },
+        {
+          "t": 3580,
+          "tipo": "beforetoggle",
+          "activacion": false,
+          "cancelable": false,
+          "estado": "closed"
+        },
+        {
+          "t": 3582,
+          "tipo": "toggle",
+          "activacion": false,
+          "cancelable": false,
+          "estado": "closed"
+        },
+        {
+          "t": 3587,
+          "tipo": "close",
+          "activacion": false,
+          "cancelable": false,
+          "estado": null
+        },
+        {
+          "t": 7716,
+          "tipo": "pagehide",
+          "activacion": false,
+          "key": null,
+          "persisted": true
+        }
+      ]
+    },
+    {
+      "rep": 1,
+      "v": "dialogPopover",
+      "n": 103,
+      "alAbrir": {
+        "dicho": [
+          "11 hoja. Web view",
+          "Sheet content, Close"
+        ],
+        "estado": {
+          "v": "dialogPopover",
+          "modo": "script",
+          "abierta": true,
+          "foco": "#cerrar",
+          "closeWatcher": true
+        }
+      },
+      "atras1": {
+        "dicho": [
+          "Unlabelled",
+          "Chrome: 11 hoja"
+        ],
+        "pagina": "sigue",
+        "estado": {
+          "v": "dialogPopover",
+          "modo": "script",
+          "abierta": false,
+          "foco": "body",
+          "closeWatcher": true
+        }
+      },
+      "atras2": {
+        "dicho": [
+          "11 inicio. Web view",
+          "Chrome: 11 inicio"
+        ],
+        "pagina": "inicio.html?n=103"
+      },
+      "valido": true,
+      "registro": [
+        {
+          "t": 2,
+          "tipo": "cargada",
+          "activacion": false,
+          "v": "dialogPopover",
+          "modo": "script"
+        },
+        {
+          "t": 5,
+          "tipo": "pageshow",
+          "activacion": false,
+          "key": null,
+          "persisted": false
+        },
+        {
+          "t": 607,
+          "tipo": "beforetoggle",
+          "activacion": false,
+          "cancelable": true,
+          "estado": "open"
+        },
+        {
+          "t": 618,
+          "tipo": "abierta",
+          "activacion": false,
+          "abierta": true,
+          "foco": "#cerrar"
+        },
+        {
+          "t": 619,
+          "tipo": "toggle",
+          "activacion": false,
+          "cancelable": false,
+          "estado": "open"
+        },
+        {
+          "t": 5460,
+          "tipo": "beforetoggle",
+          "activacion": false,
+          "cancelable": false,
+          "estado": "closed"
+        },
+        {
+          "t": 5462,
+          "tipo": "toggle",
+          "activacion": false,
+          "cancelable": false,
+          "estado": "closed"
+        },
+        {
+          "t": 12688,
+          "tipo": "pagehide",
+          "activacion": false,
+          "key": null,
+          "persisted": true
+        }
+      ]
+    },
+    {
+      "rep": 1,
+      "v": "divPopover",
+      "n": 104,
+      "alAbrir": {
+        "dicho": [
+          "11 hoja. Web view",
+          "Chrome: 11 hoja"
+        ],
+        "estado": {
+          "v": "divPopover",
+          "modo": "script",
+          "abierta": true,
+          "foco": "body",
+          "closeWatcher": true
+        }
+      },
+      "atras1": {
+        "dicho": [],
+        "pagina": "sigue",
+        "estado": {
+          "v": "divPopover",
+          "modo": "script",
+          "abierta": false,
+          "foco": "body",
+          "closeWatcher": true
+        }
+      },
+      "atras2": {
+        "dicho": [
+          "11 inicio. Web view",
+          "11 inicio. Web view",
+          "Chrome: 11 inicio"
+        ],
+        "pagina": "inicio.html?n=104"
+      },
+      "valido": true,
+      "registro": [
+        {
+          "t": 3,
+          "tipo": "cargada",
+          "activacion": false,
+          "v": "divPopover",
+          "modo": "script"
+        },
+        {
+          "t": 5,
+          "tipo": "pageshow",
+          "activacion": false,
+          "key": null,
+          "persisted": false
+        },
+        {
+          "t": 605,
+          "tipo": "beforetoggle",
+          "activacion": false,
+          "cancelable": true,
+          "estado": "open"
+        },
+        {
+          "t": 607,
+          "tipo": "abierta",
+          "activacion": false,
+          "abierta": true,
+          "foco": "body"
+        },
+        {
+          "t": 609,
+          "tipo": "toggle",
+          "activacion": false,
+          "cancelable": false,
+          "estado": "open"
+        },
+        {
+          "t": 6117,
+          "tipo": "beforetoggle",
+          "activacion": false,
+          "cancelable": false,
+          "estado": "closed"
+        },
+        {
+          "t": 6118,
+          "tipo": "toggle",
+          "activacion": false,
+          "cancelable": false,
+          "estado": "closed"
+        },
+        {
+          "t": 10758,
+          "tipo": "pagehide",
+          "activacion": false,
+          "key": null,
+          "persisted": true
+        }
+      ]
+    },
+    {
+      "rep": 1,
+      "v": "closeWatcher",
+      "n": 105,
+      "alAbrir": {
+        "dicho": [
+          "11 hoja. Web view",
+          "Chrome: 11 hoja"
+        ],
+        "estado": {
+          "v": "closeWatcher",
+          "modo": "script",
+          "abierta": true,
+          "foco": "body",
+          "closeWatcher": true
+        }
+      },
+      "atras1": {
+        "dicho": [],
+        "pagina": "sigue",
+        "estado": {
+          "v": "closeWatcher",
+          "modo": "script",
+          "abierta": false,
+          "foco": "body",
+          "closeWatcher": true
+        }
+      },
+      "atras2": {
+        "dicho": [
+          "11 inicio. Web view",
+          "Chrome: 11 inicio"
+        ],
+        "pagina": "inicio.html?n=105"
+      },
+      "valido": true,
+      "registro": [
+        {
+          "t": 7,
+          "tipo": "cargada",
+          "activacion": false,
+          "v": "closeWatcher",
+          "modo": "script"
+        },
+        {
+          "t": 31,
+          "tipo": "pageshow",
+          "activacion": false,
+          "key": null,
+          "persisted": false
+        },
+        {
+          "t": 618,
+          "tipo": "abierta",
+          "activacion": false,
+          "abierta": true,
+          "foco": "body"
+        },
+        {
+          "t": 9150,
+          "tipo": "cw:cancel",
+          "activacion": false,
+          "cancelable": false
+        },
+        {
+          "t": 9155,
+          "tipo": "cw:close",
+          "activacion": false
+        },
+        {
+          "t": 14634,
+          "tipo": "pagehide",
+          "activacion": false,
+          "key": null,
+          "persisted": true
+        }
+      ]
+    },
+    {
+      "rep": 2,
+      "v": "control",
+      "n": 106,
+      "alAbrir": {
+        "dicho": [
+          "11 hoja. Web view",
+          "Chrome: 11 hoja"
+        ],
+        "estado": {
+          "v": "control",
+          "modo": "script",
+          "abierta": true,
+          "foco": "body",
+          "closeWatcher": true
+        }
+      },
+      "atras1": {
+        "dicho": [
+          "11 inicio. Web view",
+          "Chrome: 11 inicio"
+        ],
+        "pagina": "inicio.html?n=106",
+        "estado": null
+      },
+      "atras2": null,
+      "valido": true,
+      "registro": [
+        {
+          "t": 1,
+          "tipo": "cargada",
+          "activacion": false,
+          "v": "control",
+          "modo": "script"
+        },
+        {
+          "t": 5,
+          "tipo": "pageshow",
+          "activacion": false,
+          "key": null,
+          "persisted": false
+        },
+        {
+          "t": 603,
+          "tipo": "abierta",
+          "activacion": false,
+          "abierta": true,
+          "foco": "body"
+        },
+        {
+          "t": 5593,
+          "tipo": "pagehide",
+          "activacion": false,
+          "key": null,
+          "persisted": true
+        }
+      ],
+      "controlOk": true
+    },
+    {
+      "rep": 2,
+      "v": "dialogModal",
+      "n": 107,
+      "alAbrir": {
+        "dicho": [
+          "11 hoja. Web view",
+          "Sheet content, Close"
+        ],
+        "estado": {
+          "v": "dialogModal",
+          "modo": "script",
+          "abierta": true,
+          "foco": "#cerrar",
+          "closeWatcher": true
+        }
+      },
+      "atras1": {
+        "dicho": [
+          "Sheet content, Close",
+          "Unlabelled",
+          "Chrome: 11 hoja"
+        ],
+        "pagina": "sigue",
+        "estado": {
+          "v": "dialogModal",
+          "modo": "script",
+          "abierta": false,
+          "foco": "body",
+          "closeWatcher": true
+        }
+      },
+      "atras2": {
+        "dicho": [
+          "11 inicio. Web view"
+        ],
+        "pagina": "inicio.html?n=107"
+      },
+      "valido": true,
+      "registro": [
+        {
+          "t": 8,
+          "tipo": "cargada",
+          "activacion": false,
+          "v": "dialogModal",
+          "modo": "script"
+        },
+        {
+          "t": 12,
+          "tipo": "pageshow",
+          "activacion": false,
+          "key": null,
+          "persisted": false
+        },
+        {
+          "t": 615,
+          "tipo": "beforetoggle",
+          "activacion": false,
+          "cancelable": true,
+          "estado": "open"
+        },
+        {
+          "t": 632,
+          "tipo": "abierta",
+          "activacion": false,
+          "abierta": true,
+          "foco": "#cerrar"
+        },
+        {
+          "t": 639,
+          "tipo": "toggle",
+          "activacion": false,
+          "cancelable": false,
+          "estado": "open"
+        },
+        {
+          "t": 4500,
+          "tipo": "cancel",
+          "activacion": false,
+          "cancelable": false,
+          "estado": null
+        },
+        {
+          "t": 4501,
+          "tipo": "beforetoggle",
+          "activacion": false,
+          "cancelable": false,
+          "estado": "closed"
+        },
+        {
+          "t": 4502,
+          "tipo": "toggle",
+          "activacion": false,
+          "cancelable": false,
+          "estado": "closed"
+        },
+        {
+          "t": 4506,
+          "tipo": "close",
+          "activacion": false,
+          "cancelable": false,
+          "estado": null
+        },
+        {
+          "t": 8139,
+          "tipo": "pagehide",
+          "activacion": false,
+          "key": null,
+          "persisted": true
+        }
+      ]
+    },
+    {
+      "rep": 2,
+      "v": "dialogPopover",
+      "n": 108,
+      "alAbrir": {
+        "dicho": [
+          "11 hoja. Web view",
+          "Sheet content, Close"
+        ],
+        "estado": {
+          "v": "dialogPopover",
+          "modo": "script",
+          "abierta": true,
+          "foco": "#cerrar",
+          "closeWatcher": true
+        }
+      },
+      "atras1": {
+        "dicho": [
+          "Unlabelled",
+          "Chrome: 11 hoja"
+        ],
+        "pagina": "sigue",
+        "estado": {
+          "v": "dialogPopover",
+          "modo": "script",
+          "abierta": false,
+          "foco": "body",
+          "closeWatcher": true
+        }
+      },
+      "atras2": {
+        "dicho": [
+          "11 inicio. Web view",
+          "Chrome: 11 inicio"
+        ],
+        "pagina": "inicio.html?n=108"
+      },
+      "valido": true,
+      "registro": [
+        {
+          "t": 5,
+          "tipo": "cargada",
+          "activacion": false,
+          "v": "dialogPopover",
+          "modo": "script"
+        },
+        {
+          "t": 7,
+          "tipo": "pageshow",
+          "activacion": false,
+          "key": null,
+          "persisted": false
+        },
+        {
+          "t": 607,
+          "tipo": "beforetoggle",
+          "activacion": false,
+          "cancelable": true,
+          "estado": "open"
+        },
+        {
+          "t": 612,
+          "tipo": "abierta",
+          "activacion": false,
+          "abierta": true,
+          "foco": "#cerrar"
+        },
+        {
+          "t": 613,
+          "tipo": "toggle",
+          "activacion": false,
+          "cancelable": false,
+          "estado": "open"
+        },
+        {
+          "t": 5045,
+          "tipo": "beforetoggle",
+          "activacion": false,
+          "cancelable": false,
+          "estado": "closed"
+        },
+        {
+          "t": 5046,
+          "tipo": "toggle",
+          "activacion": false,
+          "cancelable": false,
+          "estado": "closed"
+        },
+        {
+          "t": 9133,
+          "tipo": "pagehide",
+          "activacion": false,
+          "key": null,
+          "persisted": true
+        }
+      ]
+    },
+    {
+      "rep": 2,
+      "v": "divPopover",
+      "n": 109,
+      "alAbrir": {
+        "dicho": [
+          "11 hoja. Web view",
+          "Chrome: 11 hoja"
+        ],
+        "estado": {
+          "v": "divPopover",
+          "modo": "script",
+          "abierta": true,
+          "foco": "body",
+          "closeWatcher": true
+        }
+      },
+      "atras1": {
+        "dicho": [],
+        "pagina": "sigue",
+        "estado": {
+          "v": "divPopover",
+          "modo": "script",
+          "abierta": false,
+          "foco": "body",
+          "closeWatcher": true
+        }
+      },
+      "atras2": {
+        "dicho": [
+          "11 inicio. Web view",
+          "Chrome: 11 inicio"
+        ],
+        "pagina": "inicio.html?n=109"
+      },
+      "valido": true,
+      "registro": [
+        {
+          "t": 2,
+          "tipo": "cargada",
+          "activacion": false,
+          "v": "divPopover",
+          "modo": "script"
+        },
+        {
+          "t": 5,
+          "tipo": "pageshow",
+          "activacion": false,
+          "key": null,
+          "persisted": false
+        },
+        {
+          "t": 605,
+          "tipo": "beforetoggle",
+          "activacion": false,
+          "cancelable": true,
+          "estado": "open"
+        },
+        {
+          "t": 607,
+          "tipo": "abierta",
+          "activacion": false,
+          "abierta": true,
+          "foco": "body"
+        },
+        {
+          "t": 607,
+          "tipo": "toggle",
+          "activacion": false,
+          "cancelable": false,
+          "estado": "open"
+        },
+        {
+          "t": 5319,
+          "tipo": "beforetoggle",
+          "activacion": false,
+          "cancelable": false,
+          "estado": "closed"
+        },
+        {
+          "t": 5321,
+          "tipo": "toggle",
+          "activacion": false,
+          "cancelable": false,
+          "estado": "closed"
+        },
+        {
+          "t": 9966,
+          "tipo": "pagehide",
+          "activacion": false,
+          "key": null,
+          "persisted": true
+        }
+      ]
+    },
+    {
+      "rep": 2,
+      "v": "closeWatcher",
+      "n": 110,
+      "alAbrir": {
+        "dicho": [
+          "11 hoja. Web view",
+          "Chrome: 11 hoja"
+        ],
+        "estado": {
+          "v": "closeWatcher",
+          "modo": "script",
+          "abierta": true,
+          "foco": "body",
+          "closeWatcher": true
+        }
+      },
+      "atras1": {
+        "dicho": [],
+        "pagina": "sigue",
+        "estado": {
+          "v": "closeWatcher",
+          "modo": "script",
+          "abierta": false,
+          "foco": "body",
+          "closeWatcher": true
+        }
+      },
+      "atras2": {
+        "dicho": [
+          "11 inicio. Web view",
+          "Chrome: 11 inicio"
+        ],
+        "pagina": "inicio.html?n=110"
+      },
+      "valido": true,
+      "registro": [
+        {
+          "t": 2,
+          "tipo": "cargada",
+          "activacion": false,
+          "v": "closeWatcher",
+          "modo": "script"
+        },
+        {
+          "t": 3,
+          "tipo": "pageshow",
+          "activacion": false,
+          "key": null,
+          "persisted": false
+        },
+        {
+          "t": 605,
+          "tipo": "abierta",
+          "activacion": false,
+          "abierta": true,
+          "foco": "body"
+        },
+        {
+          "t": 3509,
+          "tipo": "cw:cancel",
+          "activacion": false,
+          "cancelable": false
+        },
+        {
+          "t": 3510,
+          "tipo": "cw:close",
+          "activacion": false
+        },
+        {
+          "t": 7305,
+          "tipo": "pagehide",
+          "activacion": false,
+          "key": null,
+          "persisted": true
+        }
+      ]
+    }
+  ]
+}

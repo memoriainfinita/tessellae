@@ -1,6 +1,6 @@
 ---
 created: 2026-11-26
-last_updated: 2026-11-28
+last_updated: 2026-11-29
 ---
 
 # dock-v0 — state
@@ -18,7 +18,7 @@ Forma acordada con mykl el 2026-11-26: no un clon de dockview, sino dos capas.
 
 ## Status
 
-**Retomar por:** paso 1 del TODO, pruebas aisladas: hechas en el PC todas las que no dependen del móvil: 1 a 6 y 10 (espejado) en Chrome, Firefox y WebKit, y la 7 con NVDA en Firefox y Chrome (`docs/pruebas.md`, Resultados). De la 7: el «expanded» que NVDA dice tras Escape se evita devolviendo el foco tras un fotograma pintado (dos `requestAnimationFrame`) o en una tarea nueva; uno solo no basta. El popover nativo sirve si la página intercepta el Escape y lleva el foco. En Chrome con NVDA no hay fallo y el resto se comporta igual; devolver el foco tras un fotograma vale para los dos. Quedan: en el Xiaomi, TalkBack y la hoja de móvil con el botón atrás, que se confirman con mykl antes de lanzarlas (el arrastre con el dedo, prueba 8, hecho el 2026-11-28); Orca, parado por mykl el 2026-11-28 sin pasada válida (la tercera tumbó gnome-shell; detalle y siguiente paso en `docs/pruebas.md`, punto 9); JAWS no por ahora (mykl, 2026-11-27). PRD en `docs/prd.md`, investigación en `docs/investigacion.md`. No hay prisa: Simulacrum sigue con dockview-core.
+**Retomar por:** paso 1 del TODO, pruebas aisladas: hechas en el PC todas las que no dependen del móvil: 1 a 6 y 10 (espejado) en Chrome, Firefox y WebKit, y la 7 con NVDA en Firefox y Chrome (`docs/pruebas.md`, Resultados). De la 7: el «expanded» que NVDA dice tras Escape se evita devolviendo el foco tras un fotograma pintado (dos `requestAnimationFrame`) o en una tarea nueva; uno solo no basta. El popover nativo sirve si la página intercepta el Escape y lleva el foco. En Chrome con NVDA no hay fallo y el resto se comporta igual; devolver el foco tras un fotograma vale para los dos. En el Xiaomi, hechos el arrastre con el dedo (prueba 8, 2026-11-28) y la hoja con el botón atrás y con TalkBack (prueba 11, 2026-11-29); falta con TalkBack abrir la hoja con doble toque y su gesto de atrás, que se confirman con mykl antes de lanzarlos; Orca, parado por mykl el 2026-11-28 sin pasada válida (la tercera tumbó gnome-shell; detalle y siguiente paso en `docs/pruebas.md`, punto 9); JAWS no por ahora (mykl, 2026-11-27). PRD en `docs/prd.md`, investigación en `docs/investigacion.md`. No hay prisa: Simulacrum sigue con dockview-core.
 
 **Fase:** draft
 
@@ -59,7 +59,8 @@ Orden de trabajo aprobado por mykl el 2026-11-26. Sin código hasta tener el dis
    - Hecho: el `<video>` sigue reproduciéndose al pasar a una ventana aparte; los iframes se recargan
    - Hecho: el nodo anfitrión movido con `moveBefore()` conserva estado, foco y cursor en los seis marcos
    - Hecho: `content-visibility: hidden` frena iframes en Chrome y no pausa el vídeo
-   - Hoja de móvil con `<dialog popover>` y TalkBack; atrás de Android (Xiaomi). Con NVDA y Escape, hecho
+   - Hecho: atrás de Android con la hoja (Xiaomi). Las cuatro formas cierran con el primer atrás sin activación; solo `<dialog>` modal y CloseWatcher dan `cancel`, cancelable solo si se abrió con un gesto (`docs/pruebas.md`, 11)
+   - Hecho: hoja con TalkBack (Xiaomi), abierta por script. Solo los `<dialog>` se anuncian al abrir; al cerrar, el foco en `body` se lee «Unlabelled» y las hojas sin foco cierran en silencio (`docs/pruebas.md`, 11). Falta abrirla con doble toque y el gesto de atrás de TalkBack
 2. [ ] Spec técnica a partir de `docs/prd.md`, con alcance decidido el 2026-11-27: modelo del núcleo, registro de paneles, formato guardado y migraciones, órdenes compartidas. Capturar, verificar y estructurar
 3. [ ] Lienzo de diseño de cada presentación y tipo de contenedor, en claro, oscuro, alto contraste y de derecha a izquierda
 
@@ -67,5 +68,5 @@ Aparte:
 
 - [ ] Nombre definitivo (`[PENDIENTE]` en `docs/prd.md`)
 - [ ] BandLab y Soundtrap, que piden cuenta de mykl, si se quiere
-- [ ] `[PENDIENTE]` de investigación aún abiertos: soporte de CloseWatcher por navegador; elemento personalizado sin sombra; patrón de la rejilla
+- [ ] `[PENDIENTE]` de investigación aún abiertos: soporte de CloseWatcher en Firefox de Android y Safari de iOS; elemento personalizado sin sombra; patrón de la rejilla
 - [ ] Consultar con alguien que lea árabe o hebreo qué se espera al espejar la disposición (`docs/investigacion.md`, Derecha a izquierda)

@@ -705,7 +705,7 @@ Buscado el 2026-11-27. Documentación de dockview leída página a página; el r
 - `popover="auto"` se cierra al pulsar fuera y devuelve el foco; `popover="manual"` no. Los dos van a la capa superior
 - `<dialog>` no modal (`show()`) no va a la capa superior y cuesta mantenerlo encima. Open UI y Chrome recomiendan `<dialog popover>` para un panel no modal que quede encima, con botón de cerrar visible
 - `closedby` (`any`, `closerequest`, `none`): Chrome, Firefox 141; Safari no (WebKit 284592), en Interop 2026
-- CloseWatcher: recoge Escape, el botón atrás de Android y el gesto de VoiceOver en iOS; `<dialog>` y `popover` ya lo usan por dentro. Soporte por navegador sin confirmar
+- CloseWatcher: recoge Escape, el botón atrás de Android y el gesto de VoiceOver en iOS; `<dialog>` y `popover` ya lo usan por dentro. Confirmado en Chrome 157 de Android el 2026-11-29 (`docs/pruebas.md`, 11); resto de navegadores sin confirmar
 - Hoja de móvil (Nielsen Norman Group): botón de cerrar visible además del asa, que no basta para lector ni teclado. Las bibliotecas difieren: unas atrapan el foco y ocultan el resto con `aria-hidden`, otras no traen accesibilidad. Nada publicado sobre anunciar las alturas de anclaje. Un arrastre que empieza en una lista desplazada mueve la lista hasta que llega arriba
 
 ### VS Code: tamaño con teclado
@@ -776,7 +776,7 @@ Buscado el 2026-11-27. Documentación de dockview leída página a página; el r
 - Zoom: con una disposición por anchura en px CSS, el zoom estrecha el ancho CSS y lleva a la vista de móvil sin código aparte
 - Espejado: coincide con la investigación anterior. Los iconos de reproductor y de objetos físicos no se espejan; flechas de mover y desplegar sí
 - [PENDIENTE] Lo de la sección «Derecha a izquierda» sigue pidiendo alguien que lea árabe o hebreo; las guías de Material, Microsoft y Cloudscape no cubren disposiciones de muelles
-- [PENDIENTE] Soporte de CloseWatcher por navegador
+- [PENDIENTE] Soporte de CloseWatcher en Firefox de Android y Safari de iOS. En Chrome de Android, probado: `docs/pruebas.md`, 11
 - [PENDIENTE] Si `content-visibility: hidden` frena un iframe o pausa un vídeo. Va a las pruebas aisladas
 - [PENDIENTE] Elemento personalizado sin sombra: solo el precedente de Lion; sin investigar más
 

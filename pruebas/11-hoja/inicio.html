@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>11 inicio</title>
+<style>
+  /* Previous history entry for the sheet page: a back press that leaves the sheet page lands here.
+     It also takes the calibration tap, so the sheet page never gets a tap it did not ask for. */
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; font: 16px system-ui, sans-serif; }
+  #calib { position: absolute; inset: 0; background: #cde; display: grid; place-items: center; }
+</style>
+</head>
+<body>
+<div id="calib">inicio</div>
+<script>
+  document.addEventListener('pointerdown', (e) => {
+    sessionStorage.setItem('calib11', JSON.stringify({ x: e.clientX, y: e.clientY, diana: e.target.id }));
+  }, { capture: true, passive: true });
+</script>
+</body>
+</html>
