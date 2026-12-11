@@ -1,6 +1,6 @@
 ---
 created: 2026-11-26
-last_updated: 2026-11-27
+last_updated: 2026-12-11
 ---
 
 # dock-v0 — PRD
@@ -194,7 +194,7 @@ Nodos del árbol.
 - Donde exista: colocarla en otra pantalla (Window Management API, Chrome y Edge) y dejarla siempre encima (Document Picture-in-Picture; Chrome, Edge y Firefox)
 - Paneles con iframe o vídeo que no se recargan al moverlos dentro de la misma ventana
   - En una ventana aparte se recargan siempre: cambian de documento. El panel recibe el aviso para recuperar su estado
-  - [PENDIENTE] Si un `<video>` sigue reproduciéndose al pasar a otro documento
+  - Un `<video>` sigue reproduciéndose al pasar a otro documento y al volver, sin pausa ni eventos (`docs/pruebas.md`, 6)
 - Al recargar la app, los paneles de ventanas aparte vuelven a la principal y se ofrece «Reabrir N ventanas»: cada clic abre una, porque el navegador exige un gesto por ventana
 
 ### Teclado
