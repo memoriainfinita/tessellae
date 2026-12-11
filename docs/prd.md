@@ -125,7 +125,7 @@ Nodos del árbol.
   - En fila aparte, como lista propia con nombre («Fijadas»)
 - Menú de pestaña con Mayús F10, tecla de menú, clic derecho y pulsación larga
 - Mover paneles desde un menú, sin arrastrar
-- Grupos de pestañas con nombre y color; el color solo como ayuda, también en alto contraste; plegar y desagrupar desde un botón con `aria-expanded`
+- Grupos de pestañas con nombre y color; el color solo como ayuda, también en alto contraste; plegar desde un botón con `aria-expanded`; desagrupar desde el menú de ese botón (decidido por mykl el 2026-12-11)
 - Renombrar una pestaña con F2 y desde el menú, si el panel lo permite
 - Decoraciones (icono, modificado, aviso) también en el nombre o la descripción accesible
 - Cerrar con el botón central del ratón
