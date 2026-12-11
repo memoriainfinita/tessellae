@@ -1,0 +1,211 @@
+{
+  "id": "13-bidi-chrome",
+  "date": "2026-12-11T09:10:25.411Z",
+  "motor": "chrome",
+  "navegador": "158.0.8127.108",
+  "nvda": "2026.3.1",
+  "tieneAriaNotify": true,
+  "nombresPagina": {
+    "b-plano": null,
+    "n-crudo": "Close مكتبة الأصوات panel",
+    "n-fsi": "Close ⁨مكتبة الأصوات⁩ panel",
+    "n-auto": null,
+    "n-lang": null,
+    "n-contenido": null
+  },
+  "nombresAx": [
+    "Plain button",
+    "Close مكتبة الأصوات panel",
+    "Close ⁨مكتبة الأصوات⁩ panel",
+    "Close مكتبة الأصوات panel",
+    "Close مكتبة الأصوات panel",
+    "Close مكتبة الأصوات panel"
+  ],
+  "veredicto": {
+    "controlNombra": false,
+    "controlIdioma": {
+      "arabe": false,
+      "fsiPdi": false,
+      "cambioIdioma": false,
+      "otrosIdioma": []
+    },
+    "siempreEnPrimerPlano": true,
+    "casos": {
+      "n-crudo": {
+        "arabe": false,
+        "fsiPdi": false,
+        "cambioIdioma": false,
+        "otrosIdioma": []
+      },
+      "n-fsi": {
+        "arabe": false,
+        "fsiPdi": false,
+        "cambioIdioma": false,
+        "otrosIdioma": []
+      },
+      "n-auto": {
+        "arabe": false,
+        "fsiPdi": false,
+        "cambioIdioma": false,
+        "otrosIdioma": []
+      },
+      "n-lang": {
+        "arabe": false,
+        "fsiPdi": false,
+        "cambioIdioma": false,
+        "otrosIdioma": []
+      },
+      "n-contenido": {
+        "arabe": false,
+        "fsiPdi": false,
+        "cambioIdioma": false,
+        "otrosIdioma": []
+      },
+      "notify-crudo": {
+        "arabe": false,
+        "fsiPdi": false,
+        "cambioIdioma": false,
+        "otrosIdioma": []
+      },
+      "notify-fsi": {
+        "arabe": false,
+        "fsiPdi": false,
+        "cambioIdioma": false,
+        "otrosIdioma": []
+      },
+      "vivo-crudo": {
+        "arabe": false,
+        "fsiPdi": false,
+        "cambioIdioma": false,
+        "otrosIdioma": []
+      },
+      "vivo-fsi": {
+        "arabe": false,
+        "fsiPdi": false,
+        "cambioIdioma": false,
+        "otrosIdioma": []
+      },
+      "vivo-marcado": {
+        "arabe": false,
+        "fsiPdi": false,
+        "cambioIdioma": false,
+        "otrosIdioma": []
+      }
+    }
+  },
+  "pasos": [
+    {
+      "nombre": "carga",
+      "t0": 36587766,
+      "t1": 36591829,
+      "activa": "True",
+      "foco": true,
+      "extra": {
+        "_type": "Response",
+        "_guid": "response@30ca7485634e01378707f9856972a991"
+      },
+      "habla": []
+    },
+    {
+      "nombre": "control",
+      "t0": 36592575,
+      "t1": 36594425,
+      "activa": "True",
+      "foco": true,
+      "habla": []
+    },
+    {
+      "nombre": "n-crudo",
+      "t0": 36595174,
+      "t1": 36596986,
+      "activa": "True",
+      "foco": true,
+      "habla": []
+    },
+    {
+      "nombre": "n-fsi",
+      "t0": 36597765,
+      "t1": 36599580,
+      "activa": "True",
+      "foco": true,
+      "habla": []
+    },
+    {
+      "nombre": "n-auto",
+      "t0": 36600410,
+      "t1": 36602252,
+      "activa": "True",
+      "foco": true,
+      "habla": []
+    },
+    {
+      "nombre": "n-lang",
+      "t0": 36603008,
+      "t1": 36604816,
+      "activa": "True",
+      "foco": true,
+      "habla": []
+    },
+    {
+      "nombre": "n-contenido",
+      "t0": 36605644,
+      "t1": 36607454,
+      "activa": "True",
+      "foco": true,
+      "habla": []
+    },
+    {
+      "nombre": "control-2",
+      "t0": 36608219,
+      "t1": 36610026,
+      "activa": "True",
+      "foco": true,
+      "habla": []
+    },
+    {
+      "nombre": "notify-crudo",
+      "t0": 36610776,
+      "t1": 36612581,
+      "activa": "True",
+      "foco": true,
+      "extra": "Moved مكتبة الأصوات to the right",
+      "habla": []
+    },
+    {
+      "nombre": "notify-fsi",
+      "t0": 36613348,
+      "t1": 36615155,
+      "activa": "True",
+      "foco": true,
+      "extra": "Moved ⁨مكتبة الأصوات⁩ to the right",
+      "habla": []
+    },
+    {
+      "nombre": "vivo-crudo",
+      "t0": 36616309,
+      "t1": 36618115,
+      "activa": "True",
+      "foco": true,
+      "extra": "Moved مكتبة الأصوات to the right",
+      "habla": []
+    },
+    {
+      "nombre": "vivo-fsi",
+      "t0": 36619161,
+      "t1": 36620964,
+      "activa": "True",
+      "foco": true,
+      "extra": "Moved ⁨مكتبة الأصوات⁩ to the right",
+      "habla": []
+    },
+    {
+      "nombre": "vivo-marcado",
+      "t0": 36622037,
+      "t1": 36623838,
+      "activa": "True",
+      "foco": true,
+      "extra": "Moved مكتبة الأصوات to the right",
+      "habla": []
+    }
+  ]
+}

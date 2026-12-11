@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>12 elemento</title>
+<style>
+  body { font: 16px system-ui, sans-serif; }
+  #a, #b, #sombra { border: 1px solid #888; padding: 8px; margin: 8px 0; min-height: 40px; }
+</style>
+</head>
+<body>
+<div id="a"></div>
+<div id="b"></div>
+<!-- ARIA control: tab inside a shadow root, panel in light DOM, linked by id.
+     The reference must stay unresolved. -->
+<div id="sombra">
+  <div id="sombra-host"></div>
+  <div id="sombra-panel" role="tabpanel" aria-labelledby="s-tab">Shadow panel</div>
+</div>
+<script>
+  // A dock-like custom element without shadow DOM. On connect it builds its own
+  // tablist around the panels the app put inside it and wires a click listener;
+  // on disconnect it tears both down and forgets the selection. So a re-insert
+  // is visible: new tablist nonce, selection back to 0, focus lost.
+  // connectedMoveCallback must be on the class before customElements.define.
+  let nonces = 0;
+  class Base extends HTMLElement {
+    constructor() {
+      super();
+      this.reg = { connected: 0, disconnected: 0, moved: 0 };
+      this.sel = 0;
+      this.clics = 0;
+      this.lista = null;
+      this.h = (e) => {
+        const b = e.target.closest('[role="tab"]');
+        if (!b || !this.lista?.contains(b)) return;
+        this.clics++;
+        this.mostrar([...this.lista.children].indexOf(b));
+      };
+    }
+    connectedCallback() { this.reg.connected++; this.montar(); }
+    disconnectedCallback() { this.reg.disconnected++; this.desmontar(); }
+    paneles() { return [...this.querySelectorAll(':scope > [data-panel]')]; }
+    montar() {
+      const lista = document.createElement('div');
+      lista.setAttribute('role', 'tablist');
+      lista.dataset.nonce = String(++nonces);
+      this.paneles().forEach((p, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.setAttribute('role', 'tab');
+        b.id = `${this.id}-tab-${i}`;
+        b.textContent = p.dataset.titulo;
+        b.setAttribute('aria-controls', p.id);
+        p.setAttribute('role', 'tabpanel');
+        p.setAttribute('aria-labelledby', b.id);
+        lista.append(b);
+      });
+      this.prepend(lista);
+      this.lista = lista;
+      this.addEventListener('click', this.h);
+      this.mostrar(this.sel);
+    }
+    desmontar() {
+      this.removeEventListener('click', this.h);
+      this.lista?.remove();
+      this.lista = null;
+      this.sel = 0;
+    }
+    mostrar(i) {
+      this.sel = i;
+      [...this.lista.children].forEach((b, j) => {
+        b.setAttribute('aria-selected', String(j === i));
+        b.tabIndex = j === i ? 0 : -1;
+      });
+      this.paneles().forEach((p, j) => { p.hidden = j !== i; });
+    }
+  }
+  class Con extends Base { connectedMoveCallback() { this.reg.moved++; } }
+  class Sin extends Base {}
+  customElements.define('t-con', Con);
+  customElements.define('t-sin', Sin);
+
+  const clase = new URLSearchParams(location.search).get('clase') ?? 'con';
+  const dock = document.createElement(clase === 'con' ? 't-con' : 't-sin');
+  dock.id = 'dock';
+  dock.innerHTML = `
+    <div data-panel id="p0" data-titulo="Mixer"><iframe src="/01-movebefore/marco.html"></iframe></div>
+    <div data-panel id="p1" data-titulo="Library"><p>Library content</p></div>`;
+  let loads = 0;
+  dock.querySelector('iframe').addEventListener('load', () => loads++);
+  document.getElementById('a').append(dock);
+
+  document.getElementById('sombra-host').attachShadow({ mode: 'open' }).innerHTML =
+    '<div role="tablist"><button type="button" role="tab" id="s-tab">Shadow tab</button></div>';
+
+  let seq = 0;
+  function preguntar() {
+    const f = dock.querySelector('iframe');
+    return new Promise((resolve, reject) => {
+      const id = ++seq;
+      const timer = setTimeout(() => { removeEventListener('message', on); reject(new Error('iframe sin respuesta')); }, 2000);
+      function on(e) {
+        if (e.data?.r !== 'estado' || e.data.id !== id) return;
+        clearTimeout(timer);
+        removeEventListener('message', on);
+        resolve(e.data);
+      }
+      addEventListener('message', on);
+      f.contentWindow.postMessage({ q: 'estado', id }, '*');
+    });
+  }
+
+  // References as the browser itself resolves them (element reflection), not as
+  // Playwright computes them.
+  const ids = (els) => (els == null ? null : [...els].map((e) => e.id));
+  function aria() {
+    if (!('ariaLabelledByElements' in Element.prototype)) return { soporta: false };
+    const out = { soporta: true, paneles: {}, pestanas: {} };
+    for (const p of dock.paneles()) out.paneles[p.id] = ids(p.ariaLabelledByElements);
+    for (const b of dock.querySelectorAll('[role="tab"]')) out.pestanas[b.id] = ids(b.ariaControlsElements);
+    out.sombra = ids(document.getElementById('sombra-panel').ariaLabelledByElements);
+    return out;
+  }
+
+  window.prueba = {
+    soporta: () => 'moveBefore' in Element.prototype,
+    loads: () => loads,
+    async estado() {
+      let iframe = null;
+      try { iframe = await preguntar(); } catch (e) { iframe = { error: String(e) }; }
+      return {
+        padre: dock.parentElement.id,
+        reg: { ...dock.reg },
+        sel: dock.sel,
+        clics: dock.clics,
+        nonceLista: dock.lista?.dataset.nonce ?? null,
+        foco: document.activeElement?.id || document.activeElement?.tagName,
+        iframe,
+        loads,
+        aria: aria(),
+      };
+    },
+    mover(metodo) {
+      const destino = document.getElementById(dock.parentElement.id === 'a' ? 'b' : 'a');
+      if (metodo === 'moveBefore') destino.moveBefore(dock, null);
+      else destino.appendChild(dock);
+      return dock.parentElement.id;
+    },
+  };
+</script>
+</body>
+</html>

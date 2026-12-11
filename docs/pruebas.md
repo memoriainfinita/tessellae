@@ -1,6 +1,6 @@
 ---
 created: 2026-11-27
-last_updated: 2026-11-27
+last_updated: 2026-12-11
 ---
 
 # tessellae — pruebas aisladas
@@ -37,8 +37,8 @@ Paso 1 del TODO de `state.md`. Diseño aprobado por mykl el 2026-11-27. Banco en
      - Indicio de la primera pasada, sin valor de resultado: con el foco devuelto por el navegador tras cerrar el popover, Orca dijo «Open edge panel collapsed», donde NVDA en Firefox decía «expanded». Con dos `requestAnimationFrame`, también «collapsed». `ariaNotify` se lee
 10. Espejado de derecha a izquierda en los tres motores, contra la misma página en LTR. Estaba en el TODO de `state.md` y faltaba en este orden
 11. Xiaomi: hoja de móvil y botón atrás de Android, con `<dialog>`, `popover` y CloseWatcher. Confirmada por mykl el 2026-11-29
-12. Elemento personalizado sin sombra movido con `moveBefore()`: estado con `connectedMoveCallback` e id de ARIA en un solo árbol. Acordada con mykl el 2026-12-11
-13. NVDA: aislamiento de texto bidireccional en anuncios y `aria-label`; nombre árabe dentro de una frase inglesa, sin nada, con FSI y PDI, y con `aria-labelledby` a elementos con `dir="auto"`. Acordada con mykl el 2026-12-11; se confirma con mykl antes de lanzarla
+12. Elemento personalizado sin sombra movido con `moveBefore()`: estado con `connectedMoveCallback` e id de ARIA en un solo árbol. Acordada con mykl el 2026-12-11; diseño aprobado el mismo día
+13. NVDA: aislamiento de texto bidireccional en anuncios y `aria-label`; nombre árabe dentro de una frase inglesa, sin nada, con FSI y PDI, y con `aria-labelledby` a elementos con `dir="auto"`. Acordada con mykl el 2026-12-11; diseño aprobado y lanzamiento confirmado el mismo día
 
 ## Resultados
 
@@ -248,3 +248,52 @@ Controles: al cargar, TalkBack anuncia la página («11 hoja. Web view») en 10 
 - **Al cerrar, el foco devuelto a `body` se lee «Unlabelled».** Es lo que pasa cuando no había nada enfocado antes de abrir. El dock tiene que devolver el foco a algo con nombre (la pestaña o el botón que abrió la hoja) y no fiarse de la restauración del navegador
 - **Las hojas que no mueven el foco se cierran en silencio:** con `<div popover>` y CloseWatcher, atrás cierra sin que TalkBack diga nada. Hace falta un anuncio o mover el foco
 - Falta: abrir con el doble toque de TalkBack, para ver el foco devuelto al botón de abrir; y el gesto de atrás de TalkBack en lugar de la tecla
+
+### 12. Elemento personalizado sin sombra movido con `moveBefore()`
+
+Chrome 158.0.8127.108 (el del sistema, que ha subido desde la .88), Firefox 155.0 y WebKit 26.6. Un elemento sin sombra que al conectarse construye su `tablist` alrededor de los paneles que pone la app y engancha un oyente de clic; al desconectarse lo quita todo y olvida la pestaña elegida. Así un desmontaje se nota. Dentro, un iframe del mismo origen con el detector de la prueba 1. Antes de mover: segunda pestaña elegida y con foco. Cuatro casos: `moveBefore` o `appendChild`, con la clase con o sin `connectedMoveCallback`. Una pasada; son medidas deterministas (`12-elemento/prueba.mjs`, `12-elemento.json`).
+
+| | Desconecta y conecta | `connectedMoveCallback` | `tablist`, pestaña elegida y foco | Iframe |
+|---|---|---|---|---|
+| `moveBefore` con callback | no | 1 | se conservan | sin recarga |
+| `moveBefore` sin callback (control) | sí | — | se pierden; foco en `body` | sin recarga |
+| `appendChild` con callback (control) | sí | 0 | se pierden; foco en `body` | se recarga |
+| `appendChild` sin callback (control) | sí | — | se pierden; foco en `body` | se recarga |
+
+Igual en Chrome y Firefox. WebKit no tiene `moveBefore`: solo los dos casos con `appendChild`, iguales que en los otros. En los cuatro casos el oyente queda enganchado una sola vez: un clic después de mover, una llamada.
+
+- **Con `connectedMoveCallback` el elemento sobrevive entero al movimiento**: no pasa por `disconnectedCallback` ni `connectedCallback`, y conserva su DOM propio, su estado y el foco
+- **Sin el callback, `moveBefore` salva el contenido de la app pero no el elemento:** el iframe no se recarga, pero el elemento se desmonta y se vuelve a montar. El callback es lo que hace falta para el estado propio del elemento
+- **ARIA en un solo árbol:** las referencias por id (`aria-labelledby` del panel a su pestaña y `aria-controls` de la pestaña a su panel) se resuelven en los tres motores, antes y después de mover. Medido con la reflexión del navegador (`ariaLabelledByElements`, `ariaControlsElements`), que la tienen los tres, y en Chrome también con el árbol de accesibilidad por CDP: el panel visible se llama como su pestaña. Control: una pestaña dentro de una sombra, con el panel fuera enlazado por id. Queda sin resolver en los tres (lista vacía) y en Chrome el panel no tiene nombre
+- Conclusión: el elemento personalizado sin sombra vale como forma de usar el dock desde HTML, siempre que implemente `connectedMoveCallback`. Donde no hay `moveBefore` se desmonta al mover, como cualquier otro nodo
+- Falta Safari real (Mac aparcado)
+
+### 13. NVDA: texto bidireccional en nombres y anuncios
+
+NVDA 2026.3.1 en silencio como en la 7, Firefox 155.0 y Chrome 158.0.8127.108 con `--force-renderer-accessibility`. Página en inglés con un nombre de panel en árabe («مكتبة الأصوات») dentro de una frase inglesa. Una pasada válida en cada navegador (`13-bidi/prueba.mjs`, `13-bidi.json` y `13-bidi-chrome.json`).
+
+Lo que el registro puede decir y lo que no: el sintetizador `silence` registra la secuencia que NVDA manda a hablar, no cómo suena. No está comprobado si esa secuencia es la de antes o la de después de procesar los símbolos. La voz sigue el orden lógico, así que el desorden visual del texto bidireccional no le afecta. Se mide si el árabe llega, si llegan FSI y PDI y si NVDA cambia de idioma.
+
+Controles:
+
+- El botón sin nada se lee en los dos, al principio y al final
+- La primera pasada de Chrome salió vacía, como en la 7: NVDA no dijo nada, ni siquiera en el control, aunque Chrome estaba en primer plano. Se guarda en `13-bidi-chrome-vacio.json`; la segunda, justo después, fue válida
+- El párrafo visible con `<span lang="ar">` leído al cargar da `LangChangeCommand ('ar')` en los dos. El registro sí muestra los cambios de idioma
+
+| Caso | Firefox | Chrome |
+|---|---|---|
+| `aria-label` sin nada | árabe dentro, sin cambio de idioma | igual |
+| `aria-label` con FSI y PDI | llegan a NVDA; sin cambio de idioma | igual |
+| `aria-labelledby` a `dir="auto"` | árabe dentro, sin cambio de idioma | igual |
+| `aria-labelledby` a `dir="auto" lang="ar"` | sin cambio de idioma: el `lang` se pierde | igual |
+| Contenido del botón con `<span dir="auto" lang="ar">` | **cambia a árabe y vuelve a inglés** | igual |
+| `ariaNotify()` sin nada | árabe dentro, sin cambio de idioma | igual |
+| `ariaNotify()` con FSI y PDI | llegan a NVDA | igual |
+| Región viva, texto sin nada | árabe dentro, sin cambio de idioma | igual |
+| Región viva, texto con FSI y PDI | **Firefox los quita** | llegan a NVDA |
+| Región viva con `<span dir="auto" lang="ar">` | sin cambio de idioma: el `lang` se pierde | igual |
+
+- **El idioma solo llega por el contenido.** NVDA cambia de idioma cuando el nombre sale del texto del propio elemento con `lang`. Con `aria-label`, con `aria-labelledby` (aunque apunte a un elemento con `lang`), con `ariaNotify()` y con la región viva, el nombre llega como texto plano dentro de la frase inglesa y se lee con la voz inglesa
+- **FSI y PDI no estorban ni ayudan a la voz:** llegan tal cual (salvo en la región viva de Firefox) y no tienen entrada en el diccionario de símbolos en inglés de NVDA (`locale/en/symbols.dic`; LRM y RLM sí, pero solo al deletrear), así que no deberían leerse como palabra. Qué hace con ellos cada voz no se puede medir con `silence`. Como la voz sigue el orden lógico, en lo que solo se oye no aportan nada
+- **Aviso de idioma no soportado:** al cambiar a un idioma que la voz no tiene, NVDA intercala su nombre: «Árabe (not supported)» y, al volver, «Inglés (not supported)». Los nombres salen en español porque los da Windows, que está en español; con `silence` ningún idioma está soportado. Con una voz real, depende de que la voz tenga árabe. Sin comprobar con una voz real
+- Para el dock: si el nombre del panel que pone la app tiene que leerse en su idioma, la pestaña tiene que llevar el nombre como contenido (`<span dir="auto" lang="…">`) y no en `aria-label`. En los anuncios no hay forma de llevar el idioma con lo probado

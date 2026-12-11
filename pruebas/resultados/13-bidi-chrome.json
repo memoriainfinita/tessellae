@@ -1,0 +1,282 @@
+{
+  "id": "13-bidi-chrome",
+  "date": "2026-12-11T09:11:22.276Z",
+  "motor": "chrome",
+  "navegador": "158.0.8127.108",
+  "nvda": "2026.3.1",
+  "tieneAriaNotify": true,
+  "nombresPagina": {
+    "b-plano": null,
+    "n-crudo": "Close مكتبة الأصوات panel",
+    "n-fsi": "Close ⁨مكتبة الأصوات⁩ panel",
+    "n-auto": null,
+    "n-lang": null,
+    "n-contenido": null
+  },
+  "nombresAx": [
+    "Plain button",
+    "Close مكتبة الأصوات panel",
+    "Close ⁨مكتبة الأصوات⁩ panel",
+    "Close مكتبة الأصوات panel",
+    "Close مكتبة الأصوات panel",
+    "Close مكتبة الأصوات panel"
+  ],
+  "veredicto": {
+    "controlNombra": true,
+    "controlIdioma": {
+      "arabe": true,
+      "fsiPdi": true,
+      "cambioIdioma": true,
+      "otrosIdioma": [
+        "en",
+        "en",
+        "en",
+        "ar",
+        "en",
+        "en",
+        "en",
+        "en",
+        "en",
+        "en",
+        "en",
+        "ar",
+        "en"
+      ]
+    },
+    "siempreEnPrimerPlano": true,
+    "casos": {
+      "n-crudo": {
+        "arabe": true,
+        "fsiPdi": false,
+        "cambioIdioma": false,
+        "otrosIdioma": [
+          "en"
+        ]
+      },
+      "n-fsi": {
+        "arabe": true,
+        "fsiPdi": true,
+        "cambioIdioma": false,
+        "otrosIdioma": [
+          "en"
+        ]
+      },
+      "n-auto": {
+        "arabe": true,
+        "fsiPdi": false,
+        "cambioIdioma": false,
+        "otrosIdioma": [
+          "en"
+        ]
+      },
+      "n-lang": {
+        "arabe": true,
+        "fsiPdi": false,
+        "cambioIdioma": false,
+        "otrosIdioma": [
+          "en"
+        ]
+      },
+      "n-contenido": {
+        "arabe": true,
+        "fsiPdi": false,
+        "cambioIdioma": true,
+        "otrosIdioma": [
+          "en",
+          "ar",
+          "en"
+        ]
+      },
+      "notify-crudo": {
+        "arabe": true,
+        "fsiPdi": false,
+        "cambioIdioma": false,
+        "otrosIdioma": [
+          "en"
+        ]
+      },
+      "notify-fsi": {
+        "arabe": true,
+        "fsiPdi": true,
+        "cambioIdioma": false,
+        "otrosIdioma": [
+          "en"
+        ]
+      },
+      "vivo-crudo": {
+        "arabe": true,
+        "fsiPdi": false,
+        "cambioIdioma": false,
+        "otrosIdioma": [
+          "en"
+        ]
+      },
+      "vivo-fsi": {
+        "arabe": true,
+        "fsiPdi": true,
+        "cambioIdioma": false,
+        "otrosIdioma": [
+          "en"
+        ]
+      },
+      "vivo-marcado": {
+        "arabe": true,
+        "fsiPdi": false,
+        "cambioIdioma": false,
+        "otrosIdioma": [
+          "en"
+        ]
+      }
+    }
+  },
+  "pasos": [
+    {
+      "nombre": "carga",
+      "t0": 36644069,
+      "t1": 36648108,
+      "activa": "True",
+      "foco": true,
+      "extra": {
+        "_type": "Response",
+        "_guid": "response@4304f9fa6f9deb088b6e9759778cffe9"
+      },
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), '13 bidi', CancellableSpeech (still valid)]\r",
+        "Speaking [CallbackCommand(name=say-all:lineReached), LangChangeCommand ('en'), 'heading', 'level 1', 'Bidi test', CallbackCommand(name=say-all:lineReached)]\r",
+        "Speaking [LangChangeCommand ('en'), 'Opened ', 'Árabe (not supported)', LangChangeCommand ('ar'), 'مكتبة الأصوات', LangChangeCommand ('en'), 'Inglés (not supported)', ' panel', CallbackCommand(name=say-all:lineReached)]\r",
+        "Speaking [LangChangeCommand ('en'), 'button', 'Plain button', CallbackCommand(name=say-all:lineReached)]\r",
+        "Speaking [LangChangeCommand ('en'), 'button', 'Close مكتبة الأصوات panel', CallbackCommand(name=say-all:lineReached)]\r",
+        "Speaking [LangChangeCommand ('en'), 'button', 'Close \\u2068مكتبة الأصوات\\u2069 panel', CallbackCommand(name=say-all:lineReached)]\r",
+        "Speaking [LangChangeCommand ('en'), 'button', 'Close مكتبة الأصوات panel', CallbackCommand(name=say-all:lineReached)]\r",
+        "Speaking [LangChangeCommand ('en'), 'button', 'Close مكتبة الأصوات panel', CallbackCommand(name=say-all:lineReached)]\r",
+        "Speaking [LangChangeCommand ('en'), 'button', 'Close ', 'Árabe (not supported)', LangChangeCommand ('ar'), 'مكتبة الأصوات', LangChangeCommand ('en'), 'Inglés (not supported)', ' panel']\r",
+        "Speaking [CallbackCommand(name=say-all:stop)]\r"
+      ]
+    },
+    {
+      "nombre": "control",
+      "t0": 36648855,
+      "t1": 36650696,
+      "activa": "True",
+      "foco": true,
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Plain button', 'button']\r"
+      ]
+    },
+    {
+      "nombre": "n-crudo",
+      "t0": 36651441,
+      "t1": 36653258,
+      "activa": "True",
+      "foco": true,
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Close مكتبة الأصوات panel', 'button']\r"
+      ]
+    },
+    {
+      "nombre": "n-fsi",
+      "t0": 36653998,
+      "t1": 36655816,
+      "activa": "True",
+      "foco": true,
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Close \\u2068مكتبة الأصوات\\u2069 panel', 'button']\r"
+      ]
+    },
+    {
+      "nombre": "n-auto",
+      "t0": 36656569,
+      "t1": 36658384,
+      "activa": "True",
+      "foco": true,
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Close مكتبة الأصوات panel', 'button']\r"
+      ]
+    },
+    {
+      "nombre": "n-lang",
+      "t0": 36659118,
+      "t1": 36660932,
+      "activa": "True",
+      "foco": true,
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Close مكتبة الأصوات panel', 'button']\r"
+      ]
+    },
+    {
+      "nombre": "n-contenido",
+      "t0": 36661678,
+      "t1": 36663487,
+      "activa": "True",
+      "foco": true,
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Close ', 'Árabe (not supported)', LangChangeCommand ('ar'), 'مكتبة الأصوات', LangChangeCommand ('en'), 'Inglés (not supported)', ' panel', 'button']\r"
+      ]
+    },
+    {
+      "nombre": "control-2",
+      "t0": 36664225,
+      "t1": 36666035,
+      "activa": "True",
+      "foco": true,
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Plain button', 'button']\r"
+      ]
+    },
+    {
+      "nombre": "notify-crudo",
+      "t0": 36666763,
+      "t1": 36668569,
+      "activa": "True",
+      "foco": true,
+      "extra": "Moved مكتبة الأصوات to the right",
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Moved مكتبة الأصوات to the right']\r"
+      ]
+    },
+    {
+      "nombre": "notify-fsi",
+      "t0": 36669313,
+      "t1": 36671116,
+      "activa": "True",
+      "foco": true,
+      "extra": "Moved ⁨مكتبة الأصوات⁩ to the right",
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Moved \\u2068مكتبة الأصوات\\u2069 to the right']\r"
+      ]
+    },
+    {
+      "nombre": "vivo-crudo",
+      "t0": 36672170,
+      "t1": 36673974,
+      "activa": "True",
+      "foco": true,
+      "extra": "Moved مكتبة الأصوات to the right",
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Moved مكتبة الأصوات to the right ']\r"
+      ]
+    },
+    {
+      "nombre": "vivo-fsi",
+      "t0": 36675015,
+      "t1": 36676820,
+      "activa": "True",
+      "foco": true,
+      "extra": "Moved ⁨مكتبة الأصوات⁩ to the right",
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Moved \\u2068مكتبة الأصوات\\u2069 to the right ']\r"
+      ]
+    },
+    {
+      "nombre": "vivo-marcado",
+      "t0": 36677927,
+      "t1": 36679731,
+      "activa": "True",
+      "foco": true,
+      "extra": "Moved مكتبة الأصوات to the right",
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Moved مكتبة الأصوات to the right ']\r"
+      ]
+    }
+  ]
+}

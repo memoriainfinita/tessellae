@@ -85,7 +85,7 @@ Decisiones del 2026-11-27 tomadas con mykl sobre las investigaciones de `docs/in
 - Capa DOM sin marco: presentaciones, teclado, accesibilidad y arrastre, hechos una vez para todos
 - Contrato con cualquier marco: el dock da un nodo anfitrión por panel y la app monta ahí con su marco. Los paneles nunca son hijos que el marco pinte dentro del dock
 - Adaptadores oficiales: React, Preact, Vue, Svelte, Solid y Angular. HTML sin marco usa la API directa
-- Elemento personalizado sin sombra como forma más de usarlo desde HTML. [PENDIENTE: prueba aislada 12]
+- Elemento personalizado sin sombra como forma más de usarlo desde HTML, con `connectedMoveCallback`: así sobrevive al movimiento con `moveBefore()` y los id de ARIA se resuelven (`docs/pruebas.md`, 12)
 
 ## Presentaciones
 
@@ -211,7 +211,9 @@ Nodos del árbol.
 - Dock en inglés, con catálogo de textos que completa la app
 - Idioma tomado del `lang` del documento, con inglés de respaldo (Infragistics)
 - Plurales con `Intl.PluralRules`; números con `Intl.NumberFormat`, también en el valor del separador
-- Nombres que vienen de la app aislados con `dir="auto"` en lo visible. [PENDIENTE] Aislamiento en anuncios y `aria-label`: sin solución probada; prueba aislada 13
+- Nombres que vienen de la app aislados con `dir="auto"` en lo visible. Decidido por mykl el 2026-12-11 tras `docs/pruebas.md`, 13:
+  - El nombre del panel va como contenido visible de la pestaña, en `<span dir="auto" lang="…">`, no en `aria-label`: así el lector cambia de idioma y el nombre accesible coincide con lo que se ve. La app da el idioma de cada nombre
+  - Los anuncios no pueden llevar idioma con ninguna vía probada (`ariaNotify`, región viva): se acepta, y se anuncia sin FSI ni PDI, que no cambian lo que se oye
 
 ### Temas
 

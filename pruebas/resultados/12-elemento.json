@@ -1,0 +1,1409 @@
+{
+  "id": "12-elemento",
+  "date": "2026-12-11T09:03:43.639Z",
+  "origin": "http://localhost:64119",
+  "results": {
+    "chromium": {
+      "version": "158.0.8127.108",
+      "result": {
+        "soportaMoveBefore": true,
+        "casos": [
+          {
+            "clase": "con",
+            "metodo": "moveBefore",
+            "padre": "b",
+            "conserva": {
+              "sinDesconectar": true,
+              "moved": 1,
+              "lista": true,
+              "seleccion": true,
+              "foco": true,
+              "iframe": true,
+              "clicUnaVez": true
+            },
+            "antes": {
+              "padre": "a",
+              "reg": {
+                "connected": 1,
+                "disconnected": 0,
+                "moved": 0
+              },
+              "sel": 1,
+              "clics": 1,
+              "nonceLista": "1",
+              "foco": "dock-tab-1",
+              "iframe": {
+                "r": "estado",
+                "id": 1,
+                "nonce": "833b38d1-9995-4144-b1cf-c7bfef65315a",
+                "frames": 9,
+                "origin": "http://localhost:64119"
+              },
+              "loads": 1,
+              "aria": {
+                "soporta": true,
+                "paneles": {
+                  "p0": [
+                    "dock-tab-0"
+                  ],
+                  "p1": [
+                    "dock-tab-1"
+                  ]
+                },
+                "pestanas": {
+                  "dock-tab-0": [
+                    "p0"
+                  ],
+                  "dock-tab-1": [
+                    "p1"
+                  ]
+                },
+                "sombra": []
+              }
+            },
+            "despues": {
+              "padre": "b",
+              "reg": {
+                "connected": 1,
+                "disconnected": 0,
+                "moved": 1
+              },
+              "sel": 1,
+              "clics": 1,
+              "nonceLista": "1",
+              "foco": "dock-tab-1",
+              "iframe": {
+                "r": "estado",
+                "id": 2,
+                "nonce": "833b38d1-9995-4144-b1cf-c7bfef65315a",
+                "frames": 58,
+                "origin": "http://localhost:64119"
+              },
+              "loads": 1,
+              "aria": {
+                "soporta": true,
+                "paneles": {
+                  "p0": [
+                    "dock-tab-0"
+                  ],
+                  "p1": [
+                    "dock-tab-1"
+                  ]
+                },
+                "pestanas": {
+                  "dock-tab-0": [
+                    "p0"
+                  ],
+                  "dock-tab-1": [
+                    "p1"
+                  ]
+                },
+                "sombra": []
+              }
+            },
+            "tras": {
+              "padre": "b",
+              "reg": {
+                "connected": 1,
+                "disconnected": 0,
+                "moved": 1
+              },
+              "sel": 0,
+              "clics": 2,
+              "nonceLista": "1",
+              "foco": "dock-tab-0",
+              "iframe": {
+                "r": "estado",
+                "id": 3,
+                "nonce": "833b38d1-9995-4144-b1cf-c7bfef65315a",
+                "frames": 62,
+                "origin": "http://localhost:64119"
+              },
+              "loads": 1,
+              "aria": {
+                "soporta": true,
+                "paneles": {
+                  "p0": [
+                    "dock-tab-0"
+                  ],
+                  "p1": [
+                    "dock-tab-1"
+                  ]
+                },
+                "pestanas": {
+                  "dock-tab-0": [
+                    "p0"
+                  ],
+                  "dock-tab-1": [
+                    "p1"
+                  ]
+                },
+                "sombra": []
+              }
+            },
+            "axDespues": [
+              {
+                "name": ""
+              },
+              {
+                "name": "Library"
+              }
+            ]
+          },
+          {
+            "clase": "con",
+            "metodo": "appendChild",
+            "padre": "b",
+            "conserva": {
+              "sinDesconectar": false,
+              "moved": 0,
+              "lista": false,
+              "seleccion": false,
+              "foco": false,
+              "iframe": false,
+              "clicUnaVez": true
+            },
+            "antes": {
+              "padre": "a",
+              "reg": {
+                "connected": 1,
+                "disconnected": 0,
+                "moved": 0
+              },
+              "sel": 1,
+              "clics": 1,
+              "nonceLista": "1",
+              "foco": "dock-tab-1",
+              "iframe": {
+                "r": "estado",
+                "id": 1,
+                "nonce": "e1f9b041-e27e-4f8e-9945-bb5e2afd690b",
+                "frames": 9,
+                "origin": "http://localhost:64119"
+              },
+              "loads": 1,
+              "aria": {
+                "soporta": true,
+                "paneles": {
+                  "p0": [
+                    "dock-tab-0"
+                  ],
+                  "p1": [
+                    "dock-tab-1"
+                  ]
+                },
+                "pestanas": {
+                  "dock-tab-0": [
+                    "p0"
+                  ],
+                  "dock-tab-1": [
+                    "p1"
+                  ]
+                },
+                "sombra": []
+              }
+            },
+            "despues": {
+              "padre": "b",
+              "reg": {
+                "connected": 2,
+                "disconnected": 1,
+                "moved": 0
+              },
+              "sel": 0,
+              "clics": 1,
+              "nonceLista": "2",
+              "foco": "BODY",
+              "iframe": {
+                "r": "estado",
+                "id": 2,
+                "nonce": "c844bfe6-9680-40aa-a33b-f5dc5baf145e",
+                "frames": 49,
+                "origin": "http://localhost:64119"
+              },
+              "loads": 2,
+              "aria": {
+                "soporta": true,
+                "paneles": {
+                  "p0": [
+                    "dock-tab-0"
+                  ],
+                  "p1": [
+                    "dock-tab-1"
+                  ]
+                },
+                "pestanas": {
+                  "dock-tab-0": [
+                    "p0"
+                  ],
+                  "dock-tab-1": [
+                    "p1"
+                  ]
+                },
+                "sombra": []
+              }
+            },
+            "tras": {
+              "padre": "b",
+              "reg": {
+                "connected": 2,
+                "disconnected": 1,
+                "moved": 0
+              },
+              "sel": 0,
+              "clics": 2,
+              "nonceLista": "2",
+              "foco": "dock-tab-0",
+              "iframe": {
+                "r": "estado",
+                "id": 3,
+                "nonce": "c844bfe6-9680-40aa-a33b-f5dc5baf145e",
+                "frames": 54,
+                "origin": "http://localhost:64119"
+              },
+              "loads": 2,
+              "aria": {
+                "soporta": true,
+                "paneles": {
+                  "p0": [
+                    "dock-tab-0"
+                  ],
+                  "p1": [
+                    "dock-tab-1"
+                  ]
+                },
+                "pestanas": {
+                  "dock-tab-0": [
+                    "p0"
+                  ],
+                  "dock-tab-1": [
+                    "p1"
+                  ]
+                },
+                "sombra": []
+              }
+            },
+            "axDespues": [
+              {
+                "name": ""
+              },
+              {
+                "name": "Mixer"
+              }
+            ]
+          },
+          {
+            "clase": "sin",
+            "metodo": "moveBefore",
+            "padre": "b",
+            "conserva": {
+              "sinDesconectar": false,
+              "moved": 0,
+              "lista": false,
+              "seleccion": false,
+              "foco": false,
+              "iframe": true,
+              "clicUnaVez": true
+            },
+            "antes": {
+              "padre": "a",
+              "reg": {
+                "connected": 1,
+                "disconnected": 0,
+                "moved": 0
+              },
+              "sel": 1,
+              "clics": 1,
+              "nonceLista": "1",
+              "foco": "dock-tab-1",
+              "iframe": {
+                "r": "estado",
+                "id": 1,
+                "nonce": "413d99e2-b828-4b6f-bdfd-f585d60e6b57",
+                "frames": 7,
+                "origin": "http://localhost:64119"
+              },
+              "loads": 1,
+              "aria": {
+                "soporta": true,
+                "paneles": {
+                  "p0": [
+                    "dock-tab-0"
+                  ],
+                  "p1": [
+                    "dock-tab-1"
+                  ]
+                },
+                "pestanas": {
+                  "dock-tab-0": [
+                    "p0"
+                  ],
+                  "dock-tab-1": [
+                    "p1"
+                  ]
+                },
+                "sombra": []
+              }
+            },
+            "despues": {
+              "padre": "b",
+              "reg": {
+                "connected": 2,
+                "disconnected": 1,
+                "moved": 0
+              },
+              "sel": 0,
+              "clics": 1,
+              "nonceLista": "2",
+              "foco": "BODY",
+              "iframe": {
+                "r": "estado",
+                "id": 2,
+                "nonce": "413d99e2-b828-4b6f-bdfd-f585d60e6b57",
+                "frames": 55,
+                "origin": "http://localhost:64119"
+              },
+              "loads": 1,
+              "aria": {
+                "soporta": true,
+                "paneles": {
+                  "p0": [
+                    "dock-tab-0"
+                  ],
+                  "p1": [
+                    "dock-tab-1"
+                  ]
+                },
+                "pestanas": {
+                  "dock-tab-0": [
+                    "p0"
+                  ],
+                  "dock-tab-1": [
+                    "p1"
+                  ]
+                },
+                "sombra": []
+              }
+            },
+            "tras": {
+              "padre": "b",
+              "reg": {
+                "connected": 2,
+                "disconnected": 1,
+                "moved": 0
+              },
+              "sel": 0,
+              "clics": 2,
+              "nonceLista": "2",
+              "foco": "dock-tab-0",
+              "iframe": {
+                "r": "estado",
+                "id": 3,
+                "nonce": "413d99e2-b828-4b6f-bdfd-f585d60e6b57",
+                "frames": 59,
+                "origin": "http://localhost:64119"
+              },
+              "loads": 1,
+              "aria": {
+                "soporta": true,
+                "paneles": {
+                  "p0": [
+                    "dock-tab-0"
+                  ],
+                  "p1": [
+                    "dock-tab-1"
+                  ]
+                },
+                "pestanas": {
+                  "dock-tab-0": [
+                    "p0"
+                  ],
+                  "dock-tab-1": [
+                    "p1"
+                  ]
+                },
+                "sombra": []
+              }
+            },
+            "axDespues": [
+              {
+                "name": ""
+              },
+              {
+                "name": "Mixer"
+              }
+            ]
+          },
+          {
+            "clase": "sin",
+            "metodo": "appendChild",
+            "padre": "b",
+            "conserva": {
+              "sinDesconectar": false,
+              "moved": 0,
+              "lista": false,
+              "seleccion": false,
+              "foco": false,
+              "iframe": false,
+              "clicUnaVez": true
+            },
+            "antes": {
+              "padre": "a",
+              "reg": {
+                "connected": 1,
+                "disconnected": 0,
+                "moved": 0
+              },
+              "sel": 1,
+              "clics": 1,
+              "nonceLista": "1",
+              "foco": "dock-tab-1",
+              "iframe": {
+                "r": "estado",
+                "id": 1,
+                "nonce": "5877e825-006a-4387-8a89-54cdb30b1570",
+                "frames": 8,
+                "origin": "http://localhost:64119"
+              },
+              "loads": 1,
+              "aria": {
+                "soporta": true,
+                "paneles": {
+                  "p0": [
+                    "dock-tab-0"
+                  ],
+                  "p1": [
+                    "dock-tab-1"
+                  ]
+                },
+                "pestanas": {
+                  "dock-tab-0": [
+                    "p0"
+                  ],
+                  "dock-tab-1": [
+                    "p1"
+                  ]
+                },
+                "sombra": []
+              }
+            },
+            "despues": {
+              "padre": "b",
+              "reg": {
+                "connected": 2,
+                "disconnected": 1,
+                "moved": 0
+              },
+              "sel": 0,
+              "clics": 1,
+              "nonceLista": "2",
+              "foco": "BODY",
+              "iframe": {
+                "r": "estado",
+                "id": 2,
+                "nonce": "3aa97e0f-8548-4588-96a3-f5cc8f9c72b9",
+                "frames": 48,
+                "origin": "http://localhost:64119"
+              },
+              "loads": 2,
+              "aria": {
+                "soporta": true,
+                "paneles": {
+                  "p0": [
+                    "dock-tab-0"
+                  ],
+                  "p1": [
+                    "dock-tab-1"
+                  ]
+                },
+                "pestanas": {
+                  "dock-tab-0": [
+                    "p0"
+                  ],
+                  "dock-tab-1": [
+                    "p1"
+                  ]
+                },
+                "sombra": []
+              }
+            },
+            "tras": {
+              "padre": "b",
+              "reg": {
+                "connected": 2,
+                "disconnected": 1,
+                "moved": 0
+              },
+              "sel": 0,
+              "clics": 2,
+              "nonceLista": "2",
+              "foco": "dock-tab-0",
+              "iframe": {
+                "r": "estado",
+                "id": 3,
+                "nonce": "3aa97e0f-8548-4588-96a3-f5cc8f9c72b9",
+                "frames": 52,
+                "origin": "http://localhost:64119"
+              },
+              "loads": 2,
+              "aria": {
+                "soporta": true,
+                "paneles": {
+                  "p0": [
+                    "dock-tab-0"
+                  ],
+                  "p1": [
+                    "dock-tab-1"
+                  ]
+                },
+                "pestanas": {
+                  "dock-tab-0": [
+                    "p0"
+                  ],
+                  "dock-tab-1": [
+                    "p1"
+                  ]
+                },
+                "sombra": []
+              }
+            },
+            "axDespues": [
+              {
+                "name": ""
+              },
+              {
+                "name": "Mixer"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "firefox": {
+      "version": "155.0",
+      "result": {
+        "soportaMoveBefore": true,
+        "casos": [
+          {
+            "clase": "con",
+            "metodo": "moveBefore",
+            "padre": "b",
+            "conserva": {
+              "sinDesconectar": true,
+              "moved": 1,
+              "lista": true,
+              "seleccion": true,
+              "foco": true,
+              "iframe": true,
+              "clicUnaVez": true
+            },
+            "antes": {
+              "padre": "a",
+              "reg": {
+                "connected": 1,
+                "disconnected": 0,
+                "moved": 0
+              },
+              "sel": 1,
+              "clics": 1,
+              "nonceLista": "1",
+              "foco": "dock-tab-1",
+              "iframe": {
+                "r": "estado",
+                "id": 1,
+                "nonce": "63c415c5-b06b-45d1-8233-7287e43e2204",
+                "frames": 9,
+                "origin": "http://localhost:64119"
+              },
+              "loads": 1,
+              "aria": {
+                "soporta": true,
+                "paneles": {
+                  "p0": [
+                    "dock-tab-0"
+                  ],
+                  "p1": [
+                    "dock-tab-1"
+                  ]
+                },
+                "pestanas": {
+                  "dock-tab-0": [
+                    "p0"
+                  ],
+                  "dock-tab-1": [
+                    "p1"
+                  ]
+                },
+                "sombra": []
+              }
+            },
+            "despues": {
+              "padre": "b",
+              "reg": {
+                "connected": 1,
+                "disconnected": 0,
+                "moved": 1
+              },
+              "sel": 1,
+              "clics": 1,
+              "nonceLista": "1",
+              "foco": "dock-tab-1",
+              "iframe": {
+                "r": "estado",
+                "id": 2,
+                "nonce": "63c415c5-b06b-45d1-8233-7287e43e2204",
+                "frames": 9,
+                "origin": "http://localhost:64119"
+              },
+              "loads": 1,
+              "aria": {
+                "soporta": true,
+                "paneles": {
+                  "p0": [
+                    "dock-tab-0"
+                  ],
+                  "p1": [
+                    "dock-tab-1"
+                  ]
+                },
+                "pestanas": {
+                  "dock-tab-0": [
+                    "p0"
+                  ],
+                  "dock-tab-1": [
+                    "p1"
+                  ]
+                },
+                "sombra": []
+              }
+            },
+            "tras": {
+              "padre": "b",
+              "reg": {
+                "connected": 1,
+                "disconnected": 0,
+                "moved": 1
+              },
+              "sel": 0,
+              "clics": 2,
+              "nonceLista": "1",
+              "foco": "dock-tab-0",
+              "iframe": {
+                "r": "estado",
+                "id": 3,
+                "nonce": "63c415c5-b06b-45d1-8233-7287e43e2204",
+                "frames": 9,
+                "origin": "http://localhost:64119"
+              },
+              "loads": 1,
+              "aria": {
+                "soporta": true,
+                "paneles": {
+                  "p0": [
+                    "dock-tab-0"
+                  ],
+                  "p1": [
+                    "dock-tab-1"
+                  ]
+                },
+                "pestanas": {
+                  "dock-tab-0": [
+                    "p0"
+                  ],
+                  "dock-tab-1": [
+                    "p1"
+                  ]
+                },
+                "sombra": []
+              }
+            },
+            "axDespues": null
+          },
+          {
+            "clase": "con",
+            "metodo": "appendChild",
+            "padre": "b",
+            "conserva": {
+              "sinDesconectar": false,
+              "moved": 0,
+              "lista": false,
+              "seleccion": false,
+              "foco": false,
+              "iframe": false,
+              "clicUnaVez": true
+            },
+            "antes": {
+              "padre": "a",
+              "reg": {
+                "connected": 1,
+                "disconnected": 0,
+                "moved": 0
+              },
+              "sel": 1,
+              "clics": 1,
+              "nonceLista": "1",
+              "foco": "dock-tab-1",
+              "iframe": {
+                "r": "estado",
+                "id": 1,
+                "nonce": "e69facb8-0cc4-40f2-ab66-1030e1457b7b",
+                "frames": 9,
+                "origin": "http://localhost:64119"
+              },
+              "loads": 1,
+              "aria": {
+                "soporta": true,
+                "paneles": {
+                  "p0": [
+                    "dock-tab-0"
+                  ],
+                  "p1": [
+                    "dock-tab-1"
+                  ]
+                },
+                "pestanas": {
+                  "dock-tab-0": [
+                    "p0"
+                  ],
+                  "dock-tab-1": [
+                    "p1"
+                  ]
+                },
+                "sombra": []
+              }
+            },
+            "despues": {
+              "padre": "b",
+              "reg": {
+                "connected": 2,
+                "disconnected": 1,
+                "moved": 0
+              },
+              "sel": 0,
+              "clics": 1,
+              "nonceLista": "2",
+              "foco": "BODY",
+              "iframe": {
+                "r": "estado",
+                "id": 2,
+                "nonce": "cf74f7df-7b43-4890-8d3f-3edcbf0c5957",
+                "frames": 32,
+                "origin": "http://localhost:64119"
+              },
+              "loads": 2,
+              "aria": {
+                "soporta": true,
+                "paneles": {
+                  "p0": [
+                    "dock-tab-0"
+                  ],
+                  "p1": [
+                    "dock-tab-1"
+                  ]
+                },
+                "pestanas": {
+                  "dock-tab-0": [
+                    "p0"
+                  ],
+                  "dock-tab-1": [
+                    "p1"
+                  ]
+                },
+                "sombra": []
+              }
+            },
+            "tras": {
+              "padre": "b",
+              "reg": {
+                "connected": 2,
+                "disconnected": 1,
+                "moved": 0
+              },
+              "sel": 0,
+              "clics": 2,
+              "nonceLista": "2",
+              "foco": "dock-tab-0",
+              "iframe": {
+                "r": "estado",
+                "id": 3,
+                "nonce": "cf74f7df-7b43-4890-8d3f-3edcbf0c5957",
+                "frames": 37,
+                "origin": "http://localhost:64119"
+              },
+              "loads": 2,
+              "aria": {
+                "soporta": true,
+                "paneles": {
+                  "p0": [
+                    "dock-tab-0"
+                  ],
+                  "p1": [
+                    "dock-tab-1"
+                  ]
+                },
+                "pestanas": {
+                  "dock-tab-0": [
+                    "p0"
+                  ],
+                  "dock-tab-1": [
+                    "p1"
+                  ]
+                },
+                "sombra": []
+              }
+            },
+            "axDespues": null
+          },
+          {
+            "clase": "sin",
+            "metodo": "moveBefore",
+            "padre": "b",
+            "conserva": {
+              "sinDesconectar": false,
+              "moved": 0,
+              "lista": false,
+              "seleccion": false,
+              "foco": false,
+              "iframe": true,
+              "clicUnaVez": true
+            },
+            "antes": {
+              "padre": "a",
+              "reg": {
+                "connected": 1,
+                "disconnected": 0,
+                "moved": 0
+              },
+              "sel": 1,
+              "clics": 1,
+              "nonceLista": "1",
+              "foco": "dock-tab-1",
+              "iframe": {
+                "r": "estado",
+                "id": 1,
+                "nonce": "956f17e8-fc03-4c1c-ba4c-2aee4f3cecea",
+                "frames": 8,
+                "origin": "http://localhost:64119"
+              },
+              "loads": 1,
+              "aria": {
+                "soporta": true,
+                "paneles": {
+                  "p0": [
+                    "dock-tab-0"
+                  ],
+                  "p1": [
+                    "dock-tab-1"
+                  ]
+                },
+                "pestanas": {
+                  "dock-tab-0": [
+                    "p0"
+                  ],
+                  "dock-tab-1": [
+                    "p1"
+                  ]
+                },
+                "sombra": []
+              }
+            },
+            "despues": {
+              "padre": "b",
+              "reg": {
+                "connected": 2,
+                "disconnected": 1,
+                "moved": 0
+              },
+              "sel": 0,
+              "clics": 1,
+              "nonceLista": "2",
+              "foco": "BODY",
+              "iframe": {
+                "r": "estado",
+                "id": 2,
+                "nonce": "956f17e8-fc03-4c1c-ba4c-2aee4f3cecea",
+                "frames": 56,
+                "origin": "http://localhost:64119"
+              },
+              "loads": 1,
+              "aria": {
+                "soporta": true,
+                "paneles": {
+                  "p0": [
+                    "dock-tab-0"
+                  ],
+                  "p1": [
+                    "dock-tab-1"
+                  ]
+                },
+                "pestanas": {
+                  "dock-tab-0": [
+                    "p0"
+                  ],
+                  "dock-tab-1": [
+                    "p1"
+                  ]
+                },
+                "sombra": []
+              }
+            },
+            "tras": {
+              "padre": "b",
+              "reg": {
+                "connected": 2,
+                "disconnected": 1,
+                "moved": 0
+              },
+              "sel": 0,
+              "clics": 2,
+              "nonceLista": "2",
+              "foco": "dock-tab-0",
+              "iframe": {
+                "r": "estado",
+                "id": 3,
+                "nonce": "956f17e8-fc03-4c1c-ba4c-2aee4f3cecea",
+                "frames": 61,
+                "origin": "http://localhost:64119"
+              },
+              "loads": 1,
+              "aria": {
+                "soporta": true,
+                "paneles": {
+                  "p0": [
+                    "dock-tab-0"
+                  ],
+                  "p1": [
+                    "dock-tab-1"
+                  ]
+                },
+                "pestanas": {
+                  "dock-tab-0": [
+                    "p0"
+                  ],
+                  "dock-tab-1": [
+                    "p1"
+                  ]
+                },
+                "sombra": []
+              }
+            },
+            "axDespues": null
+          },
+          {
+            "clase": "sin",
+            "metodo": "appendChild",
+            "padre": "b",
+            "conserva": {
+              "sinDesconectar": false,
+              "moved": 0,
+              "lista": false,
+              "seleccion": false,
+              "foco": false,
+              "iframe": false,
+              "clicUnaVez": true
+            },
+            "antes": {
+              "padre": "a",
+              "reg": {
+                "connected": 1,
+                "disconnected": 0,
+                "moved": 0
+              },
+              "sel": 1,
+              "clics": 1,
+              "nonceLista": "1",
+              "foco": "dock-tab-1",
+              "iframe": {
+                "r": "estado",
+                "id": 1,
+                "nonce": "1c51b23f-4fb3-4ac8-b802-edf35454b567",
+                "frames": 9,
+                "origin": "http://localhost:64119"
+              },
+              "loads": 1,
+              "aria": {
+                "soporta": true,
+                "paneles": {
+                  "p0": [
+                    "dock-tab-0"
+                  ],
+                  "p1": [
+                    "dock-tab-1"
+                  ]
+                },
+                "pestanas": {
+                  "dock-tab-0": [
+                    "p0"
+                  ],
+                  "dock-tab-1": [
+                    "p1"
+                  ]
+                },
+                "sombra": []
+              }
+            },
+            "despues": {
+              "padre": "b",
+              "reg": {
+                "connected": 2,
+                "disconnected": 1,
+                "moved": 0
+              },
+              "sel": 0,
+              "clics": 1,
+              "nonceLista": "2",
+              "foco": "BODY",
+              "iframe": {
+                "r": "estado",
+                "id": 2,
+                "nonce": "dc7b84a1-c32e-4b9d-8b5c-70692ea076ca",
+                "frames": 48,
+                "origin": "http://localhost:64119"
+              },
+              "loads": 2,
+              "aria": {
+                "soporta": true,
+                "paneles": {
+                  "p0": [
+                    "dock-tab-0"
+                  ],
+                  "p1": [
+                    "dock-tab-1"
+                  ]
+                },
+                "pestanas": {
+                  "dock-tab-0": [
+                    "p0"
+                  ],
+                  "dock-tab-1": [
+                    "p1"
+                  ]
+                },
+                "sombra": []
+              }
+            },
+            "tras": {
+              "padre": "b",
+              "reg": {
+                "connected": 2,
+                "disconnected": 1,
+                "moved": 0
+              },
+              "sel": 0,
+              "clics": 2,
+              "nonceLista": "2",
+              "foco": "dock-tab-0",
+              "iframe": {
+                "r": "estado",
+                "id": 3,
+                "nonce": "dc7b84a1-c32e-4b9d-8b5c-70692ea076ca",
+                "frames": 51,
+                "origin": "http://localhost:64119"
+              },
+              "loads": 2,
+              "aria": {
+                "soporta": true,
+                "paneles": {
+                  "p0": [
+                    "dock-tab-0"
+                  ],
+                  "p1": [
+                    "dock-tab-1"
+                  ]
+                },
+                "pestanas": {
+                  "dock-tab-0": [
+                    "p0"
+                  ],
+                  "dock-tab-1": [
+                    "p1"
+                  ]
+                },
+                "sombra": []
+              }
+            },
+            "axDespues": null
+          }
+        ]
+      }
+    },
+    "webkit": {
+      "version": "26.6",
+      "result": {
+        "soportaMoveBefore": false,
+        "casos": [
+          {
+            "clase": "con",
+            "metodo": "appendChild",
+            "padre": "b",
+            "conserva": {
+              "sinDesconectar": false,
+              "moved": 0,
+              "lista": false,
+              "seleccion": false,
+              "foco": false,
+              "iframe": false,
+              "clicUnaVez": true
+            },
+            "antes": {
+              "padre": "a",
+              "reg": {
+                "connected": 1,
+                "disconnected": 0,
+                "moved": 0
+              },
+              "sel": 1,
+              "clics": 1,
+              "nonceLista": "1",
+              "foco": "dock-tab-1",
+              "iframe": {
+                "r": "estado",
+                "id": 1,
+                "nonce": "7243636f-bc18-4afe-b5fe-03ede9bfbd27",
+                "frames": 17,
+                "origin": "http://localhost:64119"
+              },
+              "loads": 1,
+              "aria": {
+                "soporta": true,
+                "paneles": {
+                  "p0": [
+                    "dock-tab-0"
+                  ],
+                  "p1": [
+                    "dock-tab-1"
+                  ]
+                },
+                "pestanas": {
+                  "dock-tab-0": [
+                    "p0"
+                  ],
+                  "dock-tab-1": [
+                    "p1"
+                  ]
+                },
+                "sombra": []
+              }
+            },
+            "despues": {
+              "padre": "b",
+              "reg": {
+                "connected": 2,
+                "disconnected": 1,
+                "moved": 0
+              },
+              "sel": 0,
+              "clics": 1,
+              "nonceLista": "2",
+              "foco": "BODY",
+              "iframe": {
+                "r": "estado",
+                "id": 2,
+                "nonce": "d4e0c793-1c24-4363-b1c9-ce302e840f76",
+                "frames": 50,
+                "origin": "http://localhost:64119"
+              },
+              "loads": 2,
+              "aria": {
+                "soporta": true,
+                "paneles": {
+                  "p0": [
+                    "dock-tab-0"
+                  ],
+                  "p1": [
+                    "dock-tab-1"
+                  ]
+                },
+                "pestanas": {
+                  "dock-tab-0": [
+                    "p0"
+                  ],
+                  "dock-tab-1": [
+                    "p1"
+                  ]
+                },
+                "sombra": []
+              }
+            },
+            "tras": {
+              "padre": "b",
+              "reg": {
+                "connected": 2,
+                "disconnected": 1,
+                "moved": 0
+              },
+              "sel": 0,
+              "clics": 2,
+              "nonceLista": "2",
+              "foco": "dock-tab-0",
+              "iframe": {
+                "r": "estado",
+                "id": 3,
+                "nonce": "d4e0c793-1c24-4363-b1c9-ce302e840f76",
+                "frames": 62,
+                "origin": "http://localhost:64119"
+              },
+              "loads": 2,
+              "aria": {
+                "soporta": true,
+                "paneles": {
+                  "p0": [
+                    "dock-tab-0"
+                  ],
+                  "p1": [
+                    "dock-tab-1"
+                  ]
+                },
+                "pestanas": {
+                  "dock-tab-0": [
+                    "p0"
+                  ],
+                  "dock-tab-1": [
+                    "p1"
+                  ]
+                },
+                "sombra": []
+              }
+            },
+            "axDespues": null
+          },
+          {
+            "clase": "sin",
+            "metodo": "appendChild",
+            "padre": "b",
+            "conserva": {
+              "sinDesconectar": false,
+              "moved": 0,
+              "lista": false,
+              "seleccion": false,
+              "foco": false,
+              "iframe": false,
+              "clicUnaVez": true
+            },
+            "antes": {
+              "padre": "a",
+              "reg": {
+                "connected": 1,
+                "disconnected": 0,
+                "moved": 0
+              },
+              "sel": 1,
+              "clics": 1,
+              "nonceLista": "1",
+              "foco": "dock-tab-1",
+              "iframe": {
+                "r": "estado",
+                "id": 1,
+                "nonce": "e0c96a17-886c-41b3-872f-6c2dcb104639",
+                "frames": 17,
+                "origin": "http://localhost:64119"
+              },
+              "loads": 1,
+              "aria": {
+                "soporta": true,
+                "paneles": {
+                  "p0": [
+                    "dock-tab-0"
+                  ],
+                  "p1": [
+                    "dock-tab-1"
+                  ]
+                },
+                "pestanas": {
+                  "dock-tab-0": [
+                    "p0"
+                  ],
+                  "dock-tab-1": [
+                    "p1"
+                  ]
+                },
+                "sombra": []
+              }
+            },
+            "despues": {
+              "padre": "b",
+              "reg": {
+                "connected": 2,
+                "disconnected": 1,
+                "moved": 0
+              },
+              "sel": 0,
+              "clics": 1,
+              "nonceLista": "2",
+              "foco": "BODY",
+              "iframe": {
+                "r": "estado",
+                "id": 2,
+                "nonce": "a6c69ab6-b16d-4a4c-97f3-6a9366bd36a0",
+                "frames": 50,
+                "origin": "http://localhost:64119"
+              },
+              "loads": 2,
+              "aria": {
+                "soporta": true,
+                "paneles": {
+                  "p0": [
+                    "dock-tab-0"
+                  ],
+                  "p1": [
+                    "dock-tab-1"
+                  ]
+                },
+                "pestanas": {
+                  "dock-tab-0": [
+                    "p0"
+                  ],
+                  "dock-tab-1": [
+                    "p1"
+                  ]
+                },
+                "sombra": []
+              }
+            },
+            "tras": {
+              "padre": "b",
+              "reg": {
+                "connected": 2,
+                "disconnected": 1,
+                "moved": 0
+              },
+              "sel": 0,
+              "clics": 2,
+              "nonceLista": "2",
+              "foco": "dock-tab-0",
+              "iframe": {
+                "r": "estado",
+                "id": 3,
+                "nonce": "a6c69ab6-b16d-4a4c-97f3-6a9366bd36a0",
+                "frames": 62,
+                "origin": "http://localhost:64119"
+              },
+              "loads": 2,
+              "aria": {
+                "soporta": true,
+                "paneles": {
+                  "p0": [
+                    "dock-tab-0"
+                  ],
+                  "p1": [
+                    "dock-tab-1"
+                  ]
+                },
+                "pestanas": {
+                  "dock-tab-0": [
+                    "p0"
+                  ],
+                  "dock-tab-1": [
+                    "p1"
+                  ]
+                },
+                "sombra": []
+              }
+            },
+            "axDespues": null
+          }
+        ]
+      }
+    }
+  }
+}

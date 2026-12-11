@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>13 bidi</title>
+<style>
+  body { font: 16px system-ui, sans-serif; }
+  button { display: block; margin: 4px 0; }
+</style>
+</head>
+<body>
+<!-- English page, NVDA in English. The app-provided panel name is Arabic
+     ("sound library") inside an English sentence. What the silence synth log can
+     show: whether FSI/PDI reach NVDA, whether they turn into spoken words, and
+     whether NVDA switches language for the Arabic part. Speech follows logical
+     order, so visual bidi reordering does not apply to it. -->
+<h1>Bidi test</h1>
+
+<!-- Language control: visible content with lang="ar", read in browse mode on
+     load. It must produce a language change in the log, or language switching
+     cannot be measured with this setup. -->
+<p id="parrafo">Opened <span lang="ar">مكتبة الأصوات</span> panel</p>
+
+<button id="b-plano" type="button">Plain button</button>
+
+<!-- Names. -->
+<button id="n-crudo" type="button">x</button>
+<button id="n-fsi" type="button">x</button>
+<button id="n-auto" type="button" aria-labelledby="l-close l-auto l-panel">x</button>
+<button id="n-lang" type="button" aria-labelledby="l-close l-lang l-panel">x</button>
+<button id="n-contenido" type="button">Close <span dir="auto" lang="ar">مكتبة الأصوات</span> panel</button>
+<div hidden>
+  <span id="l-close">Close</span>
+  <span id="l-auto" dir="auto">مكتبة الأصوات</span>
+  <span id="l-lang" dir="auto" lang="ar">مكتبة الأصوات</span>
+  <span id="l-panel">panel</span>
+</div>
+
+<div id="vivo" aria-live="polite"></div>
+
+<script>
+  const NOMBRE = 'مكتبة الأصوات';
+  const FSI = '⁨';
+  const PDI = '⁩';
+  document.getElementById('n-crudo').setAttribute('aria-label', `Close ${NOMBRE} panel`);
+  document.getElementById('n-fsi').setAttribute('aria-label', `Close ${FSI}${NOMBRE}${PDI} panel`);
+
+  const textos = {
+    crudo: `Moved ${NOMBRE} to the right`,
+    fsi: `Moved ${FSI}${NOMBRE}${PDI} to the right`,
+  };
+  const vivo = document.getElementById('vivo');
+  window.prueba = {
+    tieneAriaNotify: () => typeof document.ariaNotify === 'function',
+    tieneFoco: () => document.hasFocus(),
+    // Exact strings the page sets, to compare with what NVDA logs.
+    nombres: () => Object.fromEntries(
+      [...document.querySelectorAll('button')].map((b) => [b.id, b.getAttribute('aria-label')]),
+    ),
+    notificar(clave) { document.ariaNotify(textos[clave]); return textos[clave]; },
+    vivo(clave) {
+      if (clave === 'marcado') {
+        vivo.innerHTML = `Moved <span dir="auto" lang="ar">${NOMBRE}</span> to the right`;
+      } else {
+        vivo.textContent = textos[clave];
+      }
+      return vivo.textContent;
+    },
+    limpiarVivo() { vivo.textContent = ''; },
+  };
+</script>
+</body>
+</html>
