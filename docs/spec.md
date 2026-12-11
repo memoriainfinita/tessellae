@@ -1,0 +1,286 @@
+---
+created: 2026-12-10
+last_updated: 2026-12-11
+---
+
+# dock-v0 — spec técnica
+
+Paso 2 del TODO de `state.md`, a partir de `docs/prd.md`. Secciones: 1 modelo del núcleo, 2 registro de paneles, 3 formato guardado y migraciones, 4 órdenes compartidas. «mykl» sin fecha: decidido con mykl el 2026-12-10 (sección 1) o entre el 2026-12-10 y el 2026-12-11 (sección 2), o el 2026-12-11 (secciones 3 y 4).
+
+## 1. Modelo del núcleo
+
+### Forma
+
+- Un solo árbol de contenedores con tipo; cada presentación son restricciones y un renderizador sobre él (`prd.md`, Modelo; `state.md`, Preferences [modelo])
+- Núcleo en TypeScript sin marco y sin DOM; no toca `window` ni `document` al importarse (`prd.md`, Empaquetado)
+- Estado inmutable: cada orden es una función pura de estado a estado nuevo, con estructura compartida (mykl)
+
+### Representación
+
+- Tabla plana de nodos por id; cada nodo con `parent` y `children` (mykl)
+- Lista de raíces en la misma tabla (mykl):
+  - Principal
+  - Cada ventana flotante, con su posición y tamaño
+  - Cada ventana aparte
+  - Cada borde, con lados lógicos
+  - Cada dock anidado, colgado de un nodo del árbol de fuera
+- Cada raíz declara su presentación (mykl)
+- La misma forma en memoria y al guardar (mykl)
+- Diseños de fábrica escritos con un constructor anidado y por proporciones, que produce la tabla (mykl)
+- Ids de grupo estables (`prd.md`, Modelo)
+- Índice de panel a nodo: cada panel una sola vez en todas las raíces y niveles (`prd.md`, Núcleo; mykl)
+
+### Nodos
+
+- Tipos de contenedor: pestañas, división, rejilla, paneles apilados que se pliegan, ventana flotante, panel en el borde, hoja de móvil, zona de documentos (`prd.md`, Contenedores)
+- Hoja: panel, con el id de instancia y su tipo (mykl)
+- Paneles desconocidos: hojas con id sin registrar, conservadas (`prd.md`, Disposiciones; mykl)
+- Orientación de una división en ejes lógicos, `inline` y `block` (mykl)
+- «Inicio» y «fin» en lugar de izquierda y derecha; los píxeles se traducen en la frontera con el DOM (`prd.md`, Modelo)
+
+### Tamaños
+
+- En px CSS por hijo; la división guarda el tamaño en que se midió (mykl)
+- Al cambiar el espacio disponible, la prioridad decide quién lo absorbe (mykl)
+- Diseños de fábrica convertidos de proporciones a px la primera vez que se colocan (mykl)
+- Por vista: tamaño de serie, mínimo, máximo, prioridad y plegado al llegar al mínimo (`prd.md`, Modelo)
+- Reparto al añadir o quitar una vista: repartir entre todas, quitárselo a una, automático, o entrar oculta con su tamaño guardado (`prd.md`, Modelo)
+- El reparto es una función pura del núcleo que recibe el espacio disponible (mykl)
+
+### Ocultos
+
+- El panel oculto queda en el árbol, en su sitio, marcado, con su tamaño (mykl)
+- Un grupo con solo paneles ocultos sigue en el árbol y no se pinta (mykl)
+
+### Vecinos y orden de lectura
+
+- Calculados desde el modelo, sin medir el DOM (`prd.md`, Modelo)
+- Saltan lo oculto (mykl)
+
+### Docks anidados
+
+- Un panel puede contener otro dock; F6 y los anuncios saben en qué nivel están (`prd.md`, Modelo)
+- Subárbol del mismo estado: una tabla, un historial, una cadena de migraciones; mover entre niveles es una orden más; el nivel sale del árbol (mykl)
+
+### Comprobaciones
+
+Siempre, en cualquier presentación (mykl):
+
+- Sin huérfanos ni ciclos
+- Cada panel una sola vez
+- Cada nodo solo con los hijos que admite su tipo
+
+### Limpieza
+
+- Cada tipo de contenedor declara si persiste vacío y si se colapsa con un solo hijo (mykl)
+- La presentación endurece esas reglas, no las relaja (mykl)
+- Función pura al final de cada orden (mykl)
+
+### Presentación, para el núcleo
+
+- Tipos de contenedor admitidos, cómo se anidan, reglas de limpieza, órdenes y destinos permitidos (mykl)
+- El renderizador va a la spec de la capa DOM, después del lienzo del paso 3 (mykl)
+
+### Fuera de esta sección
+
+- A la sección 2: en qué contenedores puede vivir cada panel, documento o no, aviso de visible, oculto y cambio de ventana (`prd.md`, Modelo)
+- A la spec de la capa DOM: hueco en la cabecera de cada pila para las acciones del panel (`prd.md`, Modelo)
+
+## 2. Registro de paneles
+
+### Tipos e instancias
+
+- El registro describe tipos de panel; cada panel del árbol es una instancia con id propio que apunta a su tipo (mykl)
+- Un panel único es un tipo con una sola instancia (mykl)
+- Tipos registrados también por otras apps o complementos (`prd.md`, Disposiciones)
+- El tipo da un nombre por defecto; cada instancia puede tener título propio. Los dos los da la app ya traducidos (mykl; `prd.md`, Anuncios e idiomas)
+
+### Montaje
+
+- Cada instancia se monta una sola vez (`prd.md`, Núcleo)
+- El dock da un nodo anfitrión por instancia y la app monta ahí con su marco; los paneles nunca son hijos que el marco pinte dentro del dock (`prd.md`, Empaquetado)
+- El contenido se crea la primera vez que se muestra y desde ahí sigue montado (`prd.md`, Modelo)
+
+### Ciclo de vida
+
+- El descriptor del tipo tiene `create(contexto)` (mykl)
+- El contexto da el nodo anfitrión, el id de instancia y el estado guardado (mykl)
+- Desde el contexto, la instancia cambia su título, icono y decoraciones (modificado, aviso); el dock los lleva también al nombre o la descripción accesible (mykl; `prd.md`, Pestañas)
+- `create` devuelve un objeto por instancia con métodos opcionales (mykl):
+  - Visible u oculto
+  - Antes y después de cambiar de ventana
+  - Cerrar
+- Los ocultos siguen montados; el panel decide qué hacer (`prd.md`, Modelo)
+- En una ventana aparte los iframes se recargan al ir y al volver: el aviso de antes de cambiar de ventana es para que el panel guarde y recupere su estado (`prd.md`, Ventana aparte; `pruebas.md`, 6)
+- Cerrar de verdad solo los tipos declarados documento; los demás se ocultan (`prd.md`, Modelo; Cerrar y ocultar)
+
+### Estado de la instancia
+
+- Versión del estado de cada tipo, aparte de la versión del diseño (`prd.md`, Modelo)
+- El dock guarda el estado de cada instancia sin interpretarlo, con la versión de su tipo; su migración, en la sección 3 (mykl)
+
+### Reglas
+
+- Datos en el descriptor (`prd.md`, Modelo; mykl):
+  - Contenedores admitidos
+  - Etiquetas de grupo o afinidad: qué paneles pueden compartir grupo, ventana o zona
+  - Permisos de cerrar, fijar, acoplar y flotar
+  - Renombrar, si el tipo lo permite (`prd.md`, Pestañas)
+- Función pura opcional `canMove` en el tipo, para restringir más según el momento; el núcleo la consulta al calcular los destinos (mykl)
+- El menú de mover solo ofrece destinos válidos (`prd.md`, Modelo)
+
+### Desconocidos
+
+- Instancias cuyo tipo no está registrado: se conservan siempre, tratadas como ocultas (`prd.md`, Disposiciones; mykl)
+- Solo se quitan con una orden de la app o del usuario; en el menú de paneles salen como «no disponible» (mykl)
+
+## 3. Formato guardado y migraciones
+
+### Documento del dock
+
+- Un documento por dock, con la misma forma en memoria y al guardar (sección 1)
+- Tabla de instancias por dock: id, tipo, título, estado y versión del estado (mykl)
+- Cada disposición es un árbol que coloca instancias de esa tabla (mykl)
+- Al activar una disposición, las instancias que no están en ella (mykl):
+  - Documentos: a la zona de documentos; sin ella, al grupo activo
+  - El resto: ocultas
+- Preferencias del usuario en el mismo documento (mykl)
+- Paneles desconocidos conservados (`prd.md`, Disposiciones; sección 2)
+
+### Disposiciones
+
+- De fábrica y propias (`prd.md`, Disposiciones)
+- Una activa por anchura de pantalla (`prd.md`, Disposiciones)
+- Bloquear y restablecer (`prd.md`, Disposiciones)
+- La de fábrica no cambia: la da la app en su código (mykl)
+- El usuario trabaja sobre una copia ligada a la de fábrica, con su id de origen y su versión (mykl)
+- «Restablecer» vuelve a la de fábrica actual (mykl)
+- «Guardar como propia» crea una independiente (mykl)
+- Si la app cambia sus diseños de fábrica, la copia tocada se conserva migrada por la cadena de la app; «Restablecer» da la nueva (mykl)
+
+### Versiones y migraciones
+
+- Tres cadenas de funciones puras de cada versión a la siguiente, en este orden (mykl):
+  1. Formato del dock
+  2. Disposiciones de la app: tipos renombrados, fábrica cambiada
+  3. Estado de cada tipo (`prd.md`, Modelo)
+- La tercera es perezosa: el estado de una instancia se migra cuando su tipo se registra, antes de `create` (mykl)
+- Una instancia sin registrar viaja con su versión hasta entonces (mykl; sección 2)
+
+### Preferencias del usuario
+
+Guardadas solo como diferencias con lo de serie de la app (mykl):
+
+- Atajos reasignados (`prd.md`, Teclado)
+- Asomar al pasar el ratón y su retardo (`prd.md`, Paneles en el borde)
+- Atenuar los grupos sin foco (`prd.md`, Grupos)
+- Forma de desbordamiento de pestañas (`prd.md`, Pestañas)
+- Cambio de tamaño en vivo o al soltar (`prd.md`, Separadores)
+
+### Fallos al cargar
+
+Versión más nueva que la conocida, migración que lanza un error o comprobaciones de la sección 1 que no pasan (mykl):
+
+- No se sobrescribe lo guardado con un resultado fallido
+- Copia aparte del original
+- Se carga la disposición de fábrica
+- Aviso a la app por evento y al usuario con un mensaje visible y anunciado
+- Sin migraciones hacia atrás
+
+### Ventanas aparte
+
+- Se guarda la raíz de cada ventana aparte con su árbol (mykl)
+- Al recargar, cada una vuelve a la principal como ventana flotante, con su árbol (mykl; `prd.md`, Ventana aparte)
+- «Reabrir N ventanas» las convierte de nuevo en ventanas aparte, una por gesto (`prd.md`, Ventana aparte)
+
+### Qué no se guarda
+
+- Arrastre en curso, panel asomado, menús abiertos, foco, historial (mykl)
+
+### Cuándo se guarda
+
+- Tras cada orden aplicada, agrupando las seguidas; nunca durante un gesto (mykl)
+- Por un adaptador: la app elige dónde (`prd.md`, Guardado)
+- Por defecto IndexedDB, pidiendo `navigator.storage.persist()` (`prd.md`, Guardado)
+
+### Exportar e importar
+
+- El mismo documento en JSON, con sus versiones (mykl; `prd.md`, Guardado)
+- Al importar pasa por las migraciones y las comprobaciones (mykl)
+
+### Guardado parcial
+
+- Guardar o restaurar solo algunos paneles (`prd.md`, Guardado)
+- [PENDIENTE: qué hacer si el sitio guardado choca con el árbol actual]
+
+## 4. Órdenes compartidas
+
+### Forma
+
+- Cada orden es un dato serializable: tipo y argumentos (mykl)
+- Los métodos de la API son atajos que construyen órdenes (mykl)
+- Una orden es una función pura de estado a estado nuevo; limpieza al final (sección 1)
+- Órdenes con nombre compartidas por teclado, menú y arrastre; toda acción de puntero tiene su orden y se anuncia (`prd.md`, Núcleo; Principios)
+- El arrastre por teclado es la orden de mover, con anuncios (`prd.md`, Principios)
+- Cada orden declara si cambia la disposición (mykl)
+- Las que abren una ventana se marcan «necesita gesto» (mykl)
+
+### Destinos válidos
+
+- Una función pura `destinos(estado, qué se mueve)` (mykl)
+- Combina la presentación, los datos del tipo, `canMove` y los bloqueos (mykl; sección 2)
+- La usan el menú de mover, el arrastre por teclado y la brújula; el arrastre con puntero solo acepta lo que devuelve (mykl; `prd.md`, Modelo; Arrastre)
+
+### Interceptar
+
+- Intercepción global síncrona antes de cada orden: permitir o cancelar (mykl; `prd.md`, Para la app)
+- Cerrar un documento: el `cerrar` de la instancia puede devolver una promesa; la orden queda pendiente hasta la respuesta y el resto sigue funcionando (mykl; sección 2)
+- Las demás órdenes no se pueden cancelar de forma asíncrona (mykl)
+
+### Historial
+
+- Propio de la disposición, separado del de la app; anuncia qué se deshizo (`prd.md`, Disposiciones)
+- Fotos del estado inmutable con estructura compartida; límite que fija la app (mykl)
+- Un paso por gesto: un arrastre es uno; las pulsaciones seguidas en el mismo separador se juntan hasta otra orden o hasta que sale el foco (`prd.md`, Disposiciones; mykl)
+- Fuera del historial (mykl):
+  - Activar pestaña, asomar, cambio automático de disposición por anchura
+  - Abrir y cerrar documentos, quitar desconocidos
+- Al deshacer, los pasos que nombran instancias que ya no existen se aplican sin ellas; reabrir un documento cerrado es cosa de la app (mykl)
+- Ocultar un panel que no es documento sí entra (mykl)
+- Al deshacer, rehacer o restaurar fuera de un gesto, las órdenes que abren ventana se aplican como ventana flotante en la principal (mykl)
+
+### Bloqueos
+
+- Disposición bloqueada: se rechazan las órdenes que cambian la disposición (mykl; `prd.md`, Disposiciones)
+- Permitidas con la disposición bloqueada: activar pestaña, asomar, cambiar de disposición, desbloquear (mykl)
+- Grupo bloqueado: no se abren en él instancias nuevas; mover ahí algo existente de forma explícita sigue permitido (mykl; `prd.md`, Grupos)
+
+### Suscripción
+
+- `subscribe(oyente)`: tras cada orden aplicada, con el estado nuevo, el anterior y la orden (mykl)
+
+### Anuncios
+
+- El núcleo devuelve una clave de mensaje con sus parámetros; la capa DOM traduce y anuncia (mykl; `prd.md`, Anuncios e idiomas)
+- El deshacer usa la clave de la orden deshecha (mykl)
+
+### Atajos
+
+- Mapa de atajos como datos en el núcleo: id de orden → combinaciones (mykl)
+- Reasignable por la app y por el usuario; lo del usuario, en las preferencias (`prd.md`, Teclado; mykl)
+- Sin atajos de una sola letra (`prd.md`, Teclado)
+- Las teclas las escucha la capa DOM (mykl)
+- [PENDIENTE: combinaciones de serie, más allá de las del PRD, en la spec de la capa DOM]
+
+### Catálogo
+
+Sale de `prd.md`, Funciones; (R), recomendado y aceptado por mykl sin estar en el PRD.
+
+- Paneles: abrir (también «abrir aquí» desde fuera), mostrar, ocultar, cerrar documento, activar, renombrar, fijar y soltar, mover a un destino, quitar desconocido
+- Grupos: mover grupo entero, maximizar, modo enfoque, bloquear, posición de la cabecera, grupo de pestañas (crear, nombre y color, plegar, desagrupar)
+- Tamaño: más, menos, tamaño de serie, repartir igual, plegar y desplegar
+- Ventanas: flotar, mover y redimensionar una flotante, pasar a ventana aparte, traer de vuelta, reabrir ventanas, colocar en otra pantalla y siempre encima donde exista
+- Borde: acoplar al borde, esconder en el borde, asomar
+- Hoja de móvil: cambiar de altura
+- Disposición: cambiar, guardar como propia, restablecer, bloquear y desbloquear, exportar, importar, renombrar propia (R), quitar propia (R)
+- Historial: deshacer, rehacer
