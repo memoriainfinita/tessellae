@@ -37,6 +37,8 @@ Paso 1 del TODO de `state.md`. Diseño aprobado por mykl el 2026-11-27. Banco en
      - Indicio de la primera pasada, sin valor de resultado: con el foco devuelto por el navegador tras cerrar el popover, Orca dijo «Open edge panel collapsed», donde NVDA en Firefox decía «expanded». Con dos `requestAnimationFrame`, también «collapsed». `ariaNotify` se lee
 10. Espejado de derecha a izquierda en los tres motores, contra la misma página en LTR. Estaba en el TODO de `state.md` y faltaba en este orden
 11. Xiaomi: hoja de móvil y botón atrás de Android, con `<dialog>`, `popover` y CloseWatcher. Confirmada por mykl el 2026-11-29
+12. Elemento personalizado sin sombra movido con `moveBefore()`: estado con `connectedMoveCallback` e id de ARIA en un solo árbol. Acordada con mykl el 2026-12-11
+13. NVDA: aislamiento de texto bidireccional en anuncios y `aria-label`; nombre árabe dentro de una frase inglesa, sin nada, con FSI y PDI, y con `aria-labelledby` a elementos con `dir="auto"`. Acordada con mykl el 2026-12-11; se confirma con mykl antes de lanzarla
 
 ## Resultados
 

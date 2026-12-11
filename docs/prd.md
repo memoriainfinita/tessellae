@@ -5,7 +5,7 @@ last_updated: 2026-12-11
 
 # dock-v0 — PRD
 
-Nombre: [PENDIENTE]. Provisional `dock-v0`, elegido por mykl.
+Nombre: `tessellae`, elegido por mykl el 2026-12-11 (las teselas de un mosaico; en matemáticas, teselar es cubrir un plano sin huecos ni solapes). Libre en npm sin ámbito. Hasta entonces, provisional `dock-v0`.
 
 Decisiones del 2026-11-27 tomadas con mykl sobre las investigaciones de `docs/investigacion.md`.
 
@@ -85,7 +85,7 @@ Decisiones del 2026-11-27 tomadas con mykl sobre las investigaciones de `docs/in
 - Capa DOM sin marco: presentaciones, teclado, accesibilidad y arrastre, hechos una vez para todos
 - Contrato con cualquier marco: el dock da un nodo anfitrión por panel y la app monta ahí con su marco. Los paneles nunca son hijos que el marco pinte dentro del dock
 - Adaptadores oficiales: React, Preact, Vue, Svelte, Solid y Angular. HTML sin marco usa la API directa
-- Elemento personalizado sin sombra como forma más de usarlo desde HTML. [PENDIENTE: investigarlo]
+- Elemento personalizado sin sombra como forma más de usarlo desde HTML. [PENDIENTE: prueba aislada 12]
 
 ## Presentaciones
 
@@ -211,7 +211,7 @@ Nodos del árbol.
 - Dock en inglés, con catálogo de textos que completa la app
 - Idioma tomado del `lang` del documento, con inglés de respaldo (Infragistics)
 - Plurales con `Intl.PluralRules`; números con `Intl.NumberFormat`, también en el valor del separador
-- Nombres que vienen de la app aislados con `dir="auto"` en lo visible. [PENDIENTE] Aislamiento en anuncios y `aria-label`: sin solución probada
+- Nombres que vienen de la app aislados con `dir="auto"` en lo visible. [PENDIENTE] Aislamiento en anuncios y `aria-label`: sin solución probada; prueba aislada 13
 
 ### Temas
 

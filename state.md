@@ -23,7 +23,7 @@ Forma acordada con mykl el 2026-11-26: no un clon de dockview, sino dos capas.
 **Fase:** draft
 
 - Sin código del dock. En git: `state.md`, `docs/` (investigación, PRD, pruebas, spec) y el banco de pruebas aisladas en `pruebas/`
-- Nombre provisional `dock-v0`, elegido por mykl el 2026-11-26 a la espera del definitivo
+- Nombre: `tessellae`, elegido por mykl el 2026-12-11 (`docs/prd.md`). Carpeta, archivos y textos siguen como `dock-v0` hasta renombrarlos
 - Punto de partida (dockview) y lo hecho a mano en otros proyectos: `docs/investigacion.md`, movido desde aquí el 2026-11-27
 - PRD con el alcance decidido por mykl el 2026-11-27 sobre todas las investigaciones: qué va y qué no (sección «No va»). Copias anteriores en `.backups/`
 
@@ -54,19 +54,23 @@ Orden de trabajo aprobado por mykl el 2026-11-26. Sin código hasta tener el dis
    - Hecho: espejado de derecha a izquierda (el separador decide las flechas; `scrollLeft` negativo en RTL)
    - Hecho: flotante como `region` mejor que `dialog` con NVDA (`dialog` lee todo el contenido al entrar)
    - Contenido en `<slot>` movido cambiando su asignación: no recarga en Chrome, Firefox ni WebKit; falta Safari real (Mac aparcado)
-   - Causa de los fallos táctiles del Xiaomi: la de la pestaña, hallada; la del separador no se reproduce y sigue sin saberse
    - Hecho: iframe y vídeo movidos con `moveBefore()` no se recargan en Chrome y Firefox
    - Hecho: el `<video>` sigue reproduciéndose al pasar a una ventana aparte; los iframes se recargan
    - Hecho: el nodo anfitrión movido con `moveBefore()` conserva estado, foco y cursor en los seis marcos
    - Hecho: `content-visibility: hidden` frena iframes en Chrome y no pausa el vídeo
    - Hecho: atrás de Android con la hoja (Xiaomi). Las cuatro formas cierran con el primer atrás sin activación; solo `<dialog>` modal y CloseWatcher dan `cancel`, cancelable solo si se abrió con un gesto (`docs/pruebas.md`, 11)
    - Hecho: hoja con TalkBack (Xiaomi), abierta por script. Solo los `<dialog>` se anuncian al abrir; al cerrar, el foco en `body` se lee «Unlabelled» y las hojas sin foco cierran en silencio (`docs/pruebas.md`, 11). Falta abrirla con doble toque y el gesto de atrás de TalkBack
+   - Prueba 12: elemento personalizado sin sombra movido con `moveBefore()`: si conserva el estado (`connectedMoveCallback`) y si los id de ARIA resuelven en un solo árbol (mykl, 2026-12-11)
+   - Prueba 13, con NVDA: aislamiento de texto bidireccional en anuncios y `aria-label`. Un nombre árabe dentro de una frase inglesa, sin nada, con FSI y PDI, y con `aria-labelledby` a elementos con `dir="auto"` (mykl, 2026-12-11)
 2. [ ] Lienzo de diseño de cada presentación y tipo de contenedor, en claro, oscuro, alto contraste y de derecha a izquierda
 3. [ ] Spec de la capa DOM: renderizador de las presentaciones, montaje de los nodos anfitrión, combinaciones de teclas de serie (decidido por mykl el 2026-12-10: después del lienzo)
 
 Aparte:
 
-- [ ] Nombre definitivo (`[PENDIENTE]` en `docs/prd.md`)
-- [ ] BandLab y Soundtrap, que piden cuenta de mykl, si se quiere
-- [ ] `[PENDIENTE]` de investigación aún abiertos: soporte de CloseWatcher en Firefox de Android y Safari de iOS; elemento personalizado sin sombra; patrón de la rejilla
-- [ ] Consultar con alguien que lea árabe o hebreo qué se espera al espejar la disposición (`docs/investigacion.md`, Derecha a izquierda)
+- [ ] Renombrar `dock-v0` a `tessellae`: carpeta, títulos de los documentos, `state.md` de CODELAB
+- [ ] `[PENDIENTE]` de investigación aún abiertos: CloseWatcher en Firefox de Android y Safari de iOS (MDN lo da desde Firefox 149 y Safari 27.3; probarlo cuando haya dispositivo); patrón de la rejilla
+- [ ] Árabe o hebreo: leer antes las notas del W3C sobre requisitos de composición en árabe y en hebreo, en lo que toque a interfaz; después, consultar con alguien que lea árabe o hebreo con las variantes de derecha a izquierda del lienzo delante (mykl, 2026-12-11; `docs/investigacion.md`, Derecha a izquierda)
+
+## Aparcado
+
+- BandLab y Soundtrap: piden cuenta de mykl y no se ve su código; openDAW ya cubre un DAW web libre. Si se retoma, mykl inicia sesión en el navegador integrado y Claude lee cómo organizan los paneles (mykl, 2026-12-11)
