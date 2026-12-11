@@ -3,7 +3,7 @@ created: 2026-11-26
 last_updated: 2026-12-11
 ---
 
-# dock-v0 — PRD
+# tessellae — PRD
 
 Nombre: `tessellae`, elegido por mykl el 2026-12-11 (las teselas de un mosaico; en matemáticas, teselar es cubrir un plano sin huecos ni solapes). Libre en npm sin ámbito. Hasta entonces, provisional `dock-v0`.
 
@@ -236,7 +236,7 @@ Nodos del árbol.
 
 ## Reparto de responsabilidades
 
-- dock-v0 coloca, mueve, oculta, guarda y restaura paneles
+- tessellae coloca, mueve, oculta, guarda y restaura paneles
 - La app es dueña del contenido de cada panel y de su estado
 
 ## No va

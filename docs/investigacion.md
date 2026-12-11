@@ -1,4 +1,4 @@
-# dock-v0 — investigación
+# tessellae — investigación
 
 Base para el TODO de `state.md` (pruebas aisladas y spec). Código leído el 2026-11-26. «Valoración» marca una lectura del código, no una prueba en navegador.
 
@@ -221,10 +221,10 @@ Consultado el 2026-11-26: documentación «Custom Layout» y «Accessibility» (
 
 ### Valoración
 
-- La separación acordada para dock-v0 existe en VS Code: zonas fijas para vistas, árbol libre para editores; estructuras distintas con operaciones distintas
+- La separación acordada para tessellae existe en VS Code: zonas fijas para vistas, árbol libre para editores; estructuras distintas con operaciones distintas
 - El modelo de rejilla resuelve sin DOM lo que Simulacrum hace midiendo la pantalla: vecinos, tamaño de serie, vista oculta que recuerda su tamaño
 - Mover vistas por teclado con la paleta de órdenes es el equivalente del menú ⋯ de Spectra-visio
-- Separadores no accesibles por teclado: dock-v0 tiene que ir más lejos que VS Code
+- Separadores no accesibles por teclado: tessellae tiene que ir más lejos que VS Code
 - Orden de VS Code para cambiar el tamaño con el teclado: sección «Funciones de dockview-enterprise y pendientes restantes»
 
 ## Patrones accesibles
@@ -322,7 +322,7 @@ Consultado el 2026-11-26.
 
 ### Valoración
 
-- Ninguna biblioteca libre de muelles soporta derecha a izquierda: dock-v0 lo diseña desde el núcleo, sin referencia de la que partir
+- Ninguna biblioteca libre de muelles soporta derecha a izquierda: tessellae lo diseña desde el núcleo, sin referencia de la que partir
 - Se espeja:
   - Orden de zonas y de la rejilla
   - Colocación de paneles (desde el inicio de línea, no desde `left`)
@@ -331,7 +331,7 @@ Consultado el 2026-11-26.
   - Colocación del fantasma de arrastre y de los menús
 - No se espeja: flechas arriba y abajo, separadores horizontales
 - Modelo con «inicio» y «fin» en lugar de «izquierda» y «derecha»: el mismo diseño guardado sirve en las dos direcciones; los cálculos en píxeles (puntero, rectángulos) se traducen en la frontera con el DOM
-- La propuesta de rc-dock (disposición siempre de izquierda a derecha) contradice las preferencias de dock-v0, que piden zonas espejadas
+- La propuesta de rc-dock (disposición siempre de izquierda a derecha) contradice las preferencias de tessellae, que piden zonas espejadas
 - [PENDIENTE: comprobar con alguien que lea árabe o hebreo qué se espera al espejar la disposición. Antes, las notas del W3C sobre requisitos de composición en árabe y en hebreo; después, la consulta con las variantes de derecha a izquierda del lienzo (mykl, 2026-12-11)]
 
 Fuentes: https://github.com/dockview/dockview/issues/388, https://github.com/dockview/dockview/pull/412, https://github.com/caplin/FlexLayout/issues/225, https://github.com/ticlo/rc-dock/issues/26, https://github.com/golden-layout/golden-layout/issues/864, https://github.com/microsoft/vscode/issues/11770, https://lists.w3.org/Archives/Public/public-i18n-archive/2021JanMar/0745.html, https://developer.mozilla.org/en-US/docs/Web/CSS/:dir
@@ -469,7 +469,7 @@ Consultado el 2026-11-26. Libres por su código en GitHub; Construct 3 por su ma
 - Dos familias:
   - Árbol libre: Lichtblick, GDevelop, Rerun, Construct 3
   - Huecos fijos con pestañas: Godot, Blockbench; cercanos a Spectra-visio y a las zonas de VS Code
-- Coincide con el núcleo con presentaciones acordado para dock-v0
+- Coincide con el núcleo con presentaciones acordado para tessellae
 - Confirman lo visto en Graphite:
   - Recordar en el modelo el sitio de un panel oculto (GDevelop, egui_tiles, Blockbench)
   - Dividir y quitar desde el menú del panel (Lichtblick)
@@ -582,7 +582,7 @@ Buscado el 2026-11-26.
 
 - Arrastrar y la pulsación larga del menú compiten por el mismo gesto; en Simulacrum la pulsación larga abre el menú de la pestaña. Los dos umbrales se fijan juntos
 - El arrastre por teclado de dnd-kit se basa en píxeles y no sirve para muelles. Lo nuestro es elegir un destino de una lista (pila, lado, zona nueva), que ya da el menú de mover; el arrastre de teclado sería esa misma orden con anuncios
-- Fallos del Xiaomi, probados el 2026-11-28 (`docs/pruebas.md`, 8): la pestaña que se cerraba al tocarla era el botón de cerrar de dockview, que tapa el centro de una pestaña estrecha; con toques reales pasa igual que por CDP. El separador que no cambiaba de tamaño no se reproduce con el toque exacto y su causa no se sabe. Se cierra sin buscarla (mykl, 2026-12-11): dock-v0 no usa el separador de dockview, y la lección, zona de toque mayor que la raya, ya está en `docs/pruebas.md`, 8
+- Fallos del Xiaomi, probados el 2026-11-28 (`docs/pruebas.md`, 8): la pestaña que se cerraba al tocarla era el botón de cerrar de dockview, que tapa el centro de una pestaña estrecha; con toques reales pasa igual que por CDP. El separador que no cambiaba de tamaño no se reproduce con el toque exacto y su causa no se sabe. Se cierra sin buscarla (mykl, 2026-12-11): tessellae no usa el separador de dockview, y la lección, zona de toque mayor que la raya, ya está en `docs/pruebas.md`, 8
 
 Fuentes: https://w3c.github.io/aria/, https://github.com/clauderic/dnd-kit (`packages/dom`), dockview-core 8.9.0 instalado en `0_draft\simulacrum\node_modules`
 
@@ -605,7 +605,7 @@ Fuentes: https://github.com/microsoft/vscode
 
 ## Licencias para reutilizar código
 
-Comprobado en GitHub el 2026-11-26. dock-v0 es GPL-3.0-or-later.
+Comprobado en GitHub el 2026-11-26. tessellae es GPL-3.0-or-later.
 
 - Se puede tomar código:
   - MIT: VS Code, Godot, dnd-kit, dockview-core (`dockview-enterprise` es privativo)
@@ -617,7 +617,7 @@ Comprobado en GitHub el 2026-11-26. dock-v0 es GPL-3.0-or-later.
 
 ### Valoración
 
-- Copiar de openDAW no compensa: su modelo vuelve a crear el contenido al mover un panel, lo que dock-v0 quiere evitar
+- Copiar de openDAW no compensa: su modelo vuelve a crear el contenido al mover un panel, lo que tessellae quiere evitar
 
 Fuentes: https://www.gnu.org/licenses/gpl-3.0.txt, licencias de cada repositorio en GitHub (`gh api repos/<repo>`), https://github.com/mathuo/dockview/blob/master/LICENCE.md
 
@@ -756,8 +756,8 @@ Buscado el 2026-11-27. Documentación de dockview leída página a página; el r
 - Ninguna función de pago de dockview publica más accesibilidad que Escape y el listbox del buscador. Dock-v0 las diseña desde cero con lo ya acordado: toda acción también por menú y por teclado, anunciada
 - Teclado de dockview, comparado con lo acordado:
   - Acoplar en dos fases (grupo, luego lado) es la orden de mover como lista; coincide con el menú de mover de Spectra-visio y Simulacrum
-  - Grupo vecino «por geometría» es lo que el modelo de dock-v0 calcula sin medir
-  - En dock-v0 iría libre, no de pago
+  - Grupo vecino «por geometría» es lo que el modelo de tessellae calcula sin medir
+  - En tessellae iría libre, no de pago
 - Desbordamiento: APG no ha cerrado el patrón. Con lo publicado:
   - Las pestañas quedan solas en el `tablist`
   - El botón de desbordamiento va fuera, como botón de menú
@@ -851,7 +851,7 @@ Leído el 2026-11-27 en sus README y documentación: FlexLayout, rc-dock, Qt Adv
 
 - Accesibilidad: solo FlexLayout e Infragistics documentan teclado y ARIA. Ninguno publica un separador con menú ni con valor en texto
 - Sin hueco en el PRD: maximizar, bloquear, ventanas aparte, historial, varias filas, fijadas, borde, flotantes y guardado. Las perspectivas de Qt ADS son las disposiciones propias
-- Huecos reales, cada uno con la versión accesible que pediría dock-v0:
+- Huecos reales, cada uno con la versión accesible que pediría tessellae:
   - Estado vacío: qué se ve sin paneles o con un grupo vacío. Es contenido con nombre y enfocable, con la orden de abrir paneles
   - Zona de documentos: una zona central que no desaparece, donde van los paneles declarados documento. Encaja como contenedor del árbol con reglas
   - Reglas entre paneles: qué paneles pueden compartir grupo, ventana o zona. Amplía «cada panel declara en qué contenedores puede vivir». El menú de mover solo ofrece destinos válidos

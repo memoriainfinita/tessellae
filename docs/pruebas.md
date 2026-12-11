@@ -3,7 +3,7 @@ created: 2026-11-27
 last_updated: 2026-11-27
 ---
 
-# dock-v0 — pruebas aisladas
+# tessellae — pruebas aisladas
 
 Paso 1 del TODO de `state.md`. Diseño aprobado por mykl el 2026-11-27. Banco en `pruebas/`, sin tocar ninguna app.
 

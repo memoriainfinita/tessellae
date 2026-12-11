@@ -1,9 +1,9 @@
 ---
 created: 2026-11-26
-last_updated: 2026-12-10
+last_updated: 2026-12-11
 ---
 
-# dock-v0 — state
+# tessellae — state
 
 Qué es verdad ahora. Lo que ya pasó vive en `state-history.md`.
 
@@ -23,7 +23,7 @@ Forma acordada con mykl el 2026-11-26: no un clon de dockview, sino dos capas.
 **Fase:** draft
 
 - Sin código del dock. En git: `state.md`, `docs/` (investigación, PRD, pruebas, spec) y el banco de pruebas aisladas en `pruebas/`
-- Nombre: `tessellae`, elegido por mykl el 2026-12-11 (`docs/prd.md`). Carpeta, archivos y textos siguen como `dock-v0` hasta renombrarlos
+- Nombre: `tessellae`, elegido por mykl el 2026-12-11 (`docs/prd.md`). Antes, provisional `dock-v0`; carpeta y textos renombrados el 2026-12-11
 - Punto de partida (dockview) y lo hecho a mano en otros proyectos: `docs/investigacion.md`, movido desde aquí el 2026-11-27
 - PRD con el alcance decidido por mykl el 2026-11-27 sobre todas las investigaciones: qué va y qué no (sección «No va»). Copias anteriores en `.backups/`
 
@@ -67,7 +67,6 @@ Orden de trabajo aprobado por mykl el 2026-11-26. Sin código hasta tener el dis
 
 Aparte:
 
-- [ ] Renombrar `dock-v0` a `tessellae`: carpeta, títulos de los documentos, `state.md` de CODELAB
 - [ ] `[PENDIENTE]` de investigación aún abiertos: CloseWatcher en Firefox de Android y Safari de iOS (MDN lo da desde Firefox 149 y Safari 27.3; probarlo cuando haya dispositivo); patrón de la rejilla
 - [ ] Árabe o hebreo: leer antes las notas del W3C sobre requisitos de composición en árabe y en hebreo, en lo que toque a interfaz; después, consultar con alguien que lea árabe o hebreo con las variantes de derecha a izquierda del lienzo delante (mykl, 2026-12-11; `docs/investigacion.md`, Derecha a izquierda)
 

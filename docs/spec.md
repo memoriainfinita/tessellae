@@ -3,7 +3,7 @@ created: 2026-12-10
 last_updated: 2026-12-11
 ---
 
-# dock-v0 — spec técnica
+# tessellae — spec técnica
 
 Paso 2 del TODO de `state.md`, a partir de `docs/prd.md`. Secciones: 1 modelo del núcleo, 2 registro de paneles, 3 formato guardado y migraciones, 4 órdenes compartidas. «mykl» sin fecha: decidido con mykl el 2026-12-10 (sección 1) o entre el 2026-12-10 y el 2026-12-11 (sección 2), o el 2026-12-11 (secciones 3 y 4).
 
