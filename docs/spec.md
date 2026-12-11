@@ -61,6 +61,7 @@ Paso 2 del TODO de `state.md`, a partir de `docs/prd.md`. Secciones: 1 modelo de
 
 - Un panel puede contener otro dock; F6 y los anuncios saben en qué nivel están (`prd.md`, Modelo)
 - Subárbol del mismo estado: una tabla, un historial, una cadena de migraciones; mover entre niveles es una orden más; el nivel sale del árbol (mykl)
+- F6 recorre en orden de documento los grupos de todos los niveles, sin dar vueltas dentro de uno; el anuncio dice el nivel al entrar y al salir. «Subir de nivel» puede existir como orden sin atajo de serie (mykl, 2026-12-11)
 
 ### Comprobaciones
 
@@ -80,11 +81,13 @@ Siempre, en cualquier presentación (mykl):
 
 - Tipos de contenedor admitidos, cómo se anidan, reglas de limpieza, órdenes y destinos permitidos (mykl)
 - El renderizador va a la spec de la capa DOM, después del lienzo del paso 3 (mykl)
+- Zonas: cada esquina es de una de sus dos zonas vecinas, a elección de la app, como `QMainWindow::setCorner` de Qt; «inferior a todo lo ancho» y «laterales a toda la altura» son dos combinaciones (mykl, 2026-12-11)
 
 ### Fuera de esta sección
 
 - A la sección 2: en qué contenedores puede vivir cada panel, documento o no, aviso de visible, oculto y cambio de ventana (`prd.md`, Modelo)
 - A la spec de la capa DOM: hueco en la cabecera de cada pila para las acciones del panel (`prd.md`, Modelo)
+- A la spec de la capa DOM: el tema lo elige la app y tessellae sigue sus variables y su `color-scheme`, sin preferencia propia; Ctrl (Cmd en Mac) durante el arrastre suelta el imán de las flotantes (mykl, 2026-12-11)
 
 ## 2. Registro de paneles
 
@@ -151,7 +154,9 @@ Siempre, en cualquier presentación (mykl):
 
 - De fábrica y propias (`prd.md`, Disposiciones)
 - Una activa por anchura de pantalla (`prd.md`, Disposiciones)
+- Anchuras de serie, las clases de Material 3 medidas en el contenedor del dock, no en la ventana: compacta por debajo de 600 px CSS (vista de móvil), media hasta 839, ancha desde 840; la app las cambia (mykl, 2026-12-11)
 - Bloquear y restablecer (`prd.md`, Disposiciones)
+- Borrar una propia pide confirmación, con el foco en «Cancelar», porque no entra en el historial; restablecer no confirma, porque se deshace (mykl, 2026-12-11)
 - La de fábrica no cambia: la da la app en su código (mykl)
 - El usuario trabaja sobre una copia ligada a la de fábrica, con su id de origen y su versión (mykl)
 - «Restablecer» vuelve a la de fábrica actual (mykl)
@@ -202,6 +207,7 @@ Versión más nueva que la conocida, migración que lanza un error o comprobacio
 - Tras cada orden aplicada, agrupando las seguidas; nunca durante un gesto (mykl)
 - Por un adaptador: la app elige dónde (`prd.md`, Guardado)
 - Por defecto IndexedDB, pidiendo `navigator.storage.persist()` (`prd.md`, Guardado)
+- Dice a la app si `persist()` se concedió; avisar al usuario (Safari borra lo guardado tras 7 días sin uso) es cosa de la app (mykl, 2026-12-11)
 
 ### Exportar e importar
 
@@ -211,7 +217,7 @@ Versión más nueva que la conocida, migración que lanza un error o comprobacio
 ### Guardado parcial
 
 - Guardar o restaurar solo algunos paneles (`prd.md`, Guardado)
-- [PENDIENTE: qué hacer si el sitio guardado choca con el árbol actual]
+- Si el sitio guardado ya no encaja en el árbol actual: a su grupo si sigue existiendo; si no, al antepasado más cercano que quede; si no queda ninguno, adonde van los paneles nuevos (zona de documentos o grupo activo). Nunca se rehace el árbol para hacerle sitio, y se anuncia adónde fue cada panel (mykl, 2026-12-11)
 
 ## 4. Órdenes compartidas
 
@@ -263,6 +269,7 @@ Versión más nueva que la conocida, migración que lanza un error o comprobacio
 
 - El núcleo devuelve una clave de mensaje con sus parámetros; la capa DOM traduce y anuncia (mykl; `prd.md`, Anuncios e idiomas)
 - El deshacer usa la clave de la orden deshecha (mykl)
+- El deshacer no muestra aviso propio en pantalla: se anuncia, y la app lo recibe por la suscripción para mostrarlo si quiere (mykl, 2026-12-11)
 
 ### Atajos
 

@@ -38,6 +38,7 @@ Decisiones del 2026-11-27 tomadas con mykl sobre las investigaciones de `docs/in
   - Teclado completo, sin trampas de foco, foco siempre visible, alternativa a todo arrastre
   - Alto contraste del sistema, reducir movimiento, zoom y ampliación de texto sin que se rompa la disposición
   - Objetivos táctiles amplios, puntero grueso, control por voz y por conmutador
+  - Tooltip en los botones de solo icono según WCAG 1.4.13: sale también con el foco, no tapa el botón, el puntero puede pasar por encima y Escape lo quita (mykl, 2026-12-11)
 - Obligaciones que ninguna herramienta revisada cumple:
   - Cambiar el tamaño sin arrastrar, con un solo puntero (WCAG 2.5.7); el teclado no cuenta como alternativa
   - Separador según APG: valor y nombre del panel principal, `aria-valuetext`, Intro pliega, Inicio y Fin, `aria-controls` al panel principal
@@ -76,8 +77,9 @@ Decisiones del 2026-11-27 tomadas con mykl sobre las investigaciones de `docs/in
 - Cada panel declara en qué contenedores puede vivir (Godot) y si es documento (se cierra) o no (se oculta)
 - Reglas entre paneles: qué paneles pueden compartir grupo, ventana o zona (rc-dock `group`, afinidades de KDDockWidgets) y permisos por panel de cerrar, fijar, acoplar y flotar. El menú de mover solo ofrece destinos válidos
 - Ventana flotante con su propio árbol (Qt ADS, KDDockWidgets)
-- Docks anidados: un panel puede contener otro dock; F6 y los anuncios saben en qué nivel están
+- Docks anidados: un panel puede contener otro dock; F6 y los anuncios saben en qué nivel están. F6 recorre en orden de documento los grupos de todos los niveles, sin encerrar el foco en uno (mykl, 2026-12-11)
 - El contenido de un panel se crea la primera vez que se muestra y desde ahí sigue montado (rc-dock `loadTab`)
+- Si la app falla al crear el contenido, el panel no queda en blanco: muestra qué pasó, con nombre y enfocable, con «reintentar» y «cerrar», y la pestaña lleva la marca de aviso (mykl, 2026-12-11)
 
 ## Empaquetado
 
@@ -96,7 +98,7 @@ Reglas sobre qué contenedores y órdenes se permiten, más un renderizador.
 - Árbol libre de divisiones
 - Vista de móvil, con pestañas y hojas
 - Tablero libre: widgets en una rejilla con imán, sin pestañas (gridstack); mover y cambiar el tamaño también por menú y teclado
-- Prioridad de las zonas en la presentación por zonas: panel inferior a todo lo ancho, laterales a toda la altura o clásico (AvalonDock)
+- Prioridad de las zonas en la presentación por zonas: cada esquina es de una de sus dos zonas vecinas, a elección de la app (Qt `QMainWindow::setCorner`); panel inferior a todo lo ancho y laterales a toda la altura son dos combinaciones (mykl, 2026-12-11; antes «o clásico, AvalonDock»)
 - Cualquier presentación puede permitir ventanas flotantes y paneles en el borde
 
 ## Contenedores
@@ -127,6 +129,8 @@ Nodos del árbol.
 - Mover paneles desde un menú, sin arrastrar
 - Grupos de pestañas con nombre y color; el color solo como ayuda, también en alto contraste; plegar desde un botón con `aria-expanded`; desagrupar desde el menú de ese botón (decidido por mykl el 2026-12-11)
 - Renombrar una pestaña con F2 y desde el menú, si el panel lo permite
+- Al reordenar, una raya marca dónde caerá la pestaña (mykl, 2026-12-11)
+- Nombres largos recortados con puntos suspensivos según la dirección del texto; el nombre entero sigue en el nombre accesible y en el tooltip (mykl, 2026-12-11)
 - Decoraciones (icono, modificado, aviso) también en el nombre o la descripción accesible
 - Cerrar con el botón central del ratón
 - Cabecera arriba, abajo, al inicio o al fin, por grupo; sin cabecera o con pestaña única. Sin cabecera, el menú del grupo sigue alcanzable con teclado y con un botón
@@ -135,7 +139,7 @@ Nodos del árbol.
 
 - Flechas; Intro pliega; Inicio y Fin; doble clic al tamaño de serie
 - Menú del separador, con clic derecho, pulsación larga o un botón al enfocarlo: más, menos, tamaño de serie, repartir igual, plegar
-- Cambio de tamaño en vivo o al soltar, para contenido pesado (Qt ADS `OpaqueSplitterResize`)
+- Cambio de tamaño en vivo o al soltar, para contenido pesado (Qt ADS `OpaqueSplitterResize`). Al soltar, una raya discontinua sigue al puntero y Escape lo deja como estaba (mykl, 2026-12-11)
 
 ### Arrastre
 
@@ -143,6 +147,7 @@ Nodos del árbol.
 - Guías de alineación e imán al arrastrar ventanas flotantes
 - Equivalente sin puntero: el menú de mover, con los mismos destinos
 - Escape cancela el arrastre
+- Una copia de lo que se arrastra sigue al puntero: la pestaña, o el grupo con su nombre y sus pestañas; marcada con borde, no solo con sombra (mykl, 2026-12-11)
 - Mover un grupo entero con todas sus pestañas, también por menú y teclado
 - Traer algo de fuera (un archivo, un elemento de la app) para crear un panel; equivalente sin arrastre: la orden «abrir aquí». Con dedo o lápiz no llega desde fuera de la página
 
@@ -174,17 +179,18 @@ Nodos del árbol.
 ### Disposiciones
 
 - De fábrica (las da la app, descritas por proporciones) y propias
+- Las propias se renombran y se borran; borrar pide confirmación, porque no se deshace (mykl, 2026-12-11)
 - Bloquear la disposición
 - Restablecer
-- Una disposición activa por anchura de pantalla. Con el zoom alto, el ancho CSS baja y lleva a la vista de móvil
-- Historial: deshacer y rehacer propios de la disposición, separados del deshacer de la app; anuncia qué se deshizo. Un arrastre es un solo paso
+- Una disposición activa por anchura de pantalla. Con el zoom alto, el ancho CSS baja y lleva a la vista de móvil. Anchuras de serie, las clases de Material 3 medidas en el contenedor del dock (por debajo de 600 px CSS, vista de móvil; 840 entre media y ancha); la app las cambia (mykl, 2026-12-11)
+- Historial: deshacer y rehacer propios de la disposición, separados del deshacer de la app; anuncia qué se deshizo. Un arrastre es un solo paso. Sin aviso propio en pantalla: la app lo recibe y lo muestra si quiere (mykl, 2026-12-11)
 - Paneles registrados por otras apps o complementos
 - Los diseños guardados conservan los paneles desconocidos hasta que se registran
 
 ### Guardado
 
 - Por un adaptador: la app elige dónde
-- Por defecto IndexedDB, pidiendo `navigator.storage.persist()`
+- Por defecto IndexedDB, pidiendo `navigator.storage.persist()`; tessellae dice a la app si se concedió, y avisar al usuario es cosa de la app (mykl, 2026-12-11)
 - Exportar e importar la disposición como archivo. Safari borra lo guardado por scripts tras 7 días sin uso, salvo en apps instaladas
 - Guardar o restaurar solo algunos paneles (KDDockWidgets)
 
@@ -205,10 +211,15 @@ Nodos del árbol.
 - Sin atajos de una sola letra (WCAG 2.1.4) ni combinaciones que se reservan el navegador o los lectores; aviso si dos chocan
 - `aria-keyshortcuts` en pestañas y botones con atajo (FlexLayout)
 
+### Preferencias del usuario
+
+- Una ventana de preferencias que reúne las opciones del usuario, abierta desde el menú de la disposición junto al editor de atajos; la app puede ocultar las que no use (mykl, 2026-12-11)
+
 ### Anuncios e idiomas
 
 - Anuncios con `ariaNotify()`; región viva donde no se oye
 - Dock en inglés, con catálogo de textos que completa la app
+- Textos traducidos más largos que el inglés: menús y botones con ancho mínimo y máximo; lo que no cabe salta de línea, no se corta (mykl, 2026-12-11)
 - Idioma tomado del `lang` del documento, con inglés de respaldo (Infragistics)
 - Plurales con `Intl.PluralRules`; números con `Intl.NumberFormat`, también en el valor del separador
 - Nombres que vienen de la app aislados con `dir="auto"` en lo visible. Decidido por mykl el 2026-12-11 tras `docs/pruebas.md`, 13:
@@ -217,7 +228,7 @@ Nodos del árbol.
 
 ### Temas
 
-- Variables CSS; claro, oscuro y el del sistema; alto contraste del sistema
+- Variables CSS; claro, oscuro y el del sistema; alto contraste del sistema. El tema lo elige la app y tessellae lo sigue, sin preferencia propia (mykl, 2026-12-11)
 - Iconos cambiables
 
 ### Impresión
