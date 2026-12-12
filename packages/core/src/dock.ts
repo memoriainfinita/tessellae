@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { applyCommand } from './commands/apply.ts';
+import { cmd } from './commands/build.ts';
 import { activate, defaultLayoutFor, effectivePrefs } from './commands/layout.ts';
 import { reconcile } from './commands/ops.ts';
 import { COMMANDS, type Command, type CommandType, type RejectReason } from './commands/types.ts';
@@ -16,9 +17,9 @@ import { LIBRARY_PREFS } from './prefs.ts';
 import { freePresentation, type PresentationRules } from './presentation.ts';
 import { activeLayout, checkTarget, targets, type Movable, type Target } from './queries/targets.ts';
 import { neighbor, readingOrder, visiblePanels, type OrderedGroup } from './queries/view.ts';
-import { migrateState, typeVersion, type PanelType } from './registry.ts';
+import { migrateState, textOf, typeVersion, type PanelType } from './registry.ts';
 import { effectiveShortcuts, type ShortcutDefault } from './shortcuts.ts';
-import { materializeSizes, type Space } from './sizing.ts';
+import { materializeSizes, resolveSizes, type Space } from './sizing.ts';
 
 /** Where the dock document is kept. The app chooses; the DOM layer offers IndexedDB. */
 export interface StorageAdapter {
@@ -63,9 +64,20 @@ export type DispatchResult =
   | { readonly status: 'pending'; readonly result: Promise<DispatchResult> };
 
 /** What caused a state change. */
-export type Change = Command | { readonly type: 'system'; readonly reason: 'load' | 'register' | 'unregister' | 'viewport' | 'restore' };
+export type Change = Command | { readonly type: 'system'; readonly reason: 'load' | 'register' | 'unregister' | 'viewport' | 'restore' | 'instance-state' };
 
 export type Listener = (next: DockState, prev: DockState, change: Change) => void;
+
+type Builders = typeof cmd;
+
+/** One method per catalog entry: `dock.commands.panel.move({ instance, to })` dispatches it. */
+export type CommandMethods = {
+  readonly [N in keyof Builders]: {
+    readonly [F in keyof Builders[N]]: Builders[N][F] extends (...args: infer A) => Command
+      ? (...args: [...A, DispatchOptions?]) => DispatchResult
+      : never;
+  };
+};
 
 export type LoadOutcome = { readonly ok: true } | { readonly ok: false; readonly reason: LoadFailure };
 
@@ -89,6 +101,14 @@ export interface Dock {
     canRedo(): boolean;
   };
   dispatch(command: Command, options?: DispatchOptions): DispatchResult;
+  /** The catalog as methods, each one building its command and dispatching it. */
+  readonly commands: CommandMethods;
+  /**
+   * Replace the saved state of an instance. Outside the catalog and the
+   * history, allowed when locked, saved grouped. Returns false if the
+   * instance does not exist.
+   */
+  setInstanceState(instance: Id, state: unknown): boolean;
   subscribe(listener: Listener): () => void;
   /** Register a panel type at any time; returns the function that removes it. */
   registerType<T extends PanelType>(type: T): () => void;
@@ -104,7 +124,11 @@ export interface Dock {
   visiblePanels(): Id[];
   readingOrder(): OrderedGroup[];
   neighbor(group: Id, axis: Axis, side: Side): Id | null;
+  /** Px sizes of every split under a root of the active layout for a space; a query. */
+  sizes(root: Id, space: Space): Map<Id, number[]>;
   prefs(): Prefs;
+  /** Shown name of a layout: its own name, or the factory's. */
+  layoutName(id: Id): string | undefined;
   shortcuts(): Record<string, ShortcutDefault>;
   /** Floating windows that were separate windows: «Reopen N windows». */
   reopenable(): Id[];
@@ -330,11 +354,16 @@ export function createDock(options: DockOptions): Dock {
     return { status: 'applied', state, announce: out.announce };
   };
 
+  /** Closes waiting for the app's answer: another close of the same instance gets the same answer (`spec-dom.md`, 9). */
+  const closing = new Map<Id, Promise<DispatchResult>>();
+
   const closeDocument = (c: Extract<Command, { type: 'panel.close' }>, opts: DispatchOptions): DispatchResult => {
+    const waiting = closing.get(c.instance);
+    if (waiting) return { status: 'pending', result: waiting };
     const answer = beforeClose ? beforeClose(c.instance) : true;
     if (typeof answer === 'boolean') return answer ? run(c, opts) : rejected(c, 'intercepted');
     events.emit('closePending', { instance: c.instance });
-    const result = answer.then(
+    const result = answer.finally(() => closing.delete(c.instance)).then(
       (ok): DispatchResult => {
         events.emit('closeResolved', { instance: c.instance, closed: ok });
         if (!ok) return rejected(c, 'intercepted');
@@ -346,6 +375,7 @@ export function createDock(options: DockOptions): Dock {
         return rejected(c, 'intercepted');
       },
     );
+    closing.set(c.instance, result);
     return { status: 'pending', result };
   };
 
@@ -384,7 +414,32 @@ export function createDock(options: DockOptions): Dock {
     return next === l ? s : { ...s, doc: { ...s.doc, layouts: { ...s.doc.layouts, [l.id]: next } } };
   }
 
+  const commands = Object.fromEntries(
+    Object.entries(cmd).map(([ns, makers]) => [
+      ns,
+      Object.fromEntries(
+        Object.entries(makers as Record<string, (args?: unknown) => Command>).map(([name, make]) => [
+          name,
+          (args?: unknown, opts?: DispatchOptions) => dock.dispatch(make(args), opts),
+        ]),
+      ),
+    ]),
+  ) as unknown as CommandMethods;
+
   const dock: Dock = {
+    commands,
+    setInstanceState(instance, next) {
+      const inst = state.doc.instances[instance];
+      if (!inst) return false;
+      if (inst.state === next) return true;
+      const { state: _old, ...rest } = inst;
+      const updated: Instance = next === undefined ? rest : { ...rest, state: next };
+      setState(
+        { ...state, doc: { ...state.doc, instances: { ...state.doc.instances, [instance]: updated } } },
+        { type: 'system', reason: 'instance-state' },
+      );
+      return true;
+    },
     get state() {
       return state;
     },
@@ -444,7 +499,14 @@ export function createDock(options: DockOptions): Dock {
     visiblePanels: () => visiblePanels(state, env),
     readingOrder: () => readingOrder(state, env),
     neighbor: (group, axis, side) => neighbor(state, env, group, axis, side),
+    sizes: (root, space) => resolveSizes(activeLayout(state), state.doc, env, root, space),
     prefs: () => effectivePrefs(state.doc, env.prefDefaults),
+    layoutName: (id) => {
+      const l = state.doc.layouts[id];
+      if (l?.name) return l.name;
+      const f = env.factories.get(l?.origin?.factory ?? id);
+      return f?.name === undefined ? undefined : textOf(f.name);
+    },
     shortcuts: () => effectiveShortcuts(options.shortcuts, state.doc.prefs.shortcuts),
     reopenable: () =>
       rootsOf(activeLayout(state))

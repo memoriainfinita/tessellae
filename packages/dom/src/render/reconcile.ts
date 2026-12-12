@@ -1,0 +1,134 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+/**
+ * One element per node id, kept across renders and moved as little as
+ * possible: `moveBefore()` keeps iframes, focus and media state; without it,
+ * `insertBefore` reloads, so panels hear `beforeMove` and `afterMove`
+ * (`spec-dom.md`, 1). Children no longer placed wait in the parking.
+ */
+import { focusEl } from '../focus.ts';
+import type { MoveInfo } from '../types.ts';
+
+export interface MoveListener {
+  notifyMove(el: Element, phase: 'before' | 'after', info: MoveInfo): void;
+}
+
+export class Reconciler {
+  readonly parking: HTMLElement;
+  /** Whether the browser has `moveBefore()`. */
+  readonly moveBefore: boolean;
+  private readonly els = new Map<string, HTMLElement>();
+  private readonly doc: Document;
+  private readonly moves: MoveListener;
+
+  constructor(doc: Document, moves: MoveListener) {
+    this.doc = doc;
+    this.moves = moves;
+    const win = doc.defaultView;
+    this.moveBefore = !!win && typeof (win.Element.prototype as Element & { moveBefore?: unknown }).moveBefore === 'function';
+    this.parking = doc.createElement('div');
+    this.parking.className = 'tsl-parking';
+    this.parking.setAttribute('inert', '');
+    this.parking.dataset.tsl = 'parking';
+  }
+
+  /** Move an element into place, keeping state with `moveBefore()` when possible. */
+  place(parent: Element, el: Element, before: Element | null): void {
+    if (el.parentNode === parent && el.nextSibling === before) return;
+    const wasConnected = el.isConnected;
+    if (wasConnected && this.moveBefore && el.ownerDocument === parent.ownerDocument) {
+      try {
+        (parent as Element & { moveBefore(n: Node, b: Node | null): void }).moveBefore(el, before);
+        return;
+      } catch {
+        // Fall through to insertBefore.
+      }
+    }
+    const hadFocus = wasConnected && el.contains(this.doc.activeElement);
+    const active = hadFocus ? (this.doc.activeElement as HTMLElement) : null;
+    if (wasConnected) this.moves.notifyMove(el, 'before', { toWindow: false });
+    parent.insertBefore(el, before);
+    if (wasConnected) this.moves.notifyMove(el, 'after', { toWindow: false });
+    if (active?.isConnected) focusEl(active);
+  }
+
+  /**
+   * Start a render pass: extra children are parked only at `end()`, and only
+   * if no parent took them meanwhile, so an element moving between parents
+   * moves once (one `beforeMove`/`afterMove` pair without `moveBefore()`).
+   */
+  begin(): void {
+    this.pass = { pending: new Set(), kept: new Set() };
+  }
+
+  /** End the pass: park what was left over and placed nowhere. */
+  end(): void {
+    const p = this.pass;
+    this.pass = null;
+    if (!p) return;
+    for (const el of p.pending) if (!p.kept.has(el) && el.parentNode !== this.parking) this.place(this.parking, el, null);
+  }
+
+  private pass: { pending: Set<Element>; kept: Set<Element> } | null = null;
+
+  /**
+   * Make `parent`'s children exactly `list`, moving as little as possible.
+   * Extra children go to the parking (`park`), where panels inside them stay
+   * mounted until the render moves them or removes what is stale. Within a
+   * pass, they stay at the end of `parent` until `end()`.
+   */
+  setChildren(parent: Element, list: readonly Element[], park = true): void {
+    const p = this.pass;
+    for (let i = 0; i < list.length; i++) {
+      const el = list[i] as Element;
+      p?.kept.add(el);
+      const at = parent.children[i] ?? null;
+      if (at !== el) this.place(parent, el, at);
+    }
+    if (park && p) {
+      for (let i = list.length; i < parent.children.length; i++) p.pending.add(parent.children[i] as Element);
+      return;
+    }
+    while (parent.children.length > list.length) {
+      const extra = parent.children[list.length] as Element;
+      if (park) this.place(this.parking, extra, null);
+      else extra.remove();
+    }
+  }
+
+  /** The element for a key, made the first time. */
+  el(key: string, make: () => HTMLElement): HTMLElement {
+    let e = this.els.get(key);
+    if (!e) {
+      e = make();
+      this.els.set(key, e);
+    }
+    return e;
+  }
+
+  /** The element kept for a key, if any. */
+  get(key: string): HTMLElement | undefined {
+    return this.els.get(key);
+  }
+
+  /** Register an element made elsewhere (a group view's). */
+  set(key: string, el: HTMLElement): void {
+    this.els.set(key, el);
+  }
+
+  make(tag: string, cls: string, node: string): HTMLElement {
+    const el = this.doc.createElement(tag);
+    el.className = cls;
+    el.dataset.tslNode = node;
+    return el;
+  }
+
+  /** Remove the elements this render did not reach. */
+  sweep(seen: ReadonlySet<string>, onStale: (key: string) => void): void {
+    for (const [key, el] of this.els) {
+      if (seen.has(key)) continue;
+      this.els.delete(key);
+      onStale(key);
+      el.remove();
+    }
+  }
+}

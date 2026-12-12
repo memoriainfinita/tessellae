@@ -30,6 +30,7 @@ const REDUCERS: { readonly [T in Exclude<CommandType, DockHandled>]: Reducer<T> 
   'group.focusMode': group.focusMode,
   'group.lock': group.lock,
   'group.header': group.header,
+  'group.singleTab': group.singleTab,
   'group.tab': group.tab,
   'group.nextTab': group.nextTab,
   'group.prevTab': group.prevTab,

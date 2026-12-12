@@ -35,7 +35,8 @@ export function constraintOf(layout: Layout, doc: DockDocument, env: Env, id: Id
     };
   }
   const kids = childrenOf(n).map((c) => constraintOf(layout, doc, env, c, axis)).filter((c) => c.visible);
-  if (kids.length === 0) return NONE;
+  // The documents zone keeps its space when empty: it shows its empty state.
+  if (kids.length === 0) return n.kind === 'tabs' && n.role === 'documents' ? { ...NONE, visible: true } : NONE;
   const along = n.kind === 'split' && n.axis === axis;
   const min = along ? kids.reduce((a, c) => a + c.min, 0) : Math.max(...kids.map((c) => c.min));
   const maxRaw = along ? kids.reduce((a, c) => a + c.max, 0) : Math.min(...kids.map((c) => c.max));

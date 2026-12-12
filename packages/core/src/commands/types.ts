@@ -21,6 +21,7 @@ export type Command =
   | { readonly type: 'group.focusMode'; readonly on: boolean }
   | { readonly type: 'group.lock'; readonly group: Id; readonly locked: boolean }
   | { readonly type: 'group.header'; readonly group: Id; readonly position: HeaderPosition }
+  | { readonly type: 'group.singleTab'; readonly group: Id; readonly on: boolean }
   | { readonly type: 'group.tab'; readonly group: Id; readonly index: number }
   | { readonly type: 'group.nextTab'; readonly group: Id }
   | { readonly type: 'group.prevTab'; readonly group: Id }
@@ -107,6 +108,7 @@ export const COMMANDS: Readonly<Record<CommandType, CommandMeta>> = {
   'group.focusMode': m(true, true, false),
   'group.lock': m(true, true, false),
   'group.header': m(true, true, false),
+  'group.singleTab': m(true, true, false),
   'group.tab': m(false, false, true),
   'group.nextTab': m(false, false, true),
   'group.prevTab': m(false, false, true),

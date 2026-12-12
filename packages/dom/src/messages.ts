@@ -1,0 +1,338 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+/**
+ * Text catalog: functions from parameters to text. English by default; the
+ * app replaces the keys it wants and resolves plurals itself with
+ * `Intl.PluralRules`. An empty string means «say nothing».
+ */
+import type { Axis, CommandType, EdgeSide, HeaderPosition, MessageKey, RejectReason, Side } from '@tessellae/core';
+
+/** Announcement parameters with ids already turned into names. */
+export interface NamedParams {
+  readonly panel?: string;
+  readonly group?: string;
+  readonly layout?: string;
+  readonly target?: string;
+  readonly index?: number;
+  readonly level?: number;
+  readonly value?: string | number | boolean;
+  /** Undone or redone command, as its menu label. */
+  readonly command?: string;
+  readonly reason?: string;
+  readonly width?: string;
+}
+
+/** Physical direction words for a logical side, already resolved for the text direction. */
+export type Direction = 'left' | 'right' | 'above' | 'below';
+
+export interface Messages {
+  /** Announcement of a message key; `''` to stay silent. */
+  readonly announce: (key: MessageKey, p: NamedParams) => string;
+  readonly rejected: (reason: RejectReason) => string;
+  /** Name of a command, for «Undone: …». */
+  readonly commandName: (type: CommandType) => string;
+  /** Default name of a new tab group. */
+  readonly newTabGroupName: (n: number) => string;
+  /** Name of a tab group colour token. */
+  readonly colorName: (token: string) => string;
+  readonly loading: () => string;
+  /** Name of a tab list: some of its panels, then how many more. */
+  readonly groupLabel: (names: readonly string[], more: number) => string;
+  readonly pinnedLabel: () => string;
+  readonly tabGroupToggle: (name: string, count: number) => string;
+  readonly modified: () => string;
+  readonly more: (count: number) => string;
+  readonly searchPanels: () => string;
+  readonly groupMenu: () => string;
+  readonly tabMenu: (panel: string) => string;
+  readonly separatorLabel: (start: string, end: string) => string;
+  /** The menu button beside a focused separator. */
+  readonly separatorMenu: (start: string, end: string) => string;
+  readonly separatorValue: (start: string, percent: string) => string;
+  readonly closeTab: (panel: string) => string;
+  readonly renameField: (panel: string) => string;
+  readonly menu: {
+    readonly activate: () => string;
+    readonly close: () => string;
+    readonly hide: () => string;
+    readonly rename: () => string;
+    readonly pin: () => string;
+    readonly unpin: () => string;
+    readonly move: () => string;
+    readonly toGroup: () => string;
+    readonly beside: () => string;
+    readonly zone: (zone: string) => string;
+    readonly side: (d: Direction) => string;
+    readonly maximize: () => string;
+    readonly restore: () => string;
+    readonly focusMode: () => string;
+    readonly header: () => string;
+    readonly headerAt: (p: HeaderPosition, d: Direction | null) => string;
+    readonly lockGroup: () => string;
+    readonly unlockGroup: () => string;
+    readonly openPanel: () => string;
+    readonly unavailable: (panel: string) => string;
+    readonly removeUnknown: (panel: string) => string;
+    readonly resetSize: () => string;
+    readonly equalize: () => string;
+    /** Separator menu: one large step for the panel before it. */
+    readonly grow: (panel: string) => string;
+    readonly shrink: (panel: string) => string;
+    /** Header mode that shows only the active tab. */
+    readonly singleTab: () => string;
+    /** «Move…»: order within the same group, without dragging. */
+    readonly inGroup: () => string;
+    readonly before: (panel: string) => string;
+    /** When two tabs share a name: its place in the tab row as seen now, from 1. */
+    readonly beforeAt: (panel: string, position: number) => string;
+    readonly atEnd: () => string;
+    readonly collapse: () => string;
+    readonly expand: () => string;
+    readonly undo: () => string;
+    readonly redo: () => string;
+    readonly ungroup: () => string;
+    readonly collapseTabGroup: () => string;
+    readonly expandTabGroup: () => string;
+    readonly newTabGroup: () => string;
+    readonly renameTabGroup: () => string;
+    readonly color: () => string;
+  };
+  readonly empty: {
+    readonly title: () => string;
+    readonly open: () => string;
+  };
+  readonly failure: {
+    readonly title: (panel: string) => string;
+    readonly detail: (error: string) => string;
+    readonly retry: () => string;
+    readonly close: () => string;
+  };
+  readonly unknownPanel: () => string;
+  /** Number in the dock's language. */
+  readonly percent: (value: number, lang: string) => string;
+  /** Names of modifiers and named keys shown next to menu items (Ctrl, Page Down…); unlisted keys show their code. */
+  readonly keyNames: Readonly<Record<string, string>>;
+}
+
+const sideWord: Record<Direction, string> = { left: 'left', right: 'right', above: 'above', below: 'below' };
+
+const ANNOUNCE: Partial<Record<MessageKey, (p: NamedParams) => string>> = {
+  'panel.open': (p) => `${p.panel} opened`,
+  'panel.show': (p) => `${p.panel} shown`,
+  'panel.hide': (p) => `${p.panel} hidden`,
+  'panel.close': (p) => `${p.panel} closed`,
+  'panel.rename': (p) => `Renamed to ${p.panel}`,
+  'panel.pin': (p) => (p.value ? `${p.panel} pinned` : `${p.panel} unpinned`),
+  'panel.move': (p) => (p.group ? `${p.panel} moved to ${p.group}` : `${p.panel} moved`),
+  'panel.removeUnknown': (p) => `${p.panel} removed`,
+  'group.move': (p) => `Group moved`,
+  'group.maximize': (p) => (p.group ? `${p.group} maximized` : 'Restored'),
+  'group.focusMode': (p) => (p.value ? 'Focus mode on' : 'Focus mode off'),
+  'group.lock': (p) => (p.value ? 'Group locked' : 'Group unlocked'),
+  'group.header': () => 'Header moved',
+  'group.singleTab': (p) => (p.value ? 'Showing only the active tab' : 'Showing all tabs'),
+  'tabGroup.create': () => 'Tab group created',
+  'tabGroup.collapse': (p) => (p.value ? 'Tab group collapsed' : 'Tab group expanded'),
+  'tabGroup.ungroup': () => 'Tabs ungrouped',
+  'size.reset': () => 'Default size',
+  'size.equalize': () => 'Sizes equalized',
+  'size.collapse': () => 'Collapsed',
+  'size.expand': () => 'Expanded',
+  'focus.nextGroup': (p) => (p.level ? `Nested dock, level ${num(p.level)}` : ''),
+  'focus.prevGroup': (p) => (p.level ? `Nested dock, level ${num(p.level)}` : ''),
+  'layout.switch': (p) => `Layout ${p.layout}`,
+  'layout.reset': () => 'Layout reset',
+  'layout.lock': (p) => (p.value ? 'Layout locked' : 'Layout unlocked'),
+  'layout.import': () => 'Layout imported',
+  'history.undone': (p) => `Undone: ${p.command}`,
+  'history.redone': (p) => `Redone: ${p.command}`,
+  'restore.placed': (p) => (p.group ? `${p.panel} restored in ${p.group}` : `${p.panel} restored`),
+  'load.failed': () => 'The saved layout could not be loaded; the default layout is in use',
+  'layout.byWidth': (p) => `Layout ${p.layout}`,
+};
+
+/** Every command, so a new one fails to compile until it has a name. */
+const COMMAND_NAMES: Readonly<Record<CommandType, string>> = {
+  'panel.open': 'open panel',
+  'panel.show': 'show panel',
+  'panel.hide': 'hide panel',
+  'panel.close': 'close panel',
+  'panel.activate': 'switch tab',
+  'panel.rename': 'rename',
+  'panel.pin': 'pin',
+  'panel.move': 'move panel',
+  'panel.removeUnknown': 'remove unknown panel',
+  'group.move': 'move group',
+  'group.maximize': 'maximize',
+  'group.focusMode': 'focus mode',
+  'group.lock': 'lock group',
+  'group.header': 'tabs position',
+  'group.singleTab': 'only the active tab',
+  'group.tab': 'switch tab',
+  'group.nextTab': 'next tab',
+  'group.prevTab': 'previous tab',
+  'tabGroup.create': 'new tab group',
+  'tabGroup.update': 'change tab group',
+  'tabGroup.collapse': 'collapse tab group',
+  'tabGroup.ungroup': 'ungroup',
+  'size.grow': 'resize',
+  'size.shrink': 'resize',
+  'size.set': 'resize',
+  'size.reset': 'default size',
+  'size.equalize': 'equal sizes',
+  'size.collapse': 'collapse',
+  'size.expand': 'expand',
+  'window.float': 'float',
+  'window.setRect': 'move window',
+  'window.raise': 'bring window to front',
+  'window.detach': 'open in new window',
+  'window.attach': 'bring window back',
+  'window.reopen': 'reopen windows',
+  'window.screen': 'move to screen',
+  'window.onTop': 'always on top',
+  'edge.dock': 'dock to edge',
+  'edge.autoHide': 'auto hide',
+  'edge.peek': 'peek',
+  'sheet.height': 'sheet height',
+  'grid.move': 'move widget',
+  'grid.resize': 'resize widget',
+  'focus.group': 'focus group',
+  'focus.nextGroup': 'next group',
+  'focus.prevGroup': 'previous group',
+  'layout.switch': 'switch layout',
+  'layout.saveAs': 'save layout',
+  'layout.reset': 'reset layout',
+  'layout.lock': 'lock layout',
+  'layout.rename': 'rename layout',
+  'layout.remove': 'delete layout',
+  'layout.import': 'import layout',
+  'prefs.set': 'preferences',
+  'history.undo': 'undo',
+  'history.redo': 'redo',
+};
+
+/** Colour tokens offered for tab groups; `--tsl-group-<token>` gives each its colour. */
+export const TAB_GROUP_COLORS = ['blue', 'red', 'yellow', 'green', 'pink', 'purple', 'cyan', 'grey'] as const;
+
+const REJECTED: Partial<Record<RejectReason, string>> = {
+  locked: 'The layout is locked',
+  'locked-group': 'The group is locked',
+  loading: 'The layout is still loading',
+  'invalid-target': 'It cannot go there',
+  'not-allowed': 'Not allowed for this panel',
+  gesture: 'This needs a click or a key press',
+};
+
+/** Numbers and plural forms of the English catalog, with `Intl` as the PRD asks (`prd.md`, Anuncios e idiomas). */
+const enNumber = new Intl.NumberFormat('en');
+const enPlural = new Intl.PluralRules('en');
+const num = (n: number): string => enNumber.format(n);
+const plural = (n: number): Intl.LDMLPluralRule => enPlural.select(n);
+
+/** English catalog, the default. */
+export const en: Messages = {
+  announce: (key, p) => ANNOUNCE[key]?.(p) ?? '',
+  rejected: (reason) => REJECTED[reason] ?? '',
+  commandName: (type) => COMMAND_NAMES[type],
+  newTabGroupName: (n) => `Group ${n}`,
+  colorName: (token) => token.charAt(0).toUpperCase() + token.slice(1),
+  loading: () => 'Loading layout',
+  groupLabel: (names, more) => (more > 0 ? `${names.join(', ')} and ${more} more` : names.join(', ')),
+  pinnedLabel: () => 'Pinned',
+  tabGroupToggle: (name, count) => `${name}, ${num(count)} ${plural(count) === 'one' ? 'tab' : 'tabs'}`,
+  modified: () => 'modified',
+  more: (count) => `${num(count)} more`,
+  searchPanels: () => 'Search tabs',
+  groupMenu: () => 'Group menu',
+  tabMenu: (panel) => `${panel} menu`,
+  separatorLabel: (start, end) => `Resize ${start} and ${end}`,
+  separatorMenu: (start, end) => `Size options for ${start} and ${end}`,
+  separatorValue: (start, percent) => `${start} ${percent}`,
+  closeTab: (panel) => `Close ${panel}`,
+  renameField: (panel) => `New name for ${panel}`,
+  menu: {
+    activate: () => 'Show',
+    close: () => 'Close',
+    hide: () => 'Hide',
+    rename: () => 'Rename…',
+    pin: () => 'Pin',
+    unpin: () => 'Unpin',
+    move: () => 'Move…',
+    toGroup: () => 'To group',
+    beside: () => 'Beside',
+    zone: (zone) => zone,
+    side: (d) => sideWord[d],
+    maximize: () => 'Maximize group',
+    restore: () => 'Restore group',
+    focusMode: () => 'Focus mode',
+    header: () => 'Tabs position',
+    headerAt: (p, d) => (p === 'none' ? 'No tabs' : d === 'above' ? 'Top' : d === 'below' ? 'Bottom' : d === 'left' ? 'Left' : 'Right'),
+    lockGroup: () => 'Lock group',
+    unlockGroup: () => 'Unlock group',
+    openPanel: () => 'Open panel',
+    unavailable: (panel) => `${panel} (not available)`,
+    removeUnknown: (panel) => `Remove ${panel}`,
+    resetSize: () => 'Default size',
+    equalize: () => 'Equal sizes',
+    grow: (panel) => `Make ${panel} larger`,
+    shrink: (panel) => `Make ${panel} smaller`,
+    singleTab: () => 'Show only the active tab',
+    inGroup: () => 'In this group',
+    before: (panel) => `Before ${panel}`,
+    beforeAt: (panel, position) => `Before ${panel}, tab ${num(position)}`,
+    atEnd: () => 'At the end',
+    collapse: () => 'Collapse',
+    expand: () => 'Expand',
+    undo: () => 'Undo layout change',
+    redo: () => 'Redo layout change',
+    ungroup: () => 'Ungroup',
+    collapseTabGroup: () => 'Collapse group',
+    expandTabGroup: () => 'Expand group',
+    newTabGroup: () => 'Add to new tab group',
+    renameTabGroup: () => 'Rename group…',
+    color: () => 'Colour',
+  },
+  empty: {
+    title: () => 'No panels here',
+    open: () => 'Open panel…',
+  },
+  failure: {
+    title: (panel) => `${panel} could not be opened`,
+    detail: (error) => error,
+    retry: () => 'Try again',
+    close: () => 'Close',
+  },
+  unknownPanel: () => 'Unknown panel',
+  percent: (value, lang) => new Intl.NumberFormat(lang, { style: 'percent', maximumFractionDigits: 0 }).format(value),
+  keyNames: {
+    Ctrl: 'Ctrl', Alt: 'Alt', Shift: 'Shift', Meta: 'Meta',
+    PageUp: 'Page Up', PageDown: 'Page Down', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→',
+    Delete: 'Del', Escape: 'Esc', Enter: 'Enter', Space: 'Space', ContextMenu: 'Menu', Home: 'Home', End: 'End',
+  },
+};
+
+/** Merge the app's replacements over a catalog. */
+export function withMessages(base: Messages, over: DeepPartial<Messages> | undefined): Messages {
+  if (!over) return base;
+  return {
+    ...base,
+    ...over,
+    menu: { ...base.menu, ...over.menu },
+    empty: { ...base.empty, ...over.empty },
+    failure: { ...base.failure, ...over.failure },
+    keyNames: { ...base.keyNames, ...over.keyNames },
+  } as Messages;
+}
+
+export type DeepPartial<T> = { readonly [K in keyof T]?: T[K] extends (...a: never[]) => unknown ? T[K] : DeepPartial<T[K]> };
+
+/** Physical direction of a logical side for a text direction. */
+export function directionOf(axis: Axis, side: Side, rtl: boolean): Direction {
+  if (axis === 'block') return side === 'start' ? 'above' : 'below';
+  return (side === 'start') !== rtl ? 'left' : 'right';
+}
+
+/** Physical direction of an edge side. */
+export function edgeDirection(e: EdgeSide, rtl: boolean): Direction {
+  const [axis, side] = e.split('-') as [Axis, Side];
+  return directionOf(axis, side, rtl);
+}

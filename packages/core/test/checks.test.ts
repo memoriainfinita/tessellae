@@ -168,3 +168,12 @@ describe('undo within a gesture', () => {
     expect(after).toHaveLength(0);
   });
 });
+
+describe('empty documents zone', () => {
+  it('keeps its space when sizes are resolved', () => {
+    const dock = makeDock();
+    dock.setViewport({ width: 1000, height: 600 });
+    const r = dock.sizes('r:main', { inline: 1000, block: 600 });
+    expect(r.get('s:main.1')).toEqual([450, 150]);
+  });
+});

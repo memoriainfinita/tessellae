@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+/**
+ * @tessellae/dom: the framework-free DOM layer of tessellae. Importing it
+ * touches neither `window` nor `document`; only `mountDock` needs a browser.
+ */
+export { mountDock } from './mount.ts';
+export type { DockIcon, MountedDock, MountOptions } from './mount.ts';
+export { en, directionOf, edgeDirection } from './messages.ts';
+export type { DeepPartial, Direction, Messages, NamedParams } from './messages.ts';
+export type { Decorations, DomPanelType, MoveInfo, PanelContext, PanelHandle, TitleOptions } from './types.ts';
+export { eventChord, platformOf } from './keys.ts';

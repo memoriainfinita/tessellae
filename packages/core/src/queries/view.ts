@@ -15,6 +15,8 @@ function hasShown(state: DockState, env: Env, layout: Layout, id: Id): boolean {
   const n = layout.nodes[id];
   if (!n) return false;
   if (n.kind === 'panel') return !n.hidden && isKnown(state, env, n.instance);
+  // The documents zone counts even when empty: its empty state offers to open panels.
+  if (n.kind === 'tabs' && n.role === 'documents') return true;
   return childrenOf(n).some((c) => hasShown(state, env, layout, c));
 }
 
@@ -25,21 +27,35 @@ function rootShown(state: DockState, env: Env, layout: Layout, root: RootNode, v
 }
 
 /**
+ * The group that covers the others of its root: the maximized one, or in focus
+ * mode the active group (`spec-dom.md`, 4: focus mode works like maximizing it).
+ */
+export function coveringGroup(state: DockState): Id | undefined {
+  const layout = activeLayout(state);
+  if (layout.maximized && layout.nodes[layout.maximized]) return layout.maximized;
+  const g = state.view.activeGroup;
+  if (layout.focusMode && g && layout.nodes[g]?.kind === 'tabs') return g;
+  return undefined;
+}
+
+/**
  * Instances on screen now: placed, not hidden, known, the active tab of their
  * group (or an expanded stack entry, or a grid widget), in a shown root, not
- * behind a maximized group, not in a closed sheet or an unpeeked edge.
+ * behind a maximized group or one in focus mode, not in a closed sheet or an
+ * unpeeked edge.
  */
 export function visiblePanels(state: DockState, env: Env): Id[] {
   const layout = activeLayout(state);
   const out = new Set<Id>();
-  const maxRoot = layout.maximized ? rootOf(layout, layout.maximized) : undefined;
+  const cover = coveringGroup(state);
+  const maxRoot = cover ? rootOf(layout, cover) : undefined;
 
   const visit = (id: Id, root: RootNode): void => {
     const n = layout.nodes[id];
     if (!n) return;
     switch (n.kind) {
       case 'tabs': {
-        if (layout.maximized && root.id === maxRoot && n.id !== layout.maximized) return;
+        if (cover && root.id === maxRoot && n.id !== cover) return;
         if (root.place.type === 'edge' && n.autoHide && state.view.peek !== n.id) return;
         const act = layout.active[n.id];
         if (act === undefined || !isKnown(state, env, act)) return;
@@ -97,8 +113,9 @@ function rootRank(r: RootNode): [number, number] {
 
 /**
  * Tab groups in document order across all roots and levels, skipping groups
- * with nothing shown. A nested dock's groups follow the group of its host.
- * F6 walks this list.
+ * with nothing shown (the documents zone always counts) and groups behind a
+ * maximized one or one in focus mode. A nested dock's groups follow the group of its host. F6 walks
+ * this list.
  */
 export function readingOrder(state: DockState, env: Env): OrderedGroup[] {
   const layout = activeLayout(state);
@@ -106,12 +123,16 @@ export function readingOrder(state: DockState, env: Env): OrderedGroup[] {
   const nestedByHost = new Map<Id, RootNode>();
   for (const r of roots) if (r.place.type === 'nested') nestedByHost.set(r.place.host, r);
   const out: OrderedGroup[] = [];
+  // Behind a maximized group (or one in focus mode), the other groups of its root are not shown.
+  const cover = coveringGroup(state);
+  const maxRoot = cover ? rootOf(layout, cover) : undefined;
 
   const visit = (id: Id): void => {
     const n = layout.nodes[id];
     if (!n) return;
     if (n.kind === 'tabs') {
-      if (hasShown(state, env, layout, n.id)) out.push({ group: n.id, level: levelOf(layout, n.id) });
+      const covered = maxRoot !== undefined && n.id !== cover && rootOf(layout, n.id) === maxRoot;
+      if (!covered && hasShown(state, env, layout, n.id)) out.push({ group: n.id, level: levelOf(layout, n.id) });
       for (const c of n.children) {
         const p = layout.nodes[c];
         if (p?.kind !== 'panel' || p.hidden) continue;

@@ -1,0 +1,600 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+/**
+ * A tab group with the APG tabs pattern: manual activation (arrows move
+ * focus, Enter or Space activate), roving tabindex, pinned tabs in their own
+ * named list, header on any side or none, overflow as menu, wrap or scroll.
+ */
+import { allows, type DockState, type Id, type Layout, type PanelNode, type TabGroup, type TabsNode } from '@tessellae/core';
+import { focusEl } from '../focus.ts';
+import { Matcher } from '../keys.ts';
+import { directionOf } from '../messages.ts';
+import type { DockView } from '../view.ts';
+import type { HostRec } from './hosts.ts';
+
+let uid = 0;
+
+type ListKind = 'pinned' | 'main';
+
+export class GroupView {
+  readonly el: HTMLElement;
+  private readonly header: HTMLElement;
+  private readonly pinned: HTMLElement;
+  private readonly chips: HTMLElement;
+  private readonly list: HTMLElement;
+  private readonly more: HTMLButtonElement;
+  private readonly actions: HTMLElement;
+  private readonly menuBtn: HTMLButtonElement;
+  private readonly panels: HTMLElement;
+  private readonly empty: HTMLElement;
+  private readonly tabs = new Map<Id, HTMLElement>();
+  private readonly chipEls = new Map<Id, HTMLButtonElement>();
+  private renaming: HTMLInputElement | null = null;
+  private node: TabsNode | null = null;
+  private visible: PanelNode[] = [];
+  private inlinePinned = false;
+  private emptyCleanup: (() => void) | void = undefined;
+  private actionsCleanup: (() => void) | void = undefined;
+  private overflowCheck = 0;
+  private readonly ro: ResizeObserver;
+
+  private readonly v: DockView;
+  readonly id: Id;
+
+  constructor(v: DockView, id: Id) {
+    this.v = v;
+    this.id = id;
+    const doc = v.doc;
+    const mk = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, tsl: string): HTMLElementTagNameMap[K] => {
+      const e = doc.createElement(tag);
+      e.className = cls;
+      e.dataset.tsl = tsl;
+      return e;
+    };
+    this.el = v.make('div', 'tsl-group', id);
+    this.el.dataset.tsl = 'group';
+    this.header = mk('div', 'tsl-header', 'header');
+    this.pinned = mk('div', 'tsl-tablist tsl-pinned', 'pinned');
+    this.pinned.setAttribute('role', 'tablist');
+    this.pinned.dataset.tslControl = '';
+    this.chips = mk('div', 'tsl-chips', 'chips');
+    this.list = mk('div', 'tsl-tablist', 'tablist');
+    this.list.setAttribute('role', 'tablist');
+    this.list.dataset.tslControl = '';
+    this.more = mk('button', 'tsl-more', 'more');
+    this.more.type = 'button';
+    this.more.hidden = true;
+    this.more.dataset.tslControl = '';
+    this.more.setAttribute('aria-haspopup', 'listbox');
+    this.actions = mk('div', 'tsl-actions', 'actions');
+    this.menuBtn = mk('button', 'tsl-groupmenu', 'group-menu');
+    this.menuBtn.type = 'button';
+    this.menuBtn.dataset.tslControl = '';
+    this.menuBtn.setAttribute('aria-haspopup', 'menu');
+    this.menuBtn.setAttribute('aria-expanded', 'false');
+    v.icon(this.menuBtn, 'groupMenu', '⋯');
+    this.panels = mk('div', 'tsl-panels', 'panels');
+    this.empty = mk('div', 'tsl-empty', 'empty');
+    this.empty.setAttribute('role', 'group');
+    this.empty.tabIndex = 0;
+    this.header.append(this.pinned, this.chips, this.list, this.more, this.actions, this.menuBtn);
+    this.el.append(this.header, this.panels);
+
+    for (const l of [this.pinned, this.list]) l.addEventListener('keydown', (e) => this.onListKey(e, l));
+    this.menuBtn.addEventListener('click', () => this.v.menuBuilders.openGroup(this.menuBtn, id));
+    this.menuBtn.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        this.v.menuBuilders.openGroup(this.menuBtn, id, e.key === 'ArrowUp');
+      }
+    });
+    this.more.addEventListener('click', () => this.v.menuBuilders.openPicker(this.more, id));
+    this.ro = new v.win.ResizeObserver(() => this.scheduleOverflow());
+    this.ro.observe(this.list);
+    this.actionsCleanup = v.options.headerActions?.(id, this.actions);
+  }
+
+  update(node: TabsNode, l: Layout, s: DockState, covered: boolean, isMax: boolean, placed: Set<Id>): void {
+    this.node = node;
+    const v = this.v;
+    const m = v.messages;
+    const header = node.header ?? 'block-start';
+    this.el.dataset.header = header;
+    // The dock's texts in its language (WCAG 3.1.2); not on the group, whose panels are the app's.
+    this.header.lang = v.lang;
+    this.empty.lang = v.lang;
+    this.el.toggleAttribute('inert', covered);
+    this.el.toggleAttribute('data-tsl-covered', covered);
+    this.el.toggleAttribute('data-tsl-max', isMax);
+    this.el.toggleAttribute('data-tsl-active', s.view.activeGroup === node.id);
+    this.el.toggleAttribute('data-tsl-dim', v.dock.prefs().dimUnfocused && s.view.activeGroup !== node.id);
+    this.el.dataset.overflow = v.dock.prefs().tabOverflow;
+    const vertical = header === 'inline-start' || header === 'inline-end';
+    for (const list of [this.pinned, this.list]) {
+      if (vertical) list.setAttribute('aria-orientation', 'vertical');
+      else list.removeAttribute('aria-orientation');
+    }
+    this.header.hidden = false;
+    this.el.toggleAttribute('data-tsl-noheader', header === 'none');
+
+    const panels = node.children.map((c) => l.nodes[c]).filter((n): n is PanelNode => n?.kind === 'panel');
+    this.visible = panels.filter((p) => !p.hidden && v.isKnown(p.instance));
+    const active = l.active[node.id];
+    const shownActive = this.visible.some((p) => p.instance === active) ? active : this.visible[0]?.instance;
+
+    // Tab lists. Pinned tabs: their own named row, or first in the same list (`prd.md`, Pestañas).
+    // Single tab: only the active one shows; the rest are reached with More.
+    const single = !!node.singleTab;
+    const inline = single || v.dock.prefs().pinnedTabs === 'inline';
+    this.el.toggleAttribute('data-tsl-single', single);
+    const groupsByMember = new Map<Id, TabGroup>();
+    for (const tg of node.tabGroups ?? []) for (const mbr of tg.members) groupsByMember.set(mbr, tg);
+    const pinnedTabs = inline ? [] : this.visible.filter((p) => p.pinned);
+    const mainTabs = single
+      ? this.visible.filter((p) => p.instance === shownActive)
+      : this.visible.filter((p) => (inline || !p.pinned) && !(groupsByMember.get(p.instance)?.collapsed && p.instance !== shownActive));
+    this.inlinePinned = inline;
+    this.pinned.hidden = pinnedTabs.length === 0;
+    this.list.hidden = mainTabs.length === 0;
+    this.pinned.setAttribute('aria-label', m.pinnedLabel());
+    this.list.setAttribute('aria-label', v.groupName(node.id));
+    this.syncTabs(this.pinned, pinnedTabs, shownActive, 'pinned', groupsByMember);
+    this.syncTabs(this.list, mainTabs, shownActive, 'main', groupsByMember);
+    this.syncChips(node);
+    for (const [inst, tab] of this.tabs) {
+      if (!this.visible.some((p) => p.instance === inst)) {
+        tab.remove();
+        this.tabs.delete(inst);
+      }
+    }
+
+    // Panels: every visible tab has its tabpanel; hidden ones that were created keep their spot.
+    const panelEls: HTMLElement[] = [];
+    for (const p of panels) {
+      const known = v.isKnown(p.instance);
+      const existing = v.hosts.recs.get(p.instance);
+      if (!known && !existing) continue;
+      if (p.hidden && !existing) continue;
+      const rec = v.hosts.get(p.instance);
+      placed.add(p.instance);
+      const on = known && !p.hidden && p.instance === shownActive;
+      rec.panel.classList.toggle('tsl-inactive', !on);
+      rec.panel.toggleAttribute('inert', !on);
+      const tab = this.tabs.get(p.instance);
+      if (tab) rec.panel.setAttribute('aria-labelledby', tab.id);
+      v.hosts.setShown(rec, on && !covered);
+      if (on) v.tabpanelFocusable(rec);
+      panelEls.push(rec.panel);
+    }
+    if (!this.visible.length) panelEls.push(this.renderEmpty());
+    else if (this.emptyCleanup) {
+      this.emptyCleanup();
+      this.emptyCleanup = undefined;
+    }
+    v.setChildren(this.panels, panelEls, true);
+
+    this.menuBtn.setAttribute('aria-label', m.groupMenu());
+    this.menuBtn.dataset.tslTip = m.groupMenu();
+    this.menuBtn.setAttribute('aria-disabled', 'false');
+    this.scheduleOverflow();
+  }
+
+  private syncTabs(list: HTMLElement, items: PanelNode[], active: Id | undefined, kind: ListKind, groups: Map<Id, TabGroup>): void {
+    const v = this.v;
+    const els: HTMLElement[] = [];
+    const roving = items.some((p) => p.instance === active) ? active : items[0]?.instance;
+    for (const p of items) {
+      const tab = this.tab(p.instance);
+      const rec = v.hosts.get(p.instance);
+      const name = v.panelName(p.instance);
+      const label = tab.querySelector<HTMLElement>('.tsl-name') as HTMLElement;
+      label.textContent = name.text;
+      if (name.lang) label.lang = name.lang;
+      else label.removeAttribute('lang');
+      const extra = tab.querySelector<HTMLElement>('.tsl-extra') as HTMLElement;
+      const notes: string[] = [];
+      // In its own row the list name says it; in the same list each pinned tab says it.
+      if (p.pinned && this.inlinePinned) notes.push(v.messages.pinnedLabel());
+      if (rec.deco.modified) notes.push(v.messages.modified());
+      if (rec.deco.warning) notes.push(rec.deco.warning);
+      const tg = groups.get(p.instance);
+      if (tg) notes.push(tg.name);
+      extra.textContent = notes.length ? `, ${notes.join(', ')}` : '';
+      tab.toggleAttribute('data-tsl-modified', !!rec.deco.modified);
+      tab.toggleAttribute('data-tsl-warning', !!rec.deco.warning);
+      if (tg) tab.style.setProperty('--tsl-tabgroup-color', `var(--tsl-group-${tg.color}, ${tg.color})`);
+      else tab.style.removeProperty('--tsl-tabgroup-color');
+      const icon = tab.querySelector<HTMLElement>('.tsl-icon') as HTMLElement;
+      const iconFn = rec.icon ? v.options.icons?.[rec.icon] : undefined;
+      icon.replaceChildren(...(iconFn ? [iconFn()] : []));
+      icon.hidden = !iconFn;
+      tab.setAttribute('aria-selected', String(p.instance === active));
+      tab.setAttribute('aria-controls', rec.panel.id);
+      tab.tabIndex = p.instance === roving ? 0 : -1;
+      tab.dataset.tslTip = name.text;
+      tab.dataset.tslTipCut = '';
+      tab.dataset.tslList = kind;
+      tab.toggleAttribute('data-tsl-pinned', !!p.pinned);
+      // Dock+1…9 go to the tab by its place among the reachable ones.
+      const place = this.visible.indexOf(p);
+      const keys = place >= 0 && place < 9 ? Matcher.ariaKeys(v.dock.shortcuts(), `group.tab.${place + 1}`, v.platform) : null;
+      if (keys) tab.setAttribute('aria-keyshortcuts', keys);
+      else tab.removeAttribute('aria-keyshortcuts');
+      const inst = v.dock.state.doc.instances[p.instance];
+      const type = inst ? v.dock.type(inst.type) : undefined;
+      const close = tab.querySelector<HTMLElement>('.tsl-close') as HTMLElement;
+      close.hidden = !allows(type, 'close');
+      close.dataset.tslTip = v.messages.closeTab(name.text);
+      els.push(tab);
+    }
+    v.setChildren(list, els, false);
+  }
+
+  private syncChips(node: TabsNode): void {
+    const v = this.v;
+    const els: HTMLElement[] = [];
+    for (const tg of node.tabGroups ?? []) {
+      let chip = this.chipEls.get(tg.id);
+      if (!chip) {
+        chip = v.doc.createElement('button');
+        chip.type = 'button';
+        chip.className = 'tsl-chip';
+        chip.dataset.tsl = 'chip';
+        chip.dataset.tslControl = '';
+        const id = tg.id;
+        chip.addEventListener('click', () => {
+          const cur = this.node?.tabGroups?.find((t) => t.id === id);
+          if (cur) v.act({ type: 'tabGroup.collapse', group: this.id, tabGroup: id, collapsed: !cur.collapsed });
+        });
+        chip.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          if (!v.menus.isOpen) v.menuBuilders.openChip(chip as HTMLButtonElement, this.id, id);
+        });
+        chip.addEventListener('keydown', (e) => {
+          if ((e.key === 'F10' && e.shiftKey) || e.key === 'ContextMenu') {
+            e.preventDefault();
+            v.menuBuilders.openChip(chip as HTMLButtonElement, this.id, id);
+          }
+        });
+        this.chipEls.set(tg.id, chip);
+      }
+      chip.textContent = v.messages.tabGroupToggle(tg.name, tg.members.length);
+      chip.setAttribute('aria-expanded', String(!tg.collapsed));
+      chip.style.setProperty('--tsl-tabgroup-color', `var(--tsl-group-${tg.color}, ${tg.color})`);
+      chip.dataset.tslTabgroup = tg.id;
+      els.push(chip);
+    }
+    for (const [id, chip] of this.chipEls) if (!els.includes(chip)) this.chipEls.delete(id);
+    this.chips.hidden = els.length === 0;
+    v.setChildren(this.chips, els, false);
+  }
+
+  private tab(instance: Id): HTMLElement {
+    let t = this.tabs.get(instance);
+    if (t) return t;
+    const v = this.v;
+    const doc = v.doc;
+    t = doc.createElement('div');
+    t.className = 'tsl-tab';
+    t.id = `tsl-tab-${++uid}`;
+    t.setAttribute('role', 'tab');
+    t.dataset.tsl = 'tab';
+    t.dataset.tslInstance = instance;
+    t.dataset.tslControl = '';
+    const icon = doc.createElement('span');
+    icon.className = 'tsl-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    const name = doc.createElement('span');
+    name.className = 'tsl-name';
+    name.dir = 'auto';
+    const extra = doc.createElement('span');
+    extra.className = 'tsl-extra tsl-visually-hidden';
+    const mark = doc.createElement('span');
+    mark.className = 'tsl-mark';
+    mark.setAttribute('aria-hidden', 'true');
+    // Pointer target only: the keyboard closes with Delete and from the menu.
+    const close = doc.createElement('span');
+    close.className = 'tsl-close';
+    close.setAttribute('aria-hidden', 'true');
+    close.dataset.tsl = 'close';
+    v.icon(close, 'close', '×');
+    close.addEventListener('click', (e) => {
+      e.stopPropagation();
+      v.closePanel(instance, true);
+    });
+    t.append(icon, name, extra, mark, close);
+    t.addEventListener('click', () => {
+      v.act({ type: 'panel.activate', instance });
+      this.noteRecent(instance);
+      v.focusTab(instance);
+    });
+    t.addEventListener('auxclick', (e) => {
+      if (e.button === 1) {
+        e.preventDefault();
+        v.closePanel(instance, true);
+      }
+    });
+    t.addEventListener('mousedown', (e) => {
+      if (e.button === 1) e.preventDefault();
+    });
+    t.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      if (v.menus.isOpen) return;
+      const at = e.button === 2 || e.clientX || e.clientY ? { x: e.clientX, y: e.clientY } : undefined;
+      v.menuBuilders.openTab(t as HTMLElement, instance, at);
+    });
+    this.tabs.set(instance, t);
+    return t;
+  }
+
+  noteRecent(instance: Id): void {
+    const r = (this.v.recent.get(this.id) ?? []).filter((x) => x !== instance);
+    r.unshift(instance);
+    this.v.recent.set(this.id, r);
+  }
+
+  private onListKey(e: KeyboardEvent, list: HTMLElement): void {
+    const t = e.target as HTMLElement;
+    if (t.getAttribute('role') !== 'tab') return;
+    const tabs = [...list.querySelectorAll<HTMLElement>('[role="tab"]')];
+    const i = tabs.indexOf(t);
+    const vertical = list.getAttribute('aria-orientation') === 'vertical';
+    const rtl = this.v.rtl();
+    const next = vertical ? 'ArrowDown' : rtl ? 'ArrowLeft' : 'ArrowRight';
+    const prev = vertical ? 'ArrowUp' : rtl ? 'ArrowRight' : 'ArrowLeft';
+    let to = -1;
+    if (e.key === next) to = (i + 1) % tabs.length;
+    else if (e.key === prev) to = (i - 1 + tabs.length) % tabs.length;
+    else if (e.key === 'Home') to = 0;
+    else if (e.key === 'End') to = tabs.length - 1;
+    else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      const inst = t.dataset.tslInstance as Id;
+      this.v.act({ type: 'panel.activate', instance: inst });
+      this.noteRecent(inst);
+      this.v.focusTab(inst);
+      return;
+    } else if ((e.key === 'F10' && e.shiftKey) || e.key === 'ContextMenu') {
+      e.preventDefault();
+      this.v.menuBuilders.openTab(t, t.dataset.tslInstance as Id);
+      return;
+    } else return;
+    e.preventDefault();
+    const target = tabs[to];
+    if (!target) return;
+    for (const x of tabs) x.tabIndex = x === target ? 0 : -1;
+    focusEl(target);
+    reveal(list, target);
+  }
+
+  /** F6 from the pinned list goes to the main list first, and back with Shift+F6 (`spec-dom.md`, 3). */
+  hopLists(from: HTMLElement, forward: boolean): boolean {
+    if (this.pinned.hidden || !this.list.querySelector('[role="tab"]')) return false;
+    const inPinned = this.pinned.contains(from);
+    const inMain = this.list.contains(from);
+    if (forward && inPinned) return focusEl(this.rovingIn(this.list));
+    if (!forward && inMain) return focusEl(this.rovingIn(this.pinned));
+    return false;
+  }
+
+  private rovingIn(list: HTMLElement): HTMLElement | null {
+    return list.querySelector<HTMLElement>('[role="tab"][tabindex="0"]') ?? list.querySelector<HTMLElement>('[role="tab"]');
+  }
+
+  /** Where focus lands when entering the group: its active tab, or the empty state, or the group menu. */
+  focusEntry(): void {
+    const sel = this.el.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    if (sel && !this.el.hasAttribute('data-tsl-noheader') && focusEl(sel)) return;
+    if (!this.visible.length && focusEl(this.empty)) return;
+    if (this.el.hasAttribute('data-tsl-noheader')) {
+      const act = this.node ? this.v.layout().active[this.node.id] : undefined;
+      const rec = act ? this.v.hosts.recs.get(act) : undefined;
+      if (rec && focusEl(rec.panel)) return;
+    }
+    focusEl(this.menuBtn);
+  }
+
+  focusTab(instance: Id): void {
+    const t = this.tabs.get(instance);
+    if (!t) return;
+    const list = t.parentElement;
+    if (list) for (const x of list.querySelectorAll<HTMLElement>('[role="tab"]')) x.tabIndex = x === t ? 0 : -1;
+    focusEl(t);
+    if (list) reveal(list, t);
+  }
+
+  /** F2: a text field over the tab, outside the tab list. */
+  startRename(instance: Id): boolean {
+    const v = this.v;
+    const inst = v.dock.state.doc.instances[instance];
+    const type = inst ? v.dock.type(inst.type) : undefined;
+    const tab = this.tabs.get(instance);
+    if (!type?.rename || !tab) return false;
+    if (v.lockedOut('panel.rename')) {
+      v.announcer.say(v.messages.rejected('locked'));
+      return true;
+    }
+    this.renaming?.remove();
+    const input = v.doc.createElement('input');
+    input.lang = v.lang;
+    input.className = 'tsl-rename';
+    input.dataset.tsl = 'rename';
+    input.dir = 'auto';
+    const name = v.panelName(instance).text;
+    input.value = name;
+    input.setAttribute('aria-label', v.messages.renameField(name));
+    const hr = this.header.getBoundingClientRect();
+    const tr = tab.getBoundingClientRect();
+    Object.assign(input.style, {
+      position: 'absolute',
+      left: `${tr.left - hr.left}px`,
+      top: `${tr.top - hr.top}px`,
+      width: `${Math.max(tr.width, 80)}px`,
+      height: `${tr.height}px`,
+    });
+    let done = false;
+    const finish = (commit: boolean): void => {
+      if (done) return;
+      done = true;
+      const value = input.value.trim();
+      input.remove();
+      this.renaming = null;
+      if (commit && value !== name) v.act({ type: 'panel.rename', instance, title: value || null });
+      v.focusTab(instance);
+    };
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        finish(true);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        finish(false);
+      }
+    });
+    input.addEventListener('blur', () => finish(true));
+    this.header.append(input);
+    this.renaming = input;
+    input.focus();
+    input.select();
+    return true;
+  }
+
+  focusChip(tabGroup: Id): void {
+    this.v.flush();
+    focusEl(this.chipEls.get(tabGroup));
+  }
+
+  /** «Rename group…»: a text field over the chip. */
+  renameTabGroup(tabGroup: Id): void {
+    const v = this.v;
+    const chip = this.chipEls.get(tabGroup);
+    const tg = this.node?.tabGroups?.find((t) => t.id === tabGroup);
+    if (!chip || !tg) return;
+    this.renaming?.remove();
+    const input = v.doc.createElement('input');
+    input.lang = v.lang;
+    input.className = 'tsl-rename';
+    input.dataset.tsl = 'rename';
+    input.dir = 'auto';
+    input.value = tg.name;
+    input.setAttribute('aria-label', v.messages.menu.renameTabGroup());
+    const hr = this.header.getBoundingClientRect();
+    const cr = chip.getBoundingClientRect();
+    Object.assign(input.style, { position: 'absolute', left: `${cr.left - hr.left}px`, top: `${cr.top - hr.top}px`, width: `${Math.max(cr.width, 80)}px`, height: `${cr.height}px` });
+    let done = false;
+    const finish = (commit: boolean): void => {
+      if (done) return;
+      done = true;
+      const value = input.value.trim();
+      input.remove();
+      this.renaming = null;
+      if (commit && value && value !== tg.name) v.act({ type: 'tabGroup.update', group: this.id, tabGroup, name: value });
+      this.focusChip(tabGroup);
+    };
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        finish(true);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        finish(false);
+      }
+    });
+    input.addEventListener('blur', () => finish(true));
+    this.header.append(input);
+    this.renaming = input;
+    input.focus();
+    input.select();
+  }
+
+  private renderEmpty(): HTMLElement {
+    const v = this.v;
+    const custom = v.options.empty;
+    this.empty.setAttribute('aria-label', v.messages.empty.title());
+    if (custom) {
+      if (!this.emptyCleanup && !this.empty.hasChildNodes()) this.emptyCleanup = custom(this.id, this.empty) ?? (() => this.empty.replaceChildren());
+      return this.empty;
+    }
+    if (!this.empty.hasChildNodes()) {
+      const p = v.doc.createElement('p');
+      p.className = 'tsl-empty-title';
+      const b = v.doc.createElement('button');
+      b.type = 'button';
+      b.className = 'tsl-empty-open';
+      b.dataset.tsl = 'empty-open';
+      b.setAttribute('aria-haspopup', 'menu');
+      b.addEventListener('click', () => v.menuBuilders.openPanels(b, this.id));
+      this.empty.append(p, b);
+    }
+    (this.empty.querySelector('.tsl-empty-title') as HTMLElement).textContent = v.messages.empty.title();
+    (this.empty.querySelector('.tsl-empty-open') as HTMLElement).textContent = v.messages.empty.open();
+    return this.empty;
+  }
+
+  private scheduleOverflow(): void {
+    if (this.overflowCheck) return;
+    this.overflowCheck = this.v.win.requestAnimationFrame(() => {
+      this.overflowCheck = 0;
+      this.checkOverflow();
+    });
+  }
+
+  private checkOverflow(): void {
+    const mode = this.el.dataset.overflow;
+    const vertical = this.list.getAttribute('aria-orientation') === 'vertical';
+    const single = this.el.hasAttribute('data-tsl-single');
+    const over = single
+      ? this.visible.length > 1
+      : mode !== 'wrap' && (vertical ? this.list.scrollHeight > this.list.clientHeight + 1 : this.list.scrollWidth > this.list.clientWidth + 1);
+    this.more.hidden = !over;
+    const focusedTab = this.list.querySelector<HTMLElement>('[role="tab"][tabindex="0"]');
+    if (focusedTab) reveal(this.list, focusedTab);
+    if (over) {
+      const box = this.list.getBoundingClientRect();
+      const n = single ? this.visible.length - 1 : [...this.list.querySelectorAll<HTMLElement>('[role="tab"]')].filter((t) => {
+        const r = t.getBoundingClientRect();
+        // Members of a collapsed tab group are not out of view: they are not shown at all.
+        if (t.hidden || (r.width === 0 && r.height === 0)) return false;
+        return vertical ? r.top < box.top - 1 || r.bottom > box.bottom + 1 : r.left < box.left - 1 || r.right > box.right + 1;
+      }).length;
+      // The visible text is the name (WCAG 2.5.3); what it does goes in the tooltip.
+      this.more.textContent = this.v.messages.more(n);
+      this.more.dataset.tslTip = this.v.messages.searchPanels();
+      this.more.setAttribute('aria-description', this.v.messages.searchPanels());
+    }
+  }
+
+  /** Side words for the header position menu. */
+  headerDirection(pos: 'inline-start' | 'inline-end' | 'block-start' | 'block-end'): ReturnType<typeof directionOf> {
+    const [axis, side] = pos.split('-') as ['inline' | 'block', 'start' | 'end'];
+    return directionOf(axis, side, this.v.rtl());
+  }
+
+  visibleInstances(): Id[] {
+    return this.visible.map((p) => p.instance);
+  }
+
+  dispose(): void {
+    this.ro.disconnect();
+    if (this.overflowCheck) this.v.win.cancelAnimationFrame(this.overflowCheck);
+    this.emptyCleanup?.();
+    this.actionsCleanup?.();
+    this.renaming?.remove();
+  }
+}
+
+export type { HostRec };
+
+/** Scroll only the tab list so the tab is whole; `scrollIntoView` would also scroll the dock's hidden overflow. */
+function reveal(list: HTMLElement, tab: HTMLElement): void {
+  const l = list.getBoundingClientRect();
+  const t = tab.getBoundingClientRect();
+  if (list.getAttribute('aria-orientation') === 'vertical') {
+    if (t.top < l.top) list.scrollTop -= l.top - t.top;
+    else if (t.bottom > l.bottom) list.scrollTop += t.bottom - l.bottom;
+    return;
+  }
+  if (t.left < l.left) list.scrollLeft -= l.left - t.left;
+  else if (t.right > l.right) list.scrollLeft += t.right - l.right;
+}

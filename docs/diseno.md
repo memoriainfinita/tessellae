@@ -68,7 +68,7 @@ Paso 4 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/
 - Cada contenedor se construye entero de una vez: marcado, ARIA, teclado, anuncios, textos traducibles y su orden por menú sin arrastre. El arrastre con puntero va después; su alternativa, no (mykl; `prd.md`, Principios)
 - Orden (mykl):
   1. Núcleo: modelo, órdenes, destinos, historial, guardado y migraciones, con sus pruebas; diseño concreto en `diseno-nucleo.md`
-  2. Capa DOM con la presentación de árbol libre (pestañas y divisiones), la que Simulacrum usa hoy de dockview (`investigacion.md`, Simulacrum); con el estado vacío, el panel de fallo y la impresión
+  2. Capa DOM con la presentación de árbol libre (pestañas y divisiones), la que Simulacrum usa hoy de dockview (`investigacion.md`, Simulacrum); con el estado vacío, el panel de fallo y la impresión; diseño concreto en `diseno-dom.md`
   3. Arrastre con puntero y con dedo, y traer desde fuera con su orden «abrir aquí»
   4. Las demás presentaciones y contenedores: fija, zonas, móvil, tablero, flotantes, borde y hoja; y los docks anidados
   5. Ventanas aparte (con otra pantalla y siempre encima donde exista) y guardado en IndexedDB; con el menú de disposiciones (guardar como, renombrar, borrar, bloquear, restablecer), exportar e importar, guardado parcial, la ventana de preferencias y el editor de atajos
@@ -83,6 +83,7 @@ Lo ya fijado en `spec.md` no se repite aquí: órdenes como datos y métodos que
 
 - `createDock(opciones)` en `@tessellae/core`: el objeto dock, que funciona sin DOM (mykl; `prd.md`, Empaquetado)
 - `mountDock(dock, nodo, opciones)` en `@tessellae/dom`: lo pinta y devuelve un manejador con `dispose()` (mykl)
+  - El manejador cambia idioma y textos en marcha con `setLanguage(idioma, textos?)` y `setMessages(textos)` (mykl, 2026-12-12; `diseno-dom.md`, 9)
 - Opciones de `createDock` (mykl):
   - Tipos de panel
   - Disposiciones de fábrica
@@ -96,9 +97,9 @@ Lo ya fijado en `spec.md` no se repite aquí: órdenes como datos y métodos que
   - Valores de serie de las preferencias que elige la app, como asomar al pasar el ratón o la forma de desbordamiento (`prd.md`, Paneles en el borde; Pestañas)
 - La capa DOM mide el contenedor del dock y avisa al núcleo del cambio de anchura (mykl; `spec.md`, 3)
 - Opciones de `mountDock` (mykl):
-  - Textos (`spec.md`, 4)
+  - Textos (`spec.md`, 4), con los nombres de teclas y modificadores que muestran los menús en `keyNames` (mykl, 2026-12-12; `spec-dom.md`, 11)
   - Idioma; por defecto, el `lang` del documento (`prd.md`, Anuncios e idiomas)
-  - Iconos (`prd.md`, Temas)
+  - Iconos (`prd.md`, Temas): los de los paneles por nombre (`icons`) y los del propio dock (`dockIcons`: cerrar, menú del grupo, menú del separador) (mykl, 2026-12-12; `spec-dom.md`, 8)
   - Acciones de la cabecera de cada pila: función que recibe el grupo y un nodo donde la app monta (`prd.md`, Modelo)
   - Estado vacío propio de la app (`prd.md`, Grupos)
   - Entrada desde fuera: función que convierte lo soltado, o la orden «abrir aquí», en un panel nuevo, o lo rechaza (`prd.md`, Arrastre)
@@ -112,6 +113,7 @@ Lo ya fijado en `spec.md` no se repite aquí: órdenes como datos y métodos que
 - Ids de orden con espacio de nombres, como `panel.move` o `group.maximize`: el mismo id en el mapa de atajos, en la intercepción y como raíz de la clave de su anuncio (mykl)
 - `dock.state`: la foto inmutable (mykl; `spec.md`, 1)
 - Consultas como funciones puras exportadas que reciben la foto (destinos, vecinos, orden de lectura, paneles visibles), con atajos en el dock (mykl; `spec.md`, 1 y 4)
+  - Añadidas al construir: `coveringGroup`, el grupo maximizado o en modo enfoque; y en el dock, `sizes(raíz, espacio)` y `layoutName(id)` (mykl, 2026-12-12; `diseno-nucleo.md`, 5)
 - `dock.events.on(tipo, fn)` para lo que no es estado: fallo al cargar, `persist()` concedido o no, cierre pendiente, anuncio, ventana bloqueada por falta de gesto. `subscribe` solo para los cambios de estado (mykl; `spec.md`, 3 y 4)
 
 ### Registro

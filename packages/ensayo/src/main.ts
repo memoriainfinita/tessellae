@@ -1,0 +1,209 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+/**
+ * Rehearsal app, step 2: the free presentation (tabs and splits) with plain
+ * HTML panels. Saves to localStorage until the IndexedDB adapter (step 5).
+ */
+import { build, cmd, createDock, type StorageAdapter } from '@tessellae/core';
+import { mountDock, type DomPanelType, type PanelContext } from '@tessellae/dom';
+import '@tessellae/dom/styles.css';
+
+const KEY = 'tessellae-ensayo';
+
+const storage: StorageAdapter = {
+  async load() {
+    const raw = localStorage.getItem(KEY);
+    return raw ? JSON.parse(raw) : null;
+  },
+  async save(doc) {
+    localStorage.setItem(KEY, JSON.stringify(doc));
+  },
+  async backup(original, reason) {
+    localStorage.setItem(`${KEY}-backup-${Date.now()}`, JSON.stringify({ reason, original }));
+  },
+};
+
+const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...kids: (Node | string)[]): HTMLElementTagNameMap[K] => {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...kids);
+  return e;
+};
+
+/** A list of files: opening one opens a note document. */
+function explorer(ctx: PanelContext) {
+  const list = el('ul');
+  for (const name of ['readme.txt', 'notes.txt', 'ideas.txt']) {
+    const b = el('button', { type: 'button', textContent: name });
+    b.addEventListener('click', () => ctx.dock.dispatch(cmd.panel.open({ panelType: 'note', instance: `note:${name}`, state: { text: '' }, title: name })));
+    list.append(el('li', {}, b));
+  }
+  ctx.host.append(el('div', { className: 'panel' }, el('p', { textContent: 'Files' }), list));
+}
+
+/** A counter that keeps its value in the instance state. */
+function counter(ctx: PanelContext) {
+  let n = typeof ctx.state === 'number' ? ctx.state : 0;
+  const out = el('output', { textContent: String(n) });
+  const b = el('button', { type: 'button', textContent: 'Add one' });
+  b.addEventListener('click', () => {
+    n++;
+    out.textContent = String(n);
+    ctx.setState(n);
+  });
+  ctx.host.append(el('div', { className: 'panel' }, el('p', {}, 'Count: ', out), b));
+}
+
+/** An iframe, to see that moving keeps it loaded where moveBefore() exists. */
+function frame(ctx: PanelContext) {
+  const f = el('iframe', { title: 'Embedded page' });
+  f.srcdoc = `<!doctype html><html lang="en"><body style="font-family:system-ui"><p>Loaded at ${new Date().toLocaleTimeString()}</p><input aria-label="Text inside the frame"></body></html>`;
+  ctx.host.append(el('div', { className: 'panel' }, f));
+  return {
+    beforeMove: () => console.info('frame will reload'),
+    afterMove: () => console.info('frame reloaded'),
+  };
+}
+
+/**
+ * A video that keeps playing, made locally from a canvas (nothing downloaded):
+ * a move must not stop or restart it where moveBefore() exists, and hiding the
+ * panel pauses it.
+ */
+function video(ctx: PanelContext) {
+  const canvas = el('canvas', { width: 320, height: 180 });
+  const g = canvas.getContext('2d') as CanvasRenderingContext2D;
+  const started = performance.now();
+  let raf = 0;
+  const draw = (): void => {
+    const t = (performance.now() - started) / 1000;
+    g.fillStyle = '#123';
+    g.fillRect(0, 0, 320, 180);
+    g.fillStyle = '#9cf';
+    g.beginPath();
+    g.arc(160 + Math.cos(t) * 100, 90 + Math.sin(t * 1.3) * 50, 16, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#fff';
+    g.font = '16px system-ui';
+    g.fillText(`${t.toFixed(1)} s`, 12, 24);
+    raf = requestAnimationFrame(draw);
+  };
+  draw();
+  const v = el('video', { muted: true, autoplay: true, controls: true, playsInline: true });
+  v.setAttribute('aria-label', 'Moving ball, playing');
+  v.srcObject = canvas.captureStream(30);
+  ctx.host.append(el('div', { className: 'panel' }, v));
+  return {
+    visible: (on: boolean) => void (on ? v.play().catch(() => {}) : v.pause()),
+    beforeMove: () => console.info('video will restart'),
+    dispose: () => cancelAnimationFrame(raf),
+  };
+}
+
+/**
+ * Stands for a third-party widget: it builds its own shadow DOM, listens on the
+ * document, and must be torn down. Its keys (+ and -) only act while focus is
+ * inside it, so they never fight the dock's.
+ */
+function widget(ctx: PanelContext) {
+  const host = el('div', { className: 'panel' });
+  const root = host.attachShadow({ mode: 'open' });
+  let level = 5;
+  const meter = el('meter', { min: 0, max: 10, value: level });
+  meter.setAttribute('aria-label', 'Level');
+  const box = el('div', { tabIndex: 0 }, el('p', { textContent: 'Third-party widget. Focus it and press + or -.' }), meter);
+  box.setAttribute('role', 'group');
+  box.setAttribute('aria-label', 'Third-party widget');
+  root.append(el('style', { textContent: 'div{padding:8px;border:1px dashed currentColor} div:focus-visible{outline:3px solid #2563eb}' }), box);
+  const onKey = (e: KeyboardEvent): void => {
+    if (!e.composedPath().includes(box)) return;
+    if (e.key === '+' || e.key === '-') {
+      level = Math.max(0, Math.min(10, level + (e.key === '+' ? 1 : -1)));
+      meter.value = level;
+    }
+  };
+  document.addEventListener('keydown', onKey);
+  ctx.host.append(host);
+  return { dispose: () => document.removeEventListener('keydown', onKey) };
+}
+
+/** A note document: closing with changes asks first. */
+function note(ctx: PanelContext) {
+  const state = (ctx.state as { text?: string } | undefined) ?? {};
+  const area = el('textarea', { value: state.text ?? '' });
+  area.setAttribute('aria-label', 'Note text');
+  let saved = area.value;
+  area.addEventListener('input', () => {
+    ctx.setDecorations({ modified: area.value !== saved });
+  });
+  const save = el('button', { type: 'button', textContent: 'Save' });
+  save.addEventListener('click', () => {
+    saved = area.value;
+    ctx.setState({ text: saved });
+    ctx.setDecorations({ modified: false });
+  });
+  ctx.host.append(el('div', { className: 'panel' }, area, save));
+  return {
+    close: () => area.value === saved || confirm('Close without saving?'),
+  };
+}
+
+const types: DomPanelType[] = [
+  { id: 'explorer', name: 'Explorer', single: true, size: { min: 120, default: 240 }, create: explorer },
+  { id: 'counter', name: 'Counter', single: true, create: counter },
+  { id: 'frame', name: 'Frame', single: true, create: frame },
+  { id: 'terminal', name: 'Terminal', single: true, size: { min: 80 }, create: (ctx) => void ctx.host.append(el('pre', { className: 'panel', textContent: '$ ' })) },
+  { id: 'video', name: 'Video', single: true, create: video },
+  { id: 'widget', name: 'Widget', single: true, create: widget },
+  { id: 'note', name: 'Note', document: true, rename: true, create: note },
+  {
+    id: 'slow',
+    name: 'Slow panel',
+    single: true,
+    create: async (ctx) => {
+      await new Promise((r) => setTimeout(r, 600));
+      if (Math.random() < 0.5) throw new Error('The code for this panel could not be loaded (on purpose, half the time).');
+      ctx.host.append(el('p', { className: 'panel', textContent: 'Loaded after a delay.' }));
+    },
+  },
+];
+
+const dock = createDock({
+  types,
+  storage,
+  layouts: [
+    {
+      id: 'desktop',
+      name: 'Desktop',
+      widths: ['compact', 'medium', 'expanded'],
+      main: build.split(
+        'inline',
+        [1, build.tabs(['explorer', 'counter', 'widget'], { id: 'side' })],
+        [3, build.split('block', [3, build.tabs([], { id: 'docs', role: 'documents' })], [1, build.tabs(['terminal', 'frame', 'video', 'slow'], { id: 'bottom' })])],
+      ),
+    },
+  ],
+});
+
+const container = document.getElementById('dock') as HTMLElement;
+mountDock(dock, container);
+
+document.getElementById('new-note')?.addEventListener('click', () => {
+  dock.dispatch(cmd.panel.open({ panelType: 'note', state: { text: '' } }));
+});
+const dir = document.getElementById('dir') as HTMLSelectElement;
+dir.addEventListener('change', () => (container.dir = dir.value));
+const overflow = document.getElementById('overflow') as HTMLSelectElement;
+overflow.addEventListener('change', () => dock.dispatch(cmd.prefs.set({ prefs: { tabOverflow: overflow.value as 'menu' | 'wrap' | 'scroll' } })));
+const pinned = document.getElementById('pinned') as HTMLSelectElement;
+pinned.addEventListener('change', () => dock.dispatch(cmd.prefs.set({ prefs: { pinnedTabs: pinned.value as 'row' | 'inline' } })));
+const lock = document.getElementById('lock') as HTMLButtonElement;
+lock.addEventListener('click', () => {
+  const locked = lock.getAttribute('aria-pressed') !== 'true';
+  dock.dispatch(cmd.layout.lock({ locked }));
+  lock.setAttribute('aria-pressed', String(locked));
+});
+document.getElementById('reset')?.addEventListener('click', () => dock.dispatch(cmd.layout.reset()));
+void dock.ready.then(() => {
+  overflow.value = dock.prefs().tabOverflow;
+  pinned.value = dock.prefs().pinnedTabs;
+  lock.setAttribute('aria-pressed', String(!!dock.state.doc.layouts[dock.state.view.layout]?.locked));
+});

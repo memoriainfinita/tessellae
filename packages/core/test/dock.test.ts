@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
-import { activeLayout, build, checkDocument, cmd, groupOf, panelNode, type DispatchResult, type DockState } from '../src/index.ts';
+import { activeLayout, build, checkDocument, cmd, coveringGroup, groupOf, panelNode, type DispatchResult, type DockState } from '../src/index.ts';
 import { DESKTOP, flush, makeDock, memoryStorage, MOBILE, TYPES } from './helpers.ts';
 
 const layoutOf = (s: DockState) => activeLayout(s);
@@ -16,7 +16,8 @@ describe('createDock', () => {
     expect(dock.state.view.layout).toBe('desktop');
     expect(checkDocument(dock.state.doc)).toEqual([]);
     expect(dock.visiblePanels().sort()).toEqual(['explorer', 'terminal']);
-    expect(dock.readingOrder().map((g) => g.group)).toEqual(['side', 'bottom']);
+    // The empty documents zone is in the order: its empty state offers to open panels.
+    expect(dock.readingOrder().map((g) => g.group)).toEqual(['side', 'docs', 'bottom']);
   });
 
   it('opens documents in the documents zone and announces it', () => {
@@ -60,6 +61,20 @@ describe('moving', () => {
     expect(ts).toContainEqual({ kind: 'group', group: 'bottom' });
     expect(ts).toContainEqual({ kind: 'float' });
     for (const t of ts) expect(dock.checkTarget({ instance: 'explorer' }, t)).toBe(true);
+  });
+
+  it('reorders a tab within its group, keeping pinned tabs first', () => {
+    const dock = makeDock();
+    const ts = dock.targets({ instance: 'explorer' });
+    // Index counts the other tabs: explorer is at 0, so only 1 changes the order.
+    expect(ts).toContainEqual({ kind: 'group', group: 'side', index: 1 });
+    expect(ts).not.toContainEqual({ kind: 'group', group: 'side', index: 0 });
+    applied(dock.dispatch(cmd.panel.move({ instance: 'explorer', to: { kind: 'group', group: 'side', index: 1 } })));
+    const side = () => (layoutOf(dock.state).nodes.side as { children: readonly string[] }).children.map((c) => (layoutOf(dock.state).nodes[c] as { instance: string }).instance);
+    expect(side()).toEqual(['outline', 'explorer']);
+    applied(dock.dispatch(cmd.panel.pin({ instance: 'outline', pinned: true })));
+    expect(dock.checkTarget({ instance: 'explorer' }, { kind: 'group', group: 'side', index: 0 })).toBe(false);
+    expect(dock.targets({ instance: 'outline' }).filter((t) => t.kind === 'group' && t.group === 'side')).toEqual([]);
   });
 
   it('respects containers, permissions, tags and canMove', () => {
@@ -121,6 +136,38 @@ describe('hiding and closing', () => {
     const final = await (r as Extract<DispatchResult, { status: 'pending' }>).result;
     expect(final.status).toBe('applied');
     expect(dock.state.doc.instances.d).toBeUndefined();
+  });
+
+  it('a second close while the app decides asks nothing and gets the same answer', async () => {
+    const dock = makeDock();
+    applied(dock.dispatch(cmd.panel.open({ panelType: 'editor', instance: 'd' })));
+    let asked = 0;
+    let answer: (v: boolean) => void = () => {};
+    dock.setBeforeClose(() => {
+      asked++;
+      return new Promise<boolean>((r) => (answer = r));
+    });
+    const a = dock.dispatch(cmd.panel.close({ instance: 'd' })) as Extract<DispatchResult, { status: 'pending' }>;
+    const b = dock.dispatch(cmd.panel.close({ instance: 'd' })) as Extract<DispatchResult, { status: 'pending' }>;
+    expect([a.status, b.status, asked]).toEqual(['pending', 'pending', 1]);
+    expect(b.result).toBe(a.result);
+    answer(false);
+    expect((await b.result).status).toBe('rejected');
+    // Once answered, a new close asks again.
+    dock.dispatch(cmd.panel.close({ instance: 'd' }));
+    expect(asked).toBe(2);
+  });
+
+  it('single tab header and pinned tabs preference', () => {
+    const dock = makeDock();
+    applied(dock.dispatch(cmd.group.singleTab({ group: 'side', on: true })));
+    expect((layoutOf(dock.state).nodes.side as { singleTab?: boolean }).singleTab).toBe(true);
+    expect(dock.dispatch(cmd.group.singleTab({ group: 'side', on: true })).status).toBe('rejected');
+    applied(dock.dispatch(cmd.history.undo()));
+    expect((layoutOf(dock.state).nodes.side as { singleTab?: boolean }).singleTab).toBeUndefined();
+    expect(dock.prefs().pinnedTabs).toBe('row');
+    applied(dock.dispatch(cmd.prefs.set({ prefs: { pinnedTabs: 'inline' } })));
+    expect(dock.prefs().pinnedTabs).toBe('inline');
   });
 
   it('undo after closing a document does not bring it back', () => {
@@ -208,6 +255,20 @@ describe('windows', () => {
     applied(dock.dispatch(cmd.window.detach({ what: { instance: 'outline' } }), { gesture: true }));
     const roots = Object.values(layoutOf(dock.state).nodes).filter((n) => n.kind === 'root' && n.place.type === 'window');
     expect(roots).toHaveLength(1);
+  });
+
+  it('single tab and pinned tabs survive saving and loading', async () => {
+    const storage = memoryStorage();
+    const dock = makeDock({ storage });
+    await dock.ready;
+    applied(dock.dispatch(cmd.group.singleTab({ group: 'side', on: true })));
+    applied(dock.dispatch(cmd.prefs.set({ prefs: { pinnedTabs: 'inline' } })));
+    await flush();
+    const again = makeDock({ storage });
+    await again.ready;
+    expect(again.status).not.toBe('failed');
+    expect((layoutOf(again.state).nodes.side as { singleTab?: boolean }).singleTab).toBe(true);
+    expect(again.prefs().pinnedTabs).toBe('inline');
   });
 
   it('separate windows come back floating after a reload, ready to reopen', async () => {
@@ -415,6 +476,8 @@ describe('navigation', () => {
     const a = applied(dock.dispatch(cmd.focus.nextGroup()));
     expect(a.announce).toMatchObject({ key: 'focus.nextGroup', params: { group: 'side', level: 0 } });
     applied(dock.dispatch(cmd.focus.nextGroup()));
+    expect(dock.state.view.activeGroup).toBe('docs');
+    applied(dock.dispatch(cmd.focus.nextGroup()));
     expect(dock.state.view.activeGroup).toBe('bottom');
     applied(dock.dispatch(cmd.focus.nextGroup()));
     expect(dock.state.view.activeGroup).toBe('side');
@@ -430,7 +493,8 @@ describe('navigation', () => {
 
   it('finds neighbours from the model', () => {
     const dock = makeDock();
-    expect(dock.neighbor('side', 'inline', 'end')).toBe('bottom');
+    // The empty documents zone is the first shown group on that side.
+    expect(dock.neighbor('side', 'inline', 'end')).toBe('docs');
     expect(dock.neighbor('bottom', 'inline', 'start')).toBe('side');
     expect(dock.neighbor('side', 'inline', 'start')).toBe(null);
   });
@@ -493,5 +557,52 @@ describe('partial save', () => {
     expect(notes).toHaveLength(1);
     expect(checkDocument(dock.state.doc)).toEqual([]);
     expect(groupOf(layoutOf(dock.state), 'terminal')?.id).not.toBe('side');
+  });
+});
+
+describe('methods and instance state', () => {
+  it('has a method per catalog entry that dispatches it', () => {
+    const dock = makeDock();
+    applied(dock.commands.panel.hide({ instance: 'outline' }));
+    expect(panelNode(layoutOf(dock.state), 'outline')?.hidden).toBe(true);
+    expect(dock.commands.history.undo().status).toBe('applied');
+    expect(dock.commands.window.detach({ what: { instance: 'outline' } }, { gesture: true }).status).toBe('applied');
+  });
+
+  it('updates instance state outside history, also when locked, and saves it', async () => {
+    const storage = memoryStorage();
+    const dock = makeDock({ storage });
+    await dock.ready;
+    applied(dock.dispatch(cmd.layout.lock({ locked: true })));
+    await flush();
+    const n = storage.saved.length;
+    const couldUndo = dock.history.canUndo();
+    expect(dock.setInstanceState('terminal', { cwd: '/' })).toBe(true);
+    expect(dock.state.doc.instances.terminal?.state).toEqual({ cwd: '/' });
+    expect(dock.history.canUndo()).toBe(couldUndo);
+    await flush();
+    expect(storage.saved.length).toBe(n + 1);
+    expect(dock.setInstanceState('nope', 1)).toBe(false);
+  });
+});
+
+describe('maximized group', () => {
+  it('F6 walks only the maximized group of its root', () => {
+    const dock = makeDock();
+    applied(dock.dispatch(cmd.group.maximize({ group: 'bottom' })));
+    expect(dock.readingOrder().map((g) => g.group)).toEqual(['bottom']);
+  });
+
+  it('focus mode covers like maximizing the active group: F6 and visible panels', () => {
+    const dock = makeDock();
+    applied(dock.dispatch(cmd.focus.group({ group: 'bottom' })));
+    applied(dock.dispatch(cmd.group.focusMode({ on: true })));
+    expect(coveringGroup(dock.state)).toBe('bottom');
+    expect(dock.readingOrder().map((g) => g.group)).toEqual(['bottom']);
+    const bottom = activeLayout(dock.state).active.bottom;
+    expect(dock.visiblePanels()).toEqual(bottom === undefined ? [] : [bottom]);
+    applied(dock.dispatch(cmd.group.focusMode({ on: false })));
+    expect(coveringGroup(dock.state)).toBeUndefined();
+    expect(dock.readingOrder().length).toBeGreaterThan(1);
   });
 });

@@ -112,6 +112,8 @@ export interface TabsNode extends NodeBase {
   /** A locked group does not receive new instances by default. */
   readonly locked?: boolean;
   readonly header?: HeaderPosition;
+  /** The header shows only the active tab; the others are reached with More (`prd.md`, Pestañas). */
+  readonly singleTab?: boolean;
   readonly tabGroups?: readonly TabGroup[];
   /** In an edge root: hidden in the edge strip (peeks) instead of docked open. */
   readonly autoHide?: boolean;
@@ -215,6 +217,8 @@ export interface Prefs {
   readonly peekDelay: number;
   readonly dimUnfocused: boolean;
   readonly tabOverflow: 'menu' | 'wrap' | 'scroll';
+  /** Pinned tabs in their own named row, or first in the same tab list (`prd.md`, Pestañas). */
+  readonly pinnedTabs: 'row' | 'inline';
   readonly resize: 'live' | 'release';
 }
 

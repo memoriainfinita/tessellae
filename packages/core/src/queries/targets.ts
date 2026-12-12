@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import type { Env } from '../env.ts';
 import { ancestors, groupOf, mainRoot, panelNode, rootOf, rootsOf, tabGroups } from '../model/nodes.ts';
-import type { Axis, DockState, EdgeSide, Id, Layout, Rect, Side } from '../model/types.ts';
+import type { Axis, DockState, EdgeSide, Id, Layout, PanelNode, Rect, Side, TabsNode } from '../model/types.ts';
 import { admits, type PresentationRules } from '../presentation.ts';
 import { allows, tagsShare, type PanelType, type Where } from '../registry.ts';
 
@@ -175,6 +175,7 @@ export function checkTarget(
       const g = layout.nodes[t.group];
       if (g?.kind !== 'tabs') return false;
       if ('group' in what && t.group === what.group) return false;
+      if ('instance' in what && t.group === sourceGroup && !reorders(layout, g, what.instance, t.index)) return false;
       break;
     }
     case 'beside': {
@@ -239,6 +240,20 @@ export function checkTarget(
 }
 
 /**
+ * A panel moved within its own group: `index` counts the other tabs. It must
+ * change the order and keep pinned tabs first.
+ */
+function reorders(layout: Layout, g: TabsNode, instance: Id, index: number | undefined): boolean {
+  if (index === undefined) return false;
+  const p = panelNode(layout, instance);
+  if (!p) return false;
+  const rest = g.children.filter((c) => c !== p.id);
+  if (index < 0 || index > rest.length || index === g.children.indexOf(p.id)) return false;
+  const pinned = rest.filter((c) => (layout.nodes[c] as PanelNode | undefined)?.pinned).length;
+  return p.pinned ? index <= pinned : index >= pinned;
+}
+
+/**
  * Valid targets for what is moved: used by the move menu, the keyboard drag and
  * the drop compass. Pointer drops accept only these.
  */
@@ -249,6 +264,8 @@ export function targets(state: DockState, env: Env, what: Movable): Target[] {
   const own = 'instance' in what ? groupOf(layout, what.instance)?.id : undefined;
   for (const g of tabGroups(layout)) {
     if (g.id !== own) out.push({ kind: 'group', group: g.id });
+    // Order within its own group, without dragging (`prd.md`, Principios: alternative to every drag).
+    else for (let i = 0; i < g.children.length; i++) out.push({ kind: 'group', group: g.id, index: i });
     for (const axis of AXES) for (const side of SIDES) out.push({ kind: 'beside', node: g.id, axis, side });
   }
   for (const r of rootsOf(layout)) {

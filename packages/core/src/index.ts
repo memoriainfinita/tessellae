@@ -8,6 +8,7 @@ export { createDock } from './dock.ts';
 export type {
   BeforeClose,
   Change,
+  CommandMethods,
   DispatchOptions,
   DispatchResult,
   Dock,
@@ -35,7 +36,7 @@ export type { Constraint, Space } from './sizing.ts';
 
 export { activeLayout, checkTarget, EDGE_SIDES, targets } from './queries/targets.ts';
 export type { MoveContext, Movable, Target } from './queries/targets.ts';
-export { isKnown, neighbor, readingOrder, visiblePanels } from './queries/view.ts';
+export { coveringGroup, isKnown, neighbor, readingOrder, visiblePanels } from './queries/view.ts';
 export type { OrderedGroup } from './queries/view.ts';
 
 export { allows, migrateState, tagsShare, textOf, typeVersion } from './registry.ts';

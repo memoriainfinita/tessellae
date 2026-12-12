@@ -76,6 +76,18 @@ export function header(state: DockState, env: Env, c: CommandOf<'group.header'>)
   return s ? done(s, 'group.header', { group: c.group, value: c.position }) : reject('no-change');
 }
 
+export function singleTab(state: DockState, env: Env, c: CommandOf<'group.singleTab'>): Outcome {
+  const g = groupNode(activeLayout(state), c.group);
+  if (!g) return reject('missing');
+  if (!!g.singleTab === c.on) return reject('no-change');
+  const s = editGroup(state, env, c.group, (x) => {
+    if (c.on) return { ...x, singleTab: true };
+    const { singleTab: _s, ...rest } = x;
+    return rest;
+  });
+  return s ? done(s, 'group.singleTab', { group: c.group, value: c.on }) : reject('no-change');
+}
+
 /** Tabs a user can reach in a group: placed, not hidden, known. */
 function reachableTabs(state: DockState, env: Env, layout: Layout, g: TabsNode): Id[] {
   return g.children.flatMap((c) => {

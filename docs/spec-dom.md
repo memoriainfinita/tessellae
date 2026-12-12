@@ -43,7 +43,11 @@ Paso 3 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/
   - Botón «More» fuera del `tablist`, que abre un buscador `listbox` con las recientes primero
   - Varias filas: las flechas siguen el orden de lectura y la cabecera no tapa el foco
   - Desplazamiento horizontal
-- Fijadas en fila aparte: dos listas, la de fijadas con nombre; F6 pasa de una a otra (mykl)
+- Fijadas, siempre delante, en dos formas que elige la preferencia `pinnedTabs`; la app decide la de serie (`prd.md`, Pestañas; mykl, 2026-12-12):
+  - En fila aparte (de serie en la librería): dos listas, la de fijadas con nombre; F6 pasa de una a otra (mykl)
+  - En la misma fila: una sola lista, las fijadas primero, cada una con «fijada» en su descripción y una marca que no es solo de color
+- Pestaña única, por grupo: la cabecera muestra solo la activa; «More» siempre visible si hay más y lleva a las demás (`prd.md`, Pestañas; mykl, 2026-12-12)
+- Reordenar sin arrastrar: «Mover…», «En este grupo», «Delante de X» o «Al final»; las fijadas no salen de su tramo (`prd.md`, Principios; mykl, 2026-12-12)
 - Cabecera en un lateral: `aria-orientation="vertical"`; flechas arriba y abajo (mykl, 2026-12-12)
 - Sin cabecera, el menú del grupo sigue alcanzable con teclado y con un botón (`prd.md`, Pestañas)
 - Cerrar con el botón central del ratón (`prd.md`, Pestañas)
@@ -52,13 +56,14 @@ Paso 3 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/
 
 ### Separador
 
-- Patrón de separador de la APG: valor y nombre del panel principal, `aria-valuetext`, Intro pliega, Inicio y Fin, `aria-controls` (`prd.md`, Principios)
+- Patrón de separador de la APG: valor y nombre del panel principal, `aria-valuetext`, Intro pliega, Inicio y Fin, `aria-controls` al panel principal, sea grupo o división (`prd.md`, Principios)
 - Número del valor con `Intl.NumberFormat` (`prd.md`, Anuncios e idiomas)
 - El dock decide qué hace cada flecha; no delega en un `range` nativo, que no coincide entre navegadores en derecha a izquierda (`pruebas.md`, 10)
 - Mayús con las flechas: paso grande (mykl, 2026-12-12)
 - Zona de agarre: 24 px CSS con puntero grueso, 8 px con puntero fino; raya de 1 px (mykl)
 - Doble clic: al tamaño de serie (`prd.md`, Separadores)
 - Menú del separador con clic derecho, pulsación larga o un botón al enfocarlo (`prd.md`, Separadores)
+- En el menú, «Agrandar X» y «Encoger X», un paso grande cada vez; el menú sigue abierto para repetir: cambiar el tamaño con un solo puntero, sin arrastrar (WCAG 2.5.7; `prd.md`, Principios; mykl, 2026-12-12)
 - En vivo o al soltar; al soltar, una raya discontinua sigue al puntero y Escape lo deja como estaba (`prd.md`, Separadores)
 
 ### Paneles apilados que se pliegan
@@ -114,6 +119,7 @@ Paso 3 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/
 - El núcleo da la clave del mensaje; la capa DOM la traduce y la anuncia (`spec.md`, 4)
 - Anuncios sin idioma y sin FSI ni PDI (`state.md`, Preferences [idiomas])
 - Varios seguidos se juntan en uno: puede leerse solo el último (`investigacion.md`, Patrones accesibles)
+- Números y plurales de los textos con `Intl.NumberFormat` e `Intl.PluralRules`, también en el catálogo inglés (`prd.md`, Anuncios e idiomas)
 
 ## 6. Arrastre y toque
 
@@ -138,7 +144,7 @@ Paso 3 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/
 
 - CSS en `@layer tessellae` con variables `--tsl-*` que la app sobrescribe (mykl)
 - El tema lo elige la app; tessellae sigue sus variables y su `color-scheme`, sin preferencia propia (`spec.md`, 1). De serie, neutro: fuente del sistema, grises y un acento azul (`state.md`, Preferences [tema])
-- Iconos cambiables (`prd.md`, Temas)
+- Iconos cambiables (`prd.md`, Temas): los de los paneles por nombre, y los del propio dock (cerrar, menú del grupo, menú del separador) con `dockIcons`; decorativos, el nombre lo pone el dock (mykl, 2026-12-12)
 - Con `forced-colors` desaparecen sombras y fondos: la barra de la pestaña activa, la raya de color de los grupos, la marca del panel asomado, el separador y los botones pulsados van con bordes o contornos (`state.md`; `investigacion.md`, Huecos técnicos)
 - Con `prefers-reduced-motion`, todo cambio es instantáneo: asomar, la hoja, la vista previa de soltar y la vuelta de lo arrastrado (mykl)
 - Zoom y texto ampliado sin que se rompa la disposición (`prd.md`, Principios)
@@ -193,6 +199,7 @@ Investigación en `investigacion.md`, Atajos de teclado.
 - Atajos mostrados con la distribución del usuario (`navigator.keyboard.getLayoutMap()`, solo Chromium), con los nombres de tecla traducidos, y ⌘ y ⌥ en Mac (mykl, 2026-12-12; `prd.md`, Teclado)
 - Editor de atajos: Escape cancela la captura y Tab sale de ella; ninguna de las dos se puede asignar. El aviso de reservadas usa la lista de arriba (mykl, 2026-12-12)
 - `aria-keyshortcuts` en pestañas y botones con atajo (`prd.md`, Teclado)
+- Los menús muestran el atajo de cada orden, oculto a la tecnología de apoyo, que ya lo tiene en `aria-keyshortcuts`. Las letras, como letra; cifras y signos, lo que esa tecla escribe en la distribución del usuario (`navigator.keyboard.getLayoutMap()`, solo Chromium; en los demás, el carácter estadounidense). Nombres de teclas y modificadores traducibles; en Mac, sus símbolos (`prd.md`, Teclado; mykl, 2026-12-12)
 - `[PENDIENTE: confirmar en Mac y Linux, con un segundo idioma de teclado en Windows y con NVDA]`
 
 ## 12. Pendientes

@@ -8,6 +8,7 @@ export const LIBRARY_PREFS: Prefs = {
   peekDelay: 500,
   dimUnfocused: false,
   tabOverflow: 'menu',
+  pinnedTabs: 'row',
   resize: 'live',
 };
 

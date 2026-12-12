@@ -1,0 +1,21 @@
+{
+  "name": "@tessellae/ensayo",
+  "version": "0.0.0",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "description": "Rehearsal app for tessellae: every presentation and framework as it is built; not published",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@tessellae/core": "workspace:*",
+    "@tessellae/dom": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2",
+    "vite": "8.4.2"
+  }
+}

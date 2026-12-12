@@ -27,6 +27,7 @@ export const cmd = {
     focusMode: make('group.focusMode'),
     lock: make('group.lock'),
     header: make('group.header'),
+    singleTab: make('group.singleTab'),
     tab: make('group.tab'),
     nextTab: make('group.nextTab'),
     prevTab: make('group.prevTab'),

@@ -165,3 +165,12 @@ Surgidas al construir `packages/core` y aceptadas por mykl el 2026-12-12.
 - Tablero: al mover o agrandar un widget, los que se solapan bajan (mykl, 2026-12-12)
 - `nested` en el constructor de fábrica; abrir un panel anfitrión crea su raíz anidada (mykl, 2026-12-12)
 - Si no se puede leer lo guardado, o falla la copia de seguridad, el dock queda en `failed`: trabaja con la disposición de fábrica y no guarda hasta una importación buena (mykl, 2026-12-12; `spec.md`, 3)
+- Surgidas al construir la capa DOM, aceptadas por mykl el 2026-12-12 (`diseno-dom.md`, 9):
+  - La zona de documentos vacía cuenta como grupo visible: entra en F6 y en el grupo vecino, y conserva su espacio al repartir tamaños (mykl, 2026-12-12)
+  - F6 se salta los grupos tapados por uno maximizado o en modo enfoque, y los paneles visibles son solo los de ese grupo (mykl, 2026-12-12; `spec-dom.md`, 4)
+  - Consultas nuevas en el dock: `sizes(raíz, espacio)`, los px de cada hijo de una división, y `layoutName(id)`, el nombre que se muestra de una disposición, el propio o el de fábrica. Y la función `coveringGroup(foto)`, que usan F6, los paneles visibles y la capa DOM (mykl, 2026-12-12)
+  - `dock.commands`, un método por cada orden del catálogo, y `setInstanceState(instancia, estado)`, fuera del historial (mykl, 2026-12-12; `diseno-dom.md`, 1)
+- Tras revisar el PRD entero, aceptados por mykl el 2026-12-12 (`diseno-dom.md`, 9):
+  - `targets` y `checkTarget` admiten mover un panel dentro de su propio grupo con `index`, que cuenta las demás pestañas; solo si cambia el orden y las fijadas siguen delante (mykl, 2026-12-12). Cambia lo de antes: `panel.move` a su propio grupo sin `index`, que lo llevaba al final, ahora se rechaza con `invalid-target`; para llevarlo al final se da el `index` (mykl, 2026-12-12)
+  - Cerrar un documento mientras la app decide devuelve la misma promesa pendiente, sin volver a llamar a `beforeClose` (mykl, 2026-12-12; `spec-dom.md`, 9)
+  - Preferencia `pinnedTabs: 'row' | 'inline'`, de serie `row`; campo `singleTab` del grupo y orden `group.singleTab`, que entra en el historial y respeta el bloqueo (mykl, 2026-12-12; `spec.md`, 3 y 4)

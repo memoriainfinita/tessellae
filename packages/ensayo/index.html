@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>tessellae: ensayo</title>
+    <style>
+      html, body { height: 100%; margin: 0; }
+      body { display: flex; flex-direction: column; font-family: system-ui, sans-serif; }
+      header { display: flex; gap: 8px; align-items: center; padding: 4px 8px; border-block-end: 1px solid #ccc; flex-wrap: wrap; }
+      header h1 { font-size: 1rem; margin: 0; margin-inline-end: auto; }
+      main { flex: 1 1 auto; display: flex; min-block-size: 0; }
+      #dock { flex: 1 1 auto; }
+      .panel { padding: 8px; display: grid; gap: 8px; align-content: start; }
+      .panel textarea { min-block-size: 8em; font: inherit; }
+      .panel iframe { inline-size: 100%; block-size: 12em; border: 1px solid #ccc; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>tessellae ensayo</h1>
+      <button type="button" id="new-note">New note</button>
+      <label>Direction <select id="dir"><option value="ltr">Left to right</option><option value="rtl">Right to left</option></select></label>
+      <label>Tabs overflow <select id="overflow"><option value="menu">Menu</option><option value="wrap">Wrap</option><option value="scroll">Scroll</option></select></label>
+      <label>Pinned tabs <select id="pinned"><option value="row">Own row</option><option value="inline">Same row</option></select></label>
+      <button type="button" id="lock" aria-pressed="false">Lock layout</button>
+      <button type="button" id="reset">Reset layout</button>
+    </header>
+    <main><div id="dock"></div></main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

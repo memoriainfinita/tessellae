@@ -180,6 +180,7 @@ Guardadas solo como diferencias con lo de serie de la app (mykl):
 - Asomar al pasar el ratón y su retardo (`prd.md`, Paneles en el borde)
 - Atenuar los grupos sin foco (`prd.md`, Grupos)
 - Forma de desbordamiento de pestañas (`prd.md`, Pestañas)
+- Fijadas en fila aparte o en la misma fila (`prd.md`, Pestañas; mykl, 2026-12-12)
 - Cambio de tamaño en vivo o al soltar (`prd.md`, Separadores)
 
 ### Fallos al cargar
@@ -286,7 +287,7 @@ Versión más nueva que la conocida, migración que lanza un error o comprobacio
 Sale de `prd.md`, Funciones; (R), recomendado y aceptado por mykl sin estar en el PRD.
 
 - Paneles: abrir (también «abrir aquí» desde fuera), mostrar, ocultar, cerrar documento, activar, renombrar, fijar y soltar, mover a un destino, quitar desconocido
-- Grupos: mover grupo entero, maximizar, modo enfoque, bloquear, posición de la cabecera, grupo de pestañas (crear, nombre y color, plegar, desagrupar)
+- Grupos: mover grupo entero, maximizar, modo enfoque, bloquear, posición de la cabecera, pestaña única (mykl, 2026-12-12), grupo de pestañas (crear, nombre y color, plegar, desagrupar)
 - Tamaño: más, menos, tamaño de serie, repartir igual, plegar y desplegar
 - Ventanas: flotar, mover y redimensionar una flotante, traer al frente (mykl, 2026-12-12; `diseno-nucleo.md`, 5), pasar a ventana aparte, traer de vuelta, reabrir ventanas, colocar en otra pantalla y siempre encima donde exista
 - Borde: acoplar al borde, esconder en el borde, asomar

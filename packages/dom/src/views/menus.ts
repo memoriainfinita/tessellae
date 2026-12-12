@@ -1,0 +1,446 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+/**
+ * Menu contents. Commands that change a locked layout stay focusable with
+ * `aria-disabled`. «Move…» offers only the targets `targets()` returns and this
+ * renderer can paint; going over one paints its drop preview.
+ */
+import { allows, panelNode, type Id, type Movable, type Target } from '@tessellae/core';
+import { afterPaint, focusEl } from '../focus.ts';
+import { Matcher } from '../keys.ts';
+import type { MenuItem } from '../menu/menu.ts';
+import { directionOf, edgeDirection, TAB_GROUP_COLORS } from '../messages.ts';
+import type { DockView } from '../view.ts';
+import { separatorStep } from './separator.ts';
+
+let uid = 0;
+
+export class Menus {
+  private picker: HTMLElement | null = null;
+
+  private readonly v: DockView;
+
+  constructor(v: DockView) {
+    this.v = v;
+  }
+
+  /** A disabled item was chosen while the layout is locked (`spec-dom.md`, 3). */
+  private readonly locked = (): void => this.v.announcer.say(this.v.messages.rejected('locked'));
+
+  /** A shortcut for a menu item: for assistive technology and as shown (`prd.md`, Teclado). */
+  private keys(id: string): { keys: string | null; keysText: string | null } {
+    const map = this.v.dock.shortcuts();
+    return {
+      keys: Matcher.ariaKeys(map, id, this.v.platform),
+      keysText: Matcher.displayKeys(map, id, this.v.platform, this.v.keyLayout, this.v.messages.keyNames),
+    };
+  }
+
+  openTab(anchor: HTMLElement, instance: Id, at?: { x: number; y: number }): void {
+    const v = this.v;
+    const m = v.messages.menu;
+    const l = v.layout();
+    const p = panelNode(l, instance);
+    const inst = v.dock.state.doc.instances[instance];
+    const type = inst ? v.dock.type(inst.type) : undefined;
+    const group = v.groupOfInstance(instance);
+    const items: MenuItem[] = [];
+    if (group && l.active[group] !== instance)
+      items.push({ label: m.activate(), run: () => (v.act({ type: 'panel.activate', instance }), v.focusTab(instance)) });
+    if (type?.rename)
+      items.push({ label: m.rename(), disabled: v.lockedOut('panel.rename'), whyDisabled: this.locked, ...this.keys('panel.rename'), run: () => group && v.groups.get(group)?.startRename(instance) });
+    if (allows(type, 'pin'))
+      items.push({
+        label: p?.pinned ? m.unpin() : m.pin(),
+        disabled: v.lockedOut('panel.pin'), whyDisabled: this.locked,
+        ...this.keys('panel.pin'),
+        run: () => (v.act({ type: 'panel.pin', instance, pinned: !p?.pinned }), v.focusTab(instance)),
+      });
+    items.push(this.moveItem({ instance }));
+    const tg = group ? (l.nodes[group] as { tabGroups?: { id: Id; members: readonly Id[]; collapsed?: boolean }[] }).tabGroups?.find((t) => t.members.includes(instance)) : undefined;
+    if (tg && group)
+      items.push({
+        label: tg.collapsed ? m.expandTabGroup() : m.collapseTabGroup(),
+        run: () => v.act({ type: 'tabGroup.collapse', group, tabGroup: tg.id, collapsed: !tg.collapsed }),
+      });
+    else if (group && !p?.pinned)
+      items.push({
+        label: m.newTabGroup(),
+        disabled: v.lockedOut('tabGroup.create'),
+        whyDisabled: this.locked,
+        run: () => {
+          const n = (l.nodes[group] as { tabGroups?: readonly unknown[] }).tabGroups?.length ?? 0;
+          v.act({ type: 'tabGroup.create', group, members: [instance], name: v.messages.newTabGroupName(n + 1), color: TAB_GROUP_COLORS[n % TAB_GROUP_COLORS.length] as string });
+          v.focusTab(instance);
+        },
+      });
+    if (allows(type, 'close'))
+      items.push({ label: type?.document ? m.close() : m.hide(), ...this.keys('panel.close'), separatorBefore: true, run: () => v.closePanel(instance, true) });
+    v.menus.open(anchor, items, at ? { label: v.messages.tabMenu(v.panelName(instance).text), at } : { label: v.messages.tabMenu(v.panelName(instance).text) });
+  }
+
+  openGroup(anchor: HTMLElement, group: Id, last = false): void {
+    const v = this.v;
+    const m = v.messages.menu;
+    const l = v.layout();
+    const node = l.nodes[group];
+    if (node?.kind !== 'tabs') return;
+    const items: MenuItem[] = [];
+    const isMax = l.maximized === group;
+    items.push({
+      label: isMax ? m.restore() : m.maximize(),
+      ...this.keys('group.maximize'),
+      run: () => (v.act({ type: 'group.maximize', group: isMax ? null : group }), afterPaint(v.win, () => v.focusGroup(group))),
+    });
+    items.push({ label: m.focusMode(), checked: !!l.focusMode, toggle: true, run: () => v.act({ type: 'group.focusMode', on: !l.focusMode }) });
+    items.push({
+      label: m.header(),
+      disabled: v.lockedOut('group.header'), whyDisabled: this.locked,
+      submenu: () =>
+        (['block-start', 'block-end', 'inline-start', 'inline-end', 'none'] as const).map((pos) => ({
+          label: m.headerAt(pos, pos === 'none' ? null : edgeDirection(pos, v.rtl())),
+          checked: (node.header ?? 'block-start') === pos,
+          run: () => (v.act({ type: 'group.header', group, position: pos }), afterPaint(v.win, () => v.focusGroup(group))),
+        })),
+    });
+    items.push({
+      label: m.singleTab(),
+      checked: !!node.singleTab,
+      toggle: true,
+      disabled: v.lockedOut('group.singleTab'), whyDisabled: this.locked,
+      run: () => (v.act({ type: 'group.singleTab', group, on: !node.singleTab }), afterPaint(v.win, () => v.focusGroup(group))),
+    });
+    items.push({ label: node.locked ? m.unlockGroup() : m.lockGroup(), run: () => v.act({ type: 'group.lock', group, locked: !node.locked }) });
+    items.push(this.moveItem({ group }));
+    items.push({ label: m.openPanel(), separatorBefore: true, submenu: () => this.panelItems(group) });
+    items.push({ label: m.undo(), separatorBefore: true, disabled: !v.dock.history.canUndo(), ...this.keys('history.undo'), run: () => v.act({ type: 'history.undo' }) });
+    items.push({ label: m.redo(), disabled: !v.dock.history.canRedo(), ...this.keys('history.redo'), run: () => v.act({ type: 'history.redo' }) });
+    v.menus.open(anchor, items, { label: v.messages.groupMenu(), last });
+  }
+
+  openSeparator(anchor: HTMLElement, split: Id, index: number, at?: { x: number; y: number }): void {
+    const v = this.v;
+    const m = v.messages.menu;
+    const n = v.layout().nodes[split];
+    if (n?.kind !== 'split') return;
+    const start = n.children[index - 1] as Id;
+    const collapsed = (n.sizes[index - 1] ?? 0) <= 0;
+    const name = v.nodeName(start);
+    // The large keyboard step: a pointer resizes without dragging (WCAG 2.5.7; `prd.md`, Principios).
+    const step = separatorStep(n, true);
+    const items: MenuItem[] = [
+      { label: m.grow(name), keepOpen: true, disabled: v.lockedOut('size.grow'), whyDisabled: this.locked, run: () => v.act({ type: 'size.grow', node: start, by: step }) },
+      { label: m.shrink(name), keepOpen: true, disabled: v.lockedOut('size.shrink'), whyDisabled: this.locked, run: () => v.act({ type: 'size.shrink', node: start, by: step }) },
+      { label: m.resetSize(), separatorBefore: true, disabled: v.lockedOut('size.reset'), whyDisabled: this.locked, run: () => v.act({ type: 'size.reset', node: start }) },
+      { label: m.equalize(), disabled: v.lockedOut('size.equalize'), whyDisabled: this.locked, run: () => v.act({ type: 'size.equalize', split }) },
+      {
+        label: collapsed ? m.expand() : m.collapse(),
+        disabled: v.lockedOut('size.collapse'), whyDisabled: this.locked,
+        run: () => v.act({ type: collapsed ? 'size.expand' : 'size.collapse', node: start }),
+      },
+    ];
+    v.menus.open(anchor, items, at ? { label: anchor.getAttribute('aria-label') ?? '', at } : { label: anchor.getAttribute('aria-label') ?? '' });
+  }
+
+  openPanels(anchor: HTMLElement, group: Id): void {
+    this.v.menus.open(anchor, this.panelItems(group), { label: this.v.messages.menu.openPanel() });
+  }
+
+  openChip(anchor: HTMLButtonElement, group: Id, tabGroup: Id): void {
+    const v = this.v;
+    const m = v.messages.menu;
+    const node = v.layout().nodes[group];
+    const tg = node?.kind === 'tabs' ? node.tabGroups?.find((t) => t.id === tabGroup) : undefined;
+    if (!tg) return;
+    v.menus.open(
+      anchor,
+      [
+        { label: tg.collapsed ? m.expandTabGroup() : m.collapseTabGroup(), run: () => v.act({ type: 'tabGroup.collapse', group, tabGroup, collapsed: !tg.collapsed }) },
+        {
+          label: m.renameTabGroup(),
+          disabled: v.lockedOut('tabGroup.update'),
+          whyDisabled: this.locked,
+          run: () => v.groups.get(group)?.renameTabGroup(tabGroup),
+        },
+        {
+          label: m.color(),
+          disabled: v.lockedOut('tabGroup.update'),
+          whyDisabled: this.locked,
+          submenu: () =>
+            TAB_GROUP_COLORS.map((c) => ({
+              label: v.messages.colorName(c),
+              checked: tg.color === c,
+              run: () => {
+                v.act({ type: 'tabGroup.update', group, tabGroup, color: c });
+                v.groups.get(group)?.focusChip(tabGroup);
+              },
+            })),
+        },
+        { label: m.ungroup(), disabled: v.lockedOut('tabGroup.ungroup'), whyDisabled: this.locked, run: () => v.act({ type: 'tabGroup.ungroup', group, tabGroup }) },
+      ],
+      { label: tg.name },
+    );
+  }
+
+  openMove(anchor: HTMLElement, what: Movable): void {
+    const item = this.moveItem(what);
+    this.v.menus.open(anchor, item.submenu?.() ?? [], { label: item.label });
+  }
+
+  /** Hidden, unplaced and unknown panels; unknown ones only offer removal (`spec.md`, 2). */
+  private panelItems(group: Id): MenuItem[] {
+    const v = this.v;
+    const m = v.messages.menu;
+    const l = v.layout();
+    const items: MenuItem[] = [];
+    for (const [id, inst] of Object.entries(v.dock.state.doc.instances)) {
+      const p = panelNode(l, id);
+      const name = v.panelName(id).text;
+      if (!v.isKnown(id)) {
+        items.push({ label: m.unavailable(name), submenu: () => [{ label: m.removeUnknown(name), run: () => v.act({ type: 'panel.removeUnknown', instance: id }) }] });
+        continue;
+      }
+      if (p && !p.hidden) continue;
+      void inst;
+      items.push({
+        label: name,
+        run: () => {
+          const r = p?.hidden && p.parent === group ? v.act({ type: 'panel.show', instance: id }) : v.act({ type: 'panel.move', instance: id, to: { kind: 'group', group } });
+          if (r.status === 'applied') {
+            if (!panelNode(v.layout(), id)?.hidden) v.act({ type: 'panel.activate', instance: id });
+            v.focusTab(id);
+          }
+        },
+      });
+    }
+    return items;
+  }
+
+  private moveItem(what: Movable): MenuItem {
+    const v = this.v;
+    const m = v.messages.menu;
+    const changing = 'instance' in what ? 'panel.move' : 'group.move';
+    return {
+      label: m.move(),
+      disabled: v.lockedOut(changing), whyDisabled: this.locked,
+      ...('instance' in what ? this.keys('panel.move') : {}),
+      submenu: () => this.moveTargets(what),
+    };
+  }
+
+  private moveTargets(what: Movable): MenuItem[] {
+    const v = this.v;
+    const m = v.messages.menu;
+    const l = v.layout();
+    const all = v.dock.targets(what).filter((t) => this.paintable(t));
+    const run = (t: Target) => (): void => {
+      const r = 'instance' in what ? v.act({ type: 'panel.move', instance: what.instance, to: t }) : v.act({ type: 'group.move', group: what.group, to: t });
+      v.preview(null);
+      if (r.status !== 'applied') return;
+      if ('instance' in what) {
+        v.act({ type: 'panel.activate', instance: what.instance });
+        v.focusTab(what.instance);
+      } else if (l.nodes[what.group] || v.layout().nodes[what.group]) v.focusGroup(what.group);
+    };
+    const groupEl = (id: Id): Element | null => v.groups.get(id)?.el ?? v.container.querySelector(`[data-tsl-node="${CSS.escape(id)}"]`);
+    const items: MenuItem[] = [];
+    const groups = all.filter((t): t is Extract<Target, { kind: 'group' }> => t.kind === 'group' && t.index === undefined);
+    if (groups.length)
+      items.push({
+        label: m.toGroup(),
+        submenu: () =>
+          groups.map((t) => ({
+            label: v.groupName(t.group),
+            highlight: (on: boolean) => v.preview(on && groupEl(t.group) ? { el: groupEl(t.group) as Element } : null),
+            run: run(t),
+          })),
+      });
+    const beside = all.filter((t): t is Extract<Target, { kind: 'beside' }> => t.kind === 'beside');
+    const nodes = [...new Set(beside.map((t) => t.node))];
+    if (nodes.length)
+      items.push({
+        label: m.beside(),
+        submenu: () =>
+          nodes.map((node) => ({
+            label: v.nodeName(node),
+            submenu: () =>
+              beside
+                .filter((t) => t.node === node)
+                .map((t) => ({
+                  label: m.side(directionOf(t.axis, t.side, v.rtl())),
+                  highlight: (on: boolean) => {
+                    const el = groupEl(node);
+                    v.preview(on && el ? { el, side: `${t.axis}-${t.side}` as const } : null);
+                  },
+                  run: run(t),
+                })),
+          })),
+      });
+    for (const t of all) if (t.kind === 'zone') items.push({ label: m.zone(t.zone), run: run(t) });
+    const within = 'instance' in what ? this.orderItems(what.instance, all, run) : [];
+    if (within.length) items.push({ label: m.inGroup(), submenu: () => within });
+    return items;
+  }
+
+  /**
+   * «Before X» and «At the end» within the panel's own group. The target index
+   * counts every other tab; the labels name only tabs the user sees, one entry
+   * per visible result, and add the position when two names are the same.
+   */
+  private orderItems(instance: Id, all: readonly Target[], run: (t: Target) => () => void): MenuItem[] {
+    const v = this.v;
+    const m = v.messages.menu;
+    const l = v.layout();
+    const order = all.filter((t): t is Extract<Target, { kind: 'group' }> => t.kind === 'group' && t.index !== undefined);
+    const own = order[0]?.group;
+    const g = own ? l.nodes[own] : undefined;
+    if (!own || g?.kind !== 'tabs') return [];
+    const others = g.children.flatMap((c) => {
+      const p = l.nodes[c];
+      return p?.kind === 'panel' && p.instance !== instance ? [p.instance] : [];
+    });
+    const seen = new Set(v.groups.get(own)?.visibleInstances() ?? []);
+    const visible = others.filter((x) => seen.has(x));
+    // The tab the user now sees after this one: placing it before that one changes nothing visible.
+    const nowAt = [...seen].indexOf(instance);
+    const nowBefore = nowAt >= 0 ? ([...seen][nowAt + 1] ?? null) : undefined;
+    const used = new Set<Id | null>();
+    const picks: { before: Id | null; t: Extract<Target, { kind: 'group' }> }[] = [];
+    for (const t of order) {
+      const before = others.slice(t.index).find((x) => seen.has(x)) ?? null;
+      if (before === nowBefore || used.has(before)) continue;
+      used.add(before);
+      picks.push({ before, t });
+    }
+    const names = new Map<string, number>();
+    for (const x of visible) {
+      const n = v.panelName(x).text;
+      names.set(n, (names.get(n) ?? 0) + 1);
+    }
+    return picks.map(({ before, t }) => {
+      if (before === null) return { label: m.atEnd(), run: run(t) };
+      const name = v.panelName(before).text;
+      // The place the user sees now, counting from 1.
+      const label = (names.get(name) ?? 0) > 1 ? m.beforeAt(name, [...seen].indexOf(before) + 1) : m.before(name);
+      return { label, run: run(t) };
+    });
+  }
+
+  /** Targets whose result this renderer can paint (`diseno-dom.md`, 3). */
+  private paintable(t: Target): boolean {
+    const v = this.v;
+    if (t.kind === 'group' || t.kind === 'beside') {
+      const id = t.kind === 'group' ? t.group : t.node;
+      return !!v.groups.get(id) || !!v.container.querySelector(`[data-tsl-node="${CSS.escape(id)}"]`);
+    }
+    if (t.kind === 'zone') return true;
+    if (t.kind === 'float') return v.places.has('floating');
+    if (t.kind === 'edge') return v.places.has('edge');
+    if (t.kind === 'window') return v.places.has('window');
+    return false;
+  }
+
+  /** «More»: a search box over the group's tabs, recent first (`spec-dom.md`, 3). */
+  openPicker(anchor: HTMLElement, group: Id): void {
+    const v = this.v;
+    this.closePicker(false);
+    const gv = v.groups.get(group);
+    if (!gv) return;
+    const recent = v.recent.get(group) ?? [];
+    const order = (ids: Id[]): Id[] => [...ids].sort((a, b) => rank(a) - rank(b));
+    const rank = (id: Id): number => {
+      const i = recent.indexOf(id);
+      return i < 0 ? recent.length + gv.visibleInstances().indexOf(id) : i;
+    };
+    const doc = v.doc;
+    const box = doc.createElement('div');
+    box.className = 'tsl-picker';
+    box.dataset.tsl = 'picker';
+    box.lang = v.lang;
+    box.setAttribute('popover', 'manual');
+    const input = doc.createElement('input');
+    input.className = 'tsl-picker-input';
+    input.setAttribute('role', 'combobox');
+    input.setAttribute('aria-expanded', 'true');
+    input.setAttribute('aria-autocomplete', 'list');
+    input.setAttribute('aria-label', v.messages.searchPanels());
+    input.dir = 'auto';
+    const list = doc.createElement('div');
+    list.className = 'tsl-picker-list';
+    list.setAttribute('role', 'listbox');
+    list.id = `tsl-picker-${++uid}`;
+    list.setAttribute('aria-label', v.groupName(group));
+    input.setAttribute('aria-controls', list.id);
+    box.append(input, list);
+    let current = 0;
+    let shown: Id[] = [];
+    const draw = (): void => {
+      const q = input.value.trim().toLocaleLowerCase(v.lang);
+      shown = order(gv.visibleInstances()).filter((id) => v.panelName(id).text.toLocaleLowerCase(v.lang).includes(q));
+      current = Math.min(current, Math.max(0, shown.length - 1));
+      list.replaceChildren(
+        ...shown.map((id, i) => {
+          const o = doc.createElement('div');
+          o.className = 'tsl-option';
+          o.setAttribute('role', 'option');
+          o.id = `${list.id}-${i}`;
+          o.dir = 'auto';
+          o.textContent = v.panelName(id).text;
+          o.setAttribute('aria-selected', String(i === current));
+          o.addEventListener('pointerdown', (e) => e.preventDefault());
+          o.addEventListener('click', () => choose(id));
+          return o;
+        }),
+      );
+      const cur = list.children[current];
+      if (cur) input.setAttribute('aria-activedescendant', cur.id);
+      else input.removeAttribute('aria-activedescendant');
+    };
+    const choose = (id: Id): void => {
+      this.closePicker(false);
+      v.act({ type: 'panel.activate', instance: id });
+      gv.noteRecent(id);
+      v.focusTab(id);
+    };
+    input.addEventListener('input', () => {
+      current = 0;
+      draw();
+    });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') current = Math.min(current + 1, shown.length - 1);
+      else if (e.key === 'ArrowUp') current = Math.max(current - 1, 0);
+      else if (e.key === 'Enter') {
+        const id = shown[current];
+        if (id) choose(id);
+      } else if (e.key === 'Escape') {
+        e.stopPropagation();
+        this.closePicker(true, anchor);
+      } else if (e.key === 'Tab') {
+        this.closePicker(false);
+        return;
+      } else return;
+      e.preventDefault();
+      draw();
+    });
+    input.addEventListener('blur', () => afterPaint(v.win, () => this.picker === box && !box.contains(doc.activeElement) && this.closePicker(false)));
+    v.container.append(box);
+    try {
+      box.showPopover();
+    } catch {
+      // Stays in the dock container.
+    }
+    const r = anchor.getBoundingClientRect();
+    const bw = box.getBoundingClientRect().width;
+    const x = v.rtl() ? r.left : r.right - bw;
+    Object.assign(box.style, { position: 'fixed', left: `${Math.max(0, Math.round(x))}px`, top: `${Math.round(r.bottom)}px`, margin: '0' });
+    this.picker = box;
+    draw();
+    focusEl(input);
+  }
+
+  closePicker(refocus: boolean, back?: HTMLElement): void {
+    if (!this.picker) return;
+    this.picker.remove();
+    this.picker = null;
+    if (refocus && back) focusEl(back);
+  }
+}
