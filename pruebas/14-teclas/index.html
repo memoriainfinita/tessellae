@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>14 teclas</title>
+<style>
+  body { font: 16px system-ui, sans-serif; margin: 24px; max-width: 900px; }
+  #paso { font-size: 28px; margin: 16px 0; }
+  #control { font-size: 18px; padding: 12px 20px; }
+  #control:focus-visible { outline: 3px solid #1a5fd0; outline-offset: 2px; }
+  table { border-collapse: collapse; margin-top: 16px; }
+  td, th { border: 1px solid #999; padding: 2px 8px; text-align: start; }
+  .aviso { color: #a00; }
+</style>
+</head>
+<body>
+<!-- Real-keyboard test: which candidate combinations reach a page in the real
+     browser and whether preventDefault() keeps the browser's own action from
+     running. Synthetic input (Playwright, CDP) skips the browser's accelerator
+     handling, so the keys must come from a physical keyboard.
+     Per step: "llega" = a keydown with that code and those modifiers reached the
+     page. "retenida" = after preventDefault(), the page kept focus and stayed
+     visible for 1.2 s (no window blur, no visibilitychange to hidden).
+     Controls: Ctrl+T must not stay held (the browser reserves it); Shift+Right
+     on the focused button must reach and stay held. If either goes the other
+     way, the detector does not work and the run does not count. -->
+<h1>Prueba 14: teclas</h1>
+<p id="motor"></p>
+<p>Con el foco en el botón, pulsa la combinación que se indica. Si no pasa nada al pulsarla, usa «No llega».</p>
+<p id="paso" aria-live="polite"></p>
+<p id="estado" class="aviso" aria-live="polite"></p>
+<button id="control" type="button">Pestaña de prueba</button>
+<button id="saltar" type="button">No llega</button>
+<button id="repetir" type="button">Repetir el paso anterior</button>
+<table><thead><tr><th>Paso</th><th>Llega</th><th>Retenida</th><th>contextmenu</th><th>Distribución</th></tr></thead><tbody id="tabla"></tbody></table>
+<p id="final"></p>
+<script>
+// Steps. code and modifiers must match exactly; key is only for display.
+// grupo: prd = PRD "always active"; cand = candidate default; ctl = control.
+const P = (id, texto, code, mods, grupo, extra = {}) =>
+  ({ id, texto, code, ctrl: !!mods.ctrl, alt: !!mods.alt, shift: !!mods.shift, meta: !!mods.meta, grupo, ...extra });
+const PASOS = [
+  P('base-n', 'Ñ (comprueba la distribución)', 'Semicolon', {}, 'ctl', { leerKey: true }),
+  P('ctl-pasa', 'Mayús+Flecha derecha', 'ArrowRight', { shift: true }, 'ctl', { debe: 'retenida' }),
+  P('f6', 'F6', 'F6', {}, 'prd'),
+  P('s-f6', 'Mayús+F6', 'F6', { shift: true }, 'prd'),
+  P('c-f6', 'Ctrl+F6', 'F6', { ctrl: true }, 'cand'),
+  P('s-f10', 'Mayús+F10', 'F10', { shift: true }, 'prd', { menu: true }),
+  P('menu', 'Tecla de menú (si el teclado la tiene; si no, «No llega»)', 'ContextMenu', {}, 'prd', { menu: true }),
+  P('f2', 'F2', 'F2', {}, 'prd'),
+  P('supr', 'Supr', 'Delete', {}, 'cand'),
+  P('as-m', 'Alt+Mayús+M', 'KeyM', { alt: true, shift: true }, 'cand', { dist: true }),
+  P('as-p', 'Alt+Mayús+P', 'KeyP', { alt: true, shift: true }, 'cand', { dist: true }),
+  P('as-f', 'Alt+Mayús+F', 'KeyF', { alt: true, shift: true }, 'cand', { dist: true }),
+  P('as-b', 'Alt+Mayús+B', 'KeyB', { alt: true, shift: true }, 'cand', { dist: true }),
+  P('as-intro', 'Alt+Mayús+Intro', 'Enter', { alt: true, shift: true }, 'cand', { dist: true }),
+  P('as-z', 'Alt+Mayús+Z', 'KeyZ', { alt: true, shift: true }, 'cand', { dist: true }),
+  P('as-y', 'Alt+Mayús+Y', 'KeyY', { alt: true, shift: true }, 'cand', { dist: true }),
+  P('as-1', 'Alt+Mayús+1', 'Digit1', { alt: true, shift: true }, 'cand', { dist: true }),
+  P('as-9', 'Alt+Mayús+9', 'Digit9', { alt: true, shift: true }, 'cand', { dist: true }),
+  P('as-avpag', 'Alt+Mayús+AvPág', 'PageDown', { alt: true, shift: true }, 'cand', { dist: true }),
+  P('as-repag', 'Alt+Mayús+RePág', 'PageUp', { alt: true, shift: true }, 'cand', { dist: true }),
+  P('ctl-falla', 'Ctrl+T (abre una pestaña: ciérrala y vuelve aquí)', 'KeyT', { ctrl: true }, 'ctl', { debe: 'no-retenida' }),
+  P('fin-n', 'Ñ otra vez (comprueba que la distribución no cambió)', 'Semicolon', {}, 'ctl', { leerKey: true }),
+];
+const ESPERA = 1200;
+const MODIFICADORES = new Set(['Shift', 'Control', 'Alt', 'Meta', 'AltGraph', 'OS']);
+
+const ua = navigator.userAgent;
+const motor = ua.includes('Edg/') ? 'edge' : ua.includes('Firefox/') ? 'firefox' : ua.includes('Chrome/') ? 'chrome' : 'otro';
+document.getElementById('motor').textContent = `Navegador: ${motor} · ${ua}`;
+
+const control = document.getElementById('control');
+const $paso = document.getElementById('paso');
+const $estado = document.getElementById('estado');
+const $tabla = document.getElementById('tabla');
+
+let i = 0;
+let ventana = null;          // open watch window for the current step
+const resultados = [];
+const eventos = [];          // every non-modifier keydown, for the raw record
+
+async function distribucion() {
+  if (!navigator.keyboard?.getLayoutMap) return null;
+  try { return (await navigator.keyboard.getLayoutMap()).get('Semicolon') ?? null; } catch { return null; }
+}
+
+function coincide(e, p) {
+  return e.code === p.code && e.ctrlKey === p.ctrl && e.altKey === p.alt
+    && e.shiftKey === p.shift && e.metaKey === p.meta;
+}
+
+function mostrar() {
+  if (i >= PASOS.length) { terminar(); return; }
+  $paso.textContent = `Paso ${i + 1} de ${PASOS.length}: ${PASOS[i].texto}`;
+  control.focus();
+}
+
+function fila(r) {
+  const tr = document.createElement('tr');
+  for (const v of [r.texto, r.llega, r.retenida, r.contextmenu, r.distribucion ?? r.key ?? '']) {
+    const td = document.createElement('td');
+    td.textContent = v === true ? 'sí' : v === false ? 'no' : v ?? '';
+    tr.append(td);
+  }
+  $tabla.append(tr);
+}
+
+function guardarLocal() {
+  localStorage.setItem(`prueba14-${motor}`, JSON.stringify({ resultados, eventos }));
+}
+
+function cerrarPaso(r) {
+  resultados.push(r);
+  fila(r);
+  guardarLocal();
+  ventana = null;
+  distribucionAntes = distribucion();
+  i++;
+  mostrar();
+}
+
+async function abrirVentana(p, e) {
+  const antes = p.dist ? await distribucionAntes : null;
+  ventana = { p, perdioFoco: false, oculta: false, contextmenu: false };
+  const v = ventana;
+  setTimeout(async () => {
+    const despues = p.dist ? await distribucion() : null;
+    cerrarPaso({
+      id: p.id, texto: p.texto, grupo: p.grupo, llega: true,
+      retenida: !v.perdioFoco && !v.oculta,
+      perdioFoco: v.perdioFoco, oculta: v.oculta,
+      contextmenu: p.menu ? v.contextmenu : '',
+      key: e.key, altGraph: e.getModifierState('AltGraph'),
+      distribucion: p.dist && antes !== null ? (antes === despues ? `igual (${antes})` : `cambió: ${antes} → ${despues}`) : null,
+    });
+  }, ESPERA);
+}
+
+let distribucionAntes = distribucion();
+
+window.addEventListener('keydown', (e) => {
+  if (MODIFICADORES.has(e.key)) return;
+  eventos.push({ t: Math.round(performance.now()), paso: PASOS[i]?.id ?? null, key: e.key, code: e.code,
+    ctrl: e.ctrlKey, alt: e.altKey, shift: e.shiftKey, meta: e.metaKey,
+    altGraph: e.getModifierState('AltGraph'), repeat: e.repeat, target: e.target.id || e.target.tagName });
+  const p = PASOS[i];
+  if (!p || ventana || e.repeat || !coincide(e, p)) return;
+  e.preventDefault();
+  e.stopPropagation();
+  if (p.leerKey) {
+    cerrarPaso({ id: p.id, texto: p.texto, grupo: p.grupo, llega: true, retenida: '', contextmenu: '', key: e.key });
+    return;
+  }
+  abrirVentana(p, e);
+}, true);
+
+window.addEventListener('contextmenu', (e) => {
+  eventos.push({ t: Math.round(performance.now()), paso: PASOS[i]?.id ?? null, tipo: 'contextmenu', button: e.button });
+  if (ventana) { ventana.contextmenu = true; e.preventDefault(); }
+}, true);
+window.addEventListener('blur', () => { if (ventana) ventana.perdioFoco = true; });
+document.addEventListener('visibilitychange', () => { if (ventana && document.hidden) ventana.oculta = true; });
+window.addEventListener('focus', () => { if (!ventana) distribucionAntes = distribucion(); });
+
+document.getElementById('saltar').addEventListener('click', () => {
+  if (ventana || i >= PASOS.length) return;
+  const p = PASOS[i];
+  cerrarPaso({ id: p.id, texto: p.texto, grupo: p.grupo, llega: false, retenida: '', contextmenu: '' });
+});
+document.getElementById('repetir').addEventListener('click', () => {
+  if (ventana || i === 0) return;
+  resultados.pop();
+  $tabla.lastElementChild?.remove();
+  i--;
+  mostrar();
+});
+
+async function terminar() {
+  $paso.textContent = 'Terminado.';
+  const ctlPasa = resultados.find((r) => r.id === 'ctl-pasa');
+  const ctlFalla = resultados.find((r) => r.id === 'ctl-falla');
+  const valida = ctlPasa?.llega === true && ctlPasa.retenida === true && ctlFalla?.retenida !== true;
+  $estado.textContent = valida ? '' : 'Los controles no salieron como deben: esta pasada no cuenta.';
+  const cuerpo = { motor, ua, valida, resultados, eventos };
+  try {
+    const r = await fetch('/guardar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(cuerpo) });
+    document.getElementById('final').textContent = r.ok ? `Guardado en ${await r.text()}` : `No se guardó (${r.status}); queda en localStorage.`;
+  } catch {
+    document.getElementById('final').textContent = 'No se guardó; queda en localStorage.';
+  }
+}
+
+mostrar();
+</script>
+</body>
+</html>

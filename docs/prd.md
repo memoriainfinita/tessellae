@@ -1,6 +1,6 @@
 ---
 created: 2026-11-26
-last_updated: 2026-12-11
+last_updated: 2026-12-12
 ---
 
 # tessellae — PRD
@@ -36,6 +36,7 @@ Decisiones del 2026-11-27 tomadas con mykl sobre las investigaciones de `docs/in
   - Lectores de pantalla: NVDA, JAWS, Narrador, VoiceOver en macOS e iOS, TalkBack, Orca
   - Navegadores: Chrome, Edge, Firefox, Safari
   - Teclado completo, sin trampas de foco, foco siempre visible, alternativa a todo arrastre
+  - Anillo de foco que cumple WCAG 2.4.13 (mykl, 2026-12-12)
   - Alto contraste del sistema, reducir movimiento, zoom y ampliación de texto sin que se rompa la disposición
   - Objetivos táctiles amplios, puntero grueso, control por voz y por conmutador
   - Tooltip en los botones de solo icono según WCAG 1.4.13: sale también con el foco, no tapa el botón, el puntero puede pasar por encima y Escape lo quita (mykl, 2026-12-11)
@@ -108,7 +109,7 @@ Nodos del árbol.
 - Pestañas
 - División
 - Rejilla (sin patrón de referencia; solo egui_tiles)
-- Paneles apilados que se pliegan
+- Paneles apilados que se pliegan, con el patrón de acordeón de la APG (mykl, 2026-12-12)
 - Ventana flotante
 - Panel en el borde
 - Hoja de móvil
@@ -210,6 +211,9 @@ Nodos del árbol.
 - Editor de atajos accesible para el usuario, con lista de ayuda
 - Sin atajos de una sola letra (WCAG 2.1.4) ni combinaciones que se reservan el navegador o los lectores; aviso si dos chocan
 - `aria-keyshortcuts` en pestañas y botones con atajo (FlexLayout)
+- Deshacer la disposición con su propia combinación, distinta del deshacer de la app (mykl, 2026-12-12)
+- El mapa de atajos admite acordes de dos pasos; ninguno de serie (mykl, 2026-12-12)
+- Atajos mostrados con la distribución de teclado del usuario y con los nombres de tecla traducidos (mykl, 2026-12-12)
 
 ### Preferencias del usuario
 

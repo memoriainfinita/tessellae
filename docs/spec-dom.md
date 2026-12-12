@@ -1,11 +1,11 @@
 ---
 created: 2026-12-11
-last_updated: 2026-12-11
+last_updated: 2026-12-12
 ---
 
 # tessellae — spec de la capa DOM
 
-Paso 3 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/pruebas.md`, `docs/investigacion.md` y el lienzo. «mykl» sin fecha: decidido con mykl el 2026-12-11.
+Paso 3 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/pruebas.md`, `docs/investigacion.md` y el lienzo. «mykl» sin fecha: decidido con mykl el 2026-12-11; «mykl, 2026-12-12»: decidido ese día.
 
 ## 1. Forma y montaje
 
@@ -26,6 +26,7 @@ Paso 3 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/
 - Disposición con propiedades lógicas, `flex`, `grid` y anclaje: se espeja sola en derecha a izquierda (`pruebas.md`, 10)
 - Paneles ocultos con `content-visibility: hidden`, sin desmontarlos (`prd.md`, Cerrar y ocultar)
 - Vídeo arrancado con `play()`, no con el atributo `autoplay`: Firefox pausa en silencio el de `autoplay` al ocultarlo (`pruebas.md`, 4)
+- Atributo estable en cada elemento para pruebas automáticas (`prd.md`, Para la app)
 
 ## 3. Contenedores
 
@@ -33,33 +34,66 @@ Paso 3 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/
 
 - Patrón de pestañas de la APG: `tablist`, `tab`, `tabpanel`; `aria-controls` en la pestaña, `aria-labelledby` en el panel; `aria-selected`; lista con nombre; `tabindex="0"` en el panel sin nada enfocable (`investigacion.md`, Patrones accesibles)
 - Activación manual: las flechas mueven el foco; Intro o Espacio activan. Con activación automática, recorrer la lista crearía el contenido de cada panel (mykl)
-- Mayús F10 y tecla de menú abren el menú de la pestaña (`prd.md`, Pestañas)
+- Mayús F10 y tecla de menú abren el menú de la pestaña (`prd.md`, Pestañas). Se escucha el evento `contextmenu`, que lanzan las dos (mykl, 2026-12-12). `[PENDIENTE: que VoiceOver lo lance con VO+Mayús+M, en un Mac sin tecla de menú; Mac aparcado]`
 - Nombre del panel como contenido visible: `<span dir="auto" lang="…">`, no `aria-label` (`state.md`, Preferences [idiomas])
-- Desbordamiento: botón «More» fuera del `tablist`, que abre un buscador `listbox` (`prd.md`, Pestañas)
+- Nombres largos recortados con puntos suspensivos según la dirección del texto; el nombre entero, en el nombre accesible y en el tooltip (`prd.md`, Pestañas)
+- Decoraciones (icono, modificado, aviso) también en el nombre o la descripción accesible (`prd.md`, Pestañas)
+- Renombrar con F2: campo de texto sobre la pestaña, fuera del `tablist` (`prd.md`, Pestañas; lienzo, «Pestañas: edición y arrastre»)
+- Desbordamiento, en tres formas (`prd.md`, Pestañas):
+  - Botón «More» fuera del `tablist`, que abre un buscador `listbox` con las recientes primero
+  - Varias filas: las flechas siguen el orden de lectura y la cabecera no tapa el foco
+  - Desplazamiento horizontal
 - Fijadas en fila aparte: dos listas, la de fijadas con nombre; F6 pasa de una a otra (mykl)
+- Cabecera en un lateral: `aria-orientation="vertical"`; flechas arriba y abajo (mykl, 2026-12-12)
+- Sin cabecera, el menú del grupo sigue alcanzable con teclado y con un botón (`prd.md`, Pestañas)
+- Cerrar con el botón central del ratón (`prd.md`, Pestañas)
 - Zona que activa y zona que cierra sin solaparse; objetivos de al menos 24×24 px CSS (`pruebas.md`, 8; WCAG 2.5.8)
 - Hueco en la cabecera de cada pila para las acciones del panel (`prd.md`, Modelo)
 
 ### Separador
 
 - Patrón de separador de la APG: valor y nombre del panel principal, `aria-valuetext`, Intro pliega, Inicio y Fin, `aria-controls` (`prd.md`, Principios)
+- Número del valor con `Intl.NumberFormat` (`prd.md`, Anuncios e idiomas)
 - El dock decide qué hace cada flecha; no delega en un `range` nativo, que no coincide entre navegadores en derecha a izquierda (`pruebas.md`, 10)
+- Mayús con las flechas: paso grande (mykl, 2026-12-12)
 - Zona de agarre: 24 px CSS con puntero grueso, 8 px con puntero fino; raya de 1 px (mykl)
+- Doble clic: al tamaño de serie (`prd.md`, Separadores)
+- Menú del separador con clic derecho, pulsación larga o un botón al enfocarlo (`prd.md`, Separadores)
+- En vivo o al soltar; al soltar, una raya discontinua sigue al puntero y Escape lo deja como estaba (`prd.md`, Separadores)
 
-### Menús
+### Paneles apilados que se pliegan
+
+- Patrón de acordeón de la APG: cada cabecera, un botón con `aria-expanded` dentro de un encabezado (mykl, 2026-12-12; `prd.md`, Contenedores)
+
+### Menús y botones
 
 - Patrón de botón de menú de la APG: Intro, Espacio y flechas abren; Escape cierra y devuelve el foco; Tab sale y cierra; desactivados enfocables (`investigacion.md`, Patrones accesibles)
+- Ancho mínimo y máximo; lo que no cabe salta de línea, no se corta (`prd.md`, Anuncios e idiomas)
+- Tooltip de los botones de solo icono según WCAG 1.4.13: sale también con el foco, no tapa el botón, el puntero puede pasar por encima y Escape lo quita (`prd.md`, Principios)
+- Mover con teclado: «Move…» abre un menú con los destinos válidos, en submenús como «Open in» del lienzo. Al recorrer un destino se pinta la vista previa de soltar; Intro mueve y Escape cancela (mykl, 2026-12-12; `prd.md`, Principios)
 
 ### Ventana flotante
 
 - `region` con nombre, no `dialog`: con `dialog`, NVDA lee todo el contenido al entrar (mykl; `pruebas.md`, 7)
-- Las flechas la mueven solo con el foco en su marco o título (`prd.md`, Principios)
+- Con el foco en su marco o título: las flechas la mueven (`prd.md`, Principios); Mayús con las flechas cambia su tamaño. Ctrl con las flechas no: en Mac es de Mission Control (mykl, 2026-12-12; `investigacion.md`, Atajos de teclado)
+- Su posición inicial no tapa lo que tiene el foco; donde la ponga el usuario no cuenta (mykl, 2026-12-12; Understanding WCAG 2.4.11)
 
 ### Panel en el borde y hoja de móvil
 
+- En la tira, cada grupo es un botón con `aria-expanded` (`prd.md`, Paneles en el borde)
+- Al recibir el foco, el panel asoma y el foco se queda en el botón; Tab o Intro entran en el panel (mykl, 2026-12-12; `prd.md`, Paneles en el borde)
+- Asomar al pasar el ratón, como opción del usuario con retardo (`prd.md`, Paneles en el borde)
 - `<dialog popover>` con botón de cerrar visible (`prd.md`, Paneles en el borde; Hoja de móvil)
 - Escape y el botón atrás de Android llegan por CloseWatcher; atrás no llega como tecla (`pruebas.md`, 11)
 - Solo un `<dialog>` puede impedir el cierre, y solo si se abrió con un gesto del usuario (`pruebas.md`, 11)
+
+### Grupos
+
+- Maximizar y modo enfoque: los demás grupos con `inert`; F6 recorre solo lo visible (mykl, 2026-12-12)
+- Atenuar los grupos sin foco, como opción del usuario (`prd.md`, Grupos)
+- Estado vacío: contenido con nombre y enfocable, con la orden de abrir paneles; la app puede poner el suyo (`prd.md`, Grupos)
+- Panel cuyo contenido no se pudo crear: dice qué pasó, con nombre y enfocable, con «reintentar» y «cerrar»; la pestaña lleva la marca de aviso (`prd.md`, Modelo)
+- Disposición bloqueada: las órdenes que la cambian siguen enfocables con `aria-disabled`; el arrastre no empieza; al intentarlo se anuncia que está bloqueada (mykl, 2026-12-12)
 
 ## 4. Foco
 
@@ -71,6 +105,8 @@ Paso 3 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/
   - Ventana flotante: al grupo que tenía el foco antes; si no queda, al primero
   - Ventana aparte traída de vuelta: a la pestaña de su panel
   - Ventanas de la capa (guardar como, preferencias): al botón que las abrió
+- Anillo de foco propio que cumple WCAG 2.4.13, con variables `--tsl-focus-*` (mykl, 2026-12-12; `prd.md`, Principios)
+- La vista de móvil y la reorganización mantienen visible el elemento con foco (`prd.md`, Principios; WCAG 2.4.11 y 1.4.10)
 
 ## 5. Anuncios e idiomas
 
@@ -84,6 +120,7 @@ Paso 3 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/
 - Destinos solo los que devuelve `destinos()` del núcleo (`spec.md`, 4)
 - Copia que sigue al puntero, marca de inserción, raya del separador al soltar, guías e imán (`prd.md`, Pestañas; Arrastre; Separadores)
 - Ctrl (Cmd en Mac) durante el arrastre suelta el imán de las flotantes (`spec.md`, 1)
+- Traer algo de fuera crea un panel; sin arrastre, la orden «abrir aquí». Con dedo o lápiz no llega desde fuera de la página (`prd.md`, Arrastre)
 - `[PENDIENTE: umbrales del arrastre táctil y de la pulsación larga del menú, medidos juntos en el Xiaomi (mykl). Probado solo el arrastre tras 350 ms (`pruebas.md`, 8)]`
 
 ## 7. Derecha a izquierda
@@ -95,14 +132,19 @@ Paso 3 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/
 
 - CSS en `@layer tessellae` con variables `--tsl-*` que la app sobrescribe (mykl)
 - El tema lo elige la app; tessellae sigue sus variables y su `color-scheme`, sin preferencia propia (`spec.md`, 1). De serie, neutro: fuente del sistema, grises y un acento azul (`state.md`, Preferences [tema])
+- Iconos cambiables (`prd.md`, Temas)
 - Con `forced-colors` desaparecen sombras y fondos: la barra de la pestaña activa, la raya de color de los grupos, la marca del panel asomado, el separador y los botones pulsados van con bordes o contornos (`state.md`; `investigacion.md`, Huecos técnicos)
 - Con `prefers-reduced-motion`, todo cambio es instantáneo: asomar, la hoja, la vista previa de soltar y la vuelta de lo arrastrado (mykl)
+- Zoom y texto ampliado sin que se rompa la disposición (`prd.md`, Principios)
+- Impresión: los paneles visibles uno tras otro, sin cabeceras ni separadores; la app elige cuáles e imprime su contenido (`prd.md`, Impresión)
 
 ## 9. Carga y ventanas
 
 - Primera carga: el contenedor vacío con `aria-busy` hasta leer lo guardado; después, un solo pintado (mykl)
 - Flotantes fuera de la pantalla: al cargar y al encoger la ventana, se recolocan con la barra de título entera dentro del dock; si no caben, se achican (mykl)
 - Mientras la app decide si cierra un documento modificado: nada visible cambia, la pestaña se queda y otro «cerrar» se ignora hasta la respuesta (mykl; `spec.md`, 4)
+- Al recargar, barra «Reopen N windows»: cada clic abre una ventana (`prd.md`, Ventana aparte)
+- Ventanas aparte: teclas y menús se escuchan en cada ventana; los elementos se comparan por `tagName`, porque `instanceof` falla con los de otra ventana (`investigacion.md`, Simulacrum)
 
 ## 10. Adaptadores y elemento personalizado
 
@@ -111,11 +153,40 @@ Paso 3 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/
 
 ## 11. Atajos de serie
 
-- Segunda tanda, tras investigar (mykl):
-  - Combinaciones reservadas por Chrome, Edge, Firefox y Safari en Windows, macOS y Linux
-  - Teclas de órdenes de NVDA, JAWS, Narrador, VoiceOver, TalkBack y Orca
-  - Si la página recibe F6 y Mayús F10 y puede quedárselos: prueba con teclado real, no con Playwright
-- `[PENDIENTE: combinaciones de serie]`
+Investigación en `investigacion.md`, Atajos de teclado.
+
+- Juego completo de serie y activo; la app puede cambiar o quitar cualquiera (`prd.md`, Teclado)
+- Ámbito (mykl, 2026-12-12):
+  - F6 y Mayús F6, en todo el dock
+  - El resto, solo con el foco en los controles del dock (pestañas, cabeceras, separadores, tira del borde, marco de las flotantes); nunca dentro del contenido de un panel
+- Sin (mykl, 2026-12-12; `investigacion.md`, Atajos de teclado):
+  - Las que se reserva el navegador: nueva pestaña o ventana, cerrar, reabrir la cerrada, pestaña siguiente y anterior, salir
+  - Ctrl+Alt (es AltGr en Windows), Alt+letra (menús del navegador), Option+letra en Mac (escribe caracteres), Ctrl+flechas en Mac (Mission Control)
+  - Insert y Bloq Mayús (modificador de NVDA, JAWS, Narrador y Orca) y Ctrl+Option (VoiceOver)
+  - Signos de puntuación, que cambian de sitio entre distribuciones
+- Familia: Alt+Mayús+tecla en Windows y Linux; Ctrl+Mayús+tecla en Mac. En Firefox para Windows y Linux, Alt+Mayús es también el de `accesskey`: choca si la app usa `accesskey` (mykl, 2026-12-12)
+- Candidatas, pendientes de la prueba 14 (`pruebas.md`, 14); Mac y Linux, sin probar (mykl, 2026-12-12):
+
+| Orden | Windows y Linux | Mac |
+|---|---|---|
+| Mover panel… | Alt+Mayús+M | Ctrl+Mayús+M |
+| Fijar y soltar | Alt+Mayús+P | Ctrl+Mayús+P |
+| Flotar | Alt+Mayús+F | Ctrl+Mayús+F |
+| Acoplar al borde | Alt+Mayús+B | Ctrl+Mayús+B |
+| Maximizar grupo | Alt+Mayús+Intro | Ctrl+Mayús+Intro |
+| Deshacer disposición | Alt+Mayús+Z | Ctrl+Mayús+Z |
+| Rehacer disposición | Alt+Mayús+Y | Ctrl+Mayús+Y |
+| Ir a la pestaña 1 a 9 del grupo | Alt+Mayús+1 a 9 | Ctrl+Mayús+1 a 9 |
+| Pestaña siguiente y anterior del grupo | Alt+Mayús+AvPág y RePág | Ctrl+Mayús+AvPág y RePág |
+
+- Sin modificador, sobre su control: Supr cierra u oculta la pestaña (`investigacion.md`, Patrones accesibles); F2 renombra (`prd.md`, Pestañas); en el separador, Intro, Inicio, Fin y Mayús con las flechas (sección 3)
+- Deshacer la disposición con su propia combinación, no con Ctrl+Z: quien acaba de escribir en un panel y pulsa F6 espera el deshacer de la app (mykl, 2026-12-12)
+- Teclas: letras por `key` y, si no es una letra latina, por `code`; dígitos por `code`, porque con Mayús cambian de carácter (mykl, 2026-12-12)
+- F6: si la prueba 14 muestra que un navegador no deja quedárselo, se lleva a mykl como choque con el PRD. Propuesta: Ctrl+F6 como segunda combinación de serie; en los portátiles Mac, las F piden Fn (mykl, 2026-12-12)
+- Atajos mostrados con la distribución del usuario (`navigator.keyboard.getLayoutMap()`, solo Chromium), con los nombres de tecla traducidos, y ⌘ y ⌥ en Mac (mykl, 2026-12-12; `prd.md`, Teclado)
+- Editor de atajos: Escape cancela la captura y Tab sale de ella; ninguna de las dos se puede asignar. El aviso de reservadas usa la lista de arriba (mykl, 2026-12-12)
+- `aria-keyshortcuts` en pestañas y botones con atajo (`prd.md`, Teclado)
+- `[PENDIENTE: combinaciones definitivas, tras la prueba 14]`
 
 ## 12. Pendientes
 
@@ -124,4 +195,5 @@ Paso 3 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/
 - Patrón accesible de la rejilla (`state.md`, Aparte)
 - TalkBack: abrir la hoja con doble toque y su gesto de atrás (`pruebas.md`, 11)
 - Derecha a izquierda con alguien que lea árabe o hebreo (`state.md`, Aparte)
-- Umbrales táctiles (sección 6) y F6 con teclado real (sección 11)
+- Umbrales táctiles (sección 6)
+- Prueba 14 en Windows; con NVDA, confirmándolo antes con mykl; atajos en Mac y Linux y VO+Mayús+M (sección 11)

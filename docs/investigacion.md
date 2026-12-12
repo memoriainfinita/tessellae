@@ -879,3 +879,45 @@ Leído el 2026-11-27 en sus README y documentación: FlexLayout, rc-dock, Qt Adv
 - Imprimir (gridstack) es del contenido de cada panel; el dock solo decidiría qué se ve al imprimir
 
 Fuentes: https://github.com/caplin/FlexLayout, https://github.com/caplin/FlexLayout/blob/master/docs/accessibility.md, https://github.com/ticlo/rc-dock, https://github.com/githubuser0xFFFF/Qt-Advanced-Docking-System, https://github.com/KDAB/KDDockWidgets, https://www.infragistics.com/products/ignite-ui-web-components/web-components/components/layouts/dock-manager, https://github.com/ocornut/imgui/wiki/Docking, https://github.com/Adanos020/egui_dock, https://github.com/Dirkster99/AvalonDock, https://dockview.dev/docs/core/watermark, https://dockview.dev/docs/core/dnd/external, https://dockview.dev/docs/core/locked, https://dockview.dev/docs/core/panels/headerPosition, https://dockview.dev/docs/overview/licence, https://golden-layout.github.io/golden-layout/, https://github.com/gridstack/gridstack.js, https://github.com/johnwalley/allotment
+
+## Atajos de teclado
+
+Buscado el 2026-12-12, para los atajos de serie (`docs/spec-dom.md`, 11). Sobre todo hilos de errores y copias antiguas de código; la prueba 14 (`docs/pruebas.md`) comprueba en el navegador lo que aquí no está confirmado.
+
+### Navegadores
+
+- Chrome: `IsReservedCommandOrKey` en `browser_command_controller.cc` reserva nueva pestaña, nueva ventana, ventana privada, cerrar pestaña, cerrar ventana, reabrir la pestaña cerrada, pestaña siguiente y anterior, y salir. Copia antigua del archivo; [PENDIENTE] cotejar con el código actual
+- Chrome a pantalla completa: todo llega a la página salvo pantalla completa y salir (revisión de 2017). Keyboard Lock captura también las reservadas, pero solo en pantalla completa iniciada por script y solo en Chromium
+- Firefox: hay teclas marcadas como reservadas y una preferencia, `permissions.default.shortcuts`, para las demás. No hay documento de Mozilla con la lista (bug 1052569)
+- Safari: Cmd+N, Cmd+T, Cmd+W y Cmd+Q fuera del alcance de la página, según hilos de WebKit y Mozilla; sin documento de Apple
+- F6: en Windows, Chrome, Firefox y Edge lo usan para recorrer sus propias partes. Matt King, en la lista de la APG (2020): F6 sin modificador no es buena elección por ese choque; se habló de Ctrl+F6 o Cmd+F6. Sin resolución en lo encontrado
+- `accesskey`: Alt+Mayús+tecla en Firefox para Windows y Linux; Alt en Chrome; Ctrl+Option en Mac (tabla de W3Schools; MDN no la sirvió en la búsqueda). [PENDIENTE] cotejar con MDN
+
+### Sistemas y distribuciones de teclado
+
+- Windows lee Ctrl+Alt como AltGr: Ctrl+Alt+letra escribe caracteres en muchas distribuciones (Wikipedia, AltGr; Microsoft Terminal, PR 2235). En la página, AltGr y Ctrl+Alt llegan los dos con `ctrlKey` y `altKey`
+- Windows puede cambiar de idioma del teclado con Alt+Mayús. [PENDIENTE] sin fuente buscada; lo mide la prueba 14
+- macOS: Ctrl+flechas son de Mission Control por defecto y no llegan a la aplicación (Parallels; bug 1976320 de Mozilla). Option+letra escribe caracteres
+- Letras: comparar por `key` y, si no es una letra latina, por `code` (como VS Code con los códigos de tecla). Las teclas no imprimibles nunca deben coincidir con un atajo de letra (hilos de Caotang y de Claude Code)
+- Los signos `[`, `]`, `\` y `` ` `` cambian de sitio entre distribuciones
+- `navigator.keyboard.getLayoutMap()` dice qué escribe cada tecla en la distribución del usuario; solo Chromium
+- VS Code usa Mayús+Alt+letra de serie en Windows (Mayús+Alt+F, formatear) y otra cosa en Linux (Ctrl+Mayús+I)
+
+### Lectores de pantalla
+
+- Modificador: Insert o Bloq Mayús en NVDA, JAWS, Narrador (las dos por defecto) y Orca (Insert en el modo de escritorio, Bloq Mayús en el de portátil). VoiceOver en Mac: Ctrl+Option
+- En modo exploración, NVDA usa las letras solas para moverse; la app recibe las teclas en modo foco (AFB, 2024)
+- Si chocan, gana el lector. Cada lector tiene una orden para pasar la siguiente tecla a la página (JAWS: Insert+3), pero no todos los usuarios la conocen (Adrian Roselli, enero de 2026)
+- APG: evitar atajos que usen la tecnología de apoyo, el navegador o el sistema. [PENDIENTE] texto literal de la página «Developing a Keyboard Interface»; la búsqueda solo dio hilos que la citan
+- MDN, `aria-keyshortcuts`: evitar letras solas y las combinaciones habituales de los lectores
+
+### WCAG
+
+- 2.4.11: si el usuario puede mover un contenido, solo cuenta su posición inicial. El autor responde de que, en esa posición, no tape lo que recibe el foco (Understanding 2.4.11)
+
+### Valoración
+
+- Ctrl+letra choca con el navegador y con el contenido; Ctrl+Alt es AltGr; Alt+letra abre menús del navegador; Option+letra escribe en Mac. Queda Alt+Mayús+tecla en Windows y Linux, con el choque de `accesskey` en Firefox, y Ctrl+Mayús+tecla en Mac
+- Decidido por mykl el 2026-12-12 con esto: `docs/spec-dom.md`, 11
+
+Fuentes: https://chromium.googlesource.com/chromium/src/+/304e59b/chrome/browser/ui/browser_command_controller.cc, https://codereview.chromium.org/2636013002/patch/120001/130001, https://bugzilla.mozilla.org/show_bug.cgi?id=1052569, https://bugs.webkit.org/show_bug.cgi?id=13031, https://lists.w3.org/Archives/Public/public-aria-practices/2020Sep/0012.html, https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface, https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/accesskey, https://www.w3schools.com/tags/att_accesskey.asp, https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Attributes/aria-keyshortcuts, https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html, https://en.wikipedia.org/wiki/AltGr_key, https://github.com/microsoft/terminal/pull/2235, https://github.com/nattiini45/caotang/issues/189, https://github.com/anthropics/claude-code/issues/93354, https://kb.parallels.com/116171, https://bugzilla.mozilla.org/show_bug.cgi?id=1976320, https://code.visualstudio.com/docs/reference/default-keybindings, https://adrianroselli.com/2026/01/brief-note-on-application-keyboard-shortcuts.html, https://afb.org/aw/spring2024/getting-started-nvda-web-accessibility, https://lists.w3.org/Archives/Public/w3c-wai-ig/2020AprJun/0010.html, https://support.microsoft.com/en-US/accessibility/windows/narrator/welcome-to-the-new-standard-keyboard-layout-for-narrator, https://help.gnome.org/users/orca/stable/howto_the_orca_modifier.html

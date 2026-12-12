@@ -1,6 +1,6 @@
 ---
 created: 2026-11-27
-last_updated: 2026-12-11
+last_updated: 2026-12-12
 ---
 
 # tessellae — pruebas aisladas
@@ -39,6 +39,12 @@ Paso 1 del TODO de `state.md`. Diseño aprobado por mykl el 2026-11-27. Banco en
 11. Xiaomi: hoja de móvil y botón atrás de Android, con `<dialog>`, `popover` y CloseWatcher. Confirmada por mykl el 2026-11-29
 12. Elemento personalizado sin sombra movido con `moveBefore()`: estado con `connectedMoveCallback` e id de ARIA en un solo árbol. Acordada con mykl el 2026-12-11; diseño aprobado el mismo día
 13. NVDA: aislamiento de texto bidireccional en anuncios y `aria-label`; nombre árabe dentro de una frase inglesa, sin nada, con FSI y PDI, y con `aria-labelledby` a elementos con `dir="auto"`. Acordada con mykl el 2026-12-11; diseño aprobado y lanzamiento confirmado el mismo día
+14. Teclado real: qué combinaciones candidatas llegan a la página y si `preventDefault()` retiene la acción del navegador, en Chrome, Edge y Firefox instalados en Windows, con perfil limpio. Aceptada por mykl el 2026-12-12 (`docs/spec-dom.md`, 11)
+   - Excepción a las reglas: sin Playwright, porque la entrada sintética no pasa por los atajos del navegador. Pulsa mykl; `14-teclas/servir.mjs` sirve la página y guarda `resultados/14-teclas-<navegador>.json`
+   - «Llega»: un `keydown` con ese `code` y esos modificadores. «Retenida»: tras `preventDefault()`, la página sigue con el foco y visible 1,2 s
+   - Controles: Ctrl+T no puede quedar retenida (lo reserva el navegador); Mayús+flecha derecha sobre el botón tiene que llegar y quedar retenida. Comprobado con teclas simuladas que la página marca la pasada como no válida cuando Ctrl+T queda retenida
+   - Cambio de idioma del teclado con Alt+Mayús: tecla Ñ al principio y al final, y `getLayoutMap()` antes y después de cada Alt+Mayús en Chrome y Edge. Solo mide algo con un segundo idioma de teclado instalado en Windows
+   - Primera pasada sin lector. Con NVDA, después y confirmándolo antes con mykl. Mac y Linux, pendientes
 
 ## Resultados
 

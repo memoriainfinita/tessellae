@@ -1,6 +1,6 @@
 ---
 created: 2026-12-10
-last_updated: 2026-12-11
+last_updated: 2026-12-12
 ---
 
 # tessellae — spec técnica
@@ -277,6 +277,8 @@ Versión más nueva que la conocida, migración que lanza un error o comprobacio
 - Reasignable por la app y por el usuario; lo del usuario, en las preferencias (`prd.md`, Teclado; mykl)
 - Sin atajos de una sola letra (`prd.md`, Teclado)
 - Las teclas las escucha la capa DOM (mykl)
+- Cada atajo lleva su ámbito: todo el dock, o solo los controles del dock (mykl, 2026-12-12; `spec-dom.md`, 11)
+- Admite acordes de dos pasos; ninguno de serie (mykl, 2026-12-12; `prd.md`, Teclado)
 - [PENDIENTE: combinaciones de serie, más allá de las del PRD, en `spec-dom.md`, 11]
 
 ### Catálogo
