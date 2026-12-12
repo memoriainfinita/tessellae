@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>15 umbral</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; font: 16px system-ui, sans-serif; }
+  .diana { position: absolute; left: 20px; right: 20px; height: 80px; display: flex; align-items: center;
+           padding-inline: 16px; border: 2px solid #333; box-sizing: border-box; background: #eef; }
+  /* Like a dock tab: no browser panning or text selection on it. */
+  #dock { top: 40px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  /* Control: the browser's default handling. */
+  #nativo { top: 160px; }
+  #estado { position: absolute; bottom: 20px; left: 20px; font-size: 12px; color: #555; }
+</style>
+</head>
+<body>
+<!-- 15: touch hold thresholds on the phone. Two tab-sized targets: #dock with
+     touch-action none and no selection (as a dock tab would be), #nativo with the
+     browser defaults. Every pointer, touch, contextmenu, selectstart and click event is
+     logged with performance.now(). The runner drives real Android touches by adb and
+     tells the page which gesture comes next by polling (/orden); the page answers with
+     the previous gesture's log and the targets' rects (/listo). contextmenu is
+     recorded and its native menu suppressed, so it does not cover the next gesture. -->
+<div id="dock" class="diana">Pestaña del dock</div>
+<div id="nativo" class="diana">Pestaña con lo del navegador</div>
+<div id="estado">esperando</div>
+<script>
+let seq = -1;
+let eventos = [];
+const $estado = document.getElementById('estado');
+
+function diana(t) {
+  const el = t instanceof Element ? t.closest('[id]') : null;
+  return el ? el.id : (t?.nodeName ?? null);
+}
+function anotar(e) {
+  const x = e.clientX ?? e.changedTouches?.[0]?.clientX ?? null;
+  const y = e.clientY ?? e.changedTouches?.[0]?.clientY ?? null;
+  eventos.push({ tipo: e.type, t: Math.round(performance.now() * 10) / 10, diana: diana(e.target),
+    x, y, puntero: e.pointerType ?? null, cancelable: e.cancelable });
+  if (e.type === 'contextmenu') e.preventDefault();
+}
+for (const tipo of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'gotpointercapture', 'lostpointercapture',
+  'touchstart', 'touchmove', 'touchend', 'touchcancel', 'contextmenu', 'selectstart', 'click']) {
+  window.addEventListener(tipo, anotar, { capture: true, passive: tipo !== 'contextmenu' });
+}
+
+function rects() {
+  const r = (id) => { const b = document.getElementById(id).getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; };
+  return { dock: r('dock'), nativo: r('nativo'), vw: innerWidth, vh: innerHeight };
+}
+
+async function sondear() {
+  try {
+    const orden = await (await fetch('/orden', { cache: 'no-store' })).json();
+    if (orden.seq !== seq) {
+      const previo = { seq, eventos };
+      seq = orden.seq;
+      eventos = [];
+      // A selection left by the previous gesture changes what the next long press does.
+      getSelection()?.removeAllRanges();
+      $estado.textContent = `${orden.seq} ${orden.id}`;
+      await fetch('/listo', { method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ previo, seq, dianas: rects(), dpr: devicePixelRatio, ua: navigator.userAgent }) });
+    }
+  } catch {}
+  setTimeout(sondear, 120);
+}
+sondear();
+</script>
+</body>
+</html>

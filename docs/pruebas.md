@@ -45,6 +45,10 @@ Paso 1 del TODO de `state.md`. Diseño aprobado por mykl el 2026-11-27. Banco en
    - Controles: Ctrl+T no puede quedar retenida (lo reserva el navegador); Mayús+flecha derecha sobre el botón tiene que llegar y quedar retenida. Comprobado con teclas simuladas que la página marca la pasada como no válida cuando Ctrl+T queda retenida
    - Cambio de idioma del teclado con Alt+Mayús: tecla Ñ al principio y al final, y `getLayoutMap()` antes y después de cada Alt+Mayús en Chrome y Edge. Solo mide algo con un segundo idioma de teclado instalado en Windows
    - Primera pasada sin lector. Con NVDA, después y confirmándolo antes con mykl. Mac y Linux, pendientes
+15. Xiaomi: umbrales del arrastre táctil y de la pulsación larga, medidos juntos. Diseño aprobado y lanzamiento confirmado por mykl el 2026-12-12 (`docs/spec-dom.md`, 6)
+   - Toques reales por adb; la página pregunta al script qué gesto toca y le manda lo que vio, sin CDP (`15-umbral/prueba.mjs`)
+   - Dos dianas del tamaño de una pestaña: `#dock`, con `touch-action: none` y sin selección, y `#nativo`, con lo del navegador
+   - Controles: un toque da `click` y ningún `contextmenu` en las dos; mantener 1200 ms en `#nativo` da `contextmenu`
 
 ## Resultados
 
@@ -327,3 +331,25 @@ Controles:
 - **Mayúsculas:** con Alt+Mayús+letra, `key` salió en minúscula en Chrome y en mayúscula en Edge y Firefox (en Chrome quizá con Bloq Mayús activo; sin comprobar). Las letras se comparan sin distinguir mayúsculas
 - `getModifierState('AltGraph')` dio falso en todas
 - Sin medir: el cambio de idioma con Alt+Mayús (un solo teclado instalado), la tecla de menú, Mac, Linux y con lector de pantalla
+
+### 15. Xiaomi: umbrales del arrastre y de la pulsación larga
+
+2026-12-12. Xiaomi 24094RAD4G (Android 15), `long_press_timeout` del sistema 400 ms (leído, sin cambiar). Chrome 158 y Firefox 161 de Android. Tres repeticiones de cada gesto (`15-umbral-chrome.json`, `15-umbral-firefox-swipe.json`).
+
+Pasadas que no cuentan, guardadas:
+
+- Chrome, primera (`15-umbral-chrome-control-roto.json`): la selección de texto que dejaba un gesto en `#nativo` cambiaba lo que hacía la pulsación larga siguiente, y el control falló. La página borra ahora la selección antes de cada gesto
+- Firefox con `input motionevent` (`15-umbral-firefox-motionevent.json`): Firefox recibe el UP y los MOVE de `motionevent` solo cuando empieza el toque siguiente, así que no se pueden medir duraciones. Con `input tap` y `input swipe` llegan a tiempo. Lo único que vale de esa pasada: `contextmenu` a 496-504 ms del DOWN
+- En Firefox no se midió mantener y después mover: `input swipe` no sabe esperar quieto y luego moverse
+
+| Gesto | Chrome, `#dock` | Chrome, `#nativo` | Firefox, `#dock` | Firefox, `#nativo` |
+|---|---|---|---|---|
+| Toque, 200 y 350 ms quieto | `click` | `click`; empieza una selección | `click` | `click` |
+| 500, 800 y 1200 ms quieto | `contextmenu` a 493-499 ms; sin `click` | `contextmenu` a 494-499 ms y `pointercancel` justo después (503-514 ms) | `contextmenu` a 497-502 ms; sin `click` | igual; dos veces a 500 ms soltó antes y dio `click` |
+| 350 ms quieto y mover 60 px | primer `pointermove` a 386-407 ms; ni `contextmenu` ni `pointercancel` | `pointercancel` al moverse (el navegador desplaza) | sin medir | sin medir |
+| 600 ms quieto y mover 60 px | `contextmenu` a 496-498 ms y después los `pointermove`, sin `pointercancel` | `contextmenu` y `pointercancel` | sin medir | sin medir |
+
+- **La pulsación larga del navegador llega a unos 500 ms en los dos**, aunque el sistema dice 400. Si sigue el ajuste de accesibilidad «retardo de mantener pulsado», no se ha comprobado: habría que cambiar ese ajuste
+- **Con `touch-action: none` y sin selección, el puntero sigue vivo tras el `contextmenu`**: lo que se mueva después llega como `pointermove`, sin `pointercancel`. Sin ellos, el navegador cancela el puntero al moverse o al llegar la pulsación larga y empieza a seleccionar texto
+- **Moverse antes de los 500 ms anula la pulsación larga** en Chrome: con 350 ms quieto y mover, no hay `contextmenu`
+- adb sostiene unos 35 ms más de lo pedido con `motionevent` (350 → 383-390) y casi exacto con `swipe`

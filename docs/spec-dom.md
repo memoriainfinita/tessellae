@@ -121,7 +121,13 @@ Paso 3 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/
 - Copia que sigue al puntero, marca de inserción, raya del separador al soltar, guías e imán (`prd.md`, Pestañas; Arrastre; Separadores)
 - Ctrl (Cmd en Mac) durante el arrastre suelta el imán de las flotantes (`spec.md`, 1)
 - Traer algo de fuera crea un panel; sin arrastre, la orden «abrir aquí». Con dedo o lápiz no llega desde fuera de la página (`prd.md`, Arrastre)
-- `[PENDIENTE: umbrales del arrastre táctil y de la pulsación larga del menú, medidos juntos en el Xiaomi (mykl). Probado solo el arrastre tras 350 ms (`pruebas.md`, 8)]`
+- Umbrales táctiles, fijados juntos (mykl, 2026-12-12; `pruebas.md`, 8 y 15):
+  - Menú por pulsación larga: el evento `contextmenu` del navegador, sin temporizador propio. En Chrome y Firefox de Android llega a unos 500 ms
+  - Arrastre: empieza al moverse tras 350 ms quieto. Movimiento mínimo, 8 px CSS, como el de Android (8 dp; sin medir)
+  - Mover antes de los 350 ms no arrastra; si la tira de pestañas desborda en modo desplazamiento, la desplaza el dock
+  - Mover con el menú ya abierto lo cierra y empieza el arrastre: el puntero sigue vivo tras el `contextmenu`
+  - Pestañas, separadores y asas con `touch-action: none` y `user-select: none`: sin ellos, el navegador cancela el puntero y selecciona texto
+- `[PENDIENTE: si el contextmenu sigue el ajuste de accesibilidad «retardo de mantener pulsado» (pide cambiar ese ajuste); mantener y luego mover en Firefox de Android, con el dedo]`
 
 ## 7. Derecha a izquierda
 
@@ -195,5 +201,5 @@ Investigación en `investigacion.md`, Atajos de teclado.
 - Patrón accesible de la rejilla (`state.md`, Aparte)
 - TalkBack: abrir la hoja con doble toque y su gesto de atrás (`pruebas.md`, 11)
 - Derecha a izquierda con alguien que lea árabe o hebreo (`state.md`, Aparte)
-- Umbrales táctiles (sección 6)
+- Pulsación larga y ajuste de accesibilidad; mantener y mover en Firefox de Android (sección 6)
 - Atajos con NVDA (confirmándolo antes con mykl), con un segundo idioma de teclado, en Mac y Linux, y VO+Mayús+M (sección 11)

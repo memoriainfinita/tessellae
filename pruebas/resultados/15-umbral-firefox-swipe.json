@@ -1,0 +1,3133 @@
+{
+  "id": "15-umbral-firefox-swipe",
+  "date": "2026-12-12T01:37:49.022Z",
+  "motor": "firefox",
+  "via": "swipe",
+  "valida": true,
+  "repeticiones": 3,
+  "ua": "Mozilla/5.0 (Android 15; Mobile; rv:161.0) Gecko/161.0 Firefox/161.0",
+  "dpr": 3.75,
+  "longPressTimeout": "400",
+  "pantalla": {
+    "W": 1080,
+    "H": 2400
+  },
+  "desfase": {
+    "x": 0,
+    "y": 78.13333129882812
+  },
+  "dianas": {
+    "dock": {
+      "x": 20,
+      "y": 40,
+      "w": 248,
+      "h": 80
+    },
+    "nativo": {
+      "x": 20,
+      "y": 160,
+      "w": 248,
+      "h": 80
+    },
+    "vw": 288,
+    "vh": 525
+  },
+  "resultados": [
+    {
+      "rep": 1,
+      "diana": "dock",
+      "gesto": "tap",
+      "enDiana": true,
+      "sostenidoMs": 3,
+      "contextmenuMs": null,
+      "pointercancelMs": null,
+      "primerMoveMs": null,
+      "click": true,
+      "selectstart": false,
+      "cuenta": {
+        "pointerdown": 1,
+        "touchstart": 1,
+        "gotpointercapture": 1,
+        "pointerup": 1,
+        "lostpointercapture": 1,
+        "touchend": 1,
+        "click": 1
+      },
+      "eventos": [
+        {
+          "tipo": "pointerdown",
+          "t": 3491,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "touchstart",
+          "t": 3491,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "gotpointercapture",
+          "t": 3494,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "pointerup",
+          "t": 3494,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "lostpointercapture",
+          "t": 3494,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "touchend",
+          "t": 3494,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "click",
+          "t": 3495,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        }
+      ]
+    },
+    {
+      "rep": 1,
+      "diana": "dock",
+      "gesto": "h200",
+      "enDiana": true,
+      "sostenidoMs": 201,
+      "contextmenuMs": null,
+      "pointercancelMs": null,
+      "primerMoveMs": null,
+      "click": true,
+      "selectstart": false,
+      "cuenta": {
+        "pointerdown": 1,
+        "touchstart": 1,
+        "gotpointercapture": 1,
+        "pointerup": 1,
+        "lostpointercapture": 1,
+        "touchend": 1,
+        "click": 1
+      },
+      "eventos": [
+        {
+          "tipo": "pointerdown",
+          "t": 4946,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "touchstart",
+          "t": 4946,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "gotpointercapture",
+          "t": 5147,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "pointerup",
+          "t": 5147,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "lostpointercapture",
+          "t": 5147,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "touchend",
+          "t": 5147,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "click",
+          "t": 5148,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        }
+      ]
+    },
+    {
+      "rep": 1,
+      "diana": "dock",
+      "gesto": "h350",
+      "enDiana": true,
+      "sostenidoMs": 348,
+      "contextmenuMs": null,
+      "pointercancelMs": null,
+      "primerMoveMs": null,
+      "click": true,
+      "selectstart": false,
+      "cuenta": {
+        "pointerdown": 1,
+        "touchstart": 1,
+        "gotpointercapture": 1,
+        "pointerup": 1,
+        "lostpointercapture": 1,
+        "touchend": 1,
+        "click": 1
+      },
+      "eventos": [
+        {
+          "tipo": "pointerdown",
+          "t": 6628,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "touchstart",
+          "t": 6628,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "gotpointercapture",
+          "t": 6976,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "pointerup",
+          "t": 6976,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "lostpointercapture",
+          "t": 6976,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "touchend",
+          "t": 6976,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "click",
+          "t": 6977,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        }
+      ]
+    },
+    {
+      "rep": 1,
+      "diana": "dock",
+      "gesto": "h500",
+      "enDiana": true,
+      "sostenidoMs": 501,
+      "contextmenuMs": 497,
+      "pointercancelMs": null,
+      "primerMoveMs": null,
+      "click": false,
+      "selectstart": false,
+      "cuenta": {
+        "pointerdown": 1,
+        "touchstart": 1,
+        "gotpointercapture": 1,
+        "contextmenu": 1,
+        "pointerup": 1,
+        "lostpointercapture": 1,
+        "touchend": 1
+      },
+      "eventos": [
+        {
+          "tipo": "pointerdown",
+          "t": 8437,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "touchstart",
+          "t": 8437,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "gotpointercapture",
+          "t": 8934,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "contextmenu",
+          "t": 8934,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "pointerup",
+          "t": 8938,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "lostpointercapture",
+          "t": 8938,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "touchend",
+          "t": 8938,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": null,
+          "cancelable": false
+        }
+      ]
+    },
+    {
+      "rep": 1,
+      "diana": "dock",
+      "gesto": "h800",
+      "enDiana": true,
+      "sostenidoMs": 804,
+      "contextmenuMs": 500,
+      "pointercancelMs": null,
+      "primerMoveMs": null,
+      "click": false,
+      "selectstart": false,
+      "cuenta": {
+        "pointerdown": 1,
+        "touchstart": 1,
+        "gotpointercapture": 1,
+        "contextmenu": 1,
+        "pointerup": 1,
+        "lostpointercapture": 1,
+        "touchend": 1
+      },
+      "eventos": [
+        {
+          "tipo": "pointerdown",
+          "t": 10431,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "touchstart",
+          "t": 10432,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "gotpointercapture",
+          "t": 10930,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "contextmenu",
+          "t": 10931,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "pointerup",
+          "t": 11235,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "lostpointercapture",
+          "t": 11235,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "touchend",
+          "t": 11235,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": null,
+          "cancelable": false
+        }
+      ]
+    },
+    {
+      "rep": 1,
+      "diana": "dock",
+      "gesto": "h1200",
+      "enDiana": true,
+      "sostenidoMs": 1199,
+      "contextmenuMs": 498,
+      "pointercancelMs": null,
+      "primerMoveMs": null,
+      "click": false,
+      "selectstart": false,
+      "cuenta": {
+        "pointerdown": 1,
+        "touchstart": 1,
+        "gotpointercapture": 1,
+        "contextmenu": 1,
+        "pointerup": 1,
+        "lostpointercapture": 1,
+        "touchend": 1
+      },
+      "eventos": [
+        {
+          "tipo": "pointerdown",
+          "t": 12726,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "touchstart",
+          "t": 12726,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "gotpointercapture",
+          "t": 13224,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "contextmenu",
+          "t": 13224,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "pointerup",
+          "t": 13925,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "lostpointercapture",
+          "t": 13925,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "touchend",
+          "t": 13926,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": null,
+          "cancelable": false
+        }
+      ]
+    },
+    {
+      "rep": 1,
+      "diana": "nativo",
+      "gesto": "tap",
+      "enDiana": true,
+      "sostenidoMs": 1,
+      "contextmenuMs": null,
+      "pointercancelMs": null,
+      "primerMoveMs": null,
+      "click": true,
+      "selectstart": false,
+      "cuenta": {
+        "pointerdown": 1,
+        "touchstart": 1,
+        "gotpointercapture": 1,
+        "pointerup": 1,
+        "lostpointercapture": 1,
+        "touchend": 1,
+        "click": 1
+      },
+      "eventos": [
+        {
+          "tipo": "pointerdown",
+          "t": 15426,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "touchstart",
+          "t": 15426,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "gotpointercapture",
+          "t": 15427,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "pointerup",
+          "t": 15427,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "lostpointercapture",
+          "t": 15427,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "touchend",
+          "t": 15427,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "click",
+          "t": 15436,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        }
+      ]
+    },
+    {
+      "rep": 1,
+      "diana": "nativo",
+      "gesto": "h200",
+      "enDiana": true,
+      "sostenidoMs": 200,
+      "contextmenuMs": null,
+      "pointercancelMs": null,
+      "primerMoveMs": null,
+      "click": true,
+      "selectstart": false,
+      "cuenta": {
+        "pointerdown": 1,
+        "touchstart": 1,
+        "gotpointercapture": 1,
+        "pointerup": 1,
+        "lostpointercapture": 1,
+        "touchend": 1,
+        "click": 1
+      },
+      "eventos": [
+        {
+          "tipo": "pointerdown",
+          "t": 16992,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "touchstart",
+          "t": 16992,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "gotpointercapture",
+          "t": 17191,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "pointerup",
+          "t": 17192,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "lostpointercapture",
+          "t": 17192,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "touchend",
+          "t": 17192,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "click",
+          "t": 17193,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        }
+      ]
+    },
+    {
+      "rep": 1,
+      "diana": "nativo",
+      "gesto": "h350",
+      "enDiana": true,
+      "sostenidoMs": 361,
+      "contextmenuMs": null,
+      "pointercancelMs": null,
+      "primerMoveMs": null,
+      "click": true,
+      "selectstart": false,
+      "cuenta": {
+        "pointerdown": 1,
+        "touchstart": 1,
+        "gotpointercapture": 1,
+        "pointerup": 1,
+        "lostpointercapture": 1,
+        "touchend": 1,
+        "click": 1
+      },
+      "eventos": [
+        {
+          "tipo": "pointerdown",
+          "t": 18671,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "touchstart",
+          "t": 18671,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "gotpointercapture",
+          "t": 19032,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "pointerup",
+          "t": 19032,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "lostpointercapture",
+          "t": 19032,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "touchend",
+          "t": 19032,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "click",
+          "t": 19034,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        }
+      ]
+    },
+    {
+      "rep": 1,
+      "diana": "nativo",
+      "gesto": "h500",
+      "enDiana": true,
+      "sostenidoMs": 500,
+      "contextmenuMs": 498,
+      "pointercancelMs": null,
+      "primerMoveMs": null,
+      "click": false,
+      "selectstart": false,
+      "cuenta": {
+        "pointerdown": 1,
+        "touchstart": 1,
+        "gotpointercapture": 1,
+        "contextmenu": 1,
+        "pointerup": 1,
+        "lostpointercapture": 1,
+        "touchend": 1
+      },
+      "eventos": [
+        {
+          "tipo": "pointerdown",
+          "t": 20541,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "touchstart",
+          "t": 20541,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "gotpointercapture",
+          "t": 21039,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "contextmenu",
+          "t": 21039,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "pointerup",
+          "t": 21041,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "lostpointercapture",
+          "t": 21042,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "touchend",
+          "t": 21042,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": null,
+          "cancelable": false
+        }
+      ]
+    },
+    {
+      "rep": 1,
+      "diana": "nativo",
+      "gesto": "h800",
+      "enDiana": true,
+      "sostenidoMs": 799,
+      "contextmenuMs": 499,
+      "pointercancelMs": null,
+      "primerMoveMs": null,
+      "click": false,
+      "selectstart": false,
+      "cuenta": {
+        "pointerdown": 1,
+        "touchstart": 1,
+        "gotpointercapture": 1,
+        "contextmenu": 1,
+        "pointerup": 1,
+        "lostpointercapture": 1,
+        "touchend": 1
+      },
+      "eventos": [
+        {
+          "tipo": "pointerdown",
+          "t": 22587,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "touchstart",
+          "t": 22587,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "gotpointercapture",
+          "t": 23086,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "contextmenu",
+          "t": 23086,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "pointerup",
+          "t": 23386,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "lostpointercapture",
+          "t": 23386,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "touchend",
+          "t": 23386,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": null,
+          "cancelable": false
+        }
+      ]
+    },
+    {
+      "rep": 1,
+      "diana": "nativo",
+      "gesto": "h1200",
+      "enDiana": true,
+      "sostenidoMs": 1208,
+      "contextmenuMs": 500,
+      "pointercancelMs": null,
+      "primerMoveMs": null,
+      "click": false,
+      "selectstart": false,
+      "cuenta": {
+        "pointerdown": 1,
+        "touchstart": 1,
+        "gotpointercapture": 1,
+        "contextmenu": 1,
+        "pointerup": 1,
+        "lostpointercapture": 1,
+        "touchend": 1
+      },
+      "eventos": [
+        {
+          "tipo": "pointerdown",
+          "t": 24856,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "touchstart",
+          "t": 24856,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "gotpointercapture",
+          "t": 25356,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "contextmenu",
+          "t": 25356,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "pointerup",
+          "t": 26064,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "lostpointercapture",
+          "t": 26064,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "touchend",
+          "t": 26064,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": null,
+          "cancelable": false
+        }
+      ]
+    },
+    {
+      "rep": 2,
+      "diana": "dock",
+      "gesto": "tap",
+      "enDiana": true,
+      "sostenidoMs": 3,
+      "contextmenuMs": null,
+      "pointercancelMs": null,
+      "primerMoveMs": null,
+      "click": true,
+      "selectstart": false,
+      "cuenta": {
+        "pointerdown": 1,
+        "touchstart": 1,
+        "gotpointercapture": 1,
+        "pointerup": 1,
+        "lostpointercapture": 1,
+        "touchend": 1,
+        "click": 1
+      },
+      "eventos": [
+        {
+          "tipo": "pointerdown",
+          "t": 27621,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "touchstart",
+          "t": 27621,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "gotpointercapture",
+          "t": 27624,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "pointerup",
+          "t": 27624,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "lostpointercapture",
+          "t": 27624,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "touchend",
+          "t": 27624,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "click",
+          "t": 27626,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        }
+      ]
+    },
+    {
+      "rep": 2,
+      "diana": "dock",
+      "gesto": "h200",
+      "enDiana": true,
+      "sostenidoMs": 200,
+      "contextmenuMs": null,
+      "pointercancelMs": null,
+      "primerMoveMs": null,
+      "click": true,
+      "selectstart": false,
+      "cuenta": {
+        "pointerdown": 1,
+        "touchstart": 1,
+        "gotpointercapture": 1,
+        "pointerup": 1,
+        "lostpointercapture": 1,
+        "touchend": 1,
+        "click": 1
+      },
+      "eventos": [
+        {
+          "tipo": "pointerdown",
+          "t": 29055,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "touchstart",
+          "t": 29055,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "gotpointercapture",
+          "t": 29255,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "pointerup",
+          "t": 29255,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "lostpointercapture",
+          "t": 29255,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "touchend",
+          "t": 29255,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "click",
+          "t": 29256,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        }
+      ]
+    },
+    {
+      "rep": 2,
+      "diana": "dock",
+      "gesto": "h350",
+      "enDiana": true,
+      "sostenidoMs": 360,
+      "contextmenuMs": null,
+      "pointercancelMs": null,
+      "primerMoveMs": null,
+      "click": true,
+      "selectstart": false,
+      "cuenta": {
+        "pointerdown": 1,
+        "touchstart": 1,
+        "gotpointercapture": 1,
+        "pointerup": 1,
+        "lostpointercapture": 1,
+        "touchend": 1,
+        "click": 1
+      },
+      "eventos": [
+        {
+          "tipo": "pointerdown",
+          "t": 30741,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "touchstart",
+          "t": 30741,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "gotpointercapture",
+          "t": 31100,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "pointerup",
+          "t": 31101,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "lostpointercapture",
+          "t": 31101,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "touchend",
+          "t": 31101,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "click",
+          "t": 31102,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        }
+      ]
+    },
+    {
+      "rep": 2,
+      "diana": "dock",
+      "gesto": "h500",
+      "enDiana": true,
+      "sostenidoMs": 500,
+      "contextmenuMs": 498,
+      "pointercancelMs": null,
+      "primerMoveMs": null,
+      "click": false,
+      "selectstart": false,
+      "cuenta": {
+        "pointerdown": 1,
+        "touchstart": 1,
+        "gotpointercapture": 1,
+        "contextmenu": 1,
+        "pointerup": 1,
+        "lostpointercapture": 1,
+        "touchend": 1
+      },
+      "eventos": [
+        {
+          "tipo": "pointerdown",
+          "t": 32596,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "touchstart",
+          "t": 32596,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "gotpointercapture",
+          "t": 33094,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "contextmenu",
+          "t": 33094,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "pointerup",
+          "t": 33096,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "lostpointercapture",
+          "t": 33096,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "touchend",
+          "t": 33096,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": null,
+          "cancelable": false
+        }
+      ]
+    },
+    {
+      "rep": 2,
+      "diana": "dock",
+      "gesto": "h800",
+      "enDiana": true,
+      "sostenidoMs": 800,
+      "contextmenuMs": 497,
+      "pointercancelMs": null,
+      "primerMoveMs": null,
+      "click": false,
+      "selectstart": false,
+      "cuenta": {
+        "pointerdown": 1,
+        "touchstart": 1,
+        "gotpointercapture": 1,
+        "contextmenu": 1,
+        "pointerup": 1,
+        "lostpointercapture": 1,
+        "touchend": 1
+      },
+      "eventos": [
+        {
+          "tipo": "pointerdown",
+          "t": 34623,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "touchstart",
+          "t": 34623,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "gotpointercapture",
+          "t": 35120,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "contextmenu",
+          "t": 35120,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "pointerup",
+          "t": 35423,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "lostpointercapture",
+          "t": 35423,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "touchend",
+          "t": 35423,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": null,
+          "cancelable": false
+        }
+      ]
+    },
+    {
+      "rep": 2,
+      "diana": "dock",
+      "gesto": "h1200",
+      "enDiana": true,
+      "sostenidoMs": 1202,
+      "contextmenuMs": 500,
+      "pointercancelMs": null,
+      "primerMoveMs": null,
+      "click": false,
+      "selectstart": false,
+      "cuenta": {
+        "pointerdown": 1,
+        "touchstart": 1,
+        "gotpointercapture": 1,
+        "contextmenu": 1,
+        "pointerup": 1,
+        "lostpointercapture": 1,
+        "touchend": 1
+      },
+      "eventos": [
+        {
+          "tipo": "pointerdown",
+          "t": 36950,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "touchstart",
+          "t": 36951,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "gotpointercapture",
+          "t": 37450,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "contextmenu",
+          "t": 37450,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "pointerup",
+          "t": 38152,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "lostpointercapture",
+          "t": 38152,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "touchend",
+          "t": 38152,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": null,
+          "cancelable": false
+        }
+      ]
+    },
+    {
+      "rep": 2,
+      "diana": "nativo",
+      "gesto": "tap",
+      "enDiana": true,
+      "sostenidoMs": 2,
+      "contextmenuMs": null,
+      "pointercancelMs": null,
+      "primerMoveMs": null,
+      "click": true,
+      "selectstart": false,
+      "cuenta": {
+        "pointerdown": 1,
+        "touchstart": 1,
+        "gotpointercapture": 1,
+        "pointerup": 1,
+        "lostpointercapture": 1,
+        "touchend": 1,
+        "click": 1
+      },
+      "eventos": [
+        {
+          "tipo": "pointerdown",
+          "t": 39668,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "touchstart",
+          "t": 39668,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "gotpointercapture",
+          "t": 39670,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "pointerup",
+          "t": 39670,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "lostpointercapture",
+          "t": 39670,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "touchend",
+          "t": 39670,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "click",
+          "t": 39678,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        }
+      ]
+    },
+    {
+      "rep": 2,
+      "diana": "nativo",
+      "gesto": "h200",
+      "enDiana": true,
+      "sostenidoMs": 211,
+      "contextmenuMs": null,
+      "pointercancelMs": null,
+      "primerMoveMs": null,
+      "click": true,
+      "selectstart": false,
+      "cuenta": {
+        "pointerdown": 1,
+        "touchstart": 1,
+        "gotpointercapture": 1,
+        "pointerup": 1,
+        "lostpointercapture": 1,
+        "touchend": 1,
+        "click": 1
+      },
+      "eventos": [
+        {
+          "tipo": "pointerdown",
+          "t": 41200,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "touchstart",
+          "t": 41200,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "gotpointercapture",
+          "t": 41410,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "pointerup",
+          "t": 41411,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "lostpointercapture",
+          "t": 41411,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "touchend",
+          "t": 41411,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "click",
+          "t": 41411,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        }
+      ]
+    },
+    {
+      "rep": 2,
+      "diana": "nativo",
+      "gesto": "h350",
+      "enDiana": true,
+      "sostenidoMs": 350,
+      "contextmenuMs": null,
+      "pointercancelMs": null,
+      "primerMoveMs": null,
+      "click": true,
+      "selectstart": false,
+      "cuenta": {
+        "pointerdown": 1,
+        "touchstart": 1,
+        "gotpointercapture": 1,
+        "pointerup": 1,
+        "lostpointercapture": 1,
+        "touchend": 1,
+        "click": 1
+      },
+      "eventos": [
+        {
+          "tipo": "pointerdown",
+          "t": 42888,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "touchstart",
+          "t": 42888,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "gotpointercapture",
+          "t": 43237,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "pointerup",
+          "t": 43238,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "lostpointercapture",
+          "t": 43238,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "touchend",
+          "t": 43239,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "click",
+          "t": 43240,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        }
+      ]
+    },
+    {
+      "rep": 2,
+      "diana": "nativo",
+      "gesto": "h500",
+      "enDiana": true,
+      "sostenidoMs": 498,
+      "contextmenuMs": null,
+      "pointercancelMs": null,
+      "primerMoveMs": null,
+      "click": true,
+      "selectstart": false,
+      "cuenta": {
+        "pointerdown": 1,
+        "touchstart": 1,
+        "gotpointercapture": 1,
+        "pointerup": 1,
+        "lostpointercapture": 1,
+        "touchend": 1,
+        "click": 1
+      },
+      "eventos": [
+        {
+          "tipo": "pointerdown",
+          "t": 44702,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "touchstart",
+          "t": 44702,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "gotpointercapture",
+          "t": 45200,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "pointerup",
+          "t": 45200,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "lostpointercapture",
+          "t": 45200,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "touchend",
+          "t": 45200,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "click",
+          "t": 45201,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        }
+      ]
+    },
+    {
+      "rep": 2,
+      "diana": "nativo",
+      "gesto": "h800",
+      "enDiana": true,
+      "sostenidoMs": 812,
+      "contextmenuMs": 499,
+      "pointercancelMs": null,
+      "primerMoveMs": null,
+      "click": false,
+      "selectstart": false,
+      "cuenta": {
+        "pointerdown": 1,
+        "touchstart": 1,
+        "gotpointercapture": 1,
+        "contextmenu": 1,
+        "pointerup": 1,
+        "lostpointercapture": 1,
+        "touchend": 1
+      },
+      "eventos": [
+        {
+          "tipo": "pointerdown",
+          "t": 46732,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "touchstart",
+          "t": 46732,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "gotpointercapture",
+          "t": 47231,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "contextmenu",
+          "t": 47231,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "pointerup",
+          "t": 47544,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "lostpointercapture",
+          "t": 47544,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "touchend",
+          "t": 47545,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": null,
+          "cancelable": false
+        }
+      ]
+    },
+    {
+      "rep": 2,
+      "diana": "nativo",
+      "gesto": "h1200",
+      "enDiana": true,
+      "sostenidoMs": 1197,
+      "contextmenuMs": 499,
+      "pointercancelMs": null,
+      "primerMoveMs": null,
+      "click": false,
+      "selectstart": false,
+      "cuenta": {
+        "pointerdown": 1,
+        "touchstart": 1,
+        "gotpointercapture": 1,
+        "contextmenu": 1,
+        "pointerup": 1,
+        "lostpointercapture": 1,
+        "touchend": 1
+      },
+      "eventos": [
+        {
+          "tipo": "pointerdown",
+          "t": 48942,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "touchstart",
+          "t": 48942,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "gotpointercapture",
+          "t": 49441,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "contextmenu",
+          "t": 49441,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "pointerup",
+          "t": 50139,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "lostpointercapture",
+          "t": 50139,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "touchend",
+          "t": 50139,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": null,
+          "cancelable": false
+        }
+      ]
+    },
+    {
+      "rep": 3,
+      "diana": "dock",
+      "gesto": "tap",
+      "enDiana": true,
+      "sostenidoMs": 2,
+      "contextmenuMs": null,
+      "pointercancelMs": null,
+      "primerMoveMs": null,
+      "click": true,
+      "selectstart": false,
+      "cuenta": {
+        "pointerdown": 1,
+        "touchstart": 1,
+        "gotpointercapture": 1,
+        "pointerup": 1,
+        "lostpointercapture": 1,
+        "touchend": 1,
+        "click": 1
+      },
+      "eventos": [
+        {
+          "tipo": "pointerdown",
+          "t": 51525,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "touchstart",
+          "t": 51525,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "gotpointercapture",
+          "t": 51527,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "pointerup",
+          "t": 51527,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "lostpointercapture",
+          "t": 51527,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "touchend",
+          "t": 51527,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "click",
+          "t": 51542,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        }
+      ]
+    },
+    {
+      "rep": 3,
+      "diana": "dock",
+      "gesto": "h200",
+      "enDiana": true,
+      "sostenidoMs": 211,
+      "contextmenuMs": null,
+      "pointercancelMs": null,
+      "primerMoveMs": null,
+      "click": true,
+      "selectstart": false,
+      "cuenta": {
+        "pointerdown": 1,
+        "touchstart": 1,
+        "gotpointercapture": 1,
+        "pointerup": 1,
+        "lostpointercapture": 1,
+        "touchend": 1,
+        "click": 1
+      },
+      "eventos": [
+        {
+          "tipo": "pointerdown",
+          "t": 52903,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "touchstart",
+          "t": 52903,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "gotpointercapture",
+          "t": 53113,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "pointerup",
+          "t": 53114,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "lostpointercapture",
+          "t": 53114,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "touchend",
+          "t": 53114,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "click",
+          "t": 53114,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        }
+      ]
+    },
+    {
+      "rep": 3,
+      "diana": "dock",
+      "gesto": "h350",
+      "enDiana": true,
+      "sostenidoMs": 351,
+      "contextmenuMs": null,
+      "pointercancelMs": null,
+      "primerMoveMs": null,
+      "click": true,
+      "selectstart": false,
+      "cuenta": {
+        "pointerdown": 1,
+        "touchstart": 1,
+        "gotpointercapture": 1,
+        "pointerup": 1,
+        "lostpointercapture": 1,
+        "touchend": 1,
+        "click": 1
+      },
+      "eventos": [
+        {
+          "tipo": "pointerdown",
+          "t": 54608,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "touchstart",
+          "t": 54608,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "gotpointercapture",
+          "t": 54959,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "pointerup",
+          "t": 54959,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "lostpointercapture",
+          "t": 54959,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "touchend",
+          "t": 54959,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "click",
+          "t": 54960,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        }
+      ]
+    },
+    {
+      "rep": 3,
+      "diana": "dock",
+      "gesto": "h500",
+      "enDiana": true,
+      "sostenidoMs": 500,
+      "contextmenuMs": 499,
+      "pointercancelMs": null,
+      "primerMoveMs": null,
+      "click": false,
+      "selectstart": false,
+      "cuenta": {
+        "pointerdown": 1,
+        "touchstart": 1,
+        "gotpointercapture": 1,
+        "contextmenu": 1,
+        "pointerup": 1,
+        "lostpointercapture": 1,
+        "touchend": 1
+      },
+      "eventos": [
+        {
+          "tipo": "pointerdown",
+          "t": 56404,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "touchstart",
+          "t": 56404,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "gotpointercapture",
+          "t": 56903,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "contextmenu",
+          "t": 56903,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "pointerup",
+          "t": 56904,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "lostpointercapture",
+          "t": 56904,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "touchend",
+          "t": 56904,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": null,
+          "cancelable": false
+        }
+      ]
+    },
+    {
+      "rep": 3,
+      "diana": "dock",
+      "gesto": "h800",
+      "enDiana": true,
+      "sostenidoMs": 804,
+      "contextmenuMs": 502,
+      "pointercancelMs": null,
+      "primerMoveMs": null,
+      "click": false,
+      "selectstart": false,
+      "cuenta": {
+        "pointerdown": 1,
+        "touchstart": 1,
+        "gotpointercapture": 1,
+        "contextmenu": 1,
+        "pointerup": 1,
+        "lostpointercapture": 1,
+        "touchend": 1
+      },
+      "eventos": [
+        {
+          "tipo": "pointerdown",
+          "t": 58398,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "touchstart",
+          "t": 58398,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "gotpointercapture",
+          "t": 58900,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "contextmenu",
+          "t": 58900,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "pointerup",
+          "t": 59202,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "lostpointercapture",
+          "t": 59202,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "touchend",
+          "t": 59202,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": null,
+          "cancelable": false
+        }
+      ]
+    },
+    {
+      "rep": 3,
+      "diana": "dock",
+      "gesto": "h1200",
+      "enDiana": true,
+      "sostenidoMs": 1197,
+      "contextmenuMs": 498,
+      "pointercancelMs": null,
+      "primerMoveMs": null,
+      "click": false,
+      "selectstart": false,
+      "cuenta": {
+        "pointerdown": 1,
+        "touchstart": 1,
+        "gotpointercapture": 1,
+        "contextmenu": 1,
+        "pointerup": 1,
+        "lostpointercapture": 1,
+        "touchend": 1
+      },
+      "eventos": [
+        {
+          "tipo": "pointerdown",
+          "t": 60582,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "touchstart",
+          "t": 60582,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "gotpointercapture",
+          "t": 61079,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "contextmenu",
+          "t": 61080,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "pointerup",
+          "t": 61779,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "lostpointercapture",
+          "t": 61779,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "touchend",
+          "t": 61779,
+          "diana": "dock",
+          "x": 80,
+          "y": 80,
+          "puntero": null,
+          "cancelable": false
+        }
+      ]
+    },
+    {
+      "rep": 3,
+      "diana": "nativo",
+      "gesto": "tap",
+      "enDiana": true,
+      "sostenidoMs": 5,
+      "contextmenuMs": null,
+      "pointercancelMs": null,
+      "primerMoveMs": null,
+      "click": true,
+      "selectstart": false,
+      "cuenta": {
+        "pointerdown": 1,
+        "touchstart": 1,
+        "gotpointercapture": 1,
+        "pointerup": 1,
+        "lostpointercapture": 1,
+        "touchend": 1,
+        "click": 1
+      },
+      "eventos": [
+        {
+          "tipo": "pointerdown",
+          "t": 63130,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "touchstart",
+          "t": 63130,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "gotpointercapture",
+          "t": 63134,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "pointerup",
+          "t": 63135,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "lostpointercapture",
+          "t": 63136,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "touchend",
+          "t": 63137,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "click",
+          "t": 63139,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        }
+      ]
+    },
+    {
+      "rep": 3,
+      "diana": "nativo",
+      "gesto": "h200",
+      "enDiana": true,
+      "sostenidoMs": 207,
+      "contextmenuMs": null,
+      "pointercancelMs": null,
+      "primerMoveMs": null,
+      "click": true,
+      "selectstart": false,
+      "cuenta": {
+        "pointerdown": 1,
+        "touchstart": 1,
+        "gotpointercapture": 1,
+        "pointerup": 1,
+        "lostpointercapture": 1,
+        "touchend": 1,
+        "click": 1
+      },
+      "eventos": [
+        {
+          "tipo": "pointerdown",
+          "t": 64530,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "touchstart",
+          "t": 64530,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "gotpointercapture",
+          "t": 64737,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "pointerup",
+          "t": 64737,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "lostpointercapture",
+          "t": 64737,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "touchend",
+          "t": 64738,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "click",
+          "t": 64739,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        }
+      ]
+    },
+    {
+      "rep": 3,
+      "diana": "nativo",
+      "gesto": "h350",
+      "enDiana": true,
+      "sostenidoMs": 357,
+      "contextmenuMs": null,
+      "pointercancelMs": null,
+      "primerMoveMs": null,
+      "click": true,
+      "selectstart": false,
+      "cuenta": {
+        "pointerdown": 1,
+        "touchstart": 1,
+        "gotpointercapture": 1,
+        "pointerup": 1,
+        "lostpointercapture": 1,
+        "touchend": 1,
+        "click": 1
+      },
+      "eventos": [
+        {
+          "tipo": "pointerdown",
+          "t": 66225,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "touchstart",
+          "t": 66225,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "gotpointercapture",
+          "t": 66582,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "pointerup",
+          "t": 66582,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "lostpointercapture",
+          "t": 66582,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "touchend",
+          "t": 66582,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "click",
+          "t": 66583,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        }
+      ]
+    },
+    {
+      "rep": 3,
+      "diana": "nativo",
+      "gesto": "h500",
+      "enDiana": true,
+      "sostenidoMs": 499,
+      "contextmenuMs": null,
+      "pointercancelMs": null,
+      "primerMoveMs": null,
+      "click": true,
+      "selectstart": false,
+      "cuenta": {
+        "pointerdown": 1,
+        "touchstart": 1,
+        "gotpointercapture": 1,
+        "pointerup": 1,
+        "lostpointercapture": 1,
+        "touchend": 1,
+        "click": 1
+      },
+      "eventos": [
+        {
+          "tipo": "pointerdown",
+          "t": 68096,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "touchstart",
+          "t": 68096,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "gotpointercapture",
+          "t": 68594,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "pointerup",
+          "t": 68595,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "lostpointercapture",
+          "t": 68595,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "touchend",
+          "t": 68595,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "click",
+          "t": 68596,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        }
+      ]
+    },
+    {
+      "rep": 3,
+      "diana": "nativo",
+      "gesto": "h800",
+      "enDiana": true,
+      "sostenidoMs": 810,
+      "contextmenuMs": 499,
+      "pointercancelMs": null,
+      "primerMoveMs": null,
+      "click": false,
+      "selectstart": false,
+      "cuenta": {
+        "pointerdown": 1,
+        "touchstart": 1,
+        "gotpointercapture": 1,
+        "contextmenu": 1,
+        "pointerup": 1,
+        "lostpointercapture": 1,
+        "touchend": 1
+      },
+      "eventos": [
+        {
+          "tipo": "pointerdown",
+          "t": 70178,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "touchstart",
+          "t": 70178,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "gotpointercapture",
+          "t": 70677,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "contextmenu",
+          "t": 70677,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "pointerup",
+          "t": 70988,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "lostpointercapture",
+          "t": 70988,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "touchend",
+          "t": 70988,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": null,
+          "cancelable": false
+        }
+      ]
+    },
+    {
+      "rep": 3,
+      "diana": "nativo",
+      "gesto": "h1200",
+      "enDiana": true,
+      "sostenidoMs": 1208,
+      "contextmenuMs": 501,
+      "pointercancelMs": null,
+      "primerMoveMs": null,
+      "click": false,
+      "selectstart": false,
+      "cuenta": {
+        "pointerdown": 1,
+        "touchstart": 1,
+        "gotpointercapture": 1,
+        "contextmenu": 1,
+        "pointerup": 1,
+        "lostpointercapture": 1,
+        "touchend": 1
+      },
+      "eventos": [
+        {
+          "tipo": "pointerdown",
+          "t": 72422,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "touchstart",
+          "t": 72422,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": null,
+          "cancelable": false
+        },
+        {
+          "tipo": "gotpointercapture",
+          "t": 72922,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "contextmenu",
+          "t": 72923,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "pointerup",
+          "t": 73630,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": true
+        },
+        {
+          "tipo": "lostpointercapture",
+          "t": 73631,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": "touch",
+          "cancelable": false
+        },
+        {
+          "tipo": "touchend",
+          "t": 73631,
+          "diana": "nativo",
+          "x": 80,
+          "y": 200,
+          "puntero": null,
+          "cancelable": false
+        }
+      ]
+    }
+  ]
+}
