@@ -921,3 +921,20 @@ Buscado el 2026-12-12, para los atajos de serie (`docs/spec-dom.md`, 11). Sobre 
 - Decidido por mykl el 2026-12-12 con esto: `docs/spec-dom.md`, 11
 
 Fuentes: https://chromium.googlesource.com/chromium/src/+/304e59b/chrome/browser/ui/browser_command_controller.cc, https://codereview.chromium.org/2636013002/patch/120001/130001, https://bugzilla.mozilla.org/show_bug.cgi?id=1052569, https://bugs.webkit.org/show_bug.cgi?id=13031, https://lists.w3.org/Archives/Public/public-aria-practices/2020Sep/0012.html, https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface, https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/accesskey, https://www.w3schools.com/tags/att_accesskey.asp, https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Attributes/aria-keyshortcuts, https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html, https://en.wikipedia.org/wiki/AltGr_key, https://github.com/microsoft/terminal/pull/2235, https://github.com/nattiini45/caotang/issues/189, https://github.com/anthropics/claude-code/issues/93354, https://kb.parallels.com/116171, https://bugzilla.mozilla.org/show_bug.cgi?id=1976320, https://code.visualstudio.com/docs/reference/default-keybindings, https://adrianroselli.com/2026/01/brief-note-on-application-keyboard-shortcuts.html, https://afb.org/aw/spring2024/getting-started-nvda-web-accessibility, https://lists.w3.org/Archives/Public/w3c-wai-ig/2020AprJun/0010.html, https://support.microsoft.com/en-US/accessibility/windows/narrator/welcome-to-the-new-standard-keyboard-layout-for-narrator, https://help.gnome.org/users/orca/stable/howto_the_orca_modifier.html
+
+## Herramientas de compilación y pruebas
+
+Buscado el 2026-12-12, para el diseño de la implementación (`docs/diseno.md`). Resúmenes de búsqueda; guías secundarias salvo las páginas de Vitest y tsdown.
+
+- tsdown: empaquetador de bibliotecas sobre Rolldown, heredero de tsup y compatible con sus opciones. Sigue en 0.x (0.22 a mediados de 2026): las versiones menores pueden romper. Declaraciones con Oxc si se activa `isolatedDeclarations`; si no, con el compilador de TypeScript
+- tsup: el más usado en las guías de 2026; las cifras de descargas no coinciden entre fuentes
+- Vite en modo biblioteca: pensado para bibliotecas de componentes que quieren servidor de desarrollo; trae dependencias que una biblioteca no necesita
+- Vitest 4: modo navegador estable. El proveedor va en un paquete aparte (`@vitest/browser-playwright`); con Playwright, Chromium, Firefox y WebKit, cada uno como instancia. No sustituye a las pruebas de extremo a extremo: cambia dónde corren las pruebas
+- Simulacrum, en local: espacio de trabajo de pnpm con `packages/*`, TypeScript 7.0.2, Vitest 5.1.0, Vite 8 solo en la app y `tsc` para comprobar tipos (`0_draft\simulacrum`)
+
+### Valoración
+
+- Una biblioteca que publica ESM y declaraciones no necesita empaquetador: `tsc` basta y evita depender de una herramienta en 0.x
+- Decidido por mykl el 2026-12-12 con esto: `docs/diseno.md`, 3 y 4
+
+Fuentes: https://www.tsdown.dev/guide/faq, https://main.tsdown.dev/guide/migrate-from-tsup, https://www.pkgpulse.com/guides/best-typescript-build-tools-2026, https://www.pkgpulse.com/guides/rollup-vs-vite-2026, https://vitest.dev/guide/browser/, https://vitest.dev/guide/browser/playwright, https://voidzero.dev/posts/announcing-vitest-4, https://www.infoq.com/news/2025/12/vitest-4-browser-mode
