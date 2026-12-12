@@ -18,6 +18,9 @@ export type Target =
 /** What is being moved: one panel instance or a whole tab group. */
 export type Movable = { readonly instance: Id } | { readonly group: Id };
 
+/** What can be placed: something that moves, or a panel of a type not open yet («open here»; `diseno-arrastre.md`, 2). */
+export type Placeable = Movable | { readonly panelType: Id };
+
 /** Context given to a type's `canMove`. */
 export interface MoveContext {
   readonly state: DockState;
@@ -157,17 +160,22 @@ function neighbours(layout: Layout, t: Target, landingRoot: Id | undefined): { g
 export function checkTarget(
   state: DockState,
   env: Env,
-  what: Movable,
+  what: Placeable,
   t: Target,
   options: { readonly ignoreLock?: boolean } = {},
 ): boolean {
   const layout = activeLayout(state);
+  // A new panel follows `panel.open`: allowed with the layout locked, never into a locked group.
+  const fresh = 'panelType' in what ? env.types.get(what.panelType) ?? null : undefined;
+  if (fresh === null) return false;
+  const ignoreLock = options.ignoreLock || fresh !== undefined;
   // A locked layout only lets new or shown instances into existing groups or an empty root.
-  if (layout.locked && !(options.ignoreLock && (t.kind === 'group' || t.kind === 'zone' || t.kind === 'root'))) return false;
-  const moving = movingInstances(layout, what);
-  if (moving.length === 0) return false;
+  if (layout.locked && !(ignoreLock && (t.kind === 'group' || t.kind === 'zone' || t.kind === 'root'))) return false;
+  if (fresh && t.kind === 'group' && (layout.nodes[t.group] as TabsNode | undefined)?.locked) return false;
+  const moving = 'panelType' in what ? [] : movingInstances(layout, what);
+  if (!fresh && moving.length === 0) return false;
   const movingSet = new Set(moving);
-  const sourceGroup = 'group' in what ? what.group : groupOf(layout, what.instance)?.id;
+  const sourceGroup = 'panelType' in what ? undefined : 'group' in what ? what.group : groupOf(layout, what.instance)?.id;
 
   // The target must exist and not be the thing itself.
   switch (t.kind) {
@@ -216,8 +224,10 @@ export function checkTarget(
 
   const places = wheres(layout, t);
   const near = neighbours(layout, t, land.root);
-  for (const inst of moving) {
-    const type = typeOf(state, env, inst);
+  const subjects: { inst: Id | undefined; type: PanelType | undefined }[] = fresh
+    ? [{ inst: undefined, type: fresh }]
+    : moving.map((inst) => ({ inst, type: typeOf(state, env, inst) }));
+  for (const { inst, type } of subjects) {
     if (type?.containers && !places.every((w) => type.containers?.includes(w))) return false;
     if ((t.kind === 'float' || t.kind === 'window') && !allows(type, 'float')) return false;
     if (t.kind === 'edge' && !allows(type, 'edge')) return false;
@@ -233,7 +243,8 @@ export function checkTarget(
       if (movingSet.has(other)) continue;
       if (!tagsShare(type?.tags?.zone, typeOf(state, env, other)?.tags?.zone)) return false;
     }
-    if (type?.canMove && !type.canMove({ state, instance: inst, target: t })) return false;
+    // A panel not open yet has no instance to ask about.
+    if (inst !== undefined && type?.canMove && !type.canMove({ state, instance: inst, target: t })) return false;
   }
   if (pres?.filterTargets && !pres.filterTargets(state, what, [t]).length) return false;
   return true;
@@ -257,9 +268,10 @@ function reorders(layout: Layout, g: TabsNode, instance: Id, index: number | und
  * Valid targets for what is moved: used by the move menu, the keyboard drag and
  * the drop compass. Pointer drops accept only these.
  */
-export function targets(state: DockState, env: Env, what: Movable): Target[] {
+export function targets(state: DockState, env: Env, what: Placeable): Target[] {
   const layout = activeLayout(state);
-  if (layout.locked) return [];
+  // A locked layout still takes new panels into its groups (`panel.open`); nothing moves.
+  if (layout.locked && !('panelType' in what)) return [];
   const out: Target[] = [];
   const own = 'instance' in what ? groupOf(layout, what.instance)?.id : undefined;
   for (const g of tabGroups(layout)) {

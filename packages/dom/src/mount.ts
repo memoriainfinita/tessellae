@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import type { Dock, Id } from '@tessellae/core';
+import type { Dock, Id, Target } from '@tessellae/core';
 import type { DeepPartial, Messages } from './messages.ts';
 import { DockView } from './view.ts';
 
@@ -23,6 +23,31 @@ export interface MountOptions {
   readonly print?: (visible: readonly Id[]) => readonly Id[];
   /** Errors from panels' `create` and lifecycle methods; logged by default. */
   readonly onError?: (error: unknown) => void;
+  /** Bringing something from outside: a native drop, or `openIn` (`prd.md`, Arrastre). Without it the dock takes nothing. */
+  readonly entry?: Entry;
+}
+
+/**
+ * What an item from outside becomes. The item is the `DataTransfer` of a
+ * native drop, or the value the app passed to `openIn`.
+ */
+export interface Entry {
+  /**
+   * The panel type it would open as, or null to refuse it. Called while a
+   * native drag passes over the dock, when only `types` and `items` kinds of
+   * the `DataTransfer` can be read; the dock shows that type's targets.
+   */
+  typeOf(item: unknown): Id | null;
+  /**
+   * On drop or choice: the new panel's saved state and title, or null to
+   * refuse. A `DataTransfer` is readable only before the first `await`.
+   */
+  open(item: unknown, target: Target): EntryPanel | null | Promise<EntryPanel | null>;
+}
+
+export interface EntryPanel {
+  readonly state?: unknown;
+  readonly title?: string;
 }
 
 export interface MountedDock {
@@ -30,6 +55,12 @@ export interface MountedDock {
   setLanguage(lang: string, messages?: DeepPartial<Messages>): void;
   /** Replace the texts (all earlier replacements); type names and titles given as functions are called again. */
   setMessages(messages: DeepPartial<Messages>): void;
+  /**
+   * «Open here» without dragging: the same menu as «Move…», with the targets
+   * of the type `entry.typeOf(item)` gives, by `anchor`; the choice goes to
+   * `entry.open` with the item. False, and announced, when refused.
+   */
+  openIn(anchor: HTMLElement, item: unknown): boolean;
   /** Render now if a change is pending (tests). */
   flush(): void;
   /** Unmount: panels get `dispose`, the container is emptied. */
@@ -42,6 +73,7 @@ export function mountDock(dock: Dock, container: HTMLElement, options: MountOpti
   return {
     setLanguage: (lang, messages) => view.setLanguage(lang, messages),
     setMessages: (messages) => view.setMessages(messages),
+    openIn: (anchor, item) => view.menuBuilders.openHere(anchor, item),
     flush: () => view.flush(),
     dispose: () => view.dispose(),
   };

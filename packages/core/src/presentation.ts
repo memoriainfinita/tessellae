@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import type { Draft } from './model/nodes.ts';
 import type { ContainerKind, DockState, Id, NodeKind } from './model/types.ts';
-import type { Target, Movable } from './queries/targets.ts';
+import type { Placeable, Target } from './queries/targets.ts';
 
 /**
  * Presentation rules, core part. A presentation narrows the base rules; the
@@ -20,7 +20,7 @@ export interface PresentationRules {
   /** Commands allowed in this presentation; all when omitted. */
   readonly commands?: (type: string) => boolean;
   /** Further filter for valid targets. */
-  readonly filterTargets?: (state: DockState, what: Movable, targets: readonly Target[]) => readonly Target[];
+  readonly filterTargets?: (state: DockState, what: Placeable, targets: readonly Target[]) => readonly Target[];
   /** Extra cleanup pass that only hardens the base rules. */
   readonly cleanup?: (draft: Draft, root: Id) => void;
 }

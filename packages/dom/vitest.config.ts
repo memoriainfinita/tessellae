@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
+import { mouse, touch } from './test/commands.ts';
 
 const BROWSERS = ['chromium', 'firefox', 'webkit'] as const;
 
@@ -17,6 +18,8 @@ export default defineConfig({
       enabled: true,
       headless: true,
       provider: playwright(),
+      commands: { mouse, touch },
+      viewport: { width: 1280, height: 800 },
       instances: [
         ...BROWSERS.map((browser) => ({ browser })),
         // Forced colours and reduced motion, emulated by Playwright where the engine allows it;

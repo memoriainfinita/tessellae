@@ -4,7 +4,7 @@
  * HTML panels. Saves to localStorage until the IndexedDB adapter (step 5).
  */
 import { build, cmd, createDock, type StorageAdapter } from '@tessellae/core';
-import { mountDock, type DomPanelType, type PanelContext } from '@tessellae/dom';
+import { mountDock, type DomPanelType, type Entry, type PanelContext } from '@tessellae/dom';
 import '@tessellae/dom/styles.css';
 
 const KEY = 'tessellae-ensayo';
@@ -184,7 +184,46 @@ const dock = createDock({
 });
 
 const container = document.getElementById('dock') as HTMLElement;
-mountDock(dock, container);
+
+/**
+ * Bringing things in from outside (`diseno-arrastre.md`): the Snippet button,
+ * dragged or pressed, and text files dropped from the system. Each opens as a
+ * note; anything else is refused.
+ */
+const SNIPPET = 'application/x-ensayo-snippet';
+const snippetText = (): string => `Snippet made at ${new Date().toLocaleTimeString()}`;
+const entry: Entry = {
+  typeOf(item) {
+    if (item === 'snippet') return 'note';
+    if (item instanceof DataTransfer) {
+      if (item.types.includes(SNIPPET)) return 'note';
+      // Only kinds can be read while it passes over; the file itself at the drop.
+      if ([...item.items].some((i) => i.kind === 'file' && (i.type.startsWith('text/') || i.type === ''))) return 'note';
+    }
+    return null;
+  },
+  async open(item) {
+    if (item === 'snippet') return { title: 'Snippet', state: { text: snippetText() } };
+    if (!(item instanceof DataTransfer)) return null;
+    const snippet = item.getData(SNIPPET);
+    if (snippet) return { title: 'Snippet', state: { text: snippet } };
+    // Read before the first await: the DataTransfer empties after the drop event.
+    const file = [...item.files].find((f) => f.type.startsWith('text/') || f.type === '');
+    if (!file) return null;
+    return { title: file.name, state: { text: await file.text() } };
+  },
+};
+const view = mountDock(dock, container, { entry });
+
+const snippet = document.getElementById('snippet') as HTMLButtonElement;
+snippet.addEventListener('dragstart', (e) => {
+  e.dataTransfer?.setData(SNIPPET, snippetText());
+  e.dataTransfer?.setData('text/plain', snippetText());
+  if (e.dataTransfer) e.dataTransfer.effectAllowed = 'copy';
+});
+snippet.addEventListener('click', () => view.openIn(snippet, 'snippet'));
+const resize = document.getElementById('resize') as HTMLSelectElement;
+resize.addEventListener('change', () => dock.dispatch(cmd.prefs.set({ prefs: { resize: resize.value as 'live' | 'release' } })));
 
 document.getElementById('new-note')?.addEventListener('click', () => {
   dock.dispatch(cmd.panel.open({ panelType: 'note', state: { text: '' } }));
@@ -205,5 +244,6 @@ document.getElementById('reset')?.addEventListener('click', () => dock.dispatch(
 void dock.ready.then(() => {
   overflow.value = dock.prefs().tabOverflow;
   pinned.value = dock.prefs().pinnedTabs;
+  resize.value = dock.prefs().resize;
   lock.setAttribute('aria-pressed', String(!!dock.state.doc.layouts[dock.state.view.layout]?.locked));
 });

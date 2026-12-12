@@ -65,6 +65,7 @@ Paso 3 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/
 - Menú del separador con clic derecho, pulsación larga o un botón al enfocarlo (`prd.md`, Separadores)
 - En el menú, «Agrandar X» y «Encoger X», un paso grande cada vez; el menú sigue abierto para repetir: cambiar el tamaño con un solo puntero, sin arrastrar (WCAG 2.5.7; `prd.md`, Principios; mykl, 2026-12-12)
 - En vivo o al soltar; al soltar, una raya discontinua sigue al puntero y Escape lo deja como estaba (`prd.md`, Separadores)
+- Con el dedo arrastra al instante, sin la espera de las pestañas (mykl, 2026-12-12; `diseno-arrastre.md`, 2)
 
 ### Paneles apilados que se pliegan
 
@@ -127,6 +128,10 @@ Paso 3 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/
 - Copia que sigue al puntero, marca de inserción, raya del separador al soltar, guías e imán (`prd.md`, Pestañas; Arrastre; Separadores)
 - Ctrl (Cmd en Mac) durante el arrastre suelta el imán de las flotantes (`spec.md`, 1)
 - Traer algo de fuera crea un panel; sin arrastre, la orden «abrir aquí». Con dedo o lápiz no llega desde fuera de la página (`prd.md`, Arrastre)
+- Ratón y lápiz: el arrastre empieza al moverse 4 px CSS (mykl, 2026-12-12)
+- Un grupo entero, desde la parte vacía de su cabecera; sin cabecera, desde su botón de menú (mykl, 2026-12-12)
+- Brújula sobre el grupo bajo el puntero (dentro y sus cuatro lados) y en los bordes de la raíz, con solo los destinos posibles; sobre una tira de pestañas, insertar en esa posición con una raya (mykl, 2026-12-12; `diseno-arrastre.md`, 2)
+- Durante el arrastre, los paneles sin eventos de puntero, para que un iframe no se quede el arrastre (`diseno-arrastre.md`, 1)
 - Umbrales táctiles, fijados juntos (mykl, 2026-12-12; `pruebas.md`, 8 y 15):
   - Menú por pulsación larga: el evento `contextmenu` del navegador, sin temporizador propio. En Chrome y Firefox de Android llega a unos 500 ms
   - Arrastre: empieza al moverse tras 350 ms quieto. Movimiento mínimo, 8 px CSS, como el de Android (8 dp; sin medir)

@@ -132,3 +132,12 @@ export class Reconciler {
     }
   }
 }
+
+/**
+ * Set an element's text only when it changes. Rewriting it replaces the text
+ * node, and WebKit drops the click whose press landed on the old one: a tab
+ * repainted on focus would not activate (2026-12-12).
+ */
+export function setText(el: Element, text: string): void {
+  if (el.textContent !== text) el.textContent = text;
+}

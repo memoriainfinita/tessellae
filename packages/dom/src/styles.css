@@ -94,6 +94,33 @@
     position: absolute;
     inset: 0;
   }
+  /* While dragging, panels take no pointer events: an iframe would swallow the drag. */
+  .tsl-dock[data-tsl-dragging] .tsl-panels {
+    pointer-events: none;
+  }
+  .tsl-dock[data-tsl-dragging] {
+    user-select: none;
+  }
+  /* Resize on release: a dashed line follows the pointer. */
+  .tsl-resize-line {
+    position: absolute;
+    z-index: 6;
+    pointer-events: none;
+  }
+  /* Physical sides: the line is placed with left and top from the pointer. */
+  .tsl-resize-line[data-axis='inline'] {
+    width: 0;
+    border-left: 2px dashed var(--tsl-accent);
+  }
+  .tsl-resize-line[data-axis='block'] {
+    height: 0;
+    border-top: 2px dashed var(--tsl-accent);
+  }
+  @media (forced-colors: active) {
+    .tsl-resize-line {
+      border-color: Highlight;
+    }
+  }
   .tsl-split[data-axis='inline'] > .tsl-separator {
     cursor: col-resize;
   }
@@ -464,6 +491,83 @@
     outline: 2px dashed var(--tsl-accent);
     outline-offset: -2px;
   }
+  /* Drag: the copy that follows the pointer, marked with a border. */
+  .tsl-ghost {
+    position: absolute;
+    z-index: 8;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-inline-size: 20em;
+    padding: 4px 8px;
+    border: 2px solid var(--tsl-accent);
+    background: var(--tsl-bg);
+    color: var(--tsl-fg);
+    font: inherit;
+    opacity: 0.9;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tsl-ghost > span {
+    color: var(--tsl-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tsl-compass {
+    position: absolute;
+    inset: 0;
+    z-index: 7;
+    pointer-events: none;
+  }
+  .tsl-compass-cell {
+    position: absolute;
+    box-sizing: border-box;
+    border: 2px solid var(--tsl-accent);
+    background: var(--tsl-bg);
+  }
+  .tsl-compass-cell::after {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    background: var(--tsl-preview);
+  }
+  .tsl-compass-cell[data-side='inline-start']::after {
+    inset-inline-end: 50%;
+  }
+  .tsl-compass-cell[data-side='inline-end']::after {
+    inset-inline-start: 50%;
+  }
+  .tsl-compass-cell[data-side='block-start']::after {
+    inset-block-end: 50%;
+  }
+  .tsl-compass-cell[data-side='block-end']::after {
+    inset-block-start: 50%;
+  }
+  .tsl-compass-cell[data-on]::after {
+    background: var(--tsl-accent);
+  }
+  /* Where a dragged tab will land in a strip. */
+  .tsl-insert {
+    position: absolute;
+    z-index: 7;
+    pointer-events: none;
+    background: var(--tsl-accent);
+  }
+  .tsl-insert[data-axis='inline'] {
+    width: 2px;
+  }
+  .tsl-insert[data-axis='block'] {
+    height: 2px;
+  }
+  /* A tab or a group header can be dragged; touch keeps the strip's own scroll until the hold. */
+  .tsl-header {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: none;
+  }
 
   .tsl-live,
   .tsl-visually-hidden {
@@ -499,6 +603,18 @@
     .tsl-preview {
       background: transparent;
       outline-color: Highlight;
+    }
+    .tsl-ghost,
+    .tsl-compass-cell {
+      border-color: Highlight;
+    }
+    .tsl-compass-cell::after {
+      background: Canvas;
+      border: 1px solid CanvasText;
+    }
+    .tsl-compass-cell[data-on]::after,
+    .tsl-insert {
+      background: Highlight;
     }
     .tsl-menuitem:focus,
     .tsl-option[aria-selected='true'] {

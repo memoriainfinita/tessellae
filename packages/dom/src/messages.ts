@@ -28,6 +28,8 @@ export interface Messages {
   /** Announcement of a message key; `''` to stay silent. */
   readonly announce: (key: MessageKey, p: NamedParams) => string;
   readonly rejected: (reason: RejectReason) => string;
+  /** Something brought from outside was not taken. */
+  readonly entryRefused: () => string;
   /** Name of a command, for «Undone: …». */
   readonly commandName: (type: CommandType) => string;
   /** Default name of a new tab group. */
@@ -37,6 +39,8 @@ export interface Messages {
   readonly loading: () => string;
   /** Name of a tab list: some of its panels, then how many more. */
   readonly groupLabel: (names: readonly string[], more: number) => string;
+  /** Name of a group with no visible tabs; `documents`: the documents area. */
+  readonly emptyGroupLabel: (documents: boolean) => string;
   readonly pinnedLabel: () => string;
   readonly tabGroupToggle: (name: string, count: number) => string;
   readonly modified: () => string;
@@ -85,6 +89,8 @@ export interface Messages {
     /** When two tabs share a name: its place in the tab row as seen now, from 1. */
     readonly beforeAt: (panel: string, position: number) => string;
     readonly atEnd: () => string;
+    /** Title of the «Open here» menu (`openIn`). */
+    readonly openHere: () => string;
     readonly collapse: () => string;
     readonly expand: () => string;
     readonly undo: () => string;
@@ -232,11 +238,13 @@ const plural = (n: number): Intl.LDMLPluralRule => enPlural.select(n);
 export const en: Messages = {
   announce: (key, p) => ANNOUNCE[key]?.(p) ?? '',
   rejected: (reason) => REJECTED[reason] ?? '',
+  entryRefused: () => 'Cannot open that here',
   commandName: (type) => COMMAND_NAMES[type],
   newTabGroupName: (n) => `Group ${n}`,
   colorName: (token) => token.charAt(0).toUpperCase() + token.slice(1),
   loading: () => 'Loading layout',
   groupLabel: (names, more) => (more > 0 ? `${names.join(', ')} and ${more} more` : names.join(', ')),
+  emptyGroupLabel: (documents) => (documents ? 'Empty documents area' : 'Empty group'),
   pinnedLabel: () => 'Pinned',
   tabGroupToggle: (name, count) => `${name}, ${num(count)} ${plural(count) === 'one' ? 'tab' : 'tabs'}`,
   modified: () => 'modified',
@@ -280,6 +288,7 @@ export const en: Messages = {
     before: (panel) => `Before ${panel}`,
     beforeAt: (panel, position) => `Before ${panel}, tab ${num(position)}`,
     atEnd: () => 'At the end',
+    openHere: () => 'Open here',
     collapse: () => 'Collapse',
     expand: () => 'Expand',
     undo: () => 'Undo layout change',

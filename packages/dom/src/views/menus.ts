@@ -241,6 +241,34 @@ export class Menus {
         v.focusTab(what.instance);
       } else if (l.nodes[what.group] || v.layout().nodes[what.group]) v.focusGroup(what.group);
     };
+    const within = 'instance' in what ? this.orderItems(what.instance, all, run) : [];
+    return this.targetItems(all, run, within);
+  }
+
+  /**
+   * «Open here» (`MountedDock.openIn`): the targets of the type the entry
+   * gives for the item, as «Move…» lists them; the choice opens it there.
+   */
+  openHere(anchor: HTMLElement, item: unknown): boolean {
+    const v = this.v;
+    const entry = v.options.entry;
+    const panelType = entry?.typeOf(item) ?? null;
+    const all = panelType ? v.dock.targets({ panelType }).filter((t) => this.paintable(t)) : [];
+    if (!entry || !panelType || !all.length) {
+      v.announcer.say(v.messages.entryRefused());
+      return false;
+    }
+    const items = this.targetItems(all, (t) => () => {
+      v.preview(null);
+      void v.openEntry(item, panelType, t);
+    });
+    v.menus.open(anchor, items, { label: v.messages.menu.openHere() });
+    return true;
+  }
+
+  private targetItems(all: readonly Target[], run: (t: Target) => () => void, within: MenuItem[] = []): MenuItem[] {
+    const v = this.v;
+    const m = v.messages.menu;
     const groupEl = (id: Id): Element | null => v.groups.get(id)?.el ?? v.container.querySelector(`[data-tsl-node="${CSS.escape(id)}"]`);
     const items: MenuItem[] = [];
     const groups = all.filter((t): t is Extract<Target, { kind: 'group' }> => t.kind === 'group' && t.index === undefined);
@@ -276,7 +304,6 @@ export class Menus {
           })),
       });
     for (const t of all) if (t.kind === 'zone') items.push({ label: m.zone(t.zone), run: run(t) });
-    const within = 'instance' in what ? this.orderItems(what.instance, all, run) : [];
     if (within.length) items.push({ label: m.inGroup(), submenu: () => within });
     return items;
   }
@@ -326,7 +353,7 @@ export class Menus {
   }
 
   /** Targets whose result this renderer can paint (`diseno-dom.md`, 3). */
-  private paintable(t: Target): boolean {
+  paintable(t: Target): boolean {
     const v = this.v;
     if (t.kind === 'group' || t.kind === 'beside') {
       const id = t.kind === 'group' ? t.group : t.node;

@@ -19,13 +19,14 @@ import {
   type LayoutNode,
   type Platform,
   type RootNode,
+  type Target,
 } from '@tessellae/core';
 import { Announcer } from './announce.ts';
 import { afterPaint, focusEl, focusables } from './focus.ts';
 import { eventChord, Matcher, platformOf } from './keys.ts';
 import { MenuHost } from './menu/menu.ts';
 import { en, withMessages, type DeepPartial, type Messages, type NamedParams } from './messages.ts';
-import type { DockIcon, MountOptions } from './mount.ts';
+import type { DockIcon, EntryPanel, MountOptions } from './mount.ts';
 import { Hosts, titleText, type HostRec } from './views/hosts.ts';
 import type { GroupView } from './views/group.ts';
 import { Menus } from './views/menus.ts';
@@ -34,6 +35,8 @@ import { setupPrint } from './print.ts';
 import { Reconciler } from './render/reconcile.ts';
 import { renderNode, type Pass } from './render/tree.ts';
 import { Tooltip } from './tooltip.ts';
+import { MoveDrag } from './drag/move.ts';
+import { nativeEntry } from './drag/entry.ts';
 
 /** What the views share. */
 export interface ViewCtx {
@@ -49,6 +52,8 @@ export interface ViewCtx {
   readonly hosts: Hosts;
   readonly menus: MenuHost;
   readonly menuBuilders: Menus;
+  /** Tab and group drags with the pointer. */
+  readonly moveDrag: MoveDrag;
   readonly announcer: Announcer;
   readonly options: MountOptions;
   /** Text direction at the container. */
@@ -76,6 +81,8 @@ export interface ViewCtx {
   layout(): Layout;
   /** Show the drop preview over an element, or hide it. */
   preview(target: { el: Element; side?: 'inline-start' | 'inline-end' | 'block-start' | 'block-end' } | null): void;
+  layer(cls: string): HTMLElement;
+  dragging(on: boolean): void;
   readonly groups: Map<Id, GroupView>;
   readonly recent: Map<Id, Id[]>;
 }
@@ -90,6 +97,7 @@ export class DockView implements ViewCtx {
   readonly hosts: Hosts;
   readonly menus: MenuHost;
   readonly menuBuilders: Menus;
+  readonly moveDrag: MoveDrag;
   readonly announcer: Announcer;
   readonly places: ReadonlySet<RootNode['place']['type']> = new Set(['main']);
   readonly groups = new Map<Id, GroupView>();
@@ -135,6 +143,7 @@ export class DockView implements ViewCtx {
       () => this.lang,
     );
     this.menuBuilders = new Menus(this);
+    this.moveDrag = new MoveDrag(this);
     this.announcer = new Announcer(container);
 
     container.classList.add('tsl-dock');
@@ -147,6 +156,7 @@ export class DockView implements ViewCtx {
     this.overlay.dataset.tsl = 'preview';
     container.append(this.rootBox, this.reconciler.parking, this.overlay, this.announcer.region);
     this.announcer.region.lang = this.lang;
+    this.cleanups.push(nativeEntry(this));
 
     this.cleanups.push(dock.subscribe(() => this.invalidate()));
     this.cleanups.push(dock.events.on('announce', (a) => this.announcer.say(this.messages.announce(a.key, this.named(a.params as Record<string, unknown>)))));
@@ -257,6 +267,7 @@ export class DockView implements ViewCtx {
       .map((c) => l.nodes[c])
       .filter((n): n is Extract<LayoutNode, { kind: 'panel' }> => n?.kind === 'panel' && !n.hidden && this.isKnown(n.instance))
       .map((n) => this.panelName(n.instance).text);
+    if (!names.length) return this.messages.emptyGroupLabel(g.role === 'documents');
     return this.messages.groupLabel(names.slice(0, 3), Math.max(0, names.length - 3));
   }
 
@@ -323,6 +334,45 @@ export class DockView implements ViewCtx {
     }
     Object.assign(this.overlay.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` });
     this.overlay.hidden = false;
+  }
+
+  /**
+   * Open what came from outside at a target: the entry gives its state and
+   * title, the dock opens it there and focuses its tab. Refusals are announced.
+   */
+  async openEntry(item: unknown, panelType: Id, at: Target): Promise<boolean> {
+    const entry = this.options.entry;
+    let got: EntryPanel | null = null;
+    try {
+      got = entry ? await entry.open(item, at) : null;
+    } catch (e) {
+      this.report(e);
+    }
+    if (!got) {
+      this.announcer.say(this.messages.entryRefused());
+      return false;
+    }
+    const before = new Set(Object.keys(this.dock.state.doc.instances));
+    let r = this.act({ type: 'panel.open', panelType, at, ...(got.state !== undefined ? { state: got.state } : {}), ...(got.title !== undefined ? { title: got.title } : {}) });
+    if (r.status === 'pending') r = await r.result;
+    if (r.status !== 'applied') return false;
+    const made = Object.keys(this.dock.state.doc.instances).find((i) => !before.has(i));
+    if (made) afterPaint(this.win, () => this.focusTab(made));
+    return true;
+  }
+
+  /** An element drawn over the dock while dragging (resize line, copy, compass); removed by the caller. */
+  layer(cls: string): HTMLElement {
+    const el = this.doc.createElement('div');
+    el.className = cls;
+    el.setAttribute('aria-hidden', 'true');
+    this.container.append(el);
+    return el;
+  }
+
+  /** While a drag lasts: the panels take no pointer events, or an iframe would swallow the drag (`diseno-arrastre.md`, 1). */
+  dragging(on: boolean): void {
+    this.container.toggleAttribute('data-tsl-dragging', on);
   }
 
   groupOfInstance(instance: Id): Id | null {

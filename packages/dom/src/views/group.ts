@@ -4,8 +4,10 @@
  * focus, Enter or Space activate), roving tabindex, pinned tabs in their own
  * named list, header on any side or none, overflow as menu, wrap or scroll.
  */
-import { allows, type DockState, type Id, type Layout, type PanelNode, type TabGroup, type TabsNode } from '@tessellae/core';
+import { allows, type DockState, type Id, type Layout, type Movable, type PanelNode, type TabGroup, type TabsNode } from '@tessellae/core';
+import { gesture } from '../drag/gesture.ts';
 import { focusEl } from '../focus.ts';
+import { setText } from '../render/reconcile.ts';
 import { Matcher } from '../keys.ts';
 import { directionOf } from '../messages.ts';
 import type { DockView } from '../view.ts';
@@ -36,6 +38,7 @@ export class GroupView {
   private actionsCleanup: (() => void) | void = undefined;
   private overflowCheck = 0;
   private readonly ro: ResizeObserver;
+  private readonly dragCleanup: () => void;
 
   private readonly v: DockView;
   readonly id: Id;
@@ -88,6 +91,23 @@ export class GroupView {
       }
     });
     this.more.addEventListener('click', () => this.v.menuBuilders.openPicker(this.more, id));
+    this.dragCleanup = gesture(
+      this.header,
+      {
+        start: (e, pressed) => {
+          const what = this.dragSource(pressed);
+          return what ? v.moveDrag.start(what, e) : false;
+        },
+        move: (e) => v.moveDrag.move(e),
+        end: (_e, cancelled) => v.moveDrag.end(cancelled),
+        // A finger moving before the hold scrolls the tab strip (`spec-dom.md`, 6).
+        pan: (dx, dy) => {
+          if (this.list.getAttribute('aria-orientation') === 'vertical') this.list.scrollTop -= dy;
+          else this.list.scrollLeft -= dx;
+        },
+      },
+      { ignore: '.tsl-close, input, .tsl-more, .tsl-chip, .tsl-actions' },
+    );
     this.ro = new v.win.ResizeObserver(() => this.scheduleOverflow());
     this.ro.observe(this.list);
     this.actionsCleanup = v.options.headerActions?.(id, this.actions);
@@ -187,7 +207,7 @@ export class GroupView {
       const rec = v.hosts.get(p.instance);
       const name = v.panelName(p.instance);
       const label = tab.querySelector<HTMLElement>('.tsl-name') as HTMLElement;
-      label.textContent = name.text;
+      setText(label, name.text);
       if (name.lang) label.lang = name.lang;
       else label.removeAttribute('lang');
       const extra = tab.querySelector<HTMLElement>('.tsl-extra') as HTMLElement;
@@ -198,14 +218,19 @@ export class GroupView {
       if (rec.deco.warning) notes.push(rec.deco.warning);
       const tg = groups.get(p.instance);
       if (tg) notes.push(tg.name);
-      extra.textContent = notes.length ? `, ${notes.join(', ')}` : '';
+      setText(extra, notes.length ? `, ${notes.join(', ')}` : '');
       tab.toggleAttribute('data-tsl-modified', !!rec.deco.modified);
       tab.toggleAttribute('data-tsl-warning', !!rec.deco.warning);
       if (tg) tab.style.setProperty('--tsl-tabgroup-color', `var(--tsl-group-${tg.color}, ${tg.color})`);
       else tab.style.removeProperty('--tsl-tabgroup-color');
       const icon = tab.querySelector<HTMLElement>('.tsl-icon') as HTMLElement;
       const iconFn = rec.icon ? v.options.icons?.[rec.icon] : undefined;
-      icon.replaceChildren(...(iconFn ? [iconFn()] : []));
+      // Made again only when it changes: replacing it under a press loses the click in WebKit, as with text.
+      const iconKey = iconFn ? (rec.icon ?? '') : '';
+      if (icon.dataset.tslIcon !== iconKey) {
+        icon.replaceChildren(...(iconFn ? [iconFn()] : []));
+        icon.dataset.tslIcon = iconKey;
+      }
       icon.hidden = !iconFn;
       tab.setAttribute('aria-selected', String(p.instance === active));
       tab.setAttribute('aria-controls', rec.panel.id);
@@ -257,7 +282,7 @@ export class GroupView {
         });
         this.chipEls.set(tg.id, chip);
       }
-      chip.textContent = v.messages.tabGroupToggle(tg.name, tg.members.length);
+      setText(chip, v.messages.tabGroupToggle(tg.name, tg.members.length));
       chip.setAttribute('aria-expanded', String(!tg.collapsed));
       chip.style.setProperty('--tsl-tabgroup-color', `var(--tsl-group-${tg.color}, ${tg.color})`);
       chip.dataset.tslTabgroup = tg.id;
@@ -324,6 +349,19 @@ export class GroupView {
     });
     this.tabs.set(instance, t);
     return t;
+  }
+
+  /**
+   * What a press in the header drags: the tab under it; the group from the
+   * empty part of the header, or from its menu button when it has no header
+   * (`diseno-arrastre.md`, 2).
+   */
+  private dragSource(pressed: Element): Movable | null {
+    const tab = pressed.closest<HTMLElement>('[role="tab"]');
+    if (tab && this.header.contains(tab)) return { instance: tab.dataset.tslInstance as Id };
+    if (pressed.closest('.tsl-groupmenu')) return this.el.hasAttribute('data-tsl-noheader') ? { group: this.id } : null;
+    if (pressed.closest('button, [role="button"]')) return null;
+    return { group: this.id };
   }
 
   noteRecent(instance: Id): void {
@@ -527,8 +565,8 @@ export class GroupView {
       b.addEventListener('click', () => v.menuBuilders.openPanels(b, this.id));
       this.empty.append(p, b);
     }
-    (this.empty.querySelector('.tsl-empty-title') as HTMLElement).textContent = v.messages.empty.title();
-    (this.empty.querySelector('.tsl-empty-open') as HTMLElement).textContent = v.messages.empty.open();
+    setText(this.empty.querySelector('.tsl-empty-title') as HTMLElement, v.messages.empty.title());
+    setText(this.empty.querySelector('.tsl-empty-open') as HTMLElement, v.messages.empty.open());
     return this.empty;
   }
 
@@ -559,7 +597,7 @@ export class GroupView {
         return vertical ? r.top < box.top - 1 || r.bottom > box.bottom + 1 : r.left < box.left - 1 || r.right > box.right + 1;
       }).length;
       // The visible text is the name (WCAG 2.5.3); what it does goes in the tooltip.
-      this.more.textContent = this.v.messages.more(n);
+      setText(this.more, this.v.messages.more(n));
       this.more.dataset.tslTip = this.v.messages.searchPanels();
       this.more.setAttribute('aria-description', this.v.messages.searchPanels());
     }
@@ -576,6 +614,7 @@ export class GroupView {
   }
 
   dispose(): void {
+    this.dragCleanup();
     this.ro.disconnect();
     if (this.overflowCheck) this.v.win.cancelAnimationFrame(this.overflowCheck);
     this.emptyCleanup?.();

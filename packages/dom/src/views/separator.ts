@@ -7,6 +7,7 @@
  */
 import type { Id, SplitNode } from '@tessellae/core';
 import type { DockView } from '../view.ts';
+import { separatorDrag } from './separator-drag.ts';
 
 interface SepState {
   split: Id;
@@ -140,6 +141,7 @@ function setup(v: DockView, el: HTMLElement): void {
     }
   });
   el.addEventListener('focusout', () => v.dock.history.seal());
+  separatorDrag(v, el, () => states.get(el));
   el.addEventListener('dblclick', () => {
     const s = states.get(el);
     const split = s ? v.layout().nodes[s.split] : undefined;

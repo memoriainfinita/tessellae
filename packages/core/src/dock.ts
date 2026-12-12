@@ -15,7 +15,7 @@ import { mainRoot, rootsOf } from './model/nodes.ts';
 import type { Axis, DockDocument, DockState, Id, Instance, Layout, Prefs, Side } from './model/types.ts';
 import { LIBRARY_PREFS } from './prefs.ts';
 import { freePresentation, type PresentationRules } from './presentation.ts';
-import { activeLayout, checkTarget, targets, type Movable, type Target } from './queries/targets.ts';
+import { activeLayout, checkTarget, targets, type Movable, type Placeable, type Target } from './queries/targets.ts';
 import { neighbor, readingOrder, visiblePanels, type OrderedGroup } from './queries/view.ts';
 import { migrateState, textOf, typeVersion, type PanelType } from './registry.ts';
 import { effectiveShortcuts, type ShortcutDefault } from './shortcuts.ts';
@@ -119,8 +119,8 @@ export interface Dock {
   /** Space of an edge or nested root, measured by the DOM layer, so its proportions become px. */
   measure(root: Id, space: Space): void;
   setBeforeClose(fn: BeforeClose | null): void;
-  targets(what: Movable): Target[];
-  checkTarget(what: Movable, target: Target): boolean;
+  targets(what: Placeable): Target[];
+  checkTarget(what: Placeable, target: Target): boolean;
   visiblePanels(): Id[];
   readingOrder(): OrderedGroup[];
   neighbor(group: Id, axis: Axis, side: Side): Id | null;
@@ -304,7 +304,7 @@ export function createDock(options: DockOptions): Dock {
 
   const run = (c: Command, opts: DispatchOptions): DispatchResult => {
     const meta = COMMANDS[c.type];
-    if (opts.merge === undefined || opts.merge !== history.open?.merge) history = hist.seal(history);
+    if (opts.merge === undefined || opts.merge !== history.open?.merge) history = hist.seal(history, activeLayout(state));
 
     if (c.type === 'history.undo' || c.type === 'history.redo') {
       if (activeLayout(state).locked) return rejected(c, 'locked');
@@ -451,7 +451,7 @@ export function createDock(options: DockOptions): Dock {
     history: {
       seal() {
         const wasOpen = !!history.open;
-        history = hist.seal(history);
+        history = hist.seal(history, activeLayout(state));
         if (wasOpen && dirty) scheduleSave();
       },
       canUndo: () => hist.canUndo(history, state.view.layout),

@@ -84,6 +84,7 @@ Lo ya fijado en `spec.md` no se repite aquí: órdenes como datos y métodos que
 - `createDock(opciones)` en `@tessellae/core`: el objeto dock, que funciona sin DOM (mykl; `prd.md`, Empaquetado)
 - `mountDock(dock, nodo, opciones)` en `@tessellae/dom`: lo pinta y devuelve un manejador con `dispose()` (mykl)
   - El manejador cambia idioma y textos en marcha con `setLanguage(idioma, textos?)` y `setMessages(textos)` (mykl, 2026-12-12; `diseno-dom.md`, 9)
+  - `openIn(ancla, elemento)`: «abrir aquí» sin arrastre, con el mismo menú que «Mover…» (mykl, 2026-12-12; `diseno-arrastre.md`, 2)
 - Opciones de `createDock` (mykl):
   - Tipos de panel
   - Disposiciones de fábrica
@@ -102,7 +103,7 @@ Lo ya fijado en `spec.md` no se repite aquí: órdenes como datos y métodos que
   - Iconos (`prd.md`, Temas): los de los paneles por nombre (`icons`) y los del propio dock (`dockIcons`: cerrar, menú del grupo, menú del separador) (mykl, 2026-12-12; `spec-dom.md`, 8)
   - Acciones de la cabecera de cada pila: función que recibe el grupo y un nodo donde la app monta (`prd.md`, Modelo)
   - Estado vacío propio de la app (`prd.md`, Grupos)
-  - Entrada desde fuera: función que convierte lo soltado, o la orden «abrir aquí», en un panel nuevo, o lo rechaza (`prd.md`, Arrastre)
+  - Entrada desde fuera: función que convierte lo soltado, o la orden «abrir aquí», en un panel nuevo, o lo rechaza (`prd.md`, Arrastre). Como `entry`, con `typeOf` y `open` (`diseno-arrastre.md`, 4) `[PENDIENTE: aceptación de mykl]`
   - Qué paneles se imprimen (`prd.md`, Impresión)
   - Qué preferencias se ocultan (`prd.md`, Preferencias del usuario)
 

@@ -35,7 +35,7 @@ export { constraintOf, distribute, materializeSizes, resizeChild, resolveSizes }
 export type { Constraint, Space } from './sizing.ts';
 
 export { activeLayout, checkTarget, EDGE_SIDES, targets } from './queries/targets.ts';
-export type { MoveContext, Movable, Target } from './queries/targets.ts';
+export type { MoveContext, Movable, Placeable, Target } from './queries/targets.ts';
 export { coveringGroup, isKnown, neighbor, readingOrder, visiblePanels } from './queries/view.ts';
 export type { OrderedGroup } from './queries/view.ts';
 

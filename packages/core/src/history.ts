@@ -65,9 +65,19 @@ export function record(h: History, before: Layout, command: CommandType, merge?:
   };
 }
 
-/** Close the open step: the next command starts a new one. */
-export function seal(h: History): History {
-  return h.open ? { ...h, open: null } : h;
+/**
+ * Close the open step: the next command starts a new one. Given the current
+ * layout, a step that ended where it began (a resize dragged and put back,
+ * or cancelled with Escape) is dropped (`diseno-arrastre.md`, 1).
+ */
+export function seal(h: History, current?: Layout): History {
+  if (!h.open) return h;
+  const closed: History = { ...h, open: null };
+  if (!current || current.id !== h.open.layout) return closed;
+  const st = stacksOf(h, current.id);
+  const top = st.past[st.past.length - 1];
+  if (!top || JSON.stringify(top.snap) !== JSON.stringify(snapshotOf(current))) return closed;
+  return { ...closed, stacks: { ...h.stacks, [current.id]: { ...st, past: st.past.slice(0, -1) } } };
 }
 
 /** Forget the history of every layout (after an import). */

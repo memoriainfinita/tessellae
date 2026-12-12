@@ -63,6 +63,36 @@ describe('moving', () => {
     for (const t of ts) expect(dock.checkTarget({ instance: 'explorer' }, t)).toBe(true);
   });
 
+  it('a merged step that ends where it began leaves no history step', () => {
+    const dock = makeDock();
+    dock.setViewport({ width: 1000, height: 600 });
+    expect(dock.history.canUndo()).toBe(false);
+    applied(dock.dispatch(cmd.size.grow({ node: 'side', by: 40 }), { merge: 'drag' }));
+    applied(dock.dispatch(cmd.size.shrink({ node: 'side', by: 40 }), { merge: 'drag' }));
+    dock.history.seal();
+    expect(dock.history.canUndo()).toBe(false);
+    applied(dock.dispatch(cmd.size.grow({ node: 'side', by: 40 }), { merge: 'drag2' }));
+    dock.history.seal();
+    expect(dock.history.canUndo()).toBe(true);
+  });
+
+  it('offers targets for a panel type not open yet, as panel.open allows them', () => {
+    const dock = makeDock();
+    const ts = dock.targets({ panelType: 'editor' });
+    expect(ts).toContainEqual({ kind: 'group', group: 'side' });
+    for (const t of ts) {
+      const probe = makeDock();
+      expect(probe.dispatch(cmd.panel.open({ panelType: 'editor', at: t })).status, JSON.stringify(t)).toBe('applied');
+    }
+    expect(dock.targets({ panelType: 'nope' })).toEqual([]);
+    applied(dock.dispatch(cmd.group.lock({ group: 'side', locked: true })));
+    expect(dock.targets({ panelType: 'editor' })).not.toContainEqual({ kind: 'group', group: 'side' });
+    applied(dock.dispatch(cmd.layout.lock({ locked: true })));
+    const locked = dock.targets({ panelType: 'editor' });
+    expect(locked.length).toBeGreaterThan(0);
+    expect(locked.every((t) => t.kind === 'group' || t.kind === 'zone' || t.kind === 'root')).toBe(true);
+  });
+
   it('reorders a tab within its group, keeping pinned tabs first', () => {
     const dock = makeDock();
     const ts = dock.targets({ instance: 'explorer' });
