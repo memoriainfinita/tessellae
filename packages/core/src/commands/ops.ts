@@ -1,0 +1,260 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import { cleanup } from '../cleanup.ts';
+import type { Env } from '../env.ts';
+import { Draft, mainRoot, panelNode, rootsOf, tabGroups } from '../model/nodes.ts';
+import type {
+  Axis,
+  DockState,
+  EdgeSide,
+  Id,
+  Layout,
+  LayoutNode,
+  PanelNode,
+  Rect,
+  RootNode,
+  SplitNode,
+  TabsNode,
+} from '../model/types.ts';
+import { activeLayout, checkTarget, type Movable, type Target } from '../queries/targets.ts';
+import { readingOrder } from '../queries/view.ts';
+import type { PanelType } from '../registry.ts';
+
+/** Type of an instance, if registered. */
+export function typeOfInstance(state: DockState, env: Env, instance: Id): PanelType | undefined {
+  const i = state.doc.instances[instance];
+  return i ? env.types.get(i.type) : undefined;
+}
+
+/** State with one layout replaced. */
+export function withLayout(state: DockState, layout: Layout): DockState {
+  return { ...state, doc: { ...state.doc, layouts: { ...state.doc.layouts, [layout.id]: layout } } };
+}
+
+/** Finish a draft of the active layout: cleanup, then put it in the state. */
+export function commit(state: DockState, env: Env, d: Draft, extra?: Partial<Layout>): DockState {
+  return withLayout(state, cleanup(d.finish(extra), env));
+}
+
+/** Axis along which groups line up in an edge. */
+export function edgeAxis(side: EdgeSide): Axis {
+  return side.startsWith('inline') ? 'block' : 'inline';
+}
+
+const DEFAULT_FLOAT: Rect = { x: 32, y: 32, width: 480, height: 320 };
+
+function nextZ(d: Draft): number {
+  let z = 0;
+  for (const r of d.roots) {
+    const n = d.get(r);
+    if (n?.kind === 'root' && n.place.type === 'floating') z = Math.max(z, n.place.z + 1);
+  }
+  return z;
+}
+
+function floatRect(d: Draft): Rect {
+  const k = d.roots.filter((r) => {
+    const n = d.get(r);
+    return n?.kind === 'root' && n.place.type === 'floating';
+  }).length;
+  return { ...DEFAULT_FLOAT, x: DEFAULT_FLOAT.x + 24 * k, y: DEFAULT_FLOAT.y + 24 * k };
+}
+
+function mainPresentation(d: Draft): string {
+  for (const r of d.roots) {
+    const n = d.get(r);
+    if (n?.kind === 'root' && n.place.type === 'main') return n.presentation;
+  }
+  return 'free';
+}
+
+/** Wrap a detached panel in a new tab group (not attached anywhere yet). */
+function makeGroup(d: Draft, env: Env, panel: PanelNode): TabsNode {
+  const id = env.ids();
+  const g: TabsNode = { kind: 'tabs', id, parent: '', children: [panel.id] };
+  d.set(g);
+  d.set({ ...panel, parent: id });
+  d.setActive(id, panel.instance);
+  return g;
+}
+
+function addRoot(d: Draft, env: Env, place: RootNode['place'], child: LayoutNode): Id {
+  const id = env.ids();
+  d.set({ kind: 'root', id, parent: null, children: [child.id], place, presentation: mainPresentation(d) });
+  d.set({ ...child, parent: id } as LayoutNode);
+  d.roots = [...d.roots, id];
+  return id;
+}
+
+/**
+ * Attach a detached panel or tab group at a target. Returns the tab group it
+ * landed in. The target must have been checked.
+ */
+export function attach(d: Draft, env: Env, node: PanelNode | TabsNode, t: Target, sizing?: PanelType['insert']): Id {
+  const asGroup = (): TabsNode => (node.kind === 'tabs' ? node : makeGroup(d, env, node));
+  switch (t.kind) {
+    case 'zone': {
+      const g = d.all().find((n): n is TabsNode => n.kind === 'tabs' && n.zone === t.zone);
+      if (!g) throw new Error(`tessellae: no zone ${t.zone}`);
+      return attach(d, env, node, { kind: 'group', group: g.id }, sizing);
+    }
+    case 'group': {
+      const g = d.need(t.group) as TabsNode;
+      const at = t.index ?? g.children.length;
+      if (node.kind === 'panel') {
+        d.insert(g.id, node, at);
+        d.setActive(g.id, node.instance);
+        return g.id;
+      }
+      const act = d.active[node.id];
+      node.children.forEach((c, k) => d.insert(g.id, d.need(c), at + k));
+      d.remove(node.id);
+      if (act !== undefined) d.setActive(g.id, act);
+      return g.id;
+    }
+    case 'beside': {
+      const grp = asGroup();
+      const n = d.need(t.node);
+      const parent = n.parent !== null ? d.get(n.parent) : undefined;
+      if (parent?.kind === 'split' && parent.axis === t.axis) {
+        const i = parent.children.indexOf(n.id);
+        const at = t.side === 'end' ? i + 1 : i;
+        const sizes = [...parent.sizes];
+        let size: number;
+        if (sizing === 'auto') {
+          const big = sizes.indexOf(Math.max(...sizes));
+          size = (sizes[big] ?? 1) / 2;
+          sizes[big] = (sizes[big] ?? 1) - size;
+        } else {
+          size = (sizes[i] ?? 1) / 2;
+          sizes[i] = (sizes[i] ?? 1) - size;
+        }
+        d.set({ ...parent, sizes });
+        d.insert(parent.id, grp, at, size);
+        if (sizing === 'distribute') {
+          const p = d.need(parent.id) as SplitNode;
+          const total = p.sizes.reduce((a, b) => a + b, 0);
+          d.set({ ...p, sizes: p.sizes.map(() => total / p.sizes.length) });
+        }
+      } else {
+        const sid = env.ids();
+        const children = t.side === 'end' ? [n.id, grp.id] : [grp.id, n.id];
+        const split: SplitNode = { kind: 'split', id: sid, parent: n.parent ?? '', axis: t.axis, children, sizes: [1, 1], basis: null };
+        d.replace(n.id, split);
+        d.set({ ...d.need(n.id), parent: sid } as LayoutNode);
+        d.set({ ...d.need(grp.id), parent: sid } as LayoutNode);
+      }
+      return grp.id;
+    }
+    case 'float': {
+      const grp = asGroup();
+      addRoot(d, env, { type: 'floating', rect: t.rect ?? floatRect(d), z: nextZ(d) }, grp);
+      return grp.id;
+    }
+    case 'window': {
+      const grp = asGroup();
+      addRoot(d, env, { type: 'window' }, grp);
+      return grp.id;
+    }
+    case 'edge': {
+      const grp = asGroup();
+      const edge = d.roots
+        .map((r) => d.get(r))
+        .find((r): r is RootNode => r?.kind === 'root' && r.place.type === 'edge' && r.place.side === t.side);
+      if (!edge) {
+        addRoot(d, env, { type: 'edge', side: t.side }, grp);
+        return grp.id;
+      }
+      const top = edge.children[0];
+      if (top === undefined) {
+        d.insert(edge.id, grp, 0);
+        return grp.id;
+      }
+      const axis = edgeAxis(t.side);
+      const c = d.need(top);
+      if (c.kind === 'split' && c.axis === axis) d.insert(c.id, grp, c.children.length);
+      else attach(d, env, grp, { kind: 'beside', node: c.id, axis, side: 'end' });
+      return grp.id;
+    }
+    case 'root': {
+      const grp = asGroup();
+      d.insert(t.root, grp, 0);
+      return grp.id;
+    }
+  }
+}
+
+/** State whose doc has an instance added (used to check targets before it exists). */
+export function withInstance(state: DockState, instance: Id, type: Id, version: number): DockState {
+  if (state.doc.instances[instance]) return state;
+  return {
+    ...state,
+    doc: { ...state.doc, instances: { ...state.doc.instances, [instance]: { type, stateVersion: version } } },
+  };
+}
+
+/**
+ * Where a new or shown-but-unplaced instance goes by default: the documents
+ * zone for documents, then the active group, then groups in reading order,
+ * skipping locked groups; then an empty main root; then beside the main tree.
+ */
+export function defaultTarget(state: DockState, env: Env, instance: Id): Target | undefined {
+  const layout = activeLayout(state);
+  const type = typeOfInstance(state, env, instance);
+  const what: Movable = { instance };
+  const opts = { ignoreLock: true };
+  const ok = (t: Target): boolean => checkTarget(state, env, what, t, opts);
+  const groups = tabGroups(layout);
+  const usable = (g: TabsNode | undefined): g is TabsNode => !!g && !g.locked;
+  const cands: Target[] = [];
+  if (type?.document) {
+    const docs = groups.find((g) => g.role === 'documents');
+    if (usable(docs)) cands.push({ kind: 'group', group: docs.id });
+  }
+  const active = state.view.activeGroup ? layout.nodes[state.view.activeGroup] : undefined;
+  if (active?.kind === 'tabs' && usable(active)) cands.push({ kind: 'group', group: active.id });
+  for (const o of readingOrder(state, env)) {
+    const g = layout.nodes[o.group];
+    if (g?.kind === 'tabs' && usable(g)) cands.push({ kind: 'group', group: g.id });
+  }
+  const main = mainRoot(layout);
+  if (main && main.children.length === 0) cands.push({ kind: 'root', root: main.id });
+  if (!layout.locked) {
+    const top = main?.children[0];
+    if (top !== undefined) cands.push({ kind: 'beside', node: top, axis: 'inline', side: 'end' });
+    cands.push({ kind: 'float' });
+  }
+  return cands.find(ok);
+}
+
+/**
+ * Activating a layout: placed instances stay; document instances not in it go
+ * to their default place; the rest stay hidden (unplaced).
+ */
+export function reconcile(state: DockState, env: Env): DockState {
+  let s = state;
+  for (const [id, inst] of Object.entries(state.doc.instances)) {
+    if (panelNode(activeLayout(s), id)) continue;
+    const type = env.types.get(inst.type);
+    if (!type?.document || inst.migrationFailed) continue;
+    const t = defaultTarget(s, env, id);
+    if (!t) continue;
+    const d = new Draft(activeLayout(s));
+    const node: PanelNode = { kind: 'panel', id: env.ids(), parent: '', instance: id };
+    d.set(node);
+    attach(d, env, node, t, type.insert);
+    s = commit(s, env, d);
+  }
+  return s;
+}
+
+/** The edge root a group sits in, if any. */
+export function edgeRootOf(layout: Layout, group: Id): RootNode | undefined {
+  for (const r of rootsOf(layout)) {
+    if (r.place.type !== 'edge') continue;
+    let n = layout.nodes[group];
+    let guard = 0;
+    while (n && n.parent !== null && guard++ < 1000) n = layout.nodes[n.parent];
+    if (n?.id === r.id) return r;
+  }
+  return undefined;
+}

@@ -1,0 +1,27 @@
+{
+  "name": "@tessellae/core",
+  "version": "0.0.0",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "description": "Framework-free, DOM-free core of tessellae: layout model, commands, targets, history, saved document and migrations",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "tessellae-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "fast-check": "4.11.0",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

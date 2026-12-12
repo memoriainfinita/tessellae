@@ -48,7 +48,7 @@ Paso 4 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/
 ## 4. Pruebas
 
 - Núcleo: Vitest en Node (mykl)
-- Capa DOM: Vitest en modo navegador con Playwright, en Chromium, Firefox y WebKit; estable desde Vitest 4 (mykl; `investigacion.md`, Herramientas de compilación y pruebas)
+- Capa DOM: Vitest en modo navegador con Playwright, en Chromium, Firefox y WebKit; estable desde Vitest 4, se usa la 5.1.2 (mykl; `investigacion.md`, Herramientas de compilación y pruebas)
 - Recorridos completos: Playwright sobre la app de ensayo (mykl)
 - Lectores de pantalla, móvil y teclado real: como en `pruebas/` (mykl; `pruebas.md`)
 - WebKit no es Safari: lo que diga hay que confirmarlo en Safari real (`pruebas.md`, Reglas)
@@ -67,7 +67,7 @@ Paso 4 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/
 - Antes de construir ninguna presentación, aprobada la interfaz que comparten todas (restricciones y renderizador) y el registro de paneles de otras apps: segunda tanda, la API (mykl; `prd.md`, Principios; Disposiciones)
 - Cada contenedor se construye entero de una vez: marcado, ARIA, teclado, anuncios, textos traducibles y su orden por menú sin arrastre. El arrastre con puntero va después; su alternativa, no (mykl; `prd.md`, Principios)
 - Orden (mykl):
-  1. Núcleo: modelo, órdenes, destinos, historial, guardado y migraciones, con sus pruebas
+  1. Núcleo: modelo, órdenes, destinos, historial, guardado y migraciones, con sus pruebas; diseño concreto en `diseno-nucleo.md`
   2. Capa DOM con la presentación de árbol libre (pestañas y divisiones), la que Simulacrum usa hoy de dockview (`investigacion.md`, Simulacrum); con el estado vacío, el panel de fallo y la impresión
   3. Arrastre con puntero y con dedo, y traer desde fuera con su orden «abrir aquí»
   4. Las demás presentaciones y contenedores: fija, zonas, móvil, tablero, flotantes, borde y hoja; y los docks anidados

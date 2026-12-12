@@ -1,0 +1,210 @@
+{
+  "format": 1,
+  "appVersion": 1,
+  "instances": {
+    "explorer": {
+      "type": "explorer",
+      "stateVersion": 1
+    },
+    "outline": {
+      "type": "outline",
+      "stateVersion": 1
+    },
+    "terminal": {
+      "type": "terminal",
+      "stateVersion": 1
+    },
+    "doc1": {
+      "type": "editor",
+      "stateVersion": 1,
+      "state": {
+        "path": "a.txt"
+      }
+    }
+  },
+  "layouts": {
+    "desktop": {
+      "id": "desktop",
+      "origin": {
+        "factory": "desktop",
+        "version": 1
+      },
+      "nodes": {
+        "p:explorer": {
+          "kind": "panel",
+          "id": "p:explorer",
+          "parent": "side",
+          "instance": "explorer"
+        },
+        "p:outline": {
+          "kind": "panel",
+          "id": "p:outline",
+          "parent": "side",
+          "instance": "outline",
+          "hidden": true
+        },
+        "side": {
+          "kind": "tabs",
+          "id": "side",
+          "parent": "s:main",
+          "children": [
+            "p:explorer",
+            "p:outline"
+          ]
+        },
+        "docs": {
+          "kind": "tabs",
+          "id": "docs",
+          "parent": "s:main",
+          "children": [
+            "n0"
+          ],
+          "role": "documents"
+        },
+        "p:terminal": {
+          "kind": "panel",
+          "id": "p:terminal",
+          "parent": "n1",
+          "instance": "terminal"
+        },
+        "s:main": {
+          "kind": "split",
+          "id": "s:main",
+          "parent": "r:main",
+          "axis": "inline",
+          "children": [
+            "side",
+            "docs"
+          ],
+          "sizes": [
+            300,
+            900
+          ],
+          "basis": 1200
+        },
+        "r:main": {
+          "kind": "root",
+          "id": "r:main",
+          "parent": null,
+          "children": [
+            "s:main"
+          ],
+          "place": {
+            "type": "main"
+          },
+          "presentation": "free"
+        },
+        "n0": {
+          "kind": "panel",
+          "id": "n0",
+          "parent": "docs",
+          "instance": "doc1"
+        },
+        "n1": {
+          "kind": "tabs",
+          "id": "n1",
+          "parent": "n2",
+          "children": [
+            "p:terminal"
+          ]
+        },
+        "n2": {
+          "kind": "root",
+          "id": "n2",
+          "parent": null,
+          "children": [
+            "n1"
+          ],
+          "place": {
+            "type": "floating",
+            "rect": {
+              "x": 32,
+              "y": 32,
+              "width": 480,
+              "height": 320
+            },
+            "z": 0
+          },
+          "presentation": "free"
+        }
+      },
+      "roots": [
+        "r:main",
+        "n2"
+      ],
+      "active": {
+        "side": "explorer",
+        "docs": "doc1",
+        "n1": "terminal"
+      },
+      "touched": true
+    },
+    "mobile": {
+      "id": "mobile",
+      "origin": {
+        "factory": "mobile",
+        "version": 1
+      },
+      "nodes": {
+        "p:explorer": {
+          "kind": "panel",
+          "id": "p:explorer",
+          "parent": "m",
+          "instance": "explorer"
+        },
+        "p:outline": {
+          "kind": "panel",
+          "id": "p:outline",
+          "parent": "m",
+          "instance": "outline"
+        },
+        "p:terminal": {
+          "kind": "panel",
+          "id": "p:terminal",
+          "parent": "m",
+          "instance": "terminal"
+        },
+        "m": {
+          "kind": "tabs",
+          "id": "m",
+          "parent": "r:main",
+          "children": [
+            "p:explorer",
+            "p:outline",
+            "p:terminal"
+          ]
+        },
+        "r:main": {
+          "kind": "root",
+          "id": "r:main",
+          "parent": null,
+          "children": [
+            "m"
+          ],
+          "place": {
+            "type": "main"
+          },
+          "presentation": "free"
+        }
+      },
+      "roots": [
+        "r:main"
+      ],
+      "active": {
+        "m": "explorer"
+      }
+    }
+  },
+  "order": [
+    "desktop",
+    "mobile"
+  ],
+  "byWidth": {
+    "compact": "mobile",
+    "medium": "desktop",
+    "expanded": "desktop"
+  },
+  "prefs": {
+    "dimUnfocused": true
+  }
+}

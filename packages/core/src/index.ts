@@ -1,0 +1,72 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+/**
+ * @tessellae/core: the framework-free, DOM-free core of tessellae. Importing
+ * it runs nothing.
+ */
+
+export { createDock } from './dock.ts';
+export type {
+  BeforeClose,
+  Change,
+  DispatchOptions,
+  DispatchResult,
+  Dock,
+  DockOptions,
+  DockStatus,
+  Listener,
+  LoadOutcome,
+  StorageAdapter,
+} from './dock.ts';
+
+export type * from './model/types.ts';
+export { build, buildLayout } from './model/build.ts';
+export type { BuildNode, Built, FactoryLayout, PanelRef, TabsOptions } from './model/build.ts';
+export { ancestors, groupOf, levelOf, mainRoot, panelIndex, panelNode, rootOf, rootsOf, tabGroups } from './model/nodes.ts';
+
+export { COMMANDS } from './commands/types.ts';
+export type { Command, CommandMeta, CommandOf, CommandType, Outcome, RejectReason } from './commands/types.ts';
+export { applyCommand } from './commands/apply.ts';
+export { cmd } from './commands/build.ts';
+
+export { checkDocument, checkLayout } from './checks.ts';
+export { cleanup } from './cleanup.ts';
+export { constraintOf, distribute, materializeSizes, resizeChild, resolveSizes } from './sizing.ts';
+export type { Constraint, Space } from './sizing.ts';
+
+export { activeLayout, checkTarget, EDGE_SIDES, targets } from './queries/targets.ts';
+export type { MoveContext, Movable, Target } from './queries/targets.ts';
+export { isKnown, neighbor, readingOrder, visiblePanels } from './queries/view.ts';
+export type { OrderedGroup } from './queries/view.ts';
+
+export { allows, migrateState, tagsShare, textOf, typeVersion } from './registry.ts';
+export type { InsertSizing, PanelType, SizeHints, Text, Where } from './registry.ts';
+export { admits, baseAdmits, freePresentation } from './presentation.ts';
+export type { PresentationRules } from './presentation.ts';
+
+export { canRedo, canUndo, emptyHistory, rebase, record, redo, seal, snapshotOf, undo } from './history.ts';
+export type { History, Snapshot } from './history.ts';
+
+export { factoryDocument, FORMAT, loadDocument } from './document/load.ts';
+export type { AppVersioning, LoadFailure, LoadResult } from './document/load.ts';
+export { exportPanels, restorePanels } from './document/partial.ts';
+export type { PartialDocument } from './document/partial.ts';
+
+export { effectivePrefs, LIBRARY_PREFS, prefsDiff } from './prefs.ts';
+export {
+  ALWAYS_ACTIVE,
+  chordProblems,
+  chordText,
+  conflicts,
+  DEFAULT_SHORTCUTS,
+  effectiveShortcuts,
+  parseChord,
+  parseSequence,
+  resolveSequence,
+} from './shortcuts.ts';
+export type { Chord, ChordProblem, Conflict, Platform, ShortcutDefault, ShortcutScope } from './shortcuts.ts';
+
+export { DEFAULT_WIDTHS, widthClassOf } from './env.ts';
+export type { Env, WidthClass } from './env.ts';
+export { Emitter } from './events.ts';
+export type { DockEventName, DockEvents } from './events.ts';
+export type { Announcement, CommandParams, MessageKey, MessageParams } from './messages.ts';

@@ -1,0 +1,3 @@
+# The test bench is its own workspace root, apart from packages/.
+packages:
+  - "."

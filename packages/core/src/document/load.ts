@@ -1,0 +1,161 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import { checkDocument } from '../checks.ts';
+import { defaultLayoutFor, ensureInstances } from '../commands/layout.ts';
+import type { Env } from '../env.ts';
+import { buildLayout } from '../model/build.ts';
+import type { DockDocument, Id, Layout, LayoutNode } from '../model/types.ts';
+
+/** Current dock format version. */
+export const FORMAT = 1;
+
+/** Dock format migrations: key `n` migrates a raw document from format `n` to `n + 1`. */
+const FORMAT_MIGRATIONS: Readonly<Record<number, (doc: Record<string, unknown>) => Record<string, unknown>>> = {};
+
+/** App side of loading: its layouts version and migration chain. */
+export interface AppVersioning {
+  /** Version of the app's layouts; 1 when omitted. */
+  readonly appVersion?: number;
+  /** App migrations: key `n` migrates a document from app version `n` to `n + 1`. */
+  readonly migrations?: Readonly<Record<number, (doc: DockDocument) => DockDocument>>;
+}
+
+export type LoadFailure = 'invalid' | 'newer' | 'migration' | 'checks';
+
+export type LoadResult =
+  | { readonly ok: true; readonly doc: DockDocument }
+  | { readonly ok: false; readonly reason: LoadFailure; readonly problems?: readonly string[]; readonly error?: unknown };
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+/** The document made of the app's factory layouts. */
+export function factoryDocument(app: AppVersioning, env: Env): DockDocument {
+  let doc: DockDocument = {
+    format: FORMAT,
+    appVersion: app.appVersion ?? 1,
+    instances: {},
+    layouts: {},
+    order: [],
+    byWidth: {},
+    prefs: {},
+  };
+  for (const def of env.factories.values()) {
+    const built = buildLayout(def);
+    doc = ensureInstances(doc, built, env);
+    doc = { ...doc, layouts: { ...doc.layouts, [def.id]: built.layout }, order: [...doc.order, def.id] };
+  }
+  return fillWidths(doc, env);
+}
+
+function fillWidths(doc: DockDocument, env: Env): DockDocument {
+  const byWidth: Record<string, Id> = { ...doc.byWidth };
+  let changed = false;
+  for (const w of env.widths) {
+    if (byWidth[w.id] && doc.layouts[byWidth[w.id] as Id]) continue;
+    const id = defaultLayoutFor(doc, env, w.id);
+    if (id) {
+      byWidth[w.id] = id;
+      changed = true;
+    }
+  }
+  return changed ? { ...doc, byWidth } : doc;
+}
+
+/** After a reload, separate windows come back as floating windows that can be reopened. */
+function windowsToFloating(doc: DockDocument): DockDocument {
+  let layouts: Record<Id, Layout> | undefined;
+  for (const [id, l] of Object.entries(doc.layouts)) {
+    let nodes: Record<Id, LayoutNode> | undefined;
+    let z = 0;
+    for (const r of l.roots) {
+      const n = l.nodes[r];
+      if (n?.kind === 'root' && n.place.type === 'floating') z = Math.max(z, n.place.z + 1);
+    }
+    for (const r of l.roots) {
+      const n = l.nodes[r];
+      if (n?.kind !== 'root' || n.place.type !== 'window') continue;
+      nodes ??= { ...l.nodes };
+      const rect = n.place.rect ?? { x: 32, y: 32, width: 480, height: 320 };
+      nodes[r] = { ...n, place: { type: 'floating', rect, z: z++, wasWindow: true } };
+    }
+    if (nodes) {
+      layouts ??= { ...doc.layouts };
+      layouts[id] = { ...l, nodes };
+    }
+  }
+  return layouts ? { ...doc, layouts } : doc;
+}
+
+/**
+ * Factory layouts the document lacks are added; untouched copies of an older
+ * factory version are replaced by the new one; touched copies are kept.
+ */
+function syncFactories(doc: DockDocument, env: Env): DockDocument {
+  let d = doc;
+  for (const def of env.factories.values()) {
+    const version = def.version ?? 1;
+    const cur = d.layouts[def.id];
+    if (cur && (cur.touched || (cur.origin?.version ?? version) >= version)) continue;
+    const built = buildLayout(def);
+    d = ensureInstances(d, built, env);
+    const fresh: Layout = cur?.locked ? { ...built.layout, locked: true } : built.layout;
+    d = {
+      ...d,
+      layouts: { ...d.layouts, [def.id]: fresh },
+      order: d.order.includes(def.id) ? d.order : [...d.order, def.id],
+    };
+  }
+  return d;
+}
+
+/**
+ * Load a saved document: shape check, dock format chain, app chain, checks,
+ * then factory sync and widths. Instance states migrate later, when their type
+ * registers. Never migrates backwards.
+ */
+export function loadDocument(raw: unknown, app: AppVersioning, env: Env): LoadResult {
+  if (!isRecord(raw) || typeof raw.format !== 'number' || !isRecord(raw.layouts) || !isRecord(raw.instances)) {
+    return { ok: false, reason: 'invalid' };
+  }
+  if (raw.format > FORMAT) return { ok: false, reason: 'newer' };
+  let r: Record<string, unknown> = raw;
+  try {
+    for (let v = raw.format; v < FORMAT; v++) {
+      const step = FORMAT_MIGRATIONS[v];
+      if (!step) return { ok: false, reason: 'migration', error: new Error(`no dock format migration from ${v}`) };
+      r = step(r);
+    }
+  } catch (error) {
+    return { ok: false, reason: 'migration', error };
+  }
+  let doc: DockDocument = {
+    format: FORMAT,
+    appVersion: typeof r.appVersion === 'number' ? r.appVersion : 1,
+    instances: r.instances as DockDocument['instances'],
+    layouts: r.layouts as DockDocument['layouts'],
+    order: Array.isArray(r.order) ? (r.order as Id[]) : Object.keys(r.layouts as object),
+    byWidth: isRecord(r.byWidth) ? (r.byWidth as DockDocument['byWidth']) : {},
+    prefs: isRecord(r.prefs) ? (r.prefs as DockDocument['prefs']) : {},
+  };
+  const target = app.appVersion ?? 1;
+  if (doc.appVersion > target) return { ok: false, reason: 'newer' };
+  try {
+    for (let v = doc.appVersion; v < target; v++) {
+      const step = app.migrations?.[v];
+      if (!step) return { ok: false, reason: 'migration', error: new Error(`no app migration from ${v}`) };
+      doc = { ...step(doc), appVersion: v + 1 };
+    }
+  } catch (error) {
+    return { ok: false, reason: 'migration', error };
+  }
+  let problems: string[];
+  try {
+    problems = checkDocument(doc);
+  } catch (error) {
+    return { ok: false, reason: 'checks', error };
+  }
+  if (problems.length) return { ok: false, reason: 'checks', problems };
+  doc = fillWidths(syncFactories(windowsToFloating(doc), env), env);
+  return { ok: true, doc };
+}

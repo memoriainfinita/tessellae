@@ -1,0 +1,470 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import { applyCommand } from './commands/apply.ts';
+import { activate, defaultLayoutFor, effectivePrefs } from './commands/layout.ts';
+import { reconcile } from './commands/ops.ts';
+import { COMMANDS, type Command, type CommandType, type RejectReason } from './commands/types.ts';
+import { factoryDocument, loadDocument, type AppVersioning, type LoadFailure } from './document/load.ts';
+import { exportPanels, restorePanels, type PartialDocument } from './document/partial.ts';
+import { DEFAULT_WIDTHS, widthClassOf, type Env, type WidthClass } from './env.ts';
+import { Emitter } from './events.ts';
+import * as hist from './history.ts';
+import type { Announcement } from './messages.ts';
+import type { FactoryLayout } from './model/build.ts';
+import { mainRoot, rootsOf } from './model/nodes.ts';
+import type { Axis, DockDocument, DockState, Id, Instance, Layout, Prefs, Side } from './model/types.ts';
+import { LIBRARY_PREFS } from './prefs.ts';
+import { freePresentation, type PresentationRules } from './presentation.ts';
+import { activeLayout, checkTarget, targets, type Movable, type Target } from './queries/targets.ts';
+import { neighbor, readingOrder, visiblePanels, type OrderedGroup } from './queries/view.ts';
+import { migrateState, typeVersion, type PanelType } from './registry.ts';
+import { effectiveShortcuts, type ShortcutDefault } from './shortcuts.ts';
+import { materializeSizes, type Space } from './sizing.ts';
+
+/** Where the dock document is kept. The app chooses; the DOM layer offers IndexedDB. */
+export interface StorageAdapter {
+  load(): Promise<unknown>;
+  save(doc: DockDocument): Promise<void>;
+  /** Keep the original apart when loading it failed. */
+  backup(original: unknown, reason: string): Promise<void>;
+  /** Whether persistent storage was granted. */
+  persisted?(): Promise<boolean>;
+}
+
+export interface DockOptions extends AppVersioning {
+  readonly types?: readonly PanelType[];
+  /** Factory layouts, written by the app in its code. */
+  readonly layouts: readonly FactoryLayout[];
+  /** Extra presentations; `free` is always there. */
+  readonly presentations?: readonly PresentationRules[];
+  readonly storage?: StorageAdapter;
+  readonly historyLimit?: number;
+  /** Synchronous veto before every command. */
+  readonly intercept?: (command: Command, state: DockState) => boolean;
+  /** App changes to the default shortcuts (`null` removes). */
+  readonly shortcuts?: Readonly<Record<string, readonly string[] | null>>;
+  readonly widths?: readonly WidthClass[];
+  /** App defaults of the user preferences. */
+  readonly prefs?: Partial<Omit<Prefs, 'shortcuts'>>;
+  readonly ids?: () => Id;
+  /** Initial width of the dock's container, if known. */
+  readonly width?: number;
+}
+
+export interface DispatchOptions {
+  /** Commands with the same key in a row make one history step until `history.seal()`. */
+  readonly merge?: string;
+  /** The command comes from a user gesture. */
+  readonly gesture?: boolean;
+}
+
+export type DispatchResult =
+  | { readonly status: 'applied'; readonly state: DockState; readonly announce: Announcement }
+  | { readonly status: 'rejected'; readonly reason: RejectReason; readonly detail?: string }
+  | { readonly status: 'pending'; readonly result: Promise<DispatchResult> };
+
+/** What caused a state change. */
+export type Change = Command | { readonly type: 'system'; readonly reason: 'load' | 'register' | 'unregister' | 'viewport' | 'restore' };
+
+export type Listener = (next: DockState, prev: DockState, change: Change) => void;
+
+export type LoadOutcome = { readonly ok: true } | { readonly ok: false; readonly reason: LoadFailure };
+
+/**
+ * `failed`: what was saved could not be read or backed up; the dock works on
+ * the factory layout and does not save until a good import.
+ */
+export type DockStatus = 'loading' | 'ready' | 'failed';
+
+/** Called before a document closes; may answer later. */
+export type BeforeClose = (instance: Id) => boolean | Promise<boolean>;
+
+export interface Dock {
+  readonly state: DockState;
+  readonly status: DockStatus;
+  readonly ready: Promise<LoadOutcome>;
+  readonly events: Emitter;
+  readonly history: {
+    seal(): void;
+    canUndo(): boolean;
+    canRedo(): boolean;
+  };
+  dispatch(command: Command, options?: DispatchOptions): DispatchResult;
+  subscribe(listener: Listener): () => void;
+  /** Register a panel type at any time; returns the function that removes it. */
+  registerType<T extends PanelType>(type: T): () => void;
+  /** The type registered for an id, as given (with what the DOM layer added). */
+  type(id: Id): PanelType | undefined;
+  /** Width (and height, when known) of the dock's container, in CSS px. */
+  setViewport(viewport: { readonly width: number; readonly height?: number }): void;
+  /** Space of an edge or nested root, measured by the DOM layer, so its proportions become px. */
+  measure(root: Id, space: Space): void;
+  setBeforeClose(fn: BeforeClose | null): void;
+  targets(what: Movable): Target[];
+  checkTarget(what: Movable, target: Target): boolean;
+  visiblePanels(): Id[];
+  readingOrder(): OrderedGroup[];
+  neighbor(group: Id, axis: Axis, side: Side): Id | null;
+  prefs(): Prefs;
+  shortcuts(): Record<string, ShortcutDefault>;
+  /** Floating windows that were separate windows: «Reopen N windows». */
+  reopenable(): Id[];
+  exportDocument(): DockDocument;
+  exportPanels(instances: readonly Id[]): PartialDocument;
+  restorePanels(partial: PartialDocument): { instance: Id; group: Id | null }[];
+  dispose(): void;
+}
+
+function defaultIds(): () => Id {
+  const c = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
+  let n = 0;
+  const prefix = Math.random().toString(36).slice(2, 8);
+  return () => c?.randomUUID?.() ?? `${prefix}-${(n++).toString(36)}`;
+}
+
+/** Create a dock. Works without a DOM; the DOM layer mounts it. */
+export function createDock(options: DockOptions): Dock {
+  const types = new Map<Id, PanelType>();
+  for (const t of options.types ?? []) {
+    if (types.has(t.id)) throw new Error(`tessellae: type ${t.id} registered twice`);
+    types.set(t.id, t);
+  }
+  const presentations = new Map<string, PresentationRules>([[freePresentation.id, freePresentation]]);
+  for (const p of options.presentations ?? []) presentations.set(p.id, p);
+  const factories = new Map<Id, FactoryLayout>();
+  for (const f of options.layouts) {
+    if (factories.has(f.id)) throw new Error(`tessellae: factory layout ${f.id} given twice`);
+    factories.set(f.id, f);
+  }
+  if (!factories.size) throw new Error('tessellae: at least one factory layout is needed');
+  const env: Env = {
+    types,
+    presentations,
+    factories,
+    prefDefaults: { ...LIBRARY_PREFS, ...options.prefs, shortcuts: {} },
+    widths: options.widths ?? DEFAULT_WIDTHS,
+    ids: options.ids ?? defaultIds(),
+  };
+  const app: AppVersioning = {
+    ...(options.appVersion !== undefined ? { appVersion: options.appVersion } : {}),
+    ...(options.migrations ? { migrations: options.migrations } : {}),
+  };
+  const events = new Emitter();
+  const listeners = new Set<Listener>();
+  let history = hist.emptyHistory(options.historyLimit ?? 100);
+  let beforeClose: BeforeClose | null = null;
+  const rootSpaces = new Map<Id, Space>();
+  let status: DockStatus = options.storage ? 'loading' : 'ready';
+  let disposed = false;
+  let lastViewport: { width: number; height?: number } | undefined =
+    options.width !== undefined ? { width: options.width } : undefined;
+
+  const viewFor = (doc: DockDocument, width: number | undefined): DockState['view'] => {
+    const widthClass = width !== undefined ? widthClassOf(env.widths, width) : (env.widths[env.widths.length - 1]?.id ?? 'expanded');
+    const layout = doc.byWidth[widthClass] ?? defaultLayoutFor(doc, env, widthClass) ?? doc.order[0] ?? '';
+    return { layout, widthClass, activeGroup: null, peek: null };
+  };
+
+  const migrateType = (s: DockState, t: PanelType): DockState => {
+    let instances: Record<Id, Instance> | undefined;
+    for (const [id, inst] of Object.entries(s.doc.instances)) {
+      if (inst.type !== t.id) continue;
+      if (inst.stateVersion >= typeVersion(t) && !inst.migrationFailed) continue;
+      instances ??= { ...s.doc.instances };
+      try {
+        const state = inst.state === undefined ? undefined : migrateState(t, inst.state, inst.stateVersion);
+        const { migrationFailed: _f, state: _s, ...rest } = inst;
+        instances[id] = { ...rest, stateVersion: typeVersion(t), ...(state !== undefined ? { state } : {}) };
+      } catch (error) {
+        instances[id] = { ...inst, migrationFailed: true };
+        events.emit('migrationFailed', { instance: id, type: t.id, error });
+      }
+    }
+    return instances ? { ...s, doc: { ...s.doc, instances } } : s;
+  };
+
+  const fromDoc = (doc: DockDocument): DockState => {
+    let s: DockState = { doc, view: viewFor(doc, lastViewport?.width) };
+    for (const t of types.values()) s = migrateType(s, t);
+    return reconcile(s, env);
+  };
+
+  let state: DockState = fromDoc(factoryDocument(app, env));
+
+  // Saving: grouped in a microtask, never with a gesture open, never before loading ends.
+  let saveQueued = false;
+  let dirty = false;
+  const scheduleSave = (): void => {
+    dirty = true;
+    if (!options.storage || status !== 'ready' || saveQueued || history.open || disposed) return;
+    saveQueued = true;
+    void Promise.resolve().then(async () => {
+      saveQueued = false;
+      if (!dirty || history.open || disposed || !options.storage) return;
+      dirty = false;
+      try {
+        await options.storage.save(state.doc);
+      } catch (error) {
+        events.emit('saveFailed', { error });
+      }
+    });
+  };
+
+  const setState = (incoming: DockState, change: Change, save = true): void => {
+    const prev = state;
+    // One place where proportions become px, whatever activated the layout.
+    const next = materializeAll(incoming, lastViewport);
+    if (next === prev) return;
+    state = next;
+    for (const l of [...listeners]) l(next, prev, change);
+    if (save && next.doc !== prev.doc) scheduleSave();
+  };
+
+  const ready: Promise<LoadOutcome> = options.storage
+    ? (async (): Promise<LoadOutcome> => {
+        const storage = options.storage as StorageAdapter;
+        let raw: unknown;
+        try {
+          raw = await storage.load();
+        } catch (error) {
+          // Nothing could be read or backed up: work on the factory layout, saving held.
+          status = 'failed';
+          events.emit('loadFailed', { reason: 'invalid', error });
+          events.emit('announce', { key: 'load.failed', params: { reason: 'invalid' } });
+          if (lastViewport) applyViewport(lastViewport);
+          return { ok: false, reason: 'invalid' };
+        }
+        let outcome: LoadOutcome = { ok: true };
+        let held = false;
+        if (raw !== null && raw !== undefined) {
+          const r = loadDocument(raw, app, env);
+          if (r.ok) setState(fromDoc(r.doc), { type: 'system', reason: 'load' }, false);
+          else {
+            try {
+              await storage.backup(raw, r.reason);
+            } catch (error) {
+              // Without a backup, the original must not be overwritten.
+              held = true;
+              events.emit('saveFailed', { error });
+            }
+            events.emit('loadFailed', {
+              reason: r.reason,
+              ...(r.problems ? { problems: r.problems } : {}),
+              ...(r.error !== undefined ? { error: r.error } : {}),
+            });
+            events.emit('announce', { key: 'load.failed', params: { reason: r.reason } });
+            outcome = { ok: false, reason: r.reason };
+          }
+        }
+        status = held ? 'failed' : 'ready';
+        if (lastViewport) applyViewport(lastViewport);
+        if (storage.persisted) {
+          storage.persisted().then(
+            (granted) => events.emit('persisted', { granted }),
+            () => events.emit('persisted', { granted: false }),
+          );
+        }
+        return outcome;
+      })()
+    : Promise.resolve({ ok: true });
+
+  const announce = (a: Announcement): void => events.emit('announce', a);
+
+  const rejected = (c: Command, reason: RejectReason, detail?: string): DispatchResult => {
+    events.emit('rejected', { command: c.type, reason, ...(detail !== undefined ? { detail } : {}) });
+    if (reason === 'gesture') events.emit('gestureRequired', { command: c.type });
+    return detail === undefined ? { status: 'rejected', reason } : { status: 'rejected', reason, detail };
+  };
+
+  const shapeChanged = (a: Layout | undefined, b: Layout | undefined): boolean =>
+    !!a && !!b && (a.nodes !== b.nodes || a.roots !== b.roots || a.maximized !== b.maximized || a.focusMode !== b.focusMode);
+
+  const run = (c: Command, opts: DispatchOptions): DispatchResult => {
+    const meta = COMMANDS[c.type];
+    if (opts.merge === undefined || opts.merge !== history.open?.merge) history = hist.seal(history);
+
+    if (c.type === 'history.undo' || c.type === 'history.redo') {
+      if (activeLayout(state).locked) return rejected(c, 'locked');
+      const r = (c.type === 'history.undo' ? hist.undo : hist.redo)(history, state, env, !!opts.gesture);
+      if (!r) return rejected(c, 'no-change');
+      history = r.history;
+      const a: Announcement =
+        c.type === 'history.undo'
+          ? { key: 'history.undone', params: { command: r.command } }
+          : { key: 'history.redone', params: { command: r.command } };
+      setState(r.state, c);
+      announce(a);
+      return { status: 'applied', state, announce: a };
+    }
+
+    if (c.type === 'layout.import') {
+      const r = loadDocument(c.document, app, env);
+      if (!r.ok) {
+        events.emit('loadFailed', {
+          reason: r.reason,
+          ...(r.problems ? { problems: r.problems } : {}),
+          ...(r.error !== undefined ? { error: r.error } : {}),
+        });
+        return rejected(c, 'invalid', r.reason);
+      }
+      history = hist.clear(history);
+      // A good import replaces what could not be read: saving resumes.
+      if (status === 'failed') status = 'ready';
+      const a: Announcement = { key: 'layout.import', params: {} };
+      setState(fromDoc(r.doc), c);
+      announce(a);
+      return { status: 'applied', state, announce: a };
+    }
+
+    const prev = state;
+    const out = applyCommand(prev, env, c, opts.gesture ? { gesture: true } : {});
+    if (!out.ok) return rejected(c, out.reason, out.detail);
+    // New splits get px sizes at once when the space is known, within the same step.
+    const next = meta.layout ? materializeAll(out.state, lastViewport) : out.state;
+    if (meta.history) {
+      const before = activeLayout(prev);
+      const after = next.doc.layouts[before.id];
+      if (shapeChanged(before, after)) history = hist.record(history, before, c.type, opts.merge);
+    }
+    setState(next, c);
+    announce(out.announce);
+    return { status: 'applied', state, announce: out.announce };
+  };
+
+  const closeDocument = (c: Extract<Command, { type: 'panel.close' }>, opts: DispatchOptions): DispatchResult => {
+    const answer = beforeClose ? beforeClose(c.instance) : true;
+    if (typeof answer === 'boolean') return answer ? run(c, opts) : rejected(c, 'intercepted');
+    events.emit('closePending', { instance: c.instance });
+    const result = answer.then(
+      (ok): DispatchResult => {
+        events.emit('closeResolved', { instance: c.instance, closed: ok });
+        if (!ok) return rejected(c, 'intercepted');
+        if (!state.doc.instances[c.instance]) return rejected(c, 'missing');
+        return run(c, opts);
+      },
+      (): DispatchResult => {
+        events.emit('closeResolved', { instance: c.instance, closed: false });
+        return rejected(c, 'intercepted');
+      },
+    );
+    return { status: 'pending', result };
+  };
+
+  function applyViewport(v: { width: number; height?: number }): void {
+    let s = state;
+    const widthClass = widthClassOf(env.widths, v.width);
+    if (widthClass !== s.view.widthClass) {
+      const layout = s.doc.byWidth[widthClass] ?? defaultLayoutFor(s.doc, env, widthClass);
+      s = { ...s, view: { ...s.view, widthClass } };
+      if (layout && layout !== s.view.layout) {
+        s = activate(s, env, layout);
+        announce({ key: 'layout.byWidth', params: { layout, width: widthClass } });
+      }
+    }
+    setState(materializeAll(s, v), { type: 'system', reason: 'viewport' });
+  }
+
+  /**
+   * Turn proportion sizes into px wherever the space is known: the main root
+   * (viewport), floating and window roots (their rect), and edge and nested
+   * roots the DOM layer measured.
+   */
+  function materializeAll(s: DockState, v: { width: number; height?: number } | undefined): DockState {
+    const l = s.doc.layouts[s.view.layout];
+    if (!l) return s;
+    let next = l;
+    for (const r of rootsOf(l)) {
+      let space: Space | undefined;
+      if (r.place.type === 'main') space = v?.height !== undefined ? { inline: v.width, block: v.height } : undefined;
+      else if (r.place.type === 'floating' || (r.place.type === 'window' && r.place.rect)) {
+        const rect = r.place.rect as { width: number; height: number };
+        space = { inline: rect.width, block: rect.height };
+      } else space = rootSpaces.get(r.id);
+      if (space) next = materializeSizes(next, s.doc, env, r.id, space);
+    }
+    return next === l ? s : { ...s, doc: { ...s.doc, layouts: { ...s.doc.layouts, [l.id]: next } } };
+  }
+
+  const dock: Dock = {
+    get state() {
+      return state;
+    },
+    get status() {
+      return status;
+    },
+    ready,
+    events,
+    history: {
+      seal() {
+        const wasOpen = !!history.open;
+        history = hist.seal(history);
+        if (wasOpen && dirty) scheduleSave();
+      },
+      canUndo: () => hist.canUndo(history, state.view.layout),
+      canRedo: () => hist.canRedo(history, state.view.layout),
+    },
+    dispatch(c, opts = {}) {
+      if (disposed) return { status: 'rejected', reason: 'invalid', detail: 'disposed' };
+      if (status === 'loading') return rejected(c, 'loading');
+      if (options.intercept && !options.intercept(c, state)) return rejected(c, 'intercepted');
+      if (c.type === 'panel.close') {
+        const inst = state.doc.instances[c.instance];
+        if (inst && types.get(inst.type)?.document) return closeDocument(c, opts);
+      }
+      return run(c, opts);
+    },
+    subscribe(l) {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    registerType(t) {
+      if (types.has(t.id)) throw new Error(`tessellae: type ${t.id} registered twice`);
+      types.set(t.id, t);
+      setState(reconcile(migrateType(state, t), env), { type: 'system', reason: 'register' });
+      return () => {
+        if (types.get(t.id) !== t) return;
+        types.delete(t.id);
+        setState({ ...state }, { type: 'system', reason: 'unregister' }, false);
+      };
+    },
+    type: (id) => types.get(id),
+    setViewport(v) {
+      lastViewport = v.height !== undefined ? { width: v.width, height: v.height } : { width: v.width };
+      if (status === 'loading') return;
+      applyViewport(lastViewport);
+    },
+    measure(root, space) {
+      rootSpaces.set(root, space);
+      if (status !== 'loading') setState(state, { type: 'system', reason: 'viewport' }, true);
+    },
+    setBeforeClose(fn) {
+      beforeClose = fn;
+    },
+    targets: (what) => targets(state, env, what),
+    checkTarget: (what, t) => checkTarget(state, env, what, t),
+    visiblePanels: () => visiblePanels(state, env),
+    readingOrder: () => readingOrder(state, env),
+    neighbor: (group, axis, side) => neighbor(state, env, group, axis, side),
+    prefs: () => effectivePrefs(state.doc, env.prefDefaults),
+    shortcuts: () => effectiveShortcuts(options.shortcuts, state.doc.prefs.shortcuts),
+    reopenable: () =>
+      rootsOf(activeLayout(state))
+        .filter((r) => r.place.type === 'floating' && r.place.wasWindow)
+        .map((r) => r.id),
+    exportDocument: () => state.doc,
+    exportPanels: (ids) => exportPanels(state, ids),
+    restorePanels(partial) {
+      const r = restorePanels(state, env, partial);
+      setState(r.state, { type: 'system', reason: 'restore' });
+      for (const p of r.placed) announce({ key: 'restore.placed', params: p });
+      return r.placed;
+    },
+    dispose() {
+      disposed = true;
+      listeners.clear();
+      events.clear();
+    },
+  };
+  return dock;
+}
+
+export type { CommandType };

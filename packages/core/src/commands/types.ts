@@ -1,0 +1,184 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import type { Announcement } from '../messages.ts';
+import type { DockState, EdgeSide, HeaderPosition, Id, Prefs, Rect, SheetHeight } from '../model/types.ts';
+import type { Movable, Target } from '../queries/targets.ts';
+
+/** Every command: serializable data with a namespaced type. */
+export type Command =
+  // Panels
+  | { readonly type: 'panel.open'; readonly panelType: Id; readonly instance?: Id; readonly at?: Target; readonly state?: unknown; readonly title?: string }
+  | { readonly type: 'panel.show'; readonly instance: Id }
+  | { readonly type: 'panel.hide'; readonly instance: Id }
+  | { readonly type: 'panel.close'; readonly instance: Id }
+  | { readonly type: 'panel.activate'; readonly instance: Id }
+  | { readonly type: 'panel.rename'; readonly instance: Id; readonly title: string | null }
+  | { readonly type: 'panel.pin'; readonly instance: Id; readonly pinned: boolean }
+  | { readonly type: 'panel.move'; readonly instance: Id; readonly to: Target }
+  | { readonly type: 'panel.removeUnknown'; readonly instance: Id }
+  // Groups
+  | { readonly type: 'group.move'; readonly group: Id; readonly to: Target }
+  | { readonly type: 'group.maximize'; readonly group: Id | null }
+  | { readonly type: 'group.focusMode'; readonly on: boolean }
+  | { readonly type: 'group.lock'; readonly group: Id; readonly locked: boolean }
+  | { readonly type: 'group.header'; readonly group: Id; readonly position: HeaderPosition }
+  | { readonly type: 'group.tab'; readonly group: Id; readonly index: number }
+  | { readonly type: 'group.nextTab'; readonly group: Id }
+  | { readonly type: 'group.prevTab'; readonly group: Id }
+  | { readonly type: 'tabGroup.create'; readonly group: Id; readonly members: readonly Id[]; readonly name: string; readonly color: string }
+  | { readonly type: 'tabGroup.update'; readonly group: Id; readonly tabGroup: Id; readonly name?: string; readonly color?: string }
+  | { readonly type: 'tabGroup.collapse'; readonly group: Id; readonly tabGroup: Id; readonly collapsed: boolean }
+  | { readonly type: 'tabGroup.ungroup'; readonly group: Id; readonly tabGroup: Id }
+  // Size
+  | { readonly type: 'size.grow'; readonly node: Id; readonly by: number }
+  | { readonly type: 'size.shrink'; readonly node: Id; readonly by: number }
+  | { readonly type: 'size.set'; readonly split: Id; readonly sizes: readonly number[] }
+  | { readonly type: 'size.reset'; readonly node: Id }
+  | { readonly type: 'size.equalize'; readonly split: Id }
+  | { readonly type: 'size.collapse'; readonly node: Id }
+  | { readonly type: 'size.expand'; readonly node: Id }
+  // Windows
+  | { readonly type: 'window.float'; readonly what: Movable; readonly rect?: Rect }
+  | { readonly type: 'window.setRect'; readonly root: Id; readonly rect: Rect }
+  | { readonly type: 'window.raise'; readonly root: Id }
+  | { readonly type: 'window.detach'; readonly what: Movable | { readonly root: Id } }
+  | { readonly type: 'window.attach'; readonly root: Id }
+  | { readonly type: 'window.reopen'; readonly root: Id }
+  | { readonly type: 'window.screen'; readonly root: Id; readonly screen: string | null }
+  | { readonly type: 'window.onTop'; readonly root: Id; readonly onTop: boolean }
+  // Edges and sheet
+  | { readonly type: 'edge.dock'; readonly group: Id; readonly side: EdgeSide }
+  | { readonly type: 'edge.autoHide'; readonly group: Id; readonly autoHide: boolean }
+  | { readonly type: 'edge.peek'; readonly group: Id | null }
+  | { readonly type: 'sheet.height'; readonly sheet: Id; readonly height: SheetHeight }
+  // Board and grid
+  | { readonly type: 'grid.move'; readonly node: Id; readonly col: number; readonly row: number }
+  | { readonly type: 'grid.resize'; readonly node: Id; readonly cols: number; readonly rows: number }
+  // Navigation
+  | { readonly type: 'focus.group'; readonly group: Id }
+  | { readonly type: 'focus.nextGroup' }
+  | { readonly type: 'focus.prevGroup' }
+  // Layouts
+  | { readonly type: 'layout.switch'; readonly layout: Id }
+  | { readonly type: 'layout.saveAs'; readonly name: string }
+  | { readonly type: 'layout.reset' }
+  | { readonly type: 'layout.lock'; readonly locked: boolean }
+  | { readonly type: 'layout.rename'; readonly layout: Id; readonly name: string }
+  | { readonly type: 'layout.remove'; readonly layout: Id }
+  | { readonly type: 'layout.import'; readonly document: unknown }
+  // Preferences
+  | { readonly type: 'prefs.set'; readonly prefs: Partial<Prefs> }
+  // History
+  | { readonly type: 'history.undo' }
+  | { readonly type: 'history.redo' };
+
+export type CommandType = Command['type'];
+export type CommandOf<T extends CommandType> = Extract<Command, { type: T }>;
+
+/** Properties of a command type. */
+export interface CommandMeta {
+  /** Changes the layout. */
+  readonly layout: boolean;
+  /** Opens a window: needs a user gesture. */
+  readonly gesture: boolean;
+  /** Enters the layout history. */
+  readonly history: boolean;
+  /** Allowed while the layout is locked. */
+  readonly whenLocked: boolean;
+  /** Always active: the app may reassign its shortcut but not remove it. */
+  readonly always?: boolean;
+}
+
+const m = (layout: boolean, history: boolean, whenLocked: boolean, gesture = false, always = false): CommandMeta =>
+  always ? { layout, gesture, history, whenLocked, always } : { layout, gesture, history, whenLocked };
+
+/** Properties of every command type. */
+export const COMMANDS: Readonly<Record<CommandType, CommandMeta>> = {
+  'panel.open': m(true, false, true),
+  'panel.show': m(true, true, false),
+  'panel.hide': m(true, true, false),
+  'panel.close': m(true, false, true),
+  'panel.activate': m(false, false, true),
+  'panel.rename': m(false, false, true),
+  'panel.pin': m(true, true, false),
+  'panel.move': m(true, true, false),
+  'panel.removeUnknown': m(true, false, true),
+  'group.move': m(true, true, false),
+  'group.maximize': m(true, true, false),
+  'group.focusMode': m(true, true, false),
+  'group.lock': m(true, true, false),
+  'group.header': m(true, true, false),
+  'group.tab': m(false, false, true),
+  'group.nextTab': m(false, false, true),
+  'group.prevTab': m(false, false, true),
+  'tabGroup.create': m(true, true, false),
+  'tabGroup.update': m(true, true, false),
+  'tabGroup.collapse': m(true, true, false),
+  'tabGroup.ungroup': m(true, true, false),
+  'size.grow': m(true, true, false),
+  'size.shrink': m(true, true, false),
+  'size.set': m(true, true, false),
+  'size.reset': m(true, true, false),
+  'size.equalize': m(true, true, false),
+  'size.collapse': m(true, true, false),
+  'size.expand': m(true, true, false),
+  'window.float': m(true, true, false),
+  'window.setRect': m(true, true, false),
+  'window.raise': m(false, false, true),
+  'window.detach': m(true, true, false, true),
+  'window.attach': m(true, true, false),
+  'window.reopen': m(true, true, false, true),
+  'window.screen': m(true, true, false),
+  'window.onTop': m(true, true, false),
+  'edge.dock': m(true, true, false),
+  'edge.autoHide': m(true, true, false),
+  'edge.peek': m(false, false, true),
+  'sheet.height': m(false, false, true),
+  'grid.move': m(true, true, false),
+  'grid.resize': m(true, true, false),
+  'focus.group': m(false, false, true),
+  'focus.nextGroup': m(false, false, true, false, true),
+  'focus.prevGroup': m(false, false, true, false, true),
+  'layout.switch': m(false, false, true),
+  'layout.saveAs': m(false, false, true),
+  'layout.reset': m(true, true, false),
+  'layout.lock': m(false, false, true),
+  'layout.rename': m(false, false, true),
+  'layout.remove': m(false, false, true),
+  'layout.import': m(false, false, true),
+  'prefs.set': m(false, false, true),
+  'history.undo': m(true, false, false),
+  'history.redo': m(true, false, false),
+};
+
+/** Why a command was not applied. */
+export type RejectReason =
+  | 'loading'
+  | 'locked'
+  | 'locked-group'
+  | 'gesture'
+  | 'intercepted'
+  | 'presentation'
+  | 'invalid-target'
+  | 'not-allowed'
+  | 'unknown-type'
+  | 'missing'
+  | 'no-change'
+  | 'invalid';
+
+export interface Applied {
+  readonly ok: true;
+  readonly state: DockState;
+  readonly announce: Announcement;
+}
+
+export interface Rejected {
+  readonly ok: false;
+  readonly reason: RejectReason;
+  readonly detail?: string;
+}
+
+export type Outcome = Applied | Rejected;
+
+export function reject(reason: RejectReason, detail?: string): Rejected {
+  return detail === undefined ? { ok: false, reason } : { ok: false, reason, detail };
+}

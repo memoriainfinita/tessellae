@@ -1,0 +1,109 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import { activeLayout, checkDocument, cmd, snapshotOf, tabGroups, type Command, type Dock } from '../src/index.ts';
+import { makeDock, TYPES } from './helpers.ts';
+
+const INSTANCES = ['explorer', 'outline', 'terminal', 'd1', 'd2', 'd3'];
+
+/** Pick a command from the current state using random numbers, so it often applies. */
+function pick(dock: Dock, r: number[]): Command {
+  const l = activeLayout(dock.state);
+  const groups = tabGroups(l).map((g) => g.id);
+  const at = <T>(xs: readonly T[], i: number): T => xs[Math.abs(r[i] ?? 0) % xs.length] as T;
+  const inst = at(INSTANCES, 1);
+  const group = groups.length ? at(groups, 2) : 'none';
+  const ts = dock.targets({ instance: inst });
+  switch (Math.abs(r[0] ?? 0) % 16) {
+    case 0:
+      return cmd.panel.open({ panelType: 'editor', instance: at(['d1', 'd2', 'd3'], 3) });
+    case 1:
+      return ts.length ? cmd.panel.move({ instance: inst, to: at(ts, 3) }) : cmd.panel.show({ instance: inst });
+    case 2:
+      return cmd.panel.hide({ instance: inst });
+    case 3:
+      return cmd.panel.show({ instance: inst });
+    case 4:
+      return cmd.panel.close({ instance: inst });
+    case 5: {
+      const gts = groups.length ? dock.targets({ group }) : [];
+      return gts.length ? cmd.group.move({ group, to: at(gts, 3) }) : cmd.focus.nextGroup();
+    }
+    case 6:
+      return cmd.size.grow({ node: group, by: (Math.abs(r[3] ?? 0) % 200) + 1 });
+    case 7:
+      return cmd.size.collapse({ node: group });
+    case 8:
+      return cmd.size.expand({ node: group });
+    case 9:
+      return cmd.panel.pin({ instance: inst, pinned: (r[3] ?? 0) % 2 === 0 });
+    case 10:
+      return cmd.group.maximize({ group: (r[3] ?? 0) % 3 === 0 ? null : group });
+    case 11:
+      return cmd.window.float({ what: { instance: inst } });
+    case 12:
+      return cmd.edge.dock({ group, side: at(['inline-start', 'inline-end', 'block-start', 'block-end'] as const, 3) });
+    case 13:
+      return cmd.history.undo();
+    case 14:
+      return cmd.history.redo();
+    default:
+      return cmd.layout.switch({ layout: at(['desktop', 'mobile'], 3) });
+  }
+}
+
+const steps = fc.array(fc.array(fc.integer({ min: 0, max: 1000 }), { minLength: 4, maxLength: 4 }), { minLength: 1, maxLength: 40 });
+
+describe('properties', () => {
+  it('any sequence of commands keeps the checks passing', () => {
+    fc.assert(
+      fc.property(steps, (seq) => {
+        const dock = makeDock();
+        dock.setViewport({ width: 1200, height: 800 });
+        for (const r of seq) {
+          dock.dispatch(pick(dock, r));
+          const problems = checkDocument(dock.state.doc);
+          if (problems.length) throw new Error(problems.join('; '));
+        }
+      }),
+      { numRuns: 300 },
+    );
+  });
+
+  it('undoing every step gives back the starting shape when no document opened or closed', () => {
+    fc.assert(
+      fc.property(steps, (seq) => {
+        const dock = makeDock();
+        dock.setViewport({ width: 1200, height: 800 });
+        const start = snapshotOf(activeLayout(dock.state));
+        for (const r of seq) {
+          const c = pick(dock, r);
+          if (['panel.open', 'panel.close', 'layout.switch', 'history.undo', 'history.redo'].includes(c.type)) continue;
+          dock.dispatch(c);
+        }
+        let guard = 0;
+        while (dock.history.canUndo() && guard++ < 200) dock.dispatch(cmd.history.undo());
+        expect(snapshotOf(activeLayout(dock.state))).toEqual(start);
+      }),
+      { numRuns: 200 },
+    );
+  });
+
+  it('saving and loading gives back the same document', () => {
+    fc.assert(
+      fc.property(steps, (seq) => {
+        const dock = makeDock();
+        for (const r of seq) dock.dispatch(pick(dock, r));
+        const doc = JSON.parse(JSON.stringify(dock.exportDocument()));
+        const other = makeDock({ types: TYPES });
+        const r = other.dispatch(cmd.layout.import({ document: doc }));
+        expect(r.status).toBe('applied');
+        // Windows come back floating; everything else is the same.
+        const strip = (d: unknown) => JSON.parse(JSON.stringify(d).replace(/"type":"window"/g, '"type":"floating"'));
+        if (!JSON.stringify(doc).includes('"type":"window"')) expect(other.state.doc).toEqual(doc);
+        else expect(strip(other.state.doc).instances).toEqual(strip(doc).instances);
+      }),
+      { numRuns: 200 },
+    );
+  });
+});

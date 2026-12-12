@@ -1,0 +1,179 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import type { Text } from '../registry.ts';
+import type {
+  Axis,
+  Cell,
+  EdgeSide,
+  HeaderPosition,
+  Id,
+  Layout,
+  LayoutNode,
+  Rect,
+  RootNode,
+  SheetHeight,
+} from './types.ts';
+
+/** Panel in a factory layout: an instance id (its type defaults to the same id, for single types) or a full ref. */
+export type PanelRef =
+  | string
+  | { readonly id: Id; readonly type?: Id; readonly hidden?: boolean; readonly pinned?: boolean };
+
+export interface TabsOptions {
+  /** Stable group id; derived from the position when omitted. */
+  readonly id?: Id;
+  readonly role?: 'documents';
+  readonly zone?: string;
+  readonly active?: Id;
+  readonly header?: HeaderPosition;
+  readonly locked?: boolean;
+  readonly autoHide?: boolean;
+}
+
+/** Nested description of a tree, by proportions. */
+export type BuildNode =
+  | { readonly split: Axis; readonly children: readonly (readonly [weight: number, node: BuildNode])[] }
+  | ({ readonly tabs: readonly PanelRef[] } & TabsOptions)
+  | { readonly stack: readonly PanelRef[]; readonly expanded?: readonly boolean[] }
+  | {
+      readonly grid: readonly (readonly [cell: Cell, node: BuildNode])[];
+      readonly columns: number;
+    }
+  | { readonly sheet: BuildNode; readonly height?: SheetHeight };
+
+/** Factory layout given by the app in its code. */
+export interface FactoryLayout {
+  readonly id: Id;
+  /** Version of this factory layout; 1 when omitted. */
+  readonly version?: number;
+  /** Shown name; not saved. */
+  readonly name?: Text;
+  /** Presentation of the main root; `free` when omitted. */
+  readonly presentation?: string;
+  readonly main: BuildNode | null;
+  readonly floating?: readonly { readonly rect: Rect; readonly node: BuildNode }[];
+  readonly edges?: readonly { readonly side: EdgeSide; readonly node: BuildNode }[];
+  /** Nested docks, each hosted by the panel of an instance whose type `hostsDock`. */
+  readonly nested?: readonly { readonly host: Id; readonly node: BuildNode | null }[];
+  /** Width classes for which this is the default layout. */
+  readonly widths?: readonly string[];
+}
+
+/** Helpers to write factory layouts. */
+export const build = {
+  split: (axis: Axis, ...children: (readonly [number, BuildNode])[]): BuildNode => ({ split: axis, children }),
+  tabs: (panels: readonly PanelRef[], options: TabsOptions = {}): BuildNode => ({ tabs: panels, ...options }),
+  stack: (panels: readonly PanelRef[], expanded?: readonly boolean[]): BuildNode =>
+    expanded ? { stack: panels, expanded } : { stack: panels },
+  grid: (columns: number, ...cells: (readonly [Cell, BuildNode])[]): BuildNode => ({ grid: cells, columns }),
+  sheet: (node: BuildNode, height?: SheetHeight): BuildNode => (height ? { sheet: node, height } : { sheet: node }),
+};
+
+/** Result of building a factory layout. */
+export interface Built {
+  readonly layout: Layout;
+  /** Instances it places, with their types. */
+  readonly instances: Readonly<Record<Id, Id>>;
+}
+
+function refOf(r: PanelRef): { id: Id; type: Id; hidden: boolean; pinned: boolean } {
+  return typeof r === 'string'
+    ? { id: r, type: r, hidden: false, pinned: false }
+    : { id: r.id, type: r.type ?? r.id, hidden: r.hidden ?? false, pinned: r.pinned ?? false };
+}
+
+/**
+ * Build the node table of a factory layout. Ids are deterministic (from the
+ * position in the description), so «Reset» gives back the same group ids.
+ */
+export function buildLayout(def: FactoryLayout): Built {
+  const nodes: Record<Id, LayoutNode> = {};
+  const active: Record<Id, Id> = {};
+  const instances: Record<Id, Id> = {};
+  const roots: Id[] = [];
+  const presentation = def.presentation ?? 'free';
+
+  const add = (n: LayoutNode): void => {
+    if (n.id in nodes) throw new Error(`tessellae: duplicate id ${n.id} in factory layout ${def.id}`);
+    nodes[n.id] = n;
+  };
+
+  const panel = (r: PanelRef, parent: Id): Id => {
+    const ref = refOf(r);
+    if (ref.id in instances) throw new Error(`tessellae: instance ${ref.id} placed twice in factory layout ${def.id}`);
+    instances[ref.id] = ref.type;
+    const id = `p:${ref.id}`;
+    add({
+      kind: 'panel',
+      id,
+      parent,
+      instance: ref.id,
+      ...(ref.hidden ? { hidden: true } : {}),
+      ...(ref.pinned ? { pinned: true } : {}),
+    });
+    return id;
+  };
+
+  const node = (b: BuildNode, parent: Id, path: string): Id => {
+    if ('split' in b) {
+      const id = `s:${path}`;
+      const children = b.children.map(([, c], i) => node(c, id, `${path}.${i}`));
+      add({ kind: 'split', id, parent, axis: b.split, children, sizes: b.children.map(([w]) => w), basis: null });
+      return id;
+    }
+    if ('tabs' in b) {
+      const id = b.id ?? `g:${path}`;
+      const children = b.tabs.map((r) => panel(r, id));
+      add({
+        kind: 'tabs',
+        id,
+        parent,
+        children,
+        ...(b.role ? { role: b.role } : {}),
+        ...(b.zone ? { zone: b.zone } : {}),
+        ...(b.header ? { header: b.header } : {}),
+        ...(b.locked ? { locked: true } : {}),
+        ...(b.autoHide ? { autoHide: true } : {}),
+      });
+      const visible = b.tabs.map(refOf).filter((r) => !r.hidden);
+      const act = b.active ?? visible[0]?.id;
+      if (act !== undefined) active[id] = act;
+      return id;
+    }
+    if ('stack' in b) {
+      const id = `k:${path}`;
+      const children = b.stack.map((r) => panel(r, id));
+      add({ kind: 'stack', id, parent, children, expanded: b.stack.map((_, i) => b.expanded?.[i] ?? true) });
+      return id;
+    }
+    if ('grid' in b) {
+      const id = `x:${path}`;
+      const children = b.grid.map(([, c], i) => node(c, id, `${path}.${i}`));
+      add({ kind: 'grid', id, parent, children, columns: b.columns, cells: b.grid.map(([cell]) => cell) });
+      return id;
+    }
+    const id = `h:${path}`;
+    const child = node(b.sheet, id, `${path}.0`);
+    add({ kind: 'sheet', id, parent, children: [child], height: b.height ?? 'peek' });
+    return id;
+  };
+
+  const root = (rid: Id, place: RootNode['place'], b: BuildNode | null, path: string): void => {
+    const children = b ? [node(b, rid, path)] : [];
+    add({ kind: 'root', id: rid, parent: null, children, place, presentation });
+    roots.push(rid);
+  };
+
+  root('r:main', { type: 'main' }, def.main, 'main');
+  def.floating?.forEach((f, i) => root(`r:float.${i}`, { type: 'floating', rect: f.rect, z: i }, f.node, `float.${i}`));
+  def.edges?.forEach((e) => root(`r:edge.${e.side}`, { type: 'edge', side: e.side }, e.node, `edge.${e.side}`));
+  def.nested?.forEach((n) => root(`r:nested.${n.host}`, { type: 'nested', host: n.host }, n.node, `nested.${n.host}`));
+
+  const layout: Layout = {
+    id: def.id,
+    origin: { factory: def.id, version: def.version ?? 1 },
+    nodes,
+    roots,
+    active,
+  };
+  return { layout, instances };
+}

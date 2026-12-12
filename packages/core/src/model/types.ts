@@ -1,0 +1,251 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+/**
+ * Layout model: one typed container tree per layout, stored as a flat node
+ * table. Sides and axes are logical (`inline`/`block`, `start`/`end`); pixels
+ * and physical directions are translated at the DOM boundary.
+ */
+
+/** Node, instance, layout or root id. */
+export type Id = string;
+
+/** Logical axis of a split: `inline` follows the writing direction, `block` crosses it. */
+export type Axis = 'inline' | 'block';
+
+/** Logical side along an axis. */
+export type Side = 'start' | 'end';
+
+/** Logical edge of a root, for edge panels and header positions. */
+export type EdgeSide = 'inline-start' | 'inline-end' | 'block-start' | 'block-end';
+
+/** Where a tab header sits, or `none` for a group without header. */
+export type HeaderPosition = EdgeSide | 'none';
+
+/** Rectangle in logical CSS px: `x` from the inline start, `y` from the block start. */
+export interface Rect {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** Container kinds a node can have. `root` holds one tree; `panel` is a leaf. */
+export type ContainerKind = 'tabs' | 'split' | 'grid' | 'stack' | 'sheet';
+export type NodeKind = 'root' | 'panel' | ContainerKind;
+
+/** Mobile sheet heights. */
+export type SheetHeight = 'closed' | 'peek' | 'half' | 'full';
+
+/** Placement of a root. */
+export type Place =
+  | { readonly type: 'main' }
+  | {
+      readonly type: 'floating';
+      readonly rect: Rect;
+      /** Stacking order among floating roots; higher is in front. */
+      readonly z: number;
+      /** True when it was a separate window before a reload or an undo: «Reopen» applies. */
+      readonly wasWindow?: boolean;
+    }
+  | {
+      readonly type: 'window';
+      readonly rect?: Rect;
+      /** Screen id from the Window Management API, where available. */
+      readonly screen?: string;
+      /** Always on top (Document Picture-in-Picture), where available. */
+      readonly onTop?: boolean;
+    }
+  | { readonly type: 'edge'; readonly side: EdgeSide }
+  | {
+      readonly type: 'nested';
+      /** Instance whose panel hosts this nested dock. */
+      readonly host: Id;
+    };
+
+interface NodeBase {
+  readonly id: Id;
+  /** Parent node id; `null` for roots. */
+  readonly parent: Id | null;
+}
+
+export interface RootNode extends NodeBase {
+  readonly kind: 'root';
+  readonly parent: null;
+  /** Zero or one child: the top container of this tree. */
+  readonly children: readonly Id[];
+  readonly place: Place;
+  /** Id of the presentation that renders this root. */
+  readonly presentation: string;
+}
+
+/** Leaf: one panel instance. */
+export interface PanelNode extends NodeBase {
+  readonly kind: 'panel';
+  readonly parent: Id;
+  readonly instance: Id;
+  /** Hidden in place: it keeps its spot and its size. */
+  readonly hidden?: boolean;
+  /** Pinned tabs always come first in their group. */
+  readonly pinned?: boolean;
+}
+
+/** Named, coloured group of tabs inside a tab stack. */
+export interface TabGroup {
+  readonly id: Id;
+  readonly name: string;
+  /** Colour token chosen by the app; only an aid, never the sole cue. */
+  readonly color: string;
+  readonly collapsed?: boolean;
+  /** Instance ids, in tab order. */
+  readonly members: readonly Id[];
+}
+
+/** Tab stack: the group with a stable identity. */
+export interface TabsNode extends NodeBase {
+  readonly kind: 'tabs';
+  readonly parent: Id;
+  /** Panel node ids, in tab order. */
+  readonly children: readonly Id[];
+  /** `documents`: the documents zone, which persists empty and receives documents. */
+  readonly role?: 'documents';
+  /** Zone name in the zones presentation. */
+  readonly zone?: string;
+  /** A locked group does not receive new instances by default. */
+  readonly locked?: boolean;
+  readonly header?: HeaderPosition;
+  readonly tabGroups?: readonly TabGroup[];
+  /** In an edge root: hidden in the edge strip (peeks) instead of docked open. */
+  readonly autoHide?: boolean;
+}
+
+export interface SplitNode extends NodeBase {
+  readonly kind: 'split';
+  readonly parent: Id;
+  readonly axis: Axis;
+  readonly children: readonly Id[];
+  /** One size per child: px when `basis` is set, proportions when it is `null`. */
+  readonly sizes: readonly number[];
+  /** Space along `axis` in which `sizes` were measured; `null` until first measured. */
+  readonly basis: number | null;
+  /** Size each child had before it was collapsed, or `null` if not collapsed. */
+  readonly saved?: readonly (number | null)[];
+}
+
+/** Grid cell, in grid columns and rows. */
+export interface Cell {
+  readonly col: number;
+  readonly row: number;
+  readonly cols: number;
+  readonly rows: number;
+}
+
+/** Grid: board widgets (explicit cells) or a tiled grid (cells set by the presentation). */
+export interface GridNode extends NodeBase {
+  readonly kind: 'grid';
+  readonly parent: Id;
+  readonly children: readonly Id[];
+  readonly columns: number;
+  /** One cell per child. */
+  readonly cells: readonly Cell[];
+}
+
+/** Stacked collapsible panels (APG accordion). */
+export interface StackNode extends NodeBase {
+  readonly kind: 'stack';
+  readonly parent: Id;
+  /** Panel node ids. */
+  readonly children: readonly Id[];
+  /** One flag per child. */
+  readonly expanded: readonly boolean[];
+}
+
+/** Mobile sheet holding one tab stack. */
+export interface SheetNode extends NodeBase {
+  readonly kind: 'sheet';
+  readonly parent: Id;
+  readonly children: readonly Id[];
+  readonly height: SheetHeight;
+}
+
+export type ContainerNode = TabsNode | SplitNode | GridNode | StackNode | SheetNode;
+export type LayoutNode = RootNode | PanelNode | ContainerNode;
+export type ParentNode = RootNode | ContainerNode;
+
+/** Where a factory layout came from. */
+export interface LayoutOrigin {
+  readonly factory: Id;
+  readonly version: number;
+}
+
+/** One layout: a set of roots over the node table. */
+export interface Layout {
+  readonly id: Id;
+  /** Own layouts have a name; factory copies take theirs from the app. */
+  readonly name?: string;
+  readonly origin?: LayoutOrigin;
+  /** Set once a layout-changing command touched a factory copy. */
+  readonly touched?: boolean;
+  readonly locked?: boolean;
+  readonly nodes: Readonly<Record<Id, LayoutNode>>;
+  readonly roots: readonly Id[];
+  /** Maximized tab group, if any. */
+  readonly maximized?: Id;
+  readonly focusMode?: boolean;
+  /** Active panel instance of each tab group. Outside history snapshots. */
+  readonly active: Readonly<Record<Id, Id>>;
+}
+
+/** Instance record: one per panel, whether placed in a layout or not. */
+export interface Instance {
+  readonly type: Id;
+  /** Name set by the user when renaming; app titles live outside the state. */
+  readonly title?: string;
+  /** Panel state, saved without interpretation. */
+  readonly state?: unknown;
+  readonly stateVersion: number;
+  /** Set when migrating its state failed: treated as unknown until fixed. */
+  readonly migrationFailed?: boolean;
+}
+
+/** User preferences (stored as differences from the defaults). */
+export interface Prefs {
+  /** Reassigned shortcuts: command id to chords, or `null` to remove. */
+  readonly shortcuts: Readonly<Record<string, readonly string[] | null>>;
+  readonly peekOnHover: boolean;
+  /** Delay before peeking on hover, in ms. */
+  readonly peekDelay: number;
+  readonly dimUnfocused: boolean;
+  readonly tabOverflow: 'menu' | 'wrap' | 'scroll';
+  readonly resize: 'live' | 'release';
+}
+
+/** Saved dock document: the same shape in memory and on disk. */
+export interface DockDocument {
+  /** Dock format version. */
+  readonly format: number;
+  /** App layouts version, for the app migration chain. */
+  readonly appVersion: number;
+  readonly instances: Readonly<Record<Id, Instance>>;
+  readonly layouts: Readonly<Record<Id, Layout>>;
+  /** Layout order for menus. */
+  readonly order: readonly Id[];
+  /** Active layout per width class. */
+  readonly byWidth: Readonly<Record<string, Id>>;
+  /** Preference differences from the defaults. */
+  readonly prefs: Partial<Prefs>;
+}
+
+/** View state: not saved. */
+export interface ViewState {
+  readonly layout: Id;
+  readonly widthClass: string;
+  /** Last focused tab group: new documents open here. */
+  readonly activeGroup: Id | null;
+  /** Peeked edge group. */
+  readonly peek: Id | null;
+}
+
+/** Whole dock state: the saved document plus the view. Immutable. */
+export interface DockState {
+  readonly doc: DockDocument;
+  readonly view: ViewState;
+}

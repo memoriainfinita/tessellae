@@ -1,0 +1,268 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import type { Env } from '../env.ts';
+import { ancestors, groupOf, mainRoot, panelNode, rootOf, rootsOf, tabGroups } from '../model/nodes.ts';
+import type { Axis, DockState, EdgeSide, Id, Layout, Rect, Side } from '../model/types.ts';
+import { admits, type PresentationRules } from '../presentation.ts';
+import { allows, tagsShare, type PanelType, type Where } from '../registry.ts';
+
+/** Abstract destination of a move. */
+export type Target =
+  | { readonly kind: 'group'; readonly group: Id; readonly index?: number }
+  | { readonly kind: 'beside'; readonly node: Id; readonly axis: Axis; readonly side: Side }
+  | { readonly kind: 'zone'; readonly zone: string }
+  | { readonly kind: 'float'; readonly rect?: Rect }
+  | { readonly kind: 'edge'; readonly side: EdgeSide }
+  | { readonly kind: 'window' }
+  | { readonly kind: 'root'; readonly root: Id };
+
+/** What is being moved: one panel instance or a whole tab group. */
+export type Movable = { readonly instance: Id } | { readonly group: Id };
+
+/** Context given to a type's `canMove`. */
+export interface MoveContext {
+  readonly state: DockState;
+  readonly instance: Id;
+  readonly target: Target;
+}
+
+export const EDGE_SIDES: readonly EdgeSide[] = ['inline-start', 'inline-end', 'block-start', 'block-end'];
+const AXES: readonly Axis[] = ['inline', 'block'];
+const SIDES: readonly Side[] = ['start', 'end'];
+
+/** Active layout of a state. */
+export function activeLayout(state: DockState): Layout {
+  const l = state.doc.layouts[state.view.layout];
+  if (!l) throw new Error(`tessellae: missing active layout ${state.view.layout}`);
+  return l;
+}
+
+/** Instances being moved. */
+export function movingInstances(layout: Layout, what: Movable): Id[] {
+  if ('instance' in what) return [what.instance];
+  const g = layout.nodes[what.group];
+  if (g?.kind !== 'tabs') return [];
+  return g.children.flatMap((c) => {
+    const p = layout.nodes[c];
+    return p?.kind === 'panel' ? [p.instance] : [];
+  });
+}
+
+function typeOf(state: DockState, env: Env, instance: Id): PanelType | undefined {
+  const i = state.doc.instances[instance];
+  return i ? env.types.get(i.type) : undefined;
+}
+
+function presentationOfRoot(layout: Layout, env: Env, root: Id | undefined): PresentationRules | undefined {
+  const r = root ? layout.nodes[root] : undefined;
+  return r?.kind === 'root' ? env.presentations.get(r.presentation) : undefined;
+}
+
+/** Root and place kind a target lands in. */
+function landing(layout: Layout, t: Target): { root: Id | undefined; place: Where | 'main' } {
+  switch (t.kind) {
+    case 'float':
+      return { root: undefined, place: 'floating' };
+    case 'edge':
+      return { root: undefined, place: 'edge' };
+    case 'window':
+      return { root: undefined, place: 'window' };
+    case 'zone': {
+      const g = tabGroups(layout).find((x) => x.zone === t.zone);
+      return landingOfNode(layout, g?.id);
+    }
+    case 'group':
+      return landingOfNode(layout, t.group);
+    case 'beside':
+      return landingOfNode(layout, t.node);
+    case 'root':
+      return landingOfNode(layout, t.root);
+  }
+}
+
+function landingOfNode(layout: Layout, id: Id | undefined): { root: Id | undefined; place: Where | 'main' } {
+  if (!id) return { root: undefined, place: 'main' };
+  const root = rootOf(layout, id);
+  const r = root ? layout.nodes[root] : undefined;
+  if (r?.kind !== 'root') return { root, place: 'main' };
+  const p = r.place.type;
+  return { root, place: p === 'main' ? 'main' : p };
+}
+
+/** Places a target puts a panel in, to compare with a type's `containers`. */
+function wheres(layout: Layout, t: Target): Where[] {
+  const out: Where[] = [];
+  const l = landing(layout, t);
+  if (l.place !== 'main') out.push(l.place);
+  const nodeId = t.kind === 'group' ? t.group : t.kind === 'beside' ? t.node : t.kind === 'root' ? t.root : undefined;
+  const zoneGroup = t.kind === 'zone' ? tabGroups(layout).find((x) => x.zone === t.zone) : undefined;
+  const g = nodeId ? layout.nodes[nodeId] : zoneGroup;
+  out.push('tabs');
+  if (t.kind === 'group' || t.kind === 'zone') {
+    if (g?.kind === 'tabs' && g.role === 'documents') out.push('documents');
+  }
+  const chain = g ? [g.id, ...ancestors(layout, g.id)] : [];
+  for (const a of chain) {
+    const k = layout.nodes[a]?.kind;
+    if (k === 'sheet') out.push('sheet');
+    if (k === 'grid') out.push('grid');
+  }
+  return out;
+}
+
+/** True if moving would put a dock host inside its own nested dock. */
+function createsCycle(layout: Layout, moving: ReadonlySet<Id>, root: Id | undefined): boolean {
+  let r = root;
+  let guard = 0;
+  while (r && guard++ < 100) {
+    const node = layout.nodes[r];
+    if (node?.kind !== 'root' || node.place.type !== 'nested') return false;
+    if (moving.has(node.place.host)) return true;
+    const host = panelNode(layout, node.place.host);
+    r = host ? rootOf(layout, host.id) : undefined;
+  }
+  return false;
+}
+
+/** Instances already in the group, zone or window a target lands in, for affinity checks. */
+function neighbours(layout: Layout, t: Target, landingRoot: Id | undefined): { group: Id[]; window: Id[]; zone: Id[] } {
+  const instOf = (gid: Id): Id[] => {
+    const g = layout.nodes[gid];
+    return g?.kind === 'tabs'
+      ? g.children.flatMap((c) => {
+          const p = layout.nodes[c];
+          return p?.kind === 'panel' ? [p.instance] : [];
+        })
+      : [];
+  };
+  const groupId =
+    t.kind === 'group' ? t.group : t.kind === 'zone' ? tabGroups(layout).find((x) => x.zone === t.zone)?.id : undefined;
+  const group = groupId ? instOf(groupId) : [];
+  let window: Id[] = [];
+  const r = landingRoot ? layout.nodes[landingRoot] : undefined;
+  if (r?.kind === 'root' && (r.place.type === 'floating' || r.place.type === 'window')) {
+    window = tabGroups(layout)
+      .filter((g) => rootOf(layout, g.id) === landingRoot)
+      .flatMap((g) => instOf(g.id));
+  }
+  const zoneName = groupId ? (layout.nodes[groupId] as { zone?: string } | undefined)?.zone : undefined;
+  const zone = zoneName
+    ? tabGroups(layout)
+        .filter((g) => g.zone === zoneName)
+        .flatMap((g) => instOf(g.id))
+    : [];
+  return { group, window, zone };
+}
+
+/** Whether one target is valid for what is moved. */
+export function checkTarget(
+  state: DockState,
+  env: Env,
+  what: Movable,
+  t: Target,
+  options: { readonly ignoreLock?: boolean } = {},
+): boolean {
+  const layout = activeLayout(state);
+  // A locked layout only lets new or shown instances into existing groups or an empty root.
+  if (layout.locked && !(options.ignoreLock && (t.kind === 'group' || t.kind === 'zone' || t.kind === 'root'))) return false;
+  const moving = movingInstances(layout, what);
+  if (moving.length === 0) return false;
+  const movingSet = new Set(moving);
+  const sourceGroup = 'group' in what ? what.group : groupOf(layout, what.instance)?.id;
+
+  // The target must exist and not be the thing itself.
+  switch (t.kind) {
+    case 'group': {
+      const g = layout.nodes[t.group];
+      if (g?.kind !== 'tabs') return false;
+      if ('group' in what && t.group === what.group) return false;
+      break;
+    }
+    case 'beside': {
+      const n = layout.nodes[t.node];
+      if (!n || n.kind === 'panel' || n.kind === 'root') return false;
+      if ('group' in what && (t.node === what.group || ancestors(layout, t.node).includes(what.group))) return false;
+      if ('instance' in what && t.node === sourceGroup) {
+        const g = layout.nodes[t.node];
+        if (g?.kind === 'tabs' && g.children.length <= 1) return false;
+      }
+      break;
+    }
+    case 'zone':
+      if (!tabGroups(layout).some((g) => g.zone === t.zone)) return false;
+      break;
+    case 'root': {
+      const r = layout.nodes[t.root];
+      if (r?.kind !== 'root' || r.children.length > 0) return false;
+      break;
+    }
+    default:
+      break;
+  }
+
+  const land = landing(layout, t);
+  const pres = presentationOfRoot(layout, env, land.root ?? mainRoot(layout)?.id);
+  if (t.kind === 'float' && !pres?.floating) return false;
+  if (t.kind === 'edge' && !pres?.edges) return false;
+  if (t.kind === 'window' && !pres?.windows) return false;
+  if (t.kind === 'beside') {
+    const n = layout.nodes[t.node];
+    const parent = n?.parent ? layout.nodes[n.parent] : undefined;
+    const reuse = parent?.kind === 'split' && parent.axis === t.axis;
+    if (!reuse && !admits(pres, parent?.kind ?? 'root', 'split')) return false;
+    if (!admits(pres, 'split', 'tabs')) return false;
+  }
+  if (createsCycle(layout, movingSet, land.root)) return false;
+
+  const places = wheres(layout, t);
+  const near = neighbours(layout, t, land.root);
+  for (const inst of moving) {
+    const type = typeOf(state, env, inst);
+    if (type?.containers && !places.every((w) => type.containers?.includes(w))) return false;
+    if ((t.kind === 'float' || t.kind === 'window') && !allows(type, 'float')) return false;
+    if (t.kind === 'edge' && !allows(type, 'edge')) return false;
+    for (const other of near.group) {
+      if (movingSet.has(other)) continue;
+      if (!tagsShare(type?.tags?.group, typeOf(state, env, other)?.tags?.group)) return false;
+    }
+    for (const other of near.window) {
+      if (movingSet.has(other)) continue;
+      if (!tagsShare(type?.tags?.window, typeOf(state, env, other)?.tags?.window)) return false;
+    }
+    for (const other of near.zone) {
+      if (movingSet.has(other)) continue;
+      if (!tagsShare(type?.tags?.zone, typeOf(state, env, other)?.tags?.zone)) return false;
+    }
+    if (type?.canMove && !type.canMove({ state, instance: inst, target: t })) return false;
+  }
+  if (pres?.filterTargets && !pres.filterTargets(state, what, [t]).length) return false;
+  return true;
+}
+
+/**
+ * Valid targets for what is moved: used by the move menu, the keyboard drag and
+ * the drop compass. Pointer drops accept only these.
+ */
+export function targets(state: DockState, env: Env, what: Movable): Target[] {
+  const layout = activeLayout(state);
+  if (layout.locked) return [];
+  const out: Target[] = [];
+  const own = 'instance' in what ? groupOf(layout, what.instance)?.id : undefined;
+  for (const g of tabGroups(layout)) {
+    if (g.id !== own) out.push({ kind: 'group', group: g.id });
+    for (const axis of AXES) for (const side of SIDES) out.push({ kind: 'beside', node: g.id, axis, side });
+  }
+  for (const r of rootsOf(layout)) {
+    const top = r.children[0];
+    if (top === undefined) {
+      if (r.place.type === 'main' || r.place.type === 'nested') out.push({ kind: 'root', root: r.id });
+      continue;
+    }
+    if (layout.nodes[top]?.kind === 'split' && r.place.type === 'main') {
+      for (const axis of AXES) for (const side of SIDES) out.push({ kind: 'beside', node: top, axis, side });
+    }
+  }
+  out.push({ kind: 'float' });
+  for (const side of EDGE_SIDES) out.push({ kind: 'edge', side });
+  out.push({ kind: 'window' });
+  return out.filter((t) => checkTarget(state, env, what, t));
+}
