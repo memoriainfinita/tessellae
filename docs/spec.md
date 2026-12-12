@@ -80,14 +80,14 @@ Siempre, en cualquier presentación (mykl):
 ### Presentación, para el núcleo
 
 - Tipos de contenedor admitidos, cómo se anidan, reglas de limpieza, órdenes y destinos permitidos (mykl)
-- El renderizador va a la spec de la capa DOM, después del lienzo del paso 3 (mykl)
+- El renderizador va a la spec de la capa DOM (`spec-dom.md`), después del lienzo (mykl)
 - Zonas: cada esquina es de una de sus dos zonas vecinas, a elección de la app, como `QMainWindow::setCorner` de Qt; «inferior a todo lo ancho» y «laterales a toda la altura» son dos combinaciones (mykl, 2026-12-11)
 
 ### Fuera de esta sección
 
 - A la sección 2: en qué contenedores puede vivir cada panel, documento o no, aviso de visible, oculto y cambio de ventana (`prd.md`, Modelo)
-- A la spec de la capa DOM: hueco en la cabecera de cada pila para las acciones del panel (`prd.md`, Modelo)
-- A la spec de la capa DOM: el tema lo elige la app y tessellae sigue sus variables y su `color-scheme`, sin preferencia propia; Ctrl (Cmd en Mac) durante el arrastre suelta el imán de las flotantes (mykl, 2026-12-11)
+- A la spec de la capa DOM (`spec-dom.md`): hueco en la cabecera de cada pila para las acciones del panel (`prd.md`, Modelo)
+- A la spec de la capa DOM (`spec-dom.md`): el tema lo elige la app y tessellae sigue sus variables y su `color-scheme`, sin preferencia propia; Ctrl (Cmd en Mac) durante el arrastre suelta el imán de las flotantes (mykl, 2026-12-11)
 
 ## 2. Registro de paneles
 
@@ -277,7 +277,7 @@ Versión más nueva que la conocida, migración que lanza un error o comprobacio
 - Reasignable por la app y por el usuario; lo del usuario, en las preferencias (`prd.md`, Teclado; mykl)
 - Sin atajos de una sola letra (`prd.md`, Teclado)
 - Las teclas las escucha la capa DOM (mykl)
-- [PENDIENTE: combinaciones de serie, más allá de las del PRD, en la spec de la capa DOM]
+- [PENDIENTE: combinaciones de serie, más allá de las del PRD, en `spec-dom.md`, 11]
 
 ### Catálogo
 
