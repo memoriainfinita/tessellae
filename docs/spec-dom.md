@@ -34,7 +34,7 @@ Paso 3 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/
 
 - Patrón de pestañas de la APG: `tablist`, `tab`, `tabpanel`; `aria-controls` en la pestaña, `aria-labelledby` en el panel; `aria-selected`; lista con nombre; `tabindex="0"` en el panel sin nada enfocable (`investigacion.md`, Patrones accesibles)
 - Activación manual: las flechas mueven el foco; Intro o Espacio activan. Con activación automática, recorrer la lista crearía el contenido de cada panel (mykl)
-- Mayús F10 y tecla de menú abren el menú de la pestaña (`prd.md`, Pestañas). Se escucha el evento `contextmenu`, que lanzan las dos (mykl, 2026-12-12). `[PENDIENTE: que VoiceOver lo lance con VO+Mayús+M, en un Mac sin tecla de menú; Mac aparcado]`
+- Mayús F10 y tecla de menú abren el menú de la pestaña (`prd.md`, Pestañas). El menú se abre desde su `keydown`: con `preventDefault()`, Chrome y Edge no lanzan `contextmenu` y Firefox sí (`pruebas.md`, 14). Se escucha también `contextmenu`, sin abrir el menú dos veces (mykl, 2026-12-12). `[PENDIENTE: que VoiceOver lo lance con VO+Mayús+M, en un Mac sin tecla de menú; Mac aparcado]`
 - Nombre del panel como contenido visible: `<span dir="auto" lang="…">`, no `aria-label` (`state.md`, Preferences [idiomas])
 - Nombres largos recortados con puntos suspensivos según la dirección del texto; el nombre entero, en el nombre accesible y en el tooltip (`prd.md`, Pestañas)
 - Decoraciones (icono, modificado, aviso) también en el nombre o la descripción accesible (`prd.md`, Pestañas)
@@ -165,7 +165,7 @@ Investigación en `investigacion.md`, Atajos de teclado.
   - Insert y Bloq Mayús (modificador de NVDA, JAWS, Narrador y Orca) y Ctrl+Option (VoiceOver)
   - Signos de puntuación, que cambian de sitio entre distribuciones
 - Familia: Alt+Mayús+tecla en Windows y Linux; Ctrl+Mayús+tecla en Mac. En Firefox para Windows y Linux, Alt+Mayús es también el de `accesskey`: choca si la app usa `accesskey` (mykl, 2026-12-12)
-- Candidatas, pendientes de la prueba 14 (`pruebas.md`, 14); Mac y Linux, sin probar (mykl, 2026-12-12):
+- De serie (mykl, 2026-12-12). En Windows, las de Windows y Linux llegan a la página y quedan retenidas en Chrome, Edge y Firefox (`pruebas.md`, 14). Sin probar: Mac, Linux, el cambio de idioma con Alt+Mayús y con lector de pantalla:
 
 | Orden | Windows y Linux | Mac |
 |---|---|---|
@@ -181,12 +181,12 @@ Investigación en `investigacion.md`, Atajos de teclado.
 
 - Sin modificador, sobre su control: Supr cierra u oculta la pestaña (`investigacion.md`, Patrones accesibles); F2 renombra (`prd.md`, Pestañas); en el separador, Intro, Inicio, Fin y Mayús con las flechas (sección 3)
 - Deshacer la disposición con su propia combinación, no con Ctrl+Z: quien acaba de escribir en un panel y pulsa F6 espera el deshacer de la app (mykl, 2026-12-12)
-- Teclas: letras por `key` y, si no es una letra latina, por `code`; dígitos por `code`, porque con Mayús cambian de carácter (mykl, 2026-12-12)
-- F6: si la prueba 14 muestra que un navegador no deja quedárselo, se lleva a mykl como choque con el PRD. Propuesta: Ctrl+F6 como segunda combinación de serie; en los portátiles Mac, las F piden Fn (mykl, 2026-12-12)
+- Teclas: letras por `key`, sin distinguir mayúsculas, y, si no es una letra latina, por `code`; dígitos por `code`, porque con Mayús cambian de carácter (mykl, 2026-12-12; `pruebas.md`, 14)
+- F6, Mayús F6 y Ctrl+F6 se pueden quedar en la página en Chrome, Edge y Firefox en Windows (`pruebas.md`, 14). Ctrl+F6 como segunda combinación de serie, propuesta para los portátiles Mac, donde las F piden Fn (mykl, 2026-12-12). `[PENDIENTE: F6 en Safari y en Mac]`
 - Atajos mostrados con la distribución del usuario (`navigator.keyboard.getLayoutMap()`, solo Chromium), con los nombres de tecla traducidos, y ⌘ y ⌥ en Mac (mykl, 2026-12-12; `prd.md`, Teclado)
 - Editor de atajos: Escape cancela la captura y Tab sale de ella; ninguna de las dos se puede asignar. El aviso de reservadas usa la lista de arriba (mykl, 2026-12-12)
 - `aria-keyshortcuts` en pestañas y botones con atajo (`prd.md`, Teclado)
-- `[PENDIENTE: combinaciones definitivas, tras la prueba 14]`
+- `[PENDIENTE: confirmar en Mac y Linux, con un segundo idioma de teclado en Windows y con NVDA]`
 
 ## 12. Pendientes
 
@@ -196,4 +196,4 @@ Investigación en `investigacion.md`, Atajos de teclado.
 - TalkBack: abrir la hoja con doble toque y su gesto de atrás (`pruebas.md`, 11)
 - Derecha a izquierda con alguien que lea árabe o hebreo (`state.md`, Aparte)
 - Umbrales táctiles (sección 6)
-- Prueba 14 en Windows; con NVDA, confirmándolo antes con mykl; atajos en Mac y Linux y VO+Mayús+M (sección 11)
+- Atajos con NVDA (confirmándolo antes con mykl), con un segundo idioma de teclado, en Mac y Linux, y VO+Mayús+M (sección 11)

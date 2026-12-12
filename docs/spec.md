@@ -279,7 +279,7 @@ Versión más nueva que la conocida, migración que lanza un error o comprobacio
 - Las teclas las escucha la capa DOM (mykl)
 - Cada atajo lleva su ámbito: todo el dock, o solo los controles del dock (mykl, 2026-12-12; `spec-dom.md`, 11)
 - Admite acordes de dos pasos; ninguno de serie (mykl, 2026-12-12; `prd.md`, Teclado)
-- [PENDIENTE: combinaciones de serie, más allá de las del PRD, en `spec-dom.md`, 11]
+- Combinaciones de serie en `spec-dom.md`, 11 (mykl, 2026-12-12); lo que falta probar sigue allí como `[PENDIENTE]`
 
 ### Catálogo
 

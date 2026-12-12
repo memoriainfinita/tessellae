@@ -303,3 +303,27 @@ Controles:
 - **FSI y PDI no estorban ni ayudan a la voz:** llegan tal cual (salvo en la región viva de Firefox) y no tienen entrada en el diccionario de símbolos en inglés de NVDA (`locale/en/symbols.dic`; LRM y RLM sí, pero solo al deletrear), así que no deberían leerse como palabra. Qué hace con ellos cada voz no se puede medir con `silence`. Como la voz sigue el orden lógico, en lo que solo se oye no aportan nada
 - **Aviso de idioma no soportado:** al cambiar a un idioma que la voz no tiene, NVDA intercala su nombre: «Árabe (not supported)» y, al volver, «Inglés (not supported)». Los nombres salen en español porque los da Windows, que está en español; con `silence` ningún idioma está soportado. Con una voz real, depende de que la voz tenga árabe. Sin comprobar con una voz real
 - Para el dock: si el nombre del panel que pone la app tiene que leerse en su idioma, la pestaña tiene que llevar el nombre como contenido (`<span dir="auto" lang="…">`) y no en `aria-label`. En los anuncios no hay forma de llevar el idioma con lo probado
+
+### 14. Teclado real
+
+2026-12-12, Windows 10 con solo el teclado español. Chrome 158, Edge 158 (el agente de usuario no da más) y Firefox 162.0 instalados, con perfil limpio. Pulsó mykl, una pasada en cada uno, las tres válidas (`14-teclas-chrome.json`, `14-teclas-edge.json`, `14-teclas-firefox.json`).
+
+Controles:
+
+- Mayús+flecha derecha llega y queda retenida en los tres
+- Ctrl+T abre una pestaña en los tres y su `keydown` no llega a la página. mykl marcó «No llega» para seguir; en los datos no hay ningún `KeyT`
+
+| Combinación | Chrome | Edge | Firefox |
+|---|---|---|---|
+| F6, Mayús F6, Ctrl+F6 | llegan y quedan retenidas | igual | igual |
+| Mayús F10 | llega y queda retenida; sin `contextmenu` | igual | llega, queda retenida y además lanza `contextmenu` |
+| Tecla de menú | sin medir: no hubo pulsación | igual | igual |
+| F2, Supr | llegan y quedan retenidas | igual | igual |
+| Alt+Mayús+M, P, F, B, Intro, Z, Y, 1, 9, AvPág, RePág | llegan y quedan retenidas | igual | igual; RePág, según mykl (en los datos pulsó Inicio y Fin por error) |
+
+- **F6 se puede quedar en la página** en los tres: con `preventDefault()` en el `keydown`, el foco no sale a la barra del navegador. El choque con el PRD no se da en Windows
+- **Mayús F10:** con `preventDefault()` en el `keydown`, Chrome y Edge no lanzan `contextmenu`; Firefox sí. El dock tiene que abrir el menú desde el `keydown` y no contar solo con `contextmenu`, y no abrirlo dos veces en Firefox
+- **Dígitos con Mayús:** `key` da el carácter de la distribución («!» y «)» en español); hay que comparar por `code`, como estaba decidido
+- **Mayúsculas:** con Alt+Mayús+letra, `key` salió en minúscula en Chrome y en mayúscula en Edge y Firefox (en Chrome quizá con Bloq Mayús activo; sin comprobar). Las letras se comparan sin distinguir mayúsculas
+- `getModifierState('AltGraph')` dio falso en todas
+- Sin medir: el cambio de idioma con Alt+Mayús (un solo teclado instalado), la tecla de menú, Mac, Linux y con lector de pantalla
