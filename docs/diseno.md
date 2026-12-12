@@ -22,9 +22,21 @@ Paso 4 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/
   - `react`, `preact`, `vue`, `svelte`, `solid`, `angular`: los adaptadores (`prd.md`, Empaquetado)
   - `ensayo`: la app de ensayo, sin publicar (`prd.md`, App de ensayo)
 - Nombres con ámbito, como `@tessellae/core`; publicar queda para cuando lo diga mykl (mykl)
+- `tessellae` sin ámbito y `@tessellae/core` libres en npm el 2026-12-12; el ámbito pide crear la organización `tessellae` en npm, a comprobar al publicar (`pnpm view`, 2026-12-12)
 - Sin dependencias en tiempo de ejecución y con `sideEffects: false`: importar no ejecuta nada (mykl; `prd.md`, Empaquetado)
+- Salvo el CSS: hoja aparte `@tessellae/dom/styles.css`, que la app importa o enlaza, con `"sideEffects": ["**/*.css"]` solo en `dom`, porque con `false` los empaquetadores pueden tirar el `import` de CSS. Todo dentro de `@layer tessellae`, para que la app lo pise sin pelear con la especificidad (mykl; `investigacion.md`, Herramientas de compilación y pruebas)
+- Ni `dom` ni los adaptadores tocan `window` ni `document` al importarse; solo `mountDock` necesita el navegador. Sirven en apps que generan en servidor (Next, Nuxt, SvelteKit, Angular); en el servidor los adaptadores no pintan nada (mykl)
+- La capa DOM funciona bajo CSP estricta y Trusted Types: sin `innerHTML` ni `eval`; estilos desde JavaScript con `element.style`, que la CSP no bloquea (mykl; `prd.md`, Principios)
 - Cada adaptador declara su marco como `peerDependency` (mykl)
 - Adaptadores en TypeScript plano, sin compiladores de plantillas: cada uno monta en el nodo anfitrión y avisa del ciclo de vida, con la API de su marco (`createPortal`, `Teleport`, `mount`, `Portal`, `createComponent`) (mykl; `investigacion.md`, Empaquetado y marcos de interfaz)
+- Angular: solo funciones sobre `createComponent`, sin decoradores, compilado con `tsc` como los demás. Componentes o directivas con decoradores obligarían a publicarlo en compilación parcial con ng-packagr (mykl; `investigacion.md`, Herramientas de compilación y pruebas)
+- `[PENDIENTE: comprobar en la app de ensayo que el adaptador de Angular sin decoradores se usa con comodidad desde una app de Angular; si no, ng-packagr solo para ese paquete]`
+- Varios docks independientes en la misma página, cada uno con su estado; sus atajos se limitan a su contenedor, salvo F6 (mykl)
+
+### Documentación
+
+- Todo lo público con comentarios TSDoc (mykl)
+- Guía en el repositorio para cada marco y para HTML sin marco, escrita a la vez que el código (mykl; `prd.md`, Para quién)
 
 ## 3. Herramientas
 
@@ -40,6 +52,10 @@ Paso 4 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/
 - Recorridos completos: Playwright sobre la app de ensayo (mykl)
 - Lectores de pantalla, móvil y teclado real: como en `pruebas/` (mykl; `pruebas.md`)
 - WebKit no es Safari: lo que diga hay que confirmarlo en Safari real (`pruebas.md`, Reglas)
+- En la capa DOM, en cada cambio (mykl; `prd.md`, Principios):
+  - axe-core, solo como dependencia de desarrollo
+  - Pasadas con alto contraste y movimiento reducido (emulados por Playwright), derecha a izquierda, zoom al 400 % y ampliación de texto (con CSS y tamaño de ventana)
+- No sustituyen a las pruebas con lectores reales: detectan regresiones (mykl)
 
 ## 5. Navegadores
 
@@ -52,10 +68,10 @@ Paso 4 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/
 - Cada contenedor se construye entero de una vez: marcado, ARIA, teclado, anuncios, textos traducibles y su orden por menú sin arrastre. El arrastre con puntero va después; su alternativa, no (mykl; `prd.md`, Principios)
 - Orden (mykl):
   1. Núcleo: modelo, órdenes, destinos, historial, guardado y migraciones, con sus pruebas
-  2. Capa DOM con la presentación de árbol libre (pestañas y divisiones), la que Simulacrum usa hoy de dockview (`investigacion.md`, Simulacrum)
-  3. Arrastre con puntero y con dedo
-  4. Las demás presentaciones y contenedores: fija, zonas, móvil, tablero, flotantes, borde y hoja
-  5. Ventanas aparte y guardado en IndexedDB
+  2. Capa DOM con la presentación de árbol libre (pestañas y divisiones), la que Simulacrum usa hoy de dockview (`investigacion.md`, Simulacrum); con el estado vacío, el panel de fallo y la impresión
+  3. Arrastre con puntero y con dedo, y traer desde fuera con su orden «abrir aquí»
+  4. Las demás presentaciones y contenedores: fija, zonas, móvil, tablero, flotantes, borde y hoja; y los docks anidados
+  5. Ventanas aparte (con otra pantalla y siempre encima donde exista) y guardado en IndexedDB; con el menú de disposiciones (guardar como, renombrar, borrar, bloquear, restablecer), exportar e importar, guardado parcial, la ventana de preferencias y el editor de atajos
   6. Adaptadores y elemento personalizado
 - La app de ensayo crece con cada paso; los paneles de cada marco, con los adaptadores (mykl; `prd.md`, App de ensayo)
 
@@ -76,7 +92,18 @@ Lo ya fijado en `spec.md` no se repite aquí: órdenes como datos y métodos que
   - Límite del historial (`spec.md`, 4)
   - Intercepción (`spec.md`, 4)
   - Atajos de la app (`spec.md`, 4)
-- Textos e idioma, en las opciones de `mountDock`: son de la capa DOM (mykl; `spec.md`, 4)
+  - Anchuras de cada disposición; de serie, las de Material 3 (`spec.md`, 3)
+  - Valores de serie de las preferencias que elige la app, como asomar al pasar el ratón o la forma de desbordamiento (`prd.md`, Paneles en el borde; Pestañas)
+- La capa DOM mide el contenedor del dock y avisa al núcleo del cambio de anchura (mykl; `spec.md`, 3)
+- Opciones de `mountDock` (mykl):
+  - Textos (`spec.md`, 4)
+  - Idioma; por defecto, el `lang` del documento (`prd.md`, Anuncios e idiomas)
+  - Iconos (`prd.md`, Temas)
+  - Acciones de la cabecera de cada pila: función que recibe el grupo y un nodo donde la app monta (`prd.md`, Modelo)
+  - Estado vacío propio de la app (`prd.md`, Grupos)
+  - Entrada desde fuera: función que convierte lo soltado, o la orden «abrir aquí», en un panel nuevo, o lo rechaza (`prd.md`, Arrastre)
+  - Qué paneles se imprimen (`prd.md`, Impresión)
+  - Qué preferencias se ocultan (`prd.md`, Preferencias del usuario)
 
 ### Órdenes y estado
 
@@ -93,6 +120,7 @@ Lo ya fijado en `spec.md` no se repite aquí: órdenes como datos y métodos que
 - Al registrarse un tipo, sus instancias desconocidas migran su estado y pasan a normales (mykl; `spec.md`, 2 y 3)
 - Id de instancia: lo puede dar la app; si no, lo genera el dock. Un tipo marcado `single` usa su id como id de instancia (mykl; `spec.md`, 2)
 - Nombre del tipo y título de la instancia: texto, o función sin argumentos que la capa DOM vuelve a llamar al cambiar de idioma (mykl; `spec.md`, 2)
+- `create` puede devolver una promesa, para cargar el código del panel cuando haga falta. Si lanza o la promesa falla, la capa DOM muestra el panel de fallo; «reintentar» vuelve a llamar a `create` (mykl; `prd.md`, Modelo)
 - Un tipo marcado `hostsDock` contiene un dock anidado: el mismo objeto dock, como subárbol del mismo estado (mykl; `spec.md`, 1)
 
 ### Presentaciones

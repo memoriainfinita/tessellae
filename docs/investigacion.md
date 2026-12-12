@@ -930,11 +930,13 @@ Buscado el 2026-12-12, para el diseño de la implementación (`docs/diseno.md`).
 - tsup: el más usado en las guías de 2026; las cifras de descargas no coinciden entre fuentes
 - Vite en modo biblioteca: pensado para bibliotecas de componentes que quieren servidor de desarrollo; trae dependencias que una biblioteca no necesita
 - Vitest 4: modo navegador estable. El proveedor va en un paquete aparte (`@vitest/browser-playwright`); con Playwright, Chromium, Firefox y WebKit, cada uno como instancia. No sustituye a las pruebas de extremo a extremo: cambia dónde corren las pruebas
+- Angular: las bibliotecas se publican en compilación parcial (`compilationMode: 'partial'`), con ng-packagr; los decoradores pasan a campos estáticos al compilar. Sin encontrar cómo sacar esa salida con `tsc` solo. Buscado el 2026-12-12
+- CSS y `sideEffects: false`: webpack puede tirar un `import` de CSS de un paquete marcado sin efectos; la salida habitual es `"sideEffects": ["**/*.css"]`, con casos en que no basta y el aviso de que Vite no lee ese campo del proyecto. Issues de webpack y SvelteKit, buscado el 2026-12-12
 - Simulacrum, en local: espacio de trabajo de pnpm con `packages/*`, TypeScript 7.0.2, Vitest 5.1.0, Vite 8 solo en la app y `tsc` para comprobar tipos (`0_draft\simulacrum`)
 
 ### Valoración
 
 - Una biblioteca que publica ESM y declaraciones no necesita empaquetador: `tsc` basta y evita depender de una herramienta en 0.x
-- Decidido por mykl el 2026-12-12 con esto: `docs/diseno.md`, 3 y 4
+- Decidido por mykl el 2026-12-12 con esto: `docs/diseno.md`, 2, 3 y 4
 
-Fuentes: https://www.tsdown.dev/guide/faq, https://main.tsdown.dev/guide/migrate-from-tsup, https://www.pkgpulse.com/guides/best-typescript-build-tools-2026, https://www.pkgpulse.com/guides/rollup-vs-vite-2026, https://vitest.dev/guide/browser/, https://vitest.dev/guide/browser/playwright, https://voidzero.dev/posts/announcing-vitest-4, https://www.infoq.com/news/2025/12/vitest-4-browser-mode
+Fuentes: https://www.tsdown.dev/guide/faq, https://main.tsdown.dev/guide/migrate-from-tsup, https://www.pkgpulse.com/guides/best-typescript-build-tools-2026, https://www.pkgpulse.com/guides/rollup-vs-vite-2026, https://vitest.dev/guide/browser/, https://vitest.dev/guide/browser/playwright, https://voidzero.dev/posts/announcing-vitest-4, https://www.infoq.com/news/2025/12/vitest-4-browser-mode, https://angular.dev/tools/libraries/creating-libraries, https://angular.dev/tools/libraries/angular-package-format, https://angular.dev/reference/configs/angular-compiler-options, https://github.com/webpack/webpack/issues/6571, https://github.com/sveltejs/kit/pull/10691, https://webpack.js.org/guides/tree-shaking/
