@@ -112,8 +112,14 @@ export function attach(d: Draft, env: Env, node: PanelNode | TabsNode, t: Target
       return g.id;
     }
     case 'beside': {
-      const grp = asGroup();
       const n = d.need(t.node);
+      // A new stack beside a zoned one is in that zone (`diseno-presentaciones.md`, 2).
+      const zone = n.kind === 'tabs' ? n.zone : undefined;
+      let grp = asGroup();
+      if (zone !== undefined && grp.zone !== zone) {
+        grp = { ...(d.need(grp.id) as TabsNode), zone };
+        d.set(grp);
+      }
       const parent = n.parent !== null ? d.get(n.parent) : undefined;
       if (parent?.kind === 'split' && parent.axis === t.axis) {
         const i = parent.children.indexOf(n.id);

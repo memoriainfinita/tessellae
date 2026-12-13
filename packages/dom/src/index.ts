@@ -6,6 +6,8 @@
 export { mountDock } from './mount.ts';
 export type { DockIcon, Entry, EntryPanel, MountedDock, MountOptions } from './mount.ts';
 export { en, directionOf, edgeDirection } from './messages.ts';
+export { builtinRenderers } from './render/renderers.ts';
+export type { RenderCtx, Renderer } from './render/renderers.ts';
 export type { DeepPartial, Direction, Messages, NamedParams } from './messages.ts';
 export type { Decorations, DomPanelType, MoveInfo, PanelContext, PanelHandle, TitleOptions } from './types.ts';
 export { eventChord, platformOf } from './keys.ts';

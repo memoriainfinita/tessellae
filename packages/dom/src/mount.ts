@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import type { Dock, Id, Target } from '@tessellae/core';
 import type { DeepPartial, Messages } from './messages.ts';
+import type { Renderer } from './render/renderers.ts';
 import { DockView } from './view.ts';
 
 /** The dock's own icons an app may replace (`prd.md`, «iconos cambiables»). */
-export type DockIcon = 'close' | 'groupMenu' | 'separatorMenu';
+export type DockIcon = 'close' | 'groupMenu' | 'separatorMenu' | 'chevron';
 
 export interface MountOptions {
   /** Replacements for the English texts. */
@@ -17,6 +18,15 @@ export interface MountOptions {
   readonly dockIcons?: Readonly<Partial<Record<DockIcon, () => Element>>>;
   /** Mount the app's actions in the header of each group; may return a cleanup. */
   readonly headerActions?: (group: Id, slot: HTMLElement) => (() => void) | void;
+  /** Mount the app's actions in the header of each panel of a stack (accordion); may return a cleanup. */
+  readonly entryActions?: (instance: Id, slot: HTMLElement) => (() => void) | void;
+  /** Heading level of the headers of a stack (accordion), to fit the app's page; 3 by default. */
+  readonly stackHeadingLevel?: number;
+  /**
+   * Renderers by presentation id, over the built-in ones (`free`, `fixed`,
+   * `zones`). A presentation with no renderer is painted as `free`.
+   */
+  readonly renderers?: readonly Renderer[];
   /** The app's own empty state for a group; may return a cleanup. */
   readonly empty?: (group: Id, slot: HTMLElement) => (() => void) | void;
   /** Which of the visible panels print; all by default. */

@@ -16,12 +16,16 @@ interface SepState {
 
 const states = new WeakMap<HTMLElement, SepState>();
 
-export function renderSeparator(v: DockView, el: HTMLElement, n: SplitNode, index: number, px: readonly number[]): void {
+/**
+ * `index - 1` is the child before the separator; `endIndex` the child after,
+ * the same as `index` unless children with nothing to show lie between.
+ */
+export function renderSeparator(v: DockView, el: HTMLElement, n: SplitNode, index: number, px: readonly number[], endIndex = index): void {
   const first = !states.has(el);
   states.set(el, { split: n.id, index });
   if (first) setup(v, el);
   const start = n.children[index - 1] as Id;
-  const end = n.children[index] as Id;
+  const end = n.children[endIndex] as Id;
   const total = px.reduce((a, b) => a + b, 0);
   const a = px[index - 1] ?? 0;
   const pct = total > 0 ? a / total : 0;
@@ -53,7 +57,7 @@ export function renderSeparator(v: DockView, el: HTMLElement, n: SplitNode, inde
  * a sibling because a separator's children are presentational. It sits over
  * the line; Tab from the separator reaches it.
  */
-export function renderSeparatorButton(v: DockView, btn: HTMLElement, sep: HTMLElement, n: SplitNode, index: number): void {
+export function renderSeparatorButton(v: DockView, btn: HTMLElement, sep: HTMLElement, n: SplitNode, index: number, endIndex = index): void {
   const b = btn as HTMLButtonElement;
   if (!b.type || b.type !== 'button') b.type = 'button';
   b.dataset.tsl = 'separator-menu';
@@ -62,7 +66,7 @@ export function renderSeparatorButton(v: DockView, btn: HTMLElement, sep: HTMLEl
   b.setAttribute('aria-haspopup', 'menu');
   if (!b.hasAttribute('aria-expanded')) b.setAttribute('aria-expanded', 'false');
   const start = n.children[index - 1] as Id;
-  const label = v.messages.separatorMenu(v.nodeName(start), v.nodeName(n.children[index] as Id));
+  const label = v.messages.separatorMenu(v.nodeName(start), v.nodeName(n.children[endIndex] as Id));
   b.setAttribute('aria-label', label);
   b.dataset.tslTip = label;
   v.icon(b, 'separatorMenu', '⋯');

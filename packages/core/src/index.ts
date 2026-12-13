@@ -22,6 +22,7 @@ export type {
 export type * from './model/types.ts';
 export { build, buildLayout } from './model/build.ts';
 export type { BuildNode, Built, FactoryLayout, PanelRef, TabsOptions } from './model/build.ts';
+export type { ZoneSide, ZoneSpec, ZonesOptions } from './model/zones.ts';
 export { ancestors, groupOf, levelOf, mainRoot, panelIndex, panelNode, rootOf, rootsOf, tabGroups } from './model/nodes.ts';
 
 export { COMMANDS } from './commands/types.ts';
@@ -41,7 +42,7 @@ export type { OrderedGroup } from './queries/view.ts';
 
 export { allows, migrateState, tagsShare, textOf, typeVersion } from './registry.ts';
 export type { InsertSizing, PanelType, SizeHints, Text, Where } from './registry.ts';
-export { admits, baseAdmits, freePresentation } from './presentation.ts';
+export { admits, baseAdmits, fixedPresentation, freePresentation, zonesPresentation } from './presentation.ts';
 export type { PresentationRules } from './presentation.ts';
 
 export { canRedo, canUndo, emptyHistory, rebase, record, redo, seal, snapshotOf, undo } from './history.ts';

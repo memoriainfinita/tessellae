@@ -186,10 +186,13 @@ export function move(state: DockState, env: Env, c: CommandOf<'panel.move'>): Ou
   d.set(shown);
   const group = attach(d, env, shown, c.to, typeOfInstance(state, env, c.instance)?.insert);
   const s = commit(state, env, d);
+  const zone = (s.doc.layouts[s.view.layout]?.nodes[group] as TabsNode | undefined)?.zone;
   return done({ ...s, view: { ...s.view, activeGroup: group } }, 'panel.move', {
     instance: c.instance,
     group,
     target: c.to.kind,
+    // Moving to a zone is announced by the zone's name (`diseno-presentaciones.md`, 2).
+    ...(c.to.kind === 'zone' ? { zone: c.to.zone } : zone !== undefined && c.to.kind === 'beside' ? { zone } : {}),
     ...(c.to.kind === 'group' && c.to.index !== undefined ? { index: c.to.index } : {}),
   });
 }

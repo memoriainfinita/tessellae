@@ -261,6 +261,10 @@
     flex: 1 0 100%;
     border-block-end: 1px solid var(--tsl-border);
   }
+  /* Its `display: flex` would override `hidden` and leave the pinned row's line in every group. */
+  .tsl-tablist[hidden] {
+    display: none;
+  }
   .tsl-group[data-header='inline-start'] .tsl-tablist.tsl-pinned,
   .tsl-group[data-header='inline-end'] .tsl-tablist.tsl-pinned {
     flex: 0 0 auto;
@@ -579,6 +583,155 @@
     white-space: nowrap;
   }
 
+  /* A child with nothing to show (an empty zone, a stack of hidden panels) takes no space. */
+  .tsl-split > [data-tsl-gone] {
+    display: none;
+  }
+
+  /* Strip of a child collapsed by command: vertical across an inline split, a bar across a block split. */
+  .tsl-strip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 32px;
+    min-inline-size: 0;
+    min-block-size: 0;
+    padding: 4px;
+    border: 0;
+    border-inline: 1px solid var(--tsl-border);
+    background: var(--tsl-header-bg);
+    color: var(--tsl-fg);
+    font: inherit;
+    overflow: hidden;
+  }
+  .tsl-strip[data-axis='block'] {
+    border-inline: 0;
+    border-block: 1px solid var(--tsl-border);
+    justify-content: flex-start;
+    padding-inline: 8px;
+  }
+  .tsl-strip[data-axis='inline'] .tsl-strip-name {
+    writing-mode: vertical-rl;
+    max-block-size: 100%;
+  }
+  .tsl-strip-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Stack of panels one under another (accordion). */
+  .tsl-stack {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    min-block-size: 0;
+    overflow: auto;
+  }
+  .tsl-entry {
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 auto;
+    min-block-size: 0;
+    border-block-end: 1px solid var(--tsl-border);
+  }
+  .tsl-entry[data-tsl-expanded] {
+    flex: 1 1 0;
+  }
+  .tsl-entry-bar {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    background: var(--tsl-header-bg);
+    border-block-end: 1px solid var(--tsl-border);
+    min-block-size: var(--tsl-target);
+  }
+  .tsl-entry-head {
+    display: flex;
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    margin: 0;
+    font: inherit;
+  }
+  .tsl-entry-toggle,
+  .tsl-entry-title {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    padding-inline: 4px 8px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    text-align: start;
+  }
+  .tsl-entry-title {
+    padding-inline-start: 8px;
+  }
+  .tsl-entry-toggle[hidden],
+  .tsl-entry-title[hidden] {
+    display: none;
+  }
+  .tsl-entry-toggle .tsl-name,
+  .tsl-entry-title .tsl-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* The state is drawn by the chevron's direction, not by colour. */
+  .tsl-chevron {
+    display: inline-flex;
+    flex: 0 0 auto;
+    inline-size: 1em;
+    justify-content: center;
+    transition: rotate 0.12s;
+  }
+  .tsl-entry-toggle[aria-expanded='true'] .tsl-chevron {
+    rotate: 90deg;
+  }
+  .tsl-entry-toggle[aria-expanded='false'] .tsl-chevron:dir(rtl) {
+    rotate: 180deg;
+  }
+  .tsl-entry-menu {
+    min-inline-size: var(--tsl-target);
+    min-block-size: var(--tsl-target);
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    flex: 0 0 auto;
+  }
+  .tsl-entry > .tsl-tabpanel {
+    flex: 1 1 auto;
+    min-block-size: 0;
+    overflow: auto;
+  }
+  .tsl-entry > .tsl-tabpanel.tsl-inactive {
+    display: none;
+  }
+  .tsl-entry[data-tsl-warning] .tsl-entry-bar {
+    border-inline-start: 3px solid var(--tsl-group-yellow);
+  }
+  .tsl-entry-bar > .tsl-rename {
+    position: absolute;
+    inset: 2px;
+  }
+  @media (pointer: coarse) {
+    .tsl-entry-bar,
+    .tsl-entry-menu {
+      min-block-size: 44px;
+    }
+    .tsl-entry-menu {
+      min-inline-size: 44px;
+    }
+    .tsl-strip {
+      flex-basis: 44px;
+    }
+  }
+
   .tsl-dock :focus-visible {
     outline: var(--tsl-focus-width) solid var(--tsl-focus-color);
     outline-offset: var(--tsl-focus-offset);
@@ -620,6 +773,16 @@
     .tsl-option[aria-selected='true'] {
       outline: 2px solid Highlight;
     }
+    .tsl-entry-bar,
+    .tsl-strip {
+      border: 1px solid CanvasText;
+    }
+    .tsl-entry-toggle[aria-expanded='true'] {
+      border-block-end: 2px solid CanvasText;
+    }
+    .tsl-entry[data-tsl-warning] .tsl-entry-bar {
+      border-inline-start: 3px double CanvasText;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -633,6 +796,9 @@
 
   @media print {
     .tsl-header,
+    .tsl-entry-bar,
+    .tsl-strip,
+    .tsl-sep-menu,
     .tsl-separator,
     .tsl-preview,
     .tsl-menu,
@@ -644,6 +810,8 @@
     .tsl-root,
     .tsl-split,
     .tsl-group,
+    .tsl-stack,
+    .tsl-entry,
     .tsl-panels {
       display: block !important;
       overflow: visible !important;

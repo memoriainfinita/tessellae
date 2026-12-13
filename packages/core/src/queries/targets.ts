@@ -196,9 +196,14 @@ export function checkTarget(
       }
       break;
     }
-    case 'zone':
-      if (!tabGroups(layout).some((g) => g.zone === t.zone)) return false;
+    case 'zone': {
+      // It lands in the zone's first stack: never the thing itself, nor where it already is.
+      const g = tabGroups(layout).find((x) => x.zone === t.zone);
+      if (!g) return false;
+      if ('group' in what && g.id === what.group) return false;
+      if ('instance' in what && g.id === sourceGroup) return false;
       break;
+    }
     case 'root': {
       const r = layout.nodes[t.root];
       if (r?.kind !== 'root' || r.children.length > 0) return false;
@@ -280,6 +285,8 @@ export function targets(state: DockState, env: Env, what: Placeable): Target[] {
     else for (let i = 0; i < g.children.length; i++) out.push({ kind: 'group', group: g.id, index: i });
     for (const axis of AXES) for (const side of SIDES) out.push({ kind: 'beside', node: g.id, axis, side });
   }
+  // Each zone, also an empty one (`diseno-presentaciones.md`, 2).
+  for (const zone of new Set(tabGroups(layout).flatMap((g) => (g.zone !== undefined ? [g.zone] : [])))) out.push({ kind: 'zone', zone });
   for (const r of rootsOf(layout)) {
     const top = r.children[0];
     if (top === undefined) {

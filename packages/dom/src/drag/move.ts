@@ -65,6 +65,8 @@ export class MoveDrag {
       v.announcer.say(v.messages.rejected('locked'));
       return false;
     }
+    // Where nothing moves (fixed), a press on a tab does not start a drag.
+    if (!fresh && !v.dock.permits('instance' in what ? 'panel.move' : 'group.move')) return false;
     const targets = v.dock.targets(what).filter((t) => v.menuBuilders.paintable(t));
     if (!targets.length) return false;
     // A long press may have opened the menu; moving closes it (`spec-dom.md`, 6).

@@ -55,7 +55,7 @@ export class Menus {
         ...this.keys('panel.pin'),
         run: () => (v.act({ type: 'panel.pin', instance, pinned: !p?.pinned }), v.focusTab(instance)),
       });
-    items.push(this.moveItem({ instance }));
+    items.push(...this.moveItem({ instance }));
     const tg = group ? (l.nodes[group] as { tabGroups?: { id: Id; members: readonly Id[]; collapsed?: boolean }[] }).tabGroups?.find((t) => t.members.includes(instance)) : undefined;
     if (tg && group)
       items.push({
@@ -110,7 +110,7 @@ export class Menus {
       run: () => (v.act({ type: 'group.singleTab', group, on: !node.singleTab }), afterPaint(v.win, () => v.focusGroup(group))),
     });
     items.push({ label: node.locked ? m.unlockGroup() : m.lockGroup(), run: () => v.act({ type: 'group.lock', group, locked: !node.locked }) });
-    items.push(this.moveItem({ group }));
+    items.push(...this.moveItem({ group }));
     items.push({ label: m.openPanel(), separatorBefore: true, submenu: () => this.panelItems(group) });
     items.push({ label: m.undo(), separatorBefore: true, disabled: !v.dock.history.canUndo(), ...this.keys('history.undo'), run: () => v.act({ type: 'history.undo' }) });
     items.push({ label: m.redo(), disabled: !v.dock.history.canRedo(), ...this.keys('history.redo'), run: () => v.act({ type: 'history.redo' }) });
@@ -182,7 +182,11 @@ export class Menus {
   }
 
   openMove(anchor: HTMLElement, what: Movable): void {
-    const item = this.moveItem(what);
+    const [item] = this.moveItem(what);
+    if (!item) {
+      this.v.announcer.say(this.v.messages.rejected('presentation'));
+      return;
+    }
     this.v.menus.open(anchor, item.submenu?.() ?? [], { label: item.label });
   }
 
@@ -200,13 +204,19 @@ export class Menus {
         continue;
       }
       if (p && !p.hidden) continue;
-      void inst;
       items.push({
         label: name,
         run: () => {
-          const r = p?.hidden && p.parent === group ? v.act({ type: 'panel.show', instance: id }) : v.act({ type: 'panel.move', instance: id, to: { kind: 'group', group } });
+          const moves = v.dock.permits('panel.move');
+          const intoTabs = l.nodes[group]?.kind === 'tabs';
+          let r;
+          // Where nothing moves (fixed), a hidden panel comes back in its own place,
+          // and one not in the layout is opened, which places it without moving anything.
+          if (p?.hidden && (p.parent === group || !moves || !intoTabs)) r = v.act({ type: 'panel.show', instance: id });
+          else if (!p && (!moves || !intoTabs)) r = v.act({ type: 'panel.open', panelType: inst.type, instance: id, ...(intoTabs ? { at: { kind: 'group', group } as const } : {}) });
+          else r = v.act({ type: 'panel.move', instance: id, to: { kind: 'group', group } });
           if (r.status === 'applied') {
-            if (!panelNode(v.layout(), id)?.hidden) v.act({ type: 'panel.activate', instance: id });
+            if (v.groupOfInstance(id) && !panelNode(v.layout(), id)?.hidden) v.act({ type: 'panel.activate', instance: id });
             v.focusTab(id);
           }
         },
@@ -215,16 +225,50 @@ export class Menus {
     return items;
   }
 
-  private moveItem(what: Movable): MenuItem {
+  /** «Move…», or nothing where the presentation moves nothing (fixed). */
+  private moveItem(what: Movable): MenuItem[] {
     const v = this.v;
     const m = v.messages.menu;
     const changing = 'instance' in what ? 'panel.move' : 'group.move';
-    return {
+    if (!v.dock.permits(changing)) return [];
+    return [{
       label: m.move(),
       disabled: v.lockedOut(changing), whyDisabled: this.locked,
       ...('instance' in what ? this.keys('panel.move') : {}),
       submenu: () => this.moveTargets(what),
-    };
+    }];
+  }
+
+  /** Menu of a panel in a stack (accordion): as a tab's, with collapse and expand (`diseno-presentaciones.md`, 2). */
+  openEntry(anchor: HTMLElement, instance: Id, at?: { x: number; y: number }): void {
+    const v = this.v;
+    const m = v.messages.menu;
+    const st = v.stackOfInstance(instance);
+    if (!st) return;
+    const inst = v.dock.state.doc.instances[instance];
+    const type = inst ? v.dock.type(inst.type) : undefined;
+    const node = panelNode(v.layout(), instance);
+    const items: MenuItem[] = [];
+    const head = st.header(instance);
+    if (type?.size?.collapse !== false && node) {
+      const open = head.getAttribute('aria-expanded') === 'true';
+      items.push({
+        label: open ? m.collapse() : m.expand(),
+        run: () => {
+          v.act({ type: open ? 'size.collapse' : 'size.expand', node: node.id });
+          afterPaint(v.win, () => st.focusHeader(instance));
+        },
+      });
+    }
+    if (type?.rename)
+      items.push({ label: m.rename(), disabled: v.lockedOut('panel.rename'), whyDisabled: this.locked, ...this.keys('panel.rename'), run: () => st.startRename(instance) });
+    items.push(...this.moveItem({ instance }));
+    if (allows(type, 'close'))
+      items.push({ label: type?.document ? m.close() : m.hide(), ...this.keys('panel.close'), separatorBefore: items.length > 0, run: () => v.closePanel(instance, true) });
+    // Hidden panels come back from here too, in a layout made only of stacks (`prd.md`, Cerrar y ocultar).
+    items.push({ label: m.openPanel(), separatorBefore: true, submenu: () => this.panelItems(st.id) });
+    const label = v.messages.tabMenu(v.panelName(instance).text);
+    v.menus.open(anchor, items, at ? { label, at } : { label });
   }
 
   private moveTargets(what: Movable): MenuItem[] {
@@ -303,7 +347,12 @@ export class Menus {
                 })),
           })),
       });
-    for (const t of all) if (t.kind === 'zone') items.push({ label: m.zone(t.zone), run: run(t) });
+    for (const t of all)
+      if (t.kind === 'zone') {
+        // The preview shows over the zone's region; an empty zone has none painted.
+        const zoneEl = (): Element | null => v.container.querySelector(`[data-tsl-zone="${CSS.escape(t.zone)}"]:not([data-tsl-gone])`);
+        items.push({ label: m.zone(v.messages.zoneName(t.zone)), highlight: (on: boolean) => v.preview(on && zoneEl() ? { el: zoneEl() as Element } : null), run: run(t) });
+      }
     if (within.length) items.push({ label: m.inGroup(), submenu: () => within });
     return items;
   }

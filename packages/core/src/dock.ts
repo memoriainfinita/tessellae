@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { applyCommand } from './commands/apply.ts';
+import { applyCommand, presentationAllows } from './commands/apply.ts';
 import { cmd } from './commands/build.ts';
 import { activate, defaultLayoutFor, effectivePrefs } from './commands/layout.ts';
 import { reconcile } from './commands/ops.ts';
@@ -14,7 +14,7 @@ import type { FactoryLayout } from './model/build.ts';
 import { mainRoot, rootsOf } from './model/nodes.ts';
 import type { Axis, DockDocument, DockState, Id, Instance, Layout, Prefs, Side } from './model/types.ts';
 import { LIBRARY_PREFS } from './prefs.ts';
-import { freePresentation, type PresentationRules } from './presentation.ts';
+import { fixedPresentation, freePresentation, zonesPresentation, type PresentationRules } from './presentation.ts';
 import { activeLayout, checkTarget, targets, type Movable, type Placeable, type Target } from './queries/targets.ts';
 import { neighbor, readingOrder, visiblePanels, type OrderedGroup } from './queries/view.ts';
 import { migrateState, textOf, typeVersion, type PanelType } from './registry.ts';
@@ -121,6 +121,8 @@ export interface Dock {
   setBeforeClose(fn: BeforeClose | null): void;
   targets(what: Placeable): Target[];
   checkTarget(what: Placeable, target: Target): boolean;
+  /** False when the presentation of the main root refuses a command type: menus leave it out. */
+  permits(type: CommandType): boolean;
   visiblePanels(): Id[];
   readingOrder(): OrderedGroup[];
   neighbor(group: Id, axis: Axis, side: Side): Id | null;
@@ -152,7 +154,7 @@ export function createDock(options: DockOptions): Dock {
     if (types.has(t.id)) throw new Error(`tessellae: type ${t.id} registered twice`);
     types.set(t.id, t);
   }
-  const presentations = new Map<string, PresentationRules>([[freePresentation.id, freePresentation]]);
+  const presentations = new Map<string, PresentationRules>([freePresentation, fixedPresentation, zonesPresentation].map((p) => [p.id, p]));
   for (const p of options.presentations ?? []) presentations.set(p.id, p);
   const factories = new Map<Id, FactoryLayout>();
   for (const f of options.layouts) {
@@ -496,6 +498,7 @@ export function createDock(options: DockOptions): Dock {
     },
     targets: (what) => targets(state, env, what),
     checkTarget: (what, t) => checkTarget(state, env, what, t),
+    permits: (type) => presentationAllows(state, env, type),
     visiblePanels: () => visiblePanels(state, env),
     readingOrder: () => readingOrder(state, env),
     neighbor: (group, axis, side) => neighbor(state, env, group, axis, side),

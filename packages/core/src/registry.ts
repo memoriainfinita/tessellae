@@ -22,6 +22,8 @@ export interface SizeHints {
   readonly priority?: number;
   /** Collapse when reaching the minimum. */
   readonly snap?: boolean;
+  /** False: it never collapses, and its header in a stack has no button (`diseno-presentaciones.md`, 2). */
+  readonly collapse?: boolean;
 }
 
 /** How space is shared when a view is added beside others. */

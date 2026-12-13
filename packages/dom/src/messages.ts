@@ -19,6 +19,8 @@ export interface NamedParams {
   readonly command?: string;
   readonly reason?: string;
   readonly width?: string;
+  /** Zone it went to, by its name. */
+  readonly zone?: string;
 }
 
 /** Physical direction words for a logical side, already resolved for the text direction. */
@@ -42,6 +44,8 @@ export interface Messages {
   /** Name of a group with no visible tabs; `documents`: the documents area. */
   readonly emptyGroupLabel: (documents: boolean) => string;
   readonly pinnedLabel: () => string;
+  /** Name of a zone of the zones presentation, for its region and announcements (`start`, `end`, `top`, `bottom`, `documents` or the app's own). */
+  readonly zoneName: (zone: string) => string;
   readonly tabGroupToggle: (name: string, count: number) => string;
   readonly modified: () => string;
   readonly more: (count: number) => string;
@@ -64,7 +68,8 @@ export interface Messages {
     readonly move: () => string;
     readonly toGroup: () => string;
     readonly beside: () => string;
-    readonly zone: (zone: string) => string;
+    /** «Move…» to a zone, given its name from `zoneName`. */
+    readonly zone: (name: string) => string;
     readonly side: (d: Direction) => string;
     readonly maximize: () => string;
     readonly restore: () => string;
@@ -128,9 +133,9 @@ const ANNOUNCE: Partial<Record<MessageKey, (p: NamedParams) => string>> = {
   'panel.close': (p) => `${p.panel} closed`,
   'panel.rename': (p) => `Renamed to ${p.panel}`,
   'panel.pin': (p) => (p.value ? `${p.panel} pinned` : `${p.panel} unpinned`),
-  'panel.move': (p) => (p.group ? `${p.panel} moved to ${p.group}` : `${p.panel} moved`),
+  'panel.move': (p) => (p.zone ? `${p.panel} moved to ${p.zone}` : p.group ? `${p.panel} moved to ${p.group}` : `${p.panel} moved`),
   'panel.removeUnknown': (p) => `${p.panel} removed`,
-  'group.move': (p) => `Group moved`,
+  'group.move': (p) => (p.zone ? `Group moved to ${p.zone}` : `Group moved`),
   'group.maximize': (p) => (p.group ? `${p.group} maximized` : 'Restored'),
   'group.focusMode': (p) => (p.value ? 'Focus mode on' : 'Focus mode off'),
   'group.lock': (p) => (p.value ? 'Group locked' : 'Group unlocked'),
@@ -226,6 +231,15 @@ const REJECTED: Partial<Record<RejectReason, string>> = {
   'invalid-target': 'It cannot go there',
   'not-allowed': 'Not allowed for this panel',
   gesture: 'This needs a click or a key press',
+  presentation: 'Not available in this layout',
+};
+
+const ZONE_NAMES: Readonly<Record<string, string>> = {
+  start: 'Start zone',
+  end: 'End zone',
+  top: 'Top zone',
+  bottom: 'Bottom zone',
+  documents: 'Documents',
 };
 
 /** Numbers and plural forms of the English catalog, with `Intl` as the PRD asks (`prd.md`, Anuncios e idiomas). */
@@ -246,6 +260,7 @@ export const en: Messages = {
   groupLabel: (names, more) => (more > 0 ? `${names.join(', ')} and ${more} more` : names.join(', ')),
   emptyGroupLabel: (documents) => (documents ? 'Empty documents area' : 'Empty group'),
   pinnedLabel: () => 'Pinned',
+  zoneName: (zone) => ZONE_NAMES[zone] ?? zone,
   tabGroupToggle: (name, count) => `${name}, ${num(count)} ${plural(count) === 'one' ? 'tab' : 'tabs'}`,
   modified: () => 'modified',
   more: (count) => `${num(count)} more`,
@@ -267,7 +282,7 @@ export const en: Messages = {
     move: () => 'Move…',
     toGroup: () => 'To group',
     beside: () => 'Beside',
-    zone: (zone) => zone,
+    zone: (name) => `To ${name}`,
     side: (d) => sideWord[d],
     maximize: () => 'Maximize group',
     restore: () => 'Restore group',

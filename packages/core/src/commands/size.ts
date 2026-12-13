@@ -84,6 +84,21 @@ function stackSlot(layout: Layout, id: Id): { stack: StackNode; index: number } 
   return p?.kind === 'stack' ? { stack: p, index: p.children.indexOf(id) } : undefined;
 }
 
+/** False when a panel inside says it never collapses (`size.collapse: false` of its type). */
+export function collapsible(state: DockState, env: Env, node: Id): boolean {
+  const layout = activeLayout(state);
+  const walk = (id: Id): boolean => {
+    const n = layout.nodes[id];
+    if (!n) return true;
+    if (n.kind === 'panel') {
+      const inst = state.doc.instances[n.instance];
+      return env.types.get(inst?.type ?? '')?.size?.collapse !== false;
+    }
+    return 'children' in n ? n.children.every(walk) : true;
+  };
+  return walk(node);
+}
+
 function setExpanded(state: DockState, env: Env, slot: { stack: StackNode; index: number }, on: boolean, key: 'size.collapse' | 'size.expand'): Outcome {
   if (slot.stack.expanded[slot.index] === on) return reject('no-change');
   const d = new Draft(activeLayout(state));
@@ -94,6 +109,7 @@ function setExpanded(state: DockState, env: Env, slot: { stack: StackNode; index
 /** Collapse a view: in a stack, fold it; in a split, size 0 remembering the size. */
 export function collapse(state: DockState, env: Env, c: CommandOf<'size.collapse'>): Outcome {
   const layout = activeLayout(state);
+  if (!collapsible(state, env, c.node)) return reject('invalid', 'does not collapse');
   const st = stackSlot(layout, c.node);
   if (st) return setExpanded(state, env, st, false, 'size.collapse');
   const slot = splitSlot(layout, c.node);

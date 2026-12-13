@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import type { Draft } from './model/nodes.ts';
-import type { ContainerKind, DockState, Id, NodeKind } from './model/types.ts';
+import type { ContainerKind, DockState, Id, NodeKind, TabsNode } from './model/types.ts';
 import type { Placeable, Target } from './queries/targets.ts';
 
 /**
@@ -48,6 +48,53 @@ export function admits(p: PresentationRules | undefined, parent: NodeKind, child
   if (child !== 'panel' && child !== 'root' && !p.containers.includes(child)) return false;
   return p.admits ? p.admits(parent, child) : true;
 }
+
+/**
+ * Commands that move things within the tree: none in the fixed presentation
+ * (`diseno-presentaciones.md`, 2). Floating, edges and windows are gated by
+ * their flags, which an app may turn on.
+ */
+const MOVING: ReadonlySet<string> = new Set(['panel.move', 'group.move', 'grid.move']);
+
+/**
+ * Fixed: the app sets the places; the user collapses and resizes. Nothing
+ * moves; new panels go into existing stacks. Floating windows and edges only
+ * when the app turns them on, in a copy with the same id.
+ */
+export const fixedPresentation: PresentationRules = {
+  id: 'fixed',
+  containers: ['tabs', 'split', 'stack'],
+  commands: (type) => !MOVING.has(type),
+  // Never new structure in the tree: no `beside`. Floating, edges and windows pass when their flags allow them.
+  filterTargets: (_state, _what, ts) => ts.filter((t) => t.kind !== 'beside'),
+};
+
+/**
+ * Zones: tab stacks in named zones around the documents zone. Targets are the
+ * zones: into a stack, or as a new stack beside one, which takes its zone.
+ * An empty zone is offered as a zone, not as its hidden stack.
+ */
+export const zonesPresentation: PresentationRules = {
+  id: 'zones',
+  containers: ['tabs', 'split'],
+  filterTargets: (state, _what, ts) => {
+    const layout = state.doc.layouts[state.view.layout];
+    const zoned = (id: Id): TabsNode | undefined => {
+      const n = layout?.nodes[id];
+      return n?.kind === 'tabs' && n.zone !== undefined ? n : undefined;
+    };
+    // Painted: it has panels, or it is the documents stack, which shows its empty state.
+    const shown = (g: TabsNode | undefined): boolean => !!g && (g.children.length > 0 || g.role === 'documents');
+    return ts.filter((t) => {
+      if (t.kind === 'beside') return shown(zoned(t.node));
+      if (t.kind === 'group') {
+        const g = zoned(t.group);
+        return !g || shown(g);
+      }
+      return true;
+    });
+  },
+};
 
 /** Free tree of splits with tab stacks; allows floating windows, edges and separate windows. */
 export const freePresentation: PresentationRules = {

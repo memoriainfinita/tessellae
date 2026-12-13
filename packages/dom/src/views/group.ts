@@ -128,6 +128,8 @@ export class GroupView {
     this.el.toggleAttribute('data-tsl-active', s.view.activeGroup === node.id);
     this.el.toggleAttribute('data-tsl-dim', v.dock.prefs().dimUnfocused && s.view.activeGroup !== node.id);
     this.el.dataset.overflow = v.dock.prefs().tabOverflow;
+    if (node.zone !== undefined) this.el.dataset.tslZone = node.zone;
+    else delete this.el.dataset.tslZone;
     const vertical = header === 'inline-start' || header === 'inline-end';
     for (const list of [this.pinned, this.list]) {
       if (vertical) list.setAttribute('aria-orientation', 'vertical');
@@ -180,6 +182,8 @@ export class GroupView {
       rec.panel.classList.toggle('tsl-inactive', !on);
       rec.panel.toggleAttribute('inert', !on);
       const tab = this.tabs.get(p.instance);
+      // Set each time: the panel may come from a stack, where it is a named group.
+      rec.panel.setAttribute('role', 'tabpanel');
       if (tab) rec.panel.setAttribute('aria-labelledby', tab.id);
       v.hosts.setShown(rec, on && !covered);
       if (on) v.tabpanelFocusable(rec);

@@ -53,7 +53,8 @@ function cleanupPass(d: Draft): boolean {
         break;
       }
       case 'tabs':
-        if (n.children.length === 0 && n.role !== 'documents') {
+        // A zone never goes: its last stack stays empty, unpainted and taking no space (`diseno-presentaciones.md`, 2).
+        if (n.children.length === 0 && n.role !== 'documents' && !lastOfZone(d, n)) {
           removeFromParent(d, id);
           changed = true;
         }
@@ -84,6 +85,12 @@ function cleanupPass(d: Draft): boolean {
     }
   }
   return changed;
+}
+
+/** The only stack left with its zone name. */
+export function lastOfZone(d: Draft, g: TabsNode): boolean {
+  if (g.zone === undefined) return false;
+  return !d.all().some((x) => x.kind === 'tabs' && x.id !== g.id && x.zone === g.zone);
 }
 
 /** Drop nodes no root reaches. */

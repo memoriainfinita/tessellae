@@ -4,6 +4,7 @@ import { Draft } from '../model/nodes.ts';
 import type { DockState, Id, Layout, PanelNode, TabGroup, TabsNode } from '../model/types.ts';
 import { activeLayout, checkTarget } from '../queries/targets.ts';
 import { isKnown } from '../queries/view.ts';
+import { lastOfZone } from '../cleanup.ts';
 import { attach, commit } from './ops.ts';
 import { reject, type Applied, type CommandOf, type Outcome } from './types.ts';
 
@@ -22,10 +23,27 @@ export function moveGroup(state: DockState, env: Env, c: CommandOf<'group.move'>
   if (!g) return reject('missing');
   if (!checkTarget(state, env, { group: c.group }, c.to)) return reject('invalid-target');
   const d = new Draft(layout);
-  d.detach(g.id);
+  if (lastOfZone(d, g)) {
+    // The zone stays: an empty stack keeps its place, its name and its role.
+    const keep: TabsNode = { kind: 'tabs', id: env.ids(), parent: g.parent, children: [], zone: g.zone as string, ...(g.role ? { role: g.role } : {}) };
+    d.replace(g.id, keep);
+    // The moved stack leaves both behind; beside a zoned stack it takes that zone.
+    const { role: _r, zone: _z, ...plain } = d.need(g.id) as TabsNode;
+    d.set(plain);
+  } else {
+    d.detach(g.id);
+    if (g.role === 'documents' && g.zone !== undefined) {
+      // The documents role stays in its zone, with another stack of it; new documents keep opening there.
+      const heir = d.all().find((x): x is TabsNode => x.kind === 'tabs' && x.id !== g.id && x.zone === g.zone);
+      if (heir) d.set({ ...heir, role: 'documents' });
+      const { role: _r, ...plain } = d.need(g.id) as TabsNode;
+      d.set(plain);
+    }
+  }
   const landed = attach(d, env, d.need(g.id) as TabsNode, c.to);
   const s = commit(state, env, d);
-  return done({ ...s, view: { ...s.view, activeGroup: landed } }, 'group.move', { group: landed, target: c.to.kind });
+  const zone = c.to.kind === 'zone' ? c.to.zone : (s.doc.layouts[s.view.layout]?.nodes[landed] as TabsNode | undefined)?.zone;
+  return done({ ...s, view: { ...s.view, activeGroup: landed } }, 'group.move', { group: landed, target: c.to.kind, ...(zone !== undefined ? { zone } : {}) });
 }
 
 export function maximize(state: DockState, env: Env, c: CommandOf<'group.maximize'>): Outcome {

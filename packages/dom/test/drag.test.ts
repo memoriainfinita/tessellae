@@ -213,10 +213,12 @@ describe('tab drag with the mouse', () => {
   });
 
   it('a group drags from the empty part of its header', async () => {
-    const { dock } = setup();
+    // Wide enough that the side group's header has room after its tabs.
+    const { dock } = setup({}, {}, { width: 1200, height: 600 });
     await frames(2);
     const header = q('.tsl-header', group('side'));
-    const list = q('[role="tablist"]', header).getBoundingClientRect();
+    // The main list: the pinned one is hidden here.
+    const list = q('[role="tablist"]:not(.tsl-pinned)', header).getBoundingClientRect();
     const tabs = [...header.querySelectorAll('[role="tab"]')].map((t) => t.getBoundingClientRect().right);
     const x = Math.max(...tabs) + 8;
     expect(x).toBeLessThan(list.right);

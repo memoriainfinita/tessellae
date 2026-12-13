@@ -154,6 +154,8 @@ const types: DomPanelType[] = [
   { id: 'video', name: 'Video', single: true, create: video },
   { id: 'widget', name: 'Widget', single: true, create: widget },
   { id: 'note', name: 'Note', document: true, rename: true, create: note },
+  // Never collapses: in a stack its header is plain (`diseno-presentaciones.md`, 2).
+  { id: 'arrange', name: 'Arrange', single: true, size: { collapse: false }, create: (ctx) => void ctx.host.append(el('p', { className: 'panel', textContent: 'Always open.' })) },
   {
     id: 'slow',
     name: 'Slow panel',
@@ -179,6 +181,31 @@ const dock = createDock({
         [1, build.tabs(['explorer', 'counter', 'widget'], { id: 'side' })],
         [3, build.split('block', [3, build.tabs([], { id: 'docs', role: 'documents' })], [1, build.tabs(['terminal', 'frame', 'video', 'slow'], { id: 'bottom' })])],
       ),
+    },
+    {
+      // The app sets the places; the user collapses and resizes.
+      id: 'fixed',
+      name: 'Fixed',
+      presentation: 'fixed',
+      main: build.split(
+        'inline',
+        [1, build.tabs(['explorer'], { id: 'f-side' })],
+        [3, build.split('block', [3, build.tabs([], { id: 'f-docs', role: 'documents' })], [1, build.tabs(['terminal', 'frame'], { id: 'f-bottom' })])],
+        [1, build.stack(['arrange', 'counter', 'widget'], [true, true, false])],
+      ),
+    },
+    {
+      // Side zones around the documents; the bottom zone owns the bottom end corner.
+      id: 'zones',
+      name: 'Zones',
+      presentation: 'zones',
+      main: build.zones({
+        start: [0.2, build.tabs(['explorer', 'counter'], { id: 'z-start' })],
+        end: [0.2, build.tabs(['widget'], { id: 'z-end' })],
+        bottom: [0.25, build.tabs(['terminal', 'frame', 'video'], { id: 'z-bottom' })],
+        documents: build.tabs([], { id: 'z-docs', role: 'documents' }),
+        corners: { bottomEnd: 'bottom' },
+      }),
     },
   ],
 });
@@ -241,7 +268,13 @@ lock.addEventListener('click', () => {
   lock.setAttribute('aria-pressed', String(locked));
 });
 document.getElementById('reset')?.addEventListener('click', () => dock.dispatch(cmd.layout.reset()));
+const layoutSel = document.getElementById('layout') as HTMLSelectElement;
+layoutSel.addEventListener('change', () => dock.dispatch(cmd.layout.switch({ layout: layoutSel.value })));
+dock.subscribe(() => {
+  if (layoutSel.value !== dock.state.view.layout) layoutSel.value = dock.state.view.layout;
+});
 void dock.ready.then(() => {
+  layoutSel.value = dock.state.view.layout;
   overflow.value = dock.prefs().tabOverflow;
   pinned.value = dock.prefs().pinnedTabs;
   resize.value = dock.prefs().resize;

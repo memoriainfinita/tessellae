@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import type { Text } from '../registry.ts';
+import { zones, type ZonesOptions } from './zones.ts';
 import type {
   Axis,
   Cell,
@@ -66,6 +67,8 @@ export const build = {
     expanded ? { stack: panels, expanded } : { stack: panels },
   grid: (columns: number, ...cells: (readonly [Cell, BuildNode])[]): BuildNode => ({ grid: cells, columns }),
   sheet: (node: BuildNode, height?: SheetHeight): BuildNode => (height ? { sheet: node, height } : { sheet: node }),
+  /** Side zones around the documents zone, by corners (`diseno-presentaciones.md`, 2). */
+  zones: (options: ZonesOptions): BuildNode => zones(options),
 };
 
 /** Result of building a factory layout. */

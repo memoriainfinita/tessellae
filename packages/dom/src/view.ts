@@ -34,6 +34,8 @@ import { measure, type Space } from './measure.ts';
 import { setupPrint } from './print.ts';
 import { Reconciler } from './render/reconcile.ts';
 import { renderNode, type Pass } from './render/tree.ts';
+import { builtinRenderers, type Renderer } from './render/renderers.ts';
+import type { StackView } from './views/stack.ts';
 import { Tooltip } from './tooltip.ts';
 import { MoveDrag } from './drag/move.ts';
 import { nativeEntry } from './drag/entry.ts';
@@ -87,6 +89,8 @@ export interface ViewCtx {
   readonly recent: Map<Id, Id[]>;
 }
 
+let regionUid = 0;
+
 export class DockView implements ViewCtx {
   readonly doc: Document;
   readonly win: Window & typeof globalThis;
@@ -101,8 +105,13 @@ export class DockView implements ViewCtx {
   readonly announcer: Announcer;
   readonly places: ReadonlySet<RootNode['place']['type']> = new Set(['main']);
   readonly groups = new Map<Id, GroupView>();
+  readonly stacks = new Map<Id, StackView>();
   readonly recent = new Map<Id, Id[]>();
 
+  private readonly renderers: ReadonlyMap<string, Renderer>;
+  private regions = new Set<HTMLElement>();
+  /** Hidden names of the regions, in the dock's language, by node. */
+  private readonly regionNames = new Map<string, HTMLElement>();
   private readonly reconciler: Reconciler;
   private readonly rootBox: HTMLElement;
   private readonly overlay: HTMLElement;
@@ -133,6 +142,7 @@ export class DockView implements ViewCtx {
     const onWinFocus = (): void => this.readKeyLayout();
     win.addEventListener('focus', onWinFocus);
     this.cleanups.push(() => win.removeEventListener('focus', onWinFocus));
+    this.renderers = new Map([...builtinRenderers, ...(options.renderers ?? [])].map((x) => [x.id, x]));
     this.hosts = new Hosts(this);
     this.reconciler = new Reconciler(this.doc, this.hosts);
     const tooltip = new Tooltip(container);
@@ -279,6 +289,14 @@ export class DockView implements ViewCtx {
       const id = queue.shift() as Id;
       const x = l.nodes[id];
       if (x?.kind === 'tabs') return this.groupName(id);
+      if (x?.kind === 'stack') {
+        // A stack is named by its panels, as a tab list is.
+        const names = x.children
+          .map((c) => l.nodes[c])
+          .filter((p): p is Extract<LayoutNode, { kind: 'panel' }> => p?.kind === 'panel' && !p.hidden && this.isKnown(p.instance))
+          .map((p) => this.panelName(p.instance).text);
+        if (names.length) return this.messages.groupLabel(names.slice(0, 3), Math.max(0, names.length - 3));
+      }
       if (x && 'children' in x) queue.push(...x.children);
     }
     return '';
@@ -291,9 +309,12 @@ export class DockView implements ViewCtx {
 
   closePanel(instance: Id, fromUser: boolean): void {
     const group = this.groupOfInstance(instance);
+    const stack = this.stackOfInstance(instance);
     const r = fromUser ? this.act({ type: 'panel.close', instance }) : this.dock.dispatch({ type: 'panel.close', instance });
     const after = (): void => {
       if (group && this.layout().nodes[group]) this.focusGroup(group);
+      else if (stack && this.layout().nodes[stack.id]) this.focusNode(stack.id);
+      else if (stack) this.focusFirst();
     };
     if (r.status === 'pending') void r.result.then(after);
     else if (r.status === 'applied') after();
@@ -311,6 +332,7 @@ export class DockView implements ViewCtx {
     this.flush();
     const group = this.groupOfInstance(instance);
     if (group) this.groups.get(group)?.focusTab(instance);
+    else this.stackOfInstance(instance)?.focusHeader(instance);
   }
 
   preview(target: { el: Element; side?: 'inline-start' | 'inline-end' | 'block-start' | 'block-end' } | null): void {
@@ -388,6 +410,7 @@ export class DockView implements ViewCtx {
     if (typeof p.group === 'string') out.group = this.groupName(p.group);
     if (typeof p.layout === 'string') out.layout = this.dock.layoutName(p.layout) ?? '';
     if (typeof p.command === 'string') out.command = this.messages.commandName(p.command as Command['type']);
+    if (typeof p.zone === 'string') out.zone = this.messages.zoneName(p.zone);
     for (const k of ['index', 'level', 'value', 'reason', 'width', 'target'] as const) if (p[k] !== undefined) out[k] = p[k];
     return out as NamedParams;
   }
@@ -437,7 +460,98 @@ export class DockView implements ViewCtx {
   }
 
   nodeEl(node: Id): HTMLElement | null {
-    return this.groups.get(node)?.el ?? this.reconciler.get(node) ?? null;
+    return this.groups.get(node)?.el ?? this.stacks.get(node)?.el ?? this.reconciler.get(node) ?? null;
+  }
+
+  /** The id of a hidden text naming a region, kept beside the announcer. */
+  regionLabel(node: string, name: string): string {
+    let span = this.regionNames.get(node);
+    if (!span) {
+      span = this.doc.createElement('span');
+      span.id = `tsl-region-${++regionUid}`;
+      span.hidden = true;
+      span.dataset.tsl = 'region-name';
+      this.container.append(span);
+      this.regionNames.set(node, span);
+    }
+    span.lang = this.lang;
+    if (span.textContent !== name) span.textContent = name;
+    return span.id;
+  }
+
+  /** Focus what a node shows: a group, the header of a panel in a stack, or the first of these inside. */
+  focusNode(node: Id): void {
+    this.flush();
+    const l = this.layout();
+    const queue: Id[] = [node];
+    while (queue.length) {
+      const id = queue.shift() as Id;
+      const n = l.nodes[id];
+      if (!n) continue;
+      if (n.kind === 'tabs') return this.focusGroup(id);
+      if (n.kind === 'panel' && n.parent && this.stacks.get(n.parent)?.focusHeader(n.instance)) return;
+      if (n.kind === 'stack') {
+        const st = this.stacks.get(id);
+        const first = st?.instances()[0];
+        if (st && first && st.focusHeader(first)) return;
+      }
+      if ('children' in n) queue.push(...n.children);
+    }
+  }
+
+  /**
+   * F6 stops in reading order: groups, and each open panel of a stack by its
+   * header; a stack with none open stops at its first header.
+   */
+  private stops(): ({ readonly group: Id } | { readonly stack: Id; readonly instance: Id })[] {
+    const l = this.layout();
+    const main = mainRoot(l);
+    const order = new Set(this.dock.readingOrder().map((o) => o.group));
+    const out: ({ group: Id } | { stack: Id; instance: Id })[] = [];
+    const visit = (id: Id): void => {
+      const n = l.nodes[id];
+      if (!n) return;
+      if (n.kind === 'tabs') {
+        if (order.has(id)) out.push({ group: id });
+        return;
+      }
+      if (n.kind === 'stack') {
+        const st = this.stacks.get(id);
+        if (!st || st.el.hasAttribute('inert')) return;
+        const open = st.openInstances();
+        const first = st.instances()[0];
+        for (const instance of open.length ? open : first ? [first] : []) out.push({ stack: id, instance });
+        return;
+      }
+      if ('children' in n) for (const c of n.children) visit(c);
+    };
+    if (main) visit(main.id);
+    return out;
+  }
+
+  /** F6 when stacks are shown; false when there are none and the core's order does it. */
+  private hopStops(from: HTMLElement, forward: boolean): boolean {
+    if (this.stacks.size === 0) return false;
+    const stops = this.stops();
+    if (!stops.some((s) => 'stack' in s)) return false;
+    const entry = from.closest<HTMLElement>('[data-tsl="entry"]');
+    const group = from.closest<HTMLElement>('.tsl-group')?.dataset.tslNode;
+    const at = stops.findIndex((s) => ('stack' in s ? entry?.dataset.tslInstance === s.instance : s.group === group));
+    const next = stops[at < 0 ? (forward ? 0 : stops.length - 1) : (at + (forward ? 1 : -1) + stops.length) % stops.length];
+    if (!next) return true;
+    if ('stack' in next) this.stacks.get(next.stack)?.focusHeader(next.instance);
+    else {
+      if (this.dock.state.view.activeGroup !== next.group) this.dock.dispatch({ type: 'focus.group', group: next.group });
+      this.focusGroup(next.group);
+    }
+    return true;
+  }
+
+  /** The stack a panel is shown in, if any. */
+  stackOfInstance(instance: Id): StackView | undefined {
+    const l = this.layout();
+    const p = panelNode(l, instance);
+    return p?.parent ? this.stacks.get(p.parent) : undefined;
   }
 
   private render(): void {
@@ -467,10 +581,26 @@ export class DockView implements ViewCtx {
       sizes: main && this.space ? this.dock.sizes(main.id, this.space) : new Map<Id, number[]>(),
       seen: new Set<string>(),
       placed: new Set<Id>(),
+      // A presentation with no renderer is painted as free; the core still applies its rules.
+      renderer: (main && this.renderers.get(main.presentation)) || (this.renderers.get('free') as Renderer),
+      regions: new Set<HTMLElement>(),
     };
     r.begin();
     r.setChildren(this.rootBox, main ? [renderNode(pass, main.id)] : []);
     r.end();
+    for (const el of this.regions) {
+      if (pass.regions.has(el)) continue;
+      el.removeAttribute('role');
+      el.removeAttribute('aria-labelledby');
+      delete el.dataset.tslRegion;
+    }
+    this.regions = pass.regions;
+    const named = new Set([...pass.regions].map((el) => el.getAttribute('aria-labelledby')));
+    for (const [key, span] of this.regionNames) {
+      if (named.has(span.id)) continue;
+      span.remove();
+      this.regionNames.delete(key);
+    }
 
     // Created panels no longer placed wait in the parking, still mounted.
     for (const [id, rec] of this.hosts.recs) {
@@ -488,6 +618,11 @@ export class DockView implements ViewCtx {
       if (g) {
         g.dispose();
         this.groups.delete(key);
+      }
+      const st = this.stacks.get(key);
+      if (st) {
+        st.dispose();
+        this.stacks.delete(key);
       }
     });
     this.container.dataset.tslLocked = l.locked ? 'true' : 'false';
@@ -529,11 +664,27 @@ export class DockView implements ViewCtx {
   /** Run a shortcut by id from the focused element; false if it does not apply here. */
   private runShortcut(id: string, t: HTMLElement): boolean {
     const tab = t.closest<HTMLElement>('[role="tab"]');
-    const instance = tab?.dataset.tslInstance ?? null;
+    // The header of a panel in a stack acts as its tab does.
+    const head = t.closest<HTMLElement>('.tsl-entry-bar') ? t.closest<HTMLElement>('[data-tsl="entry"]') : null;
+    const instance = tab?.dataset.tslInstance ?? head?.dataset.tslInstance ?? null;
     const group = t.closest<HTMLElement>('.tsl-group')?.dataset.tslNode ?? this.dock.state.view.activeGroup;
+    // A command the presentation refuses is said, not silently dropped (`diseno-presentaciones.md`, 2).
+    if (id === 'panel.move' && instance && !this.dock.permits('panel.move')) {
+      this.announcer.say(this.messages.rejected('presentation'));
+      return true;
+    }
+    if (head && instance) {
+      const st = this.stackOfInstance(instance);
+      if (id === 'panel.rename') return st?.startRename(instance) ?? false;
+      if (id === 'panel.close') {
+        if (st?.closable(instance)) this.closePanel(instance, true);
+        return true;
+      }
+    }
     if (id === 'focus.nextGroup' || id === 'focus.prevGroup') {
       const gv = group ? this.groups.get(group) : undefined;
       if (gv?.hopLists(t, id === 'focus.nextGroup')) return true;
+      if (this.hopStops(t, id === 'focus.nextGroup')) return true;
       if (group && this.dock.state.view.activeGroup !== group) this.dock.dispatch({ type: 'focus.group', group });
       const r = this.dock.dispatch({ type: id });
       if (r.status === 'applied' && r.state.view.activeGroup) this.focusGroup(r.state.view.activeGroup);
@@ -590,6 +741,11 @@ export class DockView implements ViewCtx {
   }
 
   focusFirst(): void {
+    const stop = this.stacks.size ? this.stops()[0] : undefined;
+    if (stop && 'stack' in stop) {
+      this.stacks.get(stop.stack)?.focusHeader(stop.instance);
+      return;
+    }
     const first = this.dock.readingOrder()[0];
     if (first) this.focusGroup(first.group);
   }

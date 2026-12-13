@@ -70,7 +70,7 @@ Paso 4 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/
   1. Núcleo: modelo, órdenes, destinos, historial, guardado y migraciones, con sus pruebas; diseño concreto en `diseno-nucleo.md`
   2. Capa DOM con la presentación de árbol libre (pestañas y divisiones), la que Simulacrum usa hoy de dockview (`investigacion.md`, Simulacrum); con el estado vacío, el panel de fallo y la impresión; diseño concreto en `diseno-dom.md`
   3. Arrastre con puntero y con dedo, y traer desde fuera con su orden «abrir aquí»
-  4. Las demás presentaciones y contenedores: fija, zonas, móvil, tablero, flotantes, borde y hoja; y los docks anidados
+  4. Las demás presentaciones y contenedores: fija, zonas, móvil, tablero, flotantes, borde y hoja; y los docks anidados. Diseño concreto en `diseno-presentaciones.md`; primera ronda (fija y zonas) construida el 2026-12-13
   5. Ventanas aparte (con otra pantalla y siempre encima donde exista) y guardado en IndexedDB; con el menú de disposiciones (guardar como, renombrar, borrar, bloquear, restablecer), exportar e importar, guardado parcial, la ventana de preferencias y el editor de atajos
   6. Adaptadores y elemento personalizado
 - La app de ensayo crece con cada paso; los paneles de cada marco, con los adaptadores (mykl; `prd.md`, App de ensayo)
@@ -131,6 +131,7 @@ Lo ya fijado en `spec.md` no se repite aquí: órdenes como datos y métodos que
 - Punto de extensión público: las presentaciones de serie usan la misma interfaz que cualquiera de fuera (mykl; `prd.md`, Principios)
 - En el núcleo, reglas: contenedores admitidos y cómo se anidan, limpieza más estricta, órdenes permitidas y un filtro de destinos (mykl; `spec.md`, 1)
 - En la capa DOM, un renderizador con el mismo id que compone vistas de contenedor reutilizables; cada vista crea, actualiza y destruye su elemento fijo por id de nodo (mykl; `spec-dom.md`, 2)
+- Hecho así el 2026-12-13: `Renderer { id, paint(ctx, id) }`, donde `ctx.node(id)` pinta con las vistas de serie y `ctx.region(el, nombre)` nombra una zona; la opción `renderers` de `mountDock`; `Dock.permits(tipo)` para que los menús dejen fuera lo que la presentación rechaza. Del acordeón y las zonas, en la API pública: `size.collapse: false` en el tipo, las opciones `stackHeadingLevel` y `entryActions` de `mountDock`, el icono `chevron` y los textos `zoneName` y `menu.zone` (`diseno-presentaciones.md`, 4)
 
 ### Guardado
 
