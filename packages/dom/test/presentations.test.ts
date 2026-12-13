@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Fixed and zones presentations (`docs/diseno-presentaciones.md`).
 import axe from 'axe-core';
-import { activeLayout, build, cmd, groupOf, type FactoryLayout } from '@tessellae/core';
+import { activeLayout, build, cmd, groupOf, panelNode, type FactoryLayout } from '@tessellae/core';
 import { describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import type { DomPanelType } from '../src/index.ts';
@@ -129,6 +129,33 @@ describe('fixed: accordion', () => {
     await until(() => !!menuItem('Broken'));
     menuItem('Broken')?.click();
     await until(() => groupOf(activeLayout(dock.state), 'broken')?.id === 'a');
+  });
+
+  it('with every panel hidden, the dock shows its empty state, which opens them again', async () => {
+    const only: FactoryLayout = { id: 'only', presentation: 'fixed', main: build.stack(['outline', 'terminal'], [true, false]) };
+    const { dock, container } = setup({ types: ALL, layouts: [only] });
+    await frames();
+    dock.dispatch(cmd.panel.hide({ instance: 'outline' }));
+    await frames();
+    expect(container.querySelector('[data-tsl="dock-empty"]')).toBeNull();
+    // Hiding the last one from its header menu leaves the dock's empty state, with focus.
+    toggle('terminal').focus();
+    await userEvent.keyboard('{Shift>}{F10}{/Shift}');
+    await until(() => !!menuItem('Hide'));
+    menuItem('Hide')?.click();
+    await until(() => !!container.querySelector('[data-tsl="dock-empty"]'));
+    const empty = q('[data-tsl="dock-empty"]', container);
+    await until(() => document.activeElement === empty);
+    expect(empty.getAttribute('role')).toBe('group');
+    expect(empty.getAttribute('aria-label')).toBe('No panels here');
+    expect(getComputedStyle(q('.tsl-stack', container)).display).toBe('none');
+    expect(await violations(container)).toEqual([]);
+    // Its command opens a hidden panel back in its place.
+    q<HTMLButtonElement>('.tsl-empty-open', empty).click();
+    await until(() => !!menuItem('Terminal'));
+    menuItem('Terminal')?.click();
+    await until(() => !container.querySelector('[data-tsl="dock-empty"]'));
+    expect(panelNode(activeLayout(dock.state), 'terminal')?.hidden).toBeFalsy();
   });
 
   it('a panel that failed shows its failure panel in the stack, with a mark on its header', async () => {
@@ -310,5 +337,12 @@ describe('zones', () => {
     const list = tab('outline').parentElement?.getBoundingClientRect() as DOMRect;
     expect(Math.min(r.right, list.right) - Math.max(r.left, list.left)).toBeGreaterThan(0);
     expect(dock.scrollWidth).toBeLessThanOrEqual(320);
+    // The overflowing list is no Tab stop of its own (Firefox would make it one).
+    const tablist = tab('outline').parentElement as HTMLElement;
+    expect(tablist.scrollWidth).toBeGreaterThan(tablist.clientWidth);
+    await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+    expect(document.activeElement).not.toBe(tablist);
+    // The type's minimum holds on the first measurement: Explorer asks for 100 px.
+    expect(group('s').getBoundingClientRect().width).toBeGreaterThan(99);
   });
 });

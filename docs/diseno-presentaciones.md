@@ -100,7 +100,11 @@ Primera ronda del paso 4 (fija y zonas), construida el 2026-12-13 según las sec
 
 ### Decisiones al construir
 
-Aceptadas por mykl el 2026-12-13, todas con su recomendación. Los puntos 10, 11 y 12 quedan como cambios aparte, cada uno con sus pruebas.
+Aceptadas por mykl el 2026-12-13, todas con su recomendación. Los puntos 10, 11 y 12, como cambios aparte, hechos el 2026-12-14 con sus pruebas:
+- 10: `sizesFor` lleva cada parte a su mínimo y máximo antes de repartir, y `materializeSizes` guarda esa medida para los hijos visibles. Prueba en el núcleo (1:9 a 800 px da 100 y 700) y en la de 320 px
+- 11: `tabindex="-1"` en las dos listas de pestañas. La prueba de 320 px falla sin él solo en Firefox
+- 12: la raíz principal sin nada que mostrar pinta el estado vacío del dock (`data-tsl="dock-empty"`), el mismo del grupo, ahora en `views/empty.ts`. Recibe el foco al ocultar el último panel, y la opción `empty` de la app lo recibe con el id de la raíz
+- Batería entera: núcleo con 91; capa DOM con 306 en verde y 6 saltadas
 
 1. Una pila con un panel que nunca se pliega tampoco se pliega entera en su división: plegarla escondería ese panel. Recomendación: así
 2. En la fija, las órdenes que mueven por el árbol (`panel.move`, `group.move`, `grid.move`) se rechazan siempre. Flotar, borde y ventana aparte dependen solo de sus banderas, para que `{ ...fixedPresentation, floating: true }` funcione como dice la sección 2. Recomendación: así

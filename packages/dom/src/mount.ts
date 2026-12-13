@@ -27,7 +27,10 @@ export interface MountOptions {
    * `zones`). A presentation with no renderer is painted as `free`.
    */
   readonly renderers?: readonly Renderer[];
-  /** The app's own empty state for a group; may return a cleanup. */
+  /**
+   * The app's own empty state for a group, or for the whole dock (given the
+   * root's id) when nothing is left on screen; may return a cleanup.
+   */
   readonly empty?: (group: Id, slot: HTMLElement) => (() => void) | void;
   /** Which of the visible panels print; all by default. */
   readonly print?: (visible: readonly Id[]) => readonly Id[];

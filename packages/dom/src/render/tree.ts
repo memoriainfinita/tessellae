@@ -6,8 +6,9 @@
  * views here (`render/renderers.ts`). Nodes no view paints get a named
  * placeholder.
  */
-import { coveringGroup, rootOf, type DockState, type Id, type Layout, type LayoutNode, type SplitNode, type StackNode, type TabsNode } from '@tessellae/core';
+import { coveringGroup, mainRoot, rootOf, type DockState, type Id, type Layout, type LayoutNode, type SplitNode, type StackNode, type TabsNode } from '@tessellae/core';
 import type { DockView } from '../view.ts';
+import { paintEmpty } from '../views/empty.ts';
 import { GroupView } from '../views/group.ts';
 import { StackView } from '../views/stack.ts';
 import { renderSeparator, renderSeparatorButton } from '../views/separator.ts';
@@ -58,6 +59,29 @@ export function shownNode(v: DockView, l: Layout, id: Id): boolean {
   return 'children' in n && n.children.some((c) => shownNode(v, l, c));
 }
 
+/** Cleanups of the app's own empty state in a root. */
+const emptyCleanups = new WeakMap<HTMLElement, () => void>();
+
+function dockEmpty(p: Pass, key: string, root: Id): HTMLElement {
+  const { v, r } = p;
+  p.seen.add(key);
+  const el = r.el(key, () => {
+    const e = v.doc.createElement('div');
+    e.className = 'tsl-empty tsl-dock-empty';
+    e.dataset.tsl = 'dock-empty';
+    e.setAttribute('role', 'group');
+    e.tabIndex = 0;
+    return e;
+  });
+  const cleanup = paintEmpty(v, el, root, emptyCleanups.has(el));
+  if (cleanup)
+    emptyCleanups.set(el, () => {
+      emptyCleanups.delete(el);
+      cleanup();
+    });
+  return el;
+}
+
 function builtin(p: Pass, id: Id): HTMLElement {
   const { v, r, l, s } = p;
   const n = l.nodes[id] as LayoutNode;
@@ -67,10 +91,15 @@ function builtin(p: Pass, id: Id): HTMLElement {
       const el = r.el(id, () => r.make('div', 'tsl-root', id));
       const cover = coveringGroup(s);
       el.toggleAttribute('data-tsl-maximized', !!cover && rootOf(l, cover) === n.id);
-      r.setChildren(
-        el,
-        n.children.map((c) => renderNode(p, c)),
-      );
+      const kids = n.children.map((c) => renderNode(p, c));
+      // Nothing left on screen (every panel hidden): the dock's own empty state,
+      // with the command to open panels. The children stay painted, out of sight.
+      const nothing = mainRoot(l)?.id === n.id && !n.children.some((c) => shownNode(v, l, c));
+      el.toggleAttribute('data-tsl-empty', nothing);
+      const key = `${id}:empty`;
+      if (nothing) kids.push(dockEmpty(p, key, id));
+      else emptyCleanups.get(r.get(key) as HTMLElement)?.();
+      r.setChildren(el, kids);
       return el;
     }
     case 'split':

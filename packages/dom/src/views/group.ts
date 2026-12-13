@@ -11,6 +11,7 @@ import { setText } from '../render/reconcile.ts';
 import { Matcher } from '../keys.ts';
 import { directionOf } from '../messages.ts';
 import type { DockView } from '../view.ts';
+import { paintEmpty } from './empty.ts';
 import type { HostRec } from './hosts.ts';
 
 let uid = 0;
@@ -63,6 +64,10 @@ export class GroupView {
     this.list = mk('div', 'tsl-tablist', 'tablist');
     this.list.setAttribute('role', 'tablist');
     this.list.dataset.tslControl = '';
+    // Firefox makes a scrolling container a Tab stop of its own; the tabs
+    // already are one, through their roving tabindex.
+    this.pinned.tabIndex = -1;
+    this.list.tabIndex = -1;
     this.more = mk('button', 'tsl-more', 'more');
     this.more.type = 'button';
     this.more.hidden = true;
@@ -551,26 +556,8 @@ export class GroupView {
   }
 
   private renderEmpty(): HTMLElement {
-    const v = this.v;
-    const custom = v.options.empty;
-    this.empty.setAttribute('aria-label', v.messages.empty.title());
-    if (custom) {
-      if (!this.emptyCleanup && !this.empty.hasChildNodes()) this.emptyCleanup = custom(this.id, this.empty) ?? (() => this.empty.replaceChildren());
-      return this.empty;
-    }
-    if (!this.empty.hasChildNodes()) {
-      const p = v.doc.createElement('p');
-      p.className = 'tsl-empty-title';
-      const b = v.doc.createElement('button');
-      b.type = 'button';
-      b.className = 'tsl-empty-open';
-      b.dataset.tsl = 'empty-open';
-      b.setAttribute('aria-haspopup', 'menu');
-      b.addEventListener('click', () => v.menuBuilders.openPanels(b, this.id));
-      this.empty.append(p, b);
-    }
-    setText(this.empty.querySelector('.tsl-empty-title') as HTMLElement, v.messages.empty.title());
-    setText(this.empty.querySelector('.tsl-empty-open') as HTMLElement, v.messages.empty.open());
+    const cleanup = paintEmpty(this.v, this.empty, this.id, !!this.emptyCleanup);
+    if (cleanup) this.emptyCleanup = cleanup;
     return this.empty;
   }
 

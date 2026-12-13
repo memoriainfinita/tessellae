@@ -244,6 +244,18 @@ describe('sizes and history steps', () => {
     expect(dock.history.canUndo()).toBe(false);
   });
 
+  it('keeps the minimum of a type on the first measurement', () => {
+    const main = build.split('inline', [1, build.tabs(['explorer'], { id: 'side' })], [9, build.tabs([], { id: 'docs', role: 'documents' })]);
+    const dock = makeDock({ layouts: [{ id: 'narrow', main }] });
+    // A tenth of 800 is 80; the side holds Explorer, whose minimum is 100.
+    const root = layoutOf(dock.state).roots[0] as string;
+    const split = Object.values(layoutOf(dock.state).nodes).find((n) => n.kind === 'split')?.id as string;
+    expect(dock.sizes(root, { inline: 800, block: 600 }).get(split)).toEqual([100, 700]);
+    dock.setViewport({ width: 800, height: 600 });
+    const s = layoutOf(dock.state).nodes[split];
+    expect(s?.kind === 'split' && s.sizes).toEqual([100, 700]);
+  });
+
   it('grows within the minimum of its neighbours', () => {
     const dock = makeDock();
     dock.setViewport({ width: 1200, height: 800 });

@@ -312,6 +312,7 @@ export class DockView implements ViewCtx {
     const stack = this.stackOfInstance(instance);
     const r = fromUser ? this.act({ type: 'panel.close', instance }) : this.dock.dispatch({ type: 'panel.close', instance });
     const after = (): void => {
+      if (this.focusDockEmpty()) return;
       if (group && this.layout().nodes[group]) this.focusGroup(group);
       else if (stack && this.layout().nodes[stack.id]) this.focusNode(stack.id);
       else if (stack) this.focusFirst();
@@ -740,7 +741,15 @@ export class DockView implements ViewCtx {
     if (act) this.focusTab(act);
   }
 
+  /** Focus the dock's empty state, if nothing else is on screen. */
+  focusDockEmpty(): boolean {
+    this.flush();
+    const el = this.rootBox.querySelector<HTMLElement>('[data-tsl="dock-empty"]');
+    return !!el && focusEl(el);
+  }
+
   focusFirst(): void {
+    if (this.focusDockEmpty()) return;
     const stop = this.stacks.size ? this.stops()[0] : undefined;
     if (stop && 'stack' in stop) {
       this.stacks.get(stop.stack)?.focusHeader(stop.instance);

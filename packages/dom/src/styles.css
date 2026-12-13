@@ -49,6 +49,10 @@
   .tsl-root > * {
     flex: 1 1 auto;
   }
+  /* Nothing left on screen: only the dock's empty state shows. */
+  .tsl-root[data-tsl-empty] > :not(.tsl-dock-empty) {
+    display: none;
+  }
 
   .tsl-parking {
     position: absolute;

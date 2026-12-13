@@ -154,7 +154,13 @@ function sizesFor(n: SplitNode, cons: readonly Constraint[], avail: number): num
   const visible = n.sizes.map((s, i) => (cons[i]?.visible === false ? 0 : s));
   if (n.basis === null) {
     const total = visible.reduce((a, b) => a + b, 0);
-    const scaled = visible.map((s) => (total > 0 ? (s * avail) / total : 0));
+    // Clamp each share to its type's min and max first, then share what is
+    // left over or missing by priority.
+    const scaled = visible.map((s, i) => {
+      const c = cons[i];
+      const v = total > 0 ? (s * avail) / total : 0;
+      return c?.visible ? clamp(v, c) : v;
+    });
     return distribute(scaled, cons, avail);
   }
   return distribute(visible, cons, avail);
@@ -174,9 +180,13 @@ export function materializeSizes(layout: Layout, doc: DockDocument, env: Env, ro
       const avail = n.axis === 'inline' ? s.inline : s.block;
       const px = resolved.get(id) ?? [...n.sizes];
       if (n.basis === null) {
-        // Scale every child, hidden ones too, so a hidden view keeps its share.
+        // Visible children take their resolved px, within their min and max.
+        // Hidden ones are scaled, so a hidden view keeps its share.
         const total = n.sizes.reduce((a, b) => a + b, 0);
-        const sizes = n.sizes.map((x) => (total > 0 ? (x * avail) / total : avail / n.sizes.length));
+        const shown = n.children.map((c) => constraintOf(layout, doc, env, c, n.axis).visible);
+        const sizes = n.sizes.map((x, i) =>
+          shown[i] && px[i] !== undefined ? px[i] : total > 0 ? (x * avail) / total : avail / n.sizes.length,
+        );
         // Sizes saved before a collapse were proportions too.
         const saved = n.saved?.map((x) => (x === null ? null : total > 0 ? (x * avail) / total : x));
         d.set(saved ? { ...n, sizes, saved, basis: avail } : { ...n, sizes, basis: avail });
