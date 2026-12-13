@@ -1,6 +1,6 @@
 ---
 created: 2026-12-12
-last_updated: 2026-12-12
+last_updated: 2026-12-13
 ---
 
 # tessellae — diseño de la implementación
@@ -103,7 +103,7 @@ Lo ya fijado en `spec.md` no se repite aquí: órdenes como datos y métodos que
   - Iconos (`prd.md`, Temas): los de los paneles por nombre (`icons`) y los del propio dock (`dockIcons`: cerrar, menú del grupo, menú del separador) (mykl, 2026-12-12; `spec-dom.md`, 8)
   - Acciones de la cabecera de cada pila: función que recibe el grupo y un nodo donde la app monta (`prd.md`, Modelo)
   - Estado vacío propio de la app (`prd.md`, Grupos)
-  - Entrada desde fuera: función que convierte lo soltado, o la orden «abrir aquí», en un panel nuevo, o lo rechaza (`prd.md`, Arrastre). Como `entry`, con `typeOf` y `open` (`diseno-arrastre.md`, 4) `[PENDIENTE: aceptación de mykl]`
+  - Entrada desde fuera: función que convierte lo soltado, o la orden «abrir aquí», en un panel nuevo, o lo rechaza (`prd.md`, Arrastre). Como `entry`, con `typeOf` y `open` (mykl, 2026-12-13; `diseno-arrastre.md`, 4)
   - Qué paneles se imprimen (`prd.md`, Impresión)
   - Qué preferencias se ocultan (`prd.md`, Preferencias del usuario)
 

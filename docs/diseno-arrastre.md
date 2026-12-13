@@ -1,6 +1,6 @@
 ---
 created: 2026-12-12
-last_updated: 2026-12-12
+last_updated: 2026-12-13
 ---
 
 # tessellae — diseño concreto del arrastre
@@ -55,7 +55,7 @@ Paso 3 del orden de construcción (`diseno.md`, 6): arrastre con puntero y con d
 
 ## 4. Decisiones al construir
 
-Surgidas al construir el paso 3 el 2026-12-12. `[PENDIENTE: aceptación de mykl]` en todas.
+Surgidas al construir el paso 3 el 2026-12-12 y aceptadas todas por mykl el 2026-12-13.
 
 - Núcleo:
   - Tipo nuevo `Placeable = Movable | { panelType }` para `targets` y `checkTarget`, en vez de ensanchar `Movable`: las órdenes de mover siguen pidiendo algo ya abierto (Claude)

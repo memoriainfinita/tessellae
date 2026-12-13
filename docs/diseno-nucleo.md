@@ -1,6 +1,6 @@
 ---
 created: 2026-12-12
-last_updated: 2026-12-12
+last_updated: 2026-12-13
 ---
 
 # tessellae — diseño concreto del núcleo
@@ -174,6 +174,6 @@ Surgidas al construir `packages/core` y aceptadas por mykl el 2026-12-12.
   - `targets` y `checkTarget` admiten mover un panel dentro de su propio grupo con `index`, que cuenta las demás pestañas; solo si cambia el orden y las fijadas siguen delante (mykl, 2026-12-12). Cambia lo de antes: `panel.move` a su propio grupo sin `index`, que lo llevaba al final, ahora se rechaza con `invalid-target`; para llevarlo al final se da el `index` (mykl, 2026-12-12)
   - Cerrar un documento mientras la app decide devuelve la misma promesa pendiente, sin volver a llamar a `beforeClose` (mykl, 2026-12-12; `spec-dom.md`, 9)
   - Preferencia `pinnedTabs: 'row' | 'inline'`, de serie `row`; campo `singleTab` del grupo y orden `group.singleTab`, que entra en el historial y respeta el bloqueo (mykl, 2026-12-12; `spec.md`, 3 y 4)
-- Al construir el arrastre (`diseno-arrastre.md`, 4) `[PENDIENTE: aceptación de mykl]`:
+- Al construir el arrastre, aceptados por mykl el 2026-12-13 (`diseno-arrastre.md`, 4):
   - `targets` y `checkTarget` admiten `Placeable`: lo que se mueve, o `{ panelType }` para un panel aún sin abrir, con los destinos que aceptaría `panel.open` (Claude, 2026-12-12)
   - Un paso del historial abierto con `merge` que termina donde empezó se descarta al cerrarse (Claude, 2026-12-12)
