@@ -289,7 +289,7 @@ Sale de `prd.md`, Funciones; (R), recomendado y aceptado por mykl sin estar en e
 - Paneles: abrir (también «abrir aquí» desde fuera), mostrar, ocultar, cerrar documento, activar, renombrar, fijar y soltar, mover a un destino, quitar desconocido
 - Grupos: mover grupo entero, maximizar, modo enfoque, bloquear, posición de la cabecera, pestaña única (mykl, 2026-12-12), grupo de pestañas (crear, nombre y color, plegar, desagrupar)
 - Tamaño: más, menos, tamaño de serie, repartir igual, plegar y desplegar
-- Ventanas: flotar, mover y redimensionar una flotante, traer al frente (mykl, 2026-12-12; `diseno-nucleo.md`, 5), pasar a ventana aparte, traer de vuelta, reabrir ventanas, colocar en otra pantalla y siempre encima donde exista
+- Ventanas: flotar, mover y redimensionar una flotante, traer al frente (mykl, 2026-12-12; `diseno-nucleo.md`, 5), acoplar una flotante de vuelta a su sitio de origen o, si ya no existe, adonde van los paneles nuevos, también en la fija (mykl, 2026-12-14; `diseno-presentaciones.md`, 5, A), pasar a ventana aparte, traer de vuelta, reabrir ventanas, colocar en otra pantalla y siempre encima donde exista
 - Borde: acoplar al borde, esconder en el borde, asomar
 - Hoja de móvil: cambiar de altura
 - Disposición: cambiar, guardar como propia, restablecer, bloquear y desbloquear, exportar, importar, renombrar propia (R), quitar propia (R)

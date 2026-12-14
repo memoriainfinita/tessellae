@@ -1,7 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
-import { activeLayout, build, checkDocument, cmd, fixedPresentation, groupOf, panelNode, type DispatchResult, type DockState, type TabsNode } from '../src/index.ts';
-import { makeDock, TYPES } from './helpers.ts';
+import {
+  activeLayout,
+  build,
+  checkDocument,
+  cmd,
+  fixedPresentation,
+  groupOf,
+  panelNode,
+  rootOf,
+  zonesPresentation,
+  type DispatchResult,
+  type DockState,
+  type RootNode,
+  type TabsNode,
+} from '../src/index.ts';
+import { DESKTOP, makeDock, memoryStorage, TYPES } from './helpers.ts';
 
 const layoutOf = (s: DockState) => activeLayout(s);
 const applied = (r: DispatchResult) => {
@@ -160,5 +174,139 @@ describe('fixed', () => {
     const tools = panelNode(layoutOf(dock.state), 'tools');
     applied(dock.dispatch(cmd.size.collapse({ node: outline?.id as string })));
     expect(dock.dispatch(cmd.size.collapse({ node: tools?.id as string })).status).toBe('rejected');
+  });
+});
+
+describe('floating windows', () => {
+  const floats = (s: DockState): RootNode[] =>
+    layoutOf(s)
+      .roots.map((r) => layoutOf(s).nodes[r])
+      .filter((r): r is RootNode => r?.kind === 'root' && r.place.type === 'floating');
+  const theFloat = (s: DockState): RootNode => floats(s)[0] as RootNode;
+
+  it('docks a panel back into its group, at its place', () => {
+    const dock = makeDock();
+    applied(dock.dispatch(cmd.window.float({ what: { instance: 'explorer' } })));
+    const root = theFloat(dock.state);
+    expect(root.place.type === 'floating' && root.place.origin).toEqual({ kind: 'group', group: 'side', index: 0 });
+    applied(dock.dispatch(cmd.window.dock({ root: root.id })));
+    expect(floats(dock.state)).toEqual([]);
+    expect((layoutOf(dock.state).nodes.side as TabsNode).children.map((c) => (layoutOf(dock.state).nodes[c] as { instance: string }).instance)).toEqual(['explorer', 'outline']);
+    expect(checkDocument(dock.state.doc)).toEqual([]);
+  });
+
+  it('docks a whole group back beside its old neighbour', () => {
+    const dock = makeDock();
+    applied(dock.dispatch(cmd.window.float({ what: { group: 'bottom' } })));
+    const root = theFloat(dock.state);
+    expect(root.place.type === 'floating' && root.place.origin).toEqual({ kind: 'beside', node: 'docs', axis: 'block', side: 'end' });
+    const r = applied(dock.dispatch(cmd.window.dock({ root: root.id })));
+    expect(r.announce).toMatchObject({ key: 'window.dock', params: { target: 'beside' } });
+    const parent = layoutOf(dock.state).nodes[layoutOf(dock.state).nodes.bottom?.parent ?? ''];
+    expect(parent?.kind === 'split' && parent.axis === 'block' && parent.children).toEqual(['docs', 'bottom']);
+  });
+
+  it('goes where new panels go when its origin is gone, never back into the window', () => {
+    const dock = makeDock();
+    applied(dock.dispatch(cmd.window.float({ what: { instance: 'outline' } })));
+    const root = theFloat(dock.state);
+    // The group it came from goes away.
+    applied(dock.dispatch(cmd.panel.move({ instance: 'explorer', to: { kind: 'group', group: 'bottom' } })));
+    expect(layoutOf(dock.state).nodes.side).toBeUndefined();
+    applied(dock.dispatch(cmd.window.dock({ root: root.id })));
+    expect(floats(dock.state)).toEqual([]);
+    expect(rootOf(layoutOf(dock.state), groupOf(layoutOf(dock.state), 'outline')?.id as string)).toBe(layoutOf(dock.state).roots[0]);
+  });
+
+  it('joins the groups of a window into one when it docks', () => {
+    const dock = makeDock();
+    applied(dock.dispatch(cmd.window.float({ what: { instance: 'outline' } })));
+    const root = theFloat(dock.state);
+    const g = groupOf(layoutOf(dock.state), 'outline')?.id as string;
+    applied(dock.dispatch(cmd.panel.move({ instance: 'terminal', to: { kind: 'beside', node: g, axis: 'inline', side: 'end' } })));
+    expect(dock.dispatch(cmd.window.dock({ root: root.id })).status).toBe('applied');
+    expect(groupOf(layoutOf(dock.state), 'terminal')?.id).toBe(groupOf(layoutOf(dock.state), 'outline')?.id);
+    expect(groupOf(layoutOf(dock.state), 'outline')?.id).toBe('side');
+  });
+
+  it('in fixed with floating on, docks back into the accordion stack it came from', () => {
+    const dock = makeDock({
+      types: FIXED_TYPES,
+      presentations: [{ ...fixedPresentation, floating: true }],
+      layouts: [{ id: 'f', presentation: 'fixed', main: build.split('inline', [1, build.tabs(['explorer'], { id: 'a' })], [1, build.stack(['outline', 'tools'])]) }],
+    });
+    const stack = panelNode(layoutOf(dock.state), 'outline')?.parent as string;
+    applied(dock.dispatch(cmd.window.float({ what: { instance: 'tools' } })));
+    expect(dock.dispatch(cmd.panel.move({ instance: 'tools', to: { kind: 'group', group: 'a' } })).status).toBe('rejected');
+    applied(dock.dispatch(cmd.window.dock({ root: theFloat(dock.state).id })));
+    const st = layoutOf(dock.state).nodes[stack];
+    expect(st?.kind === 'stack' && st.children.map((c) => (layoutOf(dock.state).nodes[c] as { instance: string }).instance)).toEqual(['outline', 'tools']);
+    expect(floats(dock.state)).toEqual([]);
+    expect(checkDocument(dock.state.doc)).toEqual([]);
+  });
+
+  it('in fixed, a whole group floated docks back beside where it was', () => {
+    const dock = makeDock({
+      types: FIXED_TYPES,
+      presentations: [{ ...fixedPresentation, floating: true }],
+      layouts: [{ id: 'f', presentation: 'fixed', main: build.split('inline', [1, build.tabs(['explorer'], { id: 'a' })], [1, build.stack(['outline', 'tools'])]) }],
+    });
+    applied(dock.dispatch(cmd.window.float({ what: { group: 'a' } })));
+    const root = theFloat(dock.state).id;
+    expect(dock.check(cmd.window.dock({ root }))).toBeNull();
+    // A query: nothing changed.
+    expect(floats(dock.state)).toHaveLength(1);
+    applied(dock.dispatch(cmd.window.dock({ root })));
+    expect(rootOf(layoutOf(dock.state), 'a')).toBe(layoutOf(dock.state).roots[0]);
+    expect(checkDocument(dock.state.doc)).toEqual([]);
+  });
+
+  it('keeps where a window came from across export and load', async () => {
+    const dock = makeDock();
+    applied(dock.dispatch(cmd.window.float({ what: { instance: 'explorer' } })));
+    const again = makeDock({ storage: memoryStorage(JSON.parse(JSON.stringify(dock.exportDocument()))) });
+    await again.ready;
+    const root = theFloat(again.state);
+    expect(root.place.type === 'floating' && root.place.origin).toEqual({ kind: 'group', group: 'side', index: 0 });
+  });
+
+  it('gives the least space a node asks for in both axes', () => {
+    const dock = makeDock();
+    const m = dock.minSpace('side');
+    expect(m.inline).toBeGreaterThanOrEqual(0);
+    expect(m.block).toBeGreaterThanOrEqual(0);
+    expect(dock.check(cmd.window.dock({ root: 'nope' }))).toBe('missing');
+  });
+
+  it('a zoned stack floats without its zone, which stays, and docks back to it', () => {
+    const dock = makeDock({ presentations: [{ ...zonesPresentation, floating: true }], layouts: [ZONES] });
+    applied(dock.dispatch(cmd.window.float({ what: { group: 'b' } })));
+    expect(zoneOf(dock.state, 'b')).toBeUndefined();
+    expect(Object.values(layoutOf(dock.state).nodes).some((n) => n.kind === 'tabs' && n.zone === 'bottom')).toBe(true);
+    applied(dock.dispatch(cmd.window.dock({ root: theFloat(dock.state).id })));
+    expect(groupOf(layoutOf(dock.state), 'terminal')?.zone).toBe('bottom');
+  });
+
+  it('a group maximized in a window covers every root', () => {
+    const dock = makeDock();
+    applied(dock.dispatch(cmd.window.float({ what: { instance: 'outline' } })));
+    const g = groupOf(layoutOf(dock.state), 'outline')?.id as string;
+    applied(dock.dispatch(cmd.group.maximize({ group: g })));
+    expect(dock.readingOrder().map((o) => o.group)).toEqual([g]);
+    expect(dock.visiblePanels()).toEqual(['outline']);
+  });
+
+  it('raising is no history step and works with the layout locked; docking does not', () => {
+    const dock = makeDock({ layouts: [DESKTOP] });
+    applied(dock.dispatch(cmd.window.float({ what: { instance: 'outline' } })));
+    applied(dock.dispatch(cmd.window.float({ what: { instance: 'terminal' } })));
+    const [back] = floats(dock.state);
+    applied(dock.dispatch(cmd.layout.lock({ locked: true })));
+    applied(dock.dispatch(cmd.window.raise({ root: (back as RootNode).id })));
+    expect(dock.dispatch(cmd.window.dock({ root: (back as RootNode).id }))).toMatchObject({ reason: 'locked' });
+    applied(dock.dispatch(cmd.layout.lock({ locked: false })));
+    applied(dock.dispatch(cmd.history.undo()));
+    // The undo took back the second float, not the raise.
+    expect(floats(dock.state)).toHaveLength(1);
   });
 });

@@ -29,6 +29,12 @@ export class GroupView {
   private readonly menuBtn: HTMLButtonElement;
   private readonly panels: HTMLElement;
   private readonly empty: HTMLElement;
+  /** Slots for a floating window's controls when this header is its title bar (`diseno-presentaciones.md`, 5, 2). */
+  private readonly winLead: HTMLElement;
+  private readonly winEnd: HTMLElement;
+  private readonly winLast: HTMLElement;
+  /** What the press in the header is dragging: a tab or the group, or its window. */
+  private dragKind: 'move' | 'window' = 'move';
   private readonly tabs = new Map<Id, HTMLElement>();
   private readonly chipEls = new Map<Id, HTMLButtonElement>();
   private renaming: HTMLInputElement | null = null;
@@ -84,7 +90,10 @@ export class GroupView {
     this.empty = mk('div', 'tsl-empty', 'empty');
     this.empty.setAttribute('role', 'group');
     this.empty.tabIndex = 0;
-    this.header.append(this.pinned, this.chips, this.list, this.more, this.actions, this.menuBtn);
+    this.winLead = mk('div', 'tsl-winslot', 'window-lead');
+    this.winEnd = mk('div', 'tsl-winslot', 'window-end');
+    this.winLast = mk('div', 'tsl-winslot', 'window-last');
+    this.header.append(this.winLead, this.pinned, this.chips, this.list, this.more, this.actions, this.winEnd, this.menuBtn, this.winLast);
     this.el.append(this.header, this.panels);
 
     for (const l of [this.pinned, this.list]) l.addEventListener('keydown', (e) => this.onListKey(e, l));
@@ -100,19 +109,31 @@ export class GroupView {
       this.header,
       {
         start: (e, pressed) => {
+          // The empty part of a window's title bar moves the window (exception B of `diseno-presentaciones.md`, 5).
+          const win = v.floats.titledBy(id);
+          if (win && !pressed.closest('[role="tab"], button, [role="button"], input')) {
+            this.dragKind = 'window';
+            return v.windowDrag.startMove(win, e);
+          }
+          this.dragKind = 'move';
           const what = this.dragSource(pressed);
           return what ? v.moveDrag.start(what, e) : false;
         },
-        move: (e) => v.moveDrag.move(e),
-        end: (_e, cancelled) => v.moveDrag.end(cancelled),
+        move: (e) => (this.dragKind === 'window' ? v.windowDrag.move(e) : v.moveDrag.move(e)),
+        end: (e, cancelled) => (this.dragKind === 'window' ? v.windowDrag.end(e, cancelled) : v.moveDrag.end(cancelled, e)),
         // A finger moving before the hold scrolls the tab strip (`spec-dom.md`, 6).
         pan: (dx, dy) => {
           if (this.list.getAttribute('aria-orientation') === 'vertical') this.list.scrollTop -= dy;
           else this.list.scrollLeft -= dx;
         },
       },
-      { ignore: '.tsl-close, input, .tsl-more, .tsl-chip, .tsl-actions' },
+      { ignore: '.tsl-close, input, .tsl-more, .tsl-chip, .tsl-actions, .tsl-winslot' },
     );
+    // Double click on a window's title bar maximizes and restores it, as system windows do (gap 12).
+    this.header.addEventListener('dblclick', (e) => {
+      if (!v.floats.titledBy(id) || (e.target as Element).closest('[role="tab"], button, input, .tsl-winslot')) return;
+      v.floats.toggleMaximize(id);
+    });
     this.ro = new v.win.ResizeObserver(() => this.scheduleOverflow());
     this.ro.observe(this.list);
     this.actionsCleanup = v.options.headerActions?.(id, this.actions);
@@ -320,6 +341,8 @@ export class GroupView {
     const name = doc.createElement('span');
     name.className = 'tsl-name';
     name.dir = 'auto';
+    // A floating window's region is named by its panels' names, each with its own language (gap 6).
+    name.id = `${t.id}-name`;
     const extra = doc.createElement('span');
     extra.className = 'tsl-extra tsl-visually-hidden';
     const mark = doc.createElement('span');
@@ -371,6 +394,19 @@ export class GroupView {
     if (pressed.closest('.tsl-groupmenu')) return this.el.hasAttribute('data-tsl-noheader') ? { group: this.id } : null;
     if (pressed.closest('button, [role="button"]')) return null;
     return { group: this.id };
+  }
+
+  /** Put a floating window's controls in this header, or take them out with empty lists. */
+  setWindow(lead: readonly Element[], end: readonly Element[], last: readonly Element[]): void {
+    this.v.setChildren(this.winLead, lead, false);
+    this.v.setChildren(this.winEnd, end, false);
+    this.v.setChildren(this.winLast, last, false);
+    this.el.toggleAttribute('data-tsl-titlebar', lead.length > 0);
+  }
+
+  /** The header, for measuring. */
+  get headerEl(): HTMLElement {
+    return this.header;
   }
 
   noteRecent(instance: Id): void {

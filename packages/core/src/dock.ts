@@ -19,7 +19,7 @@ import { activeLayout, checkTarget, targets, type Movable, type Placeable, type 
 import { neighbor, readingOrder, visiblePanels, type OrderedGroup } from './queries/view.ts';
 import { migrateState, textOf, typeVersion, type PanelType } from './registry.ts';
 import { effectiveShortcuts, type ShortcutDefault } from './shortcuts.ts';
-import { materializeSizes, resolveSizes, type Space } from './sizing.ts';
+import { constraintOf, materializeSizes, resolveSizes, type Space } from './sizing.ts';
 
 /** Where the dock document is kept. The app chooses; the DOM layer offers IndexedDB. */
 export interface StorageAdapter {
@@ -128,6 +128,10 @@ export interface Dock {
   neighbor(group: Id, axis: Axis, side: Side): Id | null;
   /** Px sizes of every split under a root of the active layout for a space; a query. */
   sizes(root: Id, space: Space): Map<Id, number[]>;
+  /** The least space a node's visible panels ask for, in both axes (their types' `size.min`); a query. */
+  minSpace(node: Id): Space;
+  /** Why a command would be rejected now, or null if it would apply; nothing changes. */
+  check(command: Command): RejectReason | null;
   prefs(): Prefs;
   /** Shown name of a layout: its own name, or the factory's. */
   layoutName(id: Id): string | undefined;
@@ -503,6 +507,16 @@ export function createDock(options: DockOptions): Dock {
     readingOrder: () => readingOrder(state, env),
     neighbor: (group, axis, side) => neighbor(state, env, group, axis, side),
     sizes: (root, space) => resolveSizes(activeLayout(state), state.doc, env, root, space),
+    minSpace: (node) => {
+      const l = activeLayout(state);
+      return { inline: constraintOf(l, state.doc, env, node, 'inline').min, block: constraintOf(l, state.doc, env, node, 'block').min };
+    },
+    check: (c) => {
+      if (disposed) return 'invalid';
+      if (status === 'loading') return 'loading';
+      const out = applyCommand(state, env, c, {});
+      return out.ok ? null : out.reason;
+    },
     prefs: () => effectivePrefs(state.doc, env.prefDefaults),
     layoutName: (id) => {
       const l = state.doc.layouts[id];

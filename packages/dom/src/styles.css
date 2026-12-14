@@ -54,6 +54,207 @@
     display: none;
   }
 
+  /* Floating windows: over the main root, under the dock's overlays (`diseno-presentaciones.md`, 5). */
+  .tsl-roots {
+    isolation: isolate;
+  }
+  /* Nothing in the main root (a maximized group) rises above a window (decision 17). */
+  .tsl-roots > .tsl-root {
+    isolation: isolate;
+  }
+  .tsl-float {
+    --tsl-float-grip: 8px;
+    position: absolute;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    min-block-size: 0;
+    background: var(--tsl-bg);
+    border: 1px solid var(--tsl-border);
+    box-shadow: 0 6px 24px color-mix(in srgb, CanvasText 25%, transparent);
+  }
+  .tsl-float[data-tsl-front] {
+    border-color: var(--tsl-accent);
+  }
+  .tsl-float[data-tsl-maximized] {
+    inset: 0;
+    box-shadow: none;
+  }
+  .tsl-float[data-tsl-covered] {
+    visibility: hidden;
+  }
+  /* The dock wins over the content's minimums: the content is cut, the title bar stays whole. */
+  .tsl-float-body {
+    display: flex;
+    flex: 1 1 auto;
+    position: relative;
+    min-inline-size: 0;
+    min-block-size: 0;
+    overflow: hidden;
+  }
+  .tsl-float-body > .tsl-root {
+    flex: 1 1 auto;
+  }
+  .tsl-titlebar {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    min-inline-size: 0;
+    background: var(--tsl-header-bg);
+    border-block-end: 1px solid var(--tsl-border);
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: none;
+  }
+  .tsl-titlebar[hidden] {
+    display: none;
+  }
+  .tsl-float-title {
+    flex: 1 1 0;
+    min-inline-size: 0;
+    padding-inline: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tsl-winslot {
+    display: flex;
+    align-items: stretch;
+    flex: 0 0 auto;
+  }
+  .tsl-winslot:empty {
+    display: none;
+  }
+  .tsl-winbtn {
+    min-inline-size: var(--tsl-target);
+    min-block-size: var(--tsl-target);
+    flex: 0 0 auto;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+  }
+  .tsl-winbtn[aria-disabled='true'] {
+    opacity: 0.5;
+  }
+  .tsl-float-handle {
+    cursor: move;
+    touch-action: none;
+  }
+  .tsl-float-grip,
+  .tsl-float-corner {
+    position: absolute;
+    z-index: 1;
+    touch-action: none;
+  }
+  .tsl-float-grip[data-edge^='block'] {
+    inset-inline: 0;
+    block-size: var(--tsl-float-grip);
+    cursor: ns-resize;
+  }
+  .tsl-float-grip[data-edge^='inline'] {
+    inset-block: 0;
+    inline-size: var(--tsl-float-grip);
+    cursor: ew-resize;
+  }
+  .tsl-float-grip[data-edge*='block-start'] {
+    inset-block-start: calc(var(--tsl-float-grip) / -2);
+  }
+  .tsl-float-grip[data-edge*='block-end'] {
+    inset-block-end: calc(var(--tsl-float-grip) / -2);
+  }
+  .tsl-float-grip[data-edge*='inline-start'] {
+    inset-inline-start: calc(var(--tsl-float-grip) / -2);
+  }
+  .tsl-float-grip[data-edge*='inline-end'] {
+    inset-inline-end: calc(var(--tsl-float-grip) / -2);
+  }
+  .tsl-float-grip[data-edge*=' '] {
+    inset-inline: auto;
+    inset-block: auto;
+    inline-size: var(--tsl-float-grip);
+    block-size: var(--tsl-float-grip);
+    z-index: 2;
+  }
+  .tsl-float-grip[data-edge='block-start inline-start'],
+  .tsl-float-grip[data-edge='block-end inline-end'] {
+    cursor: nwse-resize;
+  }
+  .tsl-float-grip[data-edge='block-start inline-end'],
+  .tsl-float-grip[data-edge='block-end inline-start'] {
+    cursor: nesw-resize;
+  }
+  .tsl-float:dir(rtl) .tsl-float-grip[data-edge='block-start inline-start'],
+  .tsl-float:dir(rtl) .tsl-float-grip[data-edge='block-end inline-end'] {
+    cursor: nesw-resize;
+  }
+  .tsl-float:dir(rtl) .tsl-float-grip[data-edge='block-start inline-end'],
+  .tsl-float:dir(rtl) .tsl-float-grip[data-edge='block-end inline-start'] {
+    cursor: nwse-resize;
+  }
+  /* The visible grip in the end corner. */
+  .tsl-float-corner {
+    inset-inline-end: 0;
+    inset-block-end: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    inline-size: var(--tsl-target);
+    block-size: var(--tsl-target);
+    z-index: 3;
+    cursor: nwse-resize;
+    color: var(--tsl-muted);
+    line-height: 1;
+  }
+  .tsl-float:dir(rtl) .tsl-float-corner {
+    cursor: nesw-resize;
+  }
+  .tsl-float:dir(rtl) .tsl-float-corner > * {
+    transform: scaleX(-1);
+  }
+  .tsl-float[data-tsl-maximized] :is(.tsl-float-grip, .tsl-float-corner) {
+    display: none;
+  }
+  @media (pointer: coarse) {
+    .tsl-float {
+      --tsl-float-grip: 44px;
+    }
+    .tsl-winbtn,
+    .tsl-float-corner {
+      min-inline-size: 44px;
+      min-block-size: 44px;
+    }
+  }
+  /* Alignment guides while a window moves; decorative. */
+  .tsl-guide {
+    position: absolute;
+    z-index: 8;
+    pointer-events: none;
+  }
+  .tsl-guide[data-axis='inline'] {
+    width: 0;
+    border-left: 1px dashed var(--tsl-accent);
+  }
+  .tsl-guide[data-axis='block'] {
+    height: 0;
+    border-top: 1px dashed var(--tsl-accent);
+  }
+  .tsl-guide-label {
+    position: absolute;
+    inset-block-start: 4px;
+    inset-inline-start: 4px;
+    padding-inline: 4px;
+    font-size: 0.75em;
+    white-space: nowrap;
+    color: var(--tsl-fg);
+    background: var(--tsl-bg);
+    border: 1px solid var(--tsl-accent);
+  }
+  .tsl-dock[data-tsl-window-drag] {
+    cursor: move;
+  }
+
   .tsl-parking {
     position: absolute;
     inset-inline-start: 0;
@@ -787,6 +988,17 @@
     .tsl-entry[data-tsl-warning] .tsl-entry-bar {
       border-inline-start: 3px double CanvasText;
     }
+    /* A window's frame is a border; the front one, a thicker one, not only a shadow. */
+    .tsl-float {
+      border-color: CanvasText;
+    }
+    .tsl-float[data-tsl-front] {
+      outline: 2px solid CanvasText;
+    }
+    .tsl-guide,
+    .tsl-guide-label {
+      border-color: CanvasText;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -806,9 +1018,16 @@
     .tsl-separator,
     .tsl-preview,
     .tsl-menu,
-    .tsl-picker {
+    .tsl-picker,
+    .tsl-titlebar,
+    .tsl-float-grip,
+    .tsl-float-corner,
+    .tsl-guide {
       display: none !important;
     }
+    /* A window's panels print after the main root's, in DOM order. */
+    .tsl-float,
+    .tsl-float-body,
     .tsl-dock,
     .tsl-roots,
     .tsl-root,
@@ -820,6 +1039,12 @@
       display: block !important;
       overflow: visible !important;
       position: static !important;
+    }
+    .tsl-float {
+      inline-size: auto !important;
+      block-size: auto !important;
+      border: 0 !important;
+      box-shadow: none !important;
     }
     .tsl-tabpanel {
       display: none !important;

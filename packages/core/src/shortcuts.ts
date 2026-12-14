@@ -27,6 +27,8 @@ export const DEFAULT_SHORTCUTS: Readonly<Record<string, ShortcutDefault>> = {
   'panel.move': { keys: ['Dock+KeyM'], scope: 'controls' },
   'panel.pin': { keys: ['Dock+KeyP'], scope: 'controls' },
   'window.float': { keys: ['Dock+KeyF'], scope: 'controls' },
+  // No chord of its own: the user gives it one (`diseno-presentaciones.md`, 5, gap 16).
+  'window.dock': { keys: [], scope: 'controls' },
   'edge.dock': { keys: ['Dock+KeyB'], scope: 'controls' },
   'group.maximize': { keys: ['Dock+Enter'], scope: 'controls' },
   'history.undo': { keys: ['Dock+KeyZ'], scope: 'controls' },

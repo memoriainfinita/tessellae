@@ -35,6 +35,17 @@ export type NodeKind = 'root' | 'panel' | ContainerKind;
 /** Mobile sheet heights. */
 export type SheetHeight = 'closed' | 'peek' | 'half' | 'full';
 
+/**
+ * Where a floating window's content was before it floated, for «Dock»
+ * (`diseno-presentaciones.md`, 5, A). Ids may be gone when it docks back.
+ */
+export type FloatOrigin =
+  | { readonly kind: 'group'; readonly group: Id; readonly index: number }
+  | { readonly kind: 'beside'; readonly node: Id; readonly axis: Axis; readonly side: Side }
+  | { readonly kind: 'zone'; readonly zone: string }
+  | { readonly kind: 'root'; readonly root: Id }
+  | { readonly kind: 'stack'; readonly stack: Id; readonly index: number };
+
 /** Placement of a root. */
 export type Place =
   | { readonly type: 'main' }
@@ -45,6 +56,8 @@ export type Place =
       readonly z: number;
       /** True when it was a separate window before a reload or an undo: «Reopen» applies. */
       readonly wasWindow?: boolean;
+      /** Where its content came from. */
+      readonly origin?: FloatOrigin;
     }
   | {
       readonly type: 'window';

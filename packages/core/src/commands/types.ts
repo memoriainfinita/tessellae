@@ -41,6 +41,8 @@ export type Command =
   | { readonly type: 'window.float'; readonly what: Movable; readonly rect?: Rect }
   | { readonly type: 'window.setRect'; readonly root: Id; readonly rect: Rect }
   | { readonly type: 'window.raise'; readonly root: Id }
+  /** Put a floating window's content back where it came from, or where new panels go. */
+  | { readonly type: 'window.dock'; readonly root: Id }
   | { readonly type: 'window.detach'; readonly what: Movable | { readonly root: Id } }
   | { readonly type: 'window.attach'; readonly root: Id }
   | { readonly type: 'window.reopen'; readonly root: Id }
@@ -126,6 +128,7 @@ export const COMMANDS: Readonly<Record<CommandType, CommandMeta>> = {
   'window.float': m(true, true, false),
   'window.setRect': m(true, true, false),
   'window.raise': m(false, false, true),
+  'window.dock': m(true, true, false),
   'window.detach': m(true, true, false, true),
   'window.attach': m(true, true, false),
   'window.reopen': m(true, true, false, true),

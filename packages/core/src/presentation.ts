@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import type { Draft } from './model/nodes.ts';
+import { rootOf, type Draft } from './model/nodes.ts';
 import type { ContainerKind, DockState, Id, NodeKind, TabsNode } from './model/types.ts';
 import type { Placeable, Target } from './queries/targets.ts';
 
@@ -85,8 +85,13 @@ export const zonesPresentation: PresentationRules = {
     };
     // Painted: it has panels, or it is the documents stack, which shows its empty state.
     const shown = (g: TabsNode | undefined): boolean => !!g && (g.children.length > 0 || g.role === 'documents');
+    // Inside a floating window there are no zones: it splits freely (`diseno-presentaciones.md`, 5, gap 17).
+    const inWindow = (id: Id): boolean => {
+      const r = layout ? layout.nodes[rootOf(layout, id) ?? ''] : undefined;
+      return r?.kind === 'root' && r.place.type === 'floating';
+    };
     return ts.filter((t) => {
-      if (t.kind === 'beside') return shown(zoned(t.node));
+      if (t.kind === 'beside') return inWindow(t.node) || shown(zoned(t.node));
       if (t.kind === 'group') {
         const g = zoned(t.group);
         return !g || shown(g);

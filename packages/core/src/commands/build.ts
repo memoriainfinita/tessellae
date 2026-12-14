@@ -51,6 +51,7 @@ export const cmd = {
     float: make('window.float'),
     setRect: make('window.setRect'),
     raise: make('window.raise'),
+    dock: make('window.dock'),
     detach: make('window.detach'),
     attach: make('window.attach'),
     reopen: make('window.reopen'),

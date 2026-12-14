@@ -6,7 +6,7 @@
  * views here (`render/renderers.ts`). Nodes no view paints get a named
  * placeholder.
  */
-import { coveringGroup, mainRoot, rootOf, type DockState, type Id, type Layout, type LayoutNode, type SplitNode, type StackNode, type TabsNode } from '@tessellae/core';
+import { coveredBy, coveringGroup, mainRoot, rootOf, type DockState, type Id, type Layout, type LayoutNode, type SplitNode, type StackNode, type TabsNode } from '@tessellae/core';
 import type { DockView } from '../view.ts';
 import { paintEmpty } from '../views/empty.ts';
 import { GroupView } from '../views/group.ts';
@@ -28,6 +28,8 @@ export interface Pass {
   readonly renderer: Renderer;
   /** Elements made regions in this render. */
   readonly regions: Set<HTMLElement>;
+  /** Ids of other hidden texts in use (descriptions), kept like region names. */
+  readonly labels: Set<string>;
 }
 
 /** Paint a node through the presentation's renderer. */
@@ -111,9 +113,9 @@ function builtin(p: Pass, id: Id): HTMLElement {
         v.groups.set(id, g);
         r.set(id, g.el);
       }
+      // A group maximized in a floating window covers every root (`diseno-presentaciones.md`, 5, 9).
       const cover = coveringGroup(s);
-      const covered = !!cover && cover !== id && rootOf(l, cover) === rootOf(l, id);
-      g.update(n as TabsNode, l, s, covered, cover === id, p.placed);
+      g.update(n as TabsNode, l, s, coveredBy(l, cover, id), cover === id, p.placed);
       return g.el;
     }
     case 'stack': {
@@ -123,9 +125,7 @@ function builtin(p: Pass, id: Id): HTMLElement {
         v.stacks.set(id, st);
         r.set(id, st.el);
       }
-      const cover = coveringGroup(s);
-      const covered = !!cover && rootOf(l, cover) === rootOf(l, id);
-      st.update(n as StackNode, l, s, covered, p.placed);
+      st.update(n as StackNode, l, s, coveredBy(l, coveringGroup(s), id), p.placed);
       return st.el;
     }
     default:

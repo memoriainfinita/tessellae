@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import type { Env } from '../env.ts';
-import { Draft, panelNode } from '../model/nodes.ts';
-import type { Cell, DockState, GridNode, Id, Layout, PanelNode, RootNode, TabsNode } from '../model/types.ts';
+import { Draft, mainRoot, panelNode, rootOf, tabGroups } from '../model/nodes.ts';
+import type { Cell, DockState, FloatOrigin, GridNode, Id, Layout, LayoutNode, PanelNode, RootNode, TabsNode } from '../model/types.ts';
 import { activeLayout, checkTarget, type Movable, type Target } from '../queries/targets.ts';
+import { readingOrder } from '../queries/view.ts';
+import { detachGroup } from './group.ts';
 import { attach, commit, edgeRootOf, typeOfInstance } from './ops.ts';
 import { reject, type Applied, type CommandOf, type Outcome } from './types.ts';
 
@@ -42,16 +44,136 @@ function moveTo(state: DockState, env: Env, what: Movable, t: Target, key: Appli
   } else {
     const g = layout.nodes[what.group];
     if (g?.kind !== 'tabs') return reject('missing');
-    d.detach(g.id);
-    node = g;
+    // A zoned stack leaves its zone behind (`diseno-presentaciones.md`, 2).
+    detachGroup(d, env, g);
+    node = d.need(g.id) as TabsNode;
   }
   const group = attach(d, env, node, t, insert);
   const s = commit(state, env, d);
   return done({ ...s, view: { ...s.view, activeGroup: group } }, key, { group, target: t.kind });
 }
 
+/** Where something comes from, for «Dock» to put it back (`diseno-presentaciones.md`, 5, A). */
+function originOf(layout: Layout, what: Movable): FloatOrigin | undefined {
+  let g: LayoutNode | undefined;
+  if ('instance' in what) {
+    const p = panelNode(layout, what.instance);
+    if (!p) return undefined;
+    const parent = layout.nodes[p.parent];
+    if (parent?.kind === 'stack') return { kind: 'stack', stack: parent.id, index: parent.children.indexOf(p.id) };
+    if (parent?.kind === 'tabs' && parent.children.length > 1) return { kind: 'group', group: parent.id, index: parent.children.indexOf(p.id) };
+    g = parent;
+  } else g = layout.nodes[what.group];
+  if (g?.kind !== 'tabs') return undefined;
+  // A zone stays when its last stack leaves.
+  if (g.zone !== undefined) return { kind: 'zone', zone: g.zone };
+  const parent = g.parent !== null ? layout.nodes[g.parent] : undefined;
+  if (parent?.kind === 'split') {
+    const i = parent.children.indexOf(g.id);
+    const next = parent.children[i + 1];
+    const prev = parent.children[i - 1];
+    if (next !== undefined) return { kind: 'beside', node: next, axis: parent.axis, side: 'start' };
+    if (prev !== undefined) return { kind: 'beside', node: prev, axis: parent.axis, side: 'end' };
+  }
+  if (parent?.kind === 'root') return { kind: 'root', root: parent.id };
+  return undefined;
+}
+
 export function float(state: DockState, env: Env, c: CommandOf<'window.float'>): Outcome {
-  return moveTo(state, env, c.what, c.rect ? { kind: 'float', rect: c.rect } : { kind: 'float' }, 'window.float');
+  const layout = activeLayout(state);
+  const origin = originOf(layout, c.what);
+  const r = moveTo(state, env, c.what, c.rect ? { kind: 'float', rect: c.rect } : { kind: 'float' }, 'window.float');
+  if (!r.ok || !origin) return r;
+  // Keep the origin on the new window's root.
+  const l2 = activeLayout(r.state);
+  const group = r.state.view.activeGroup;
+  const root = group ? l2.nodes[rootOf(l2, group) ?? ''] : undefined;
+  if (root?.kind !== 'root' || root.place.type !== 'floating') return r;
+  const d = new Draft(l2);
+  d.set({ ...root, place: { ...root.place, origin } });
+  return { ...r, state: commit(r.state, env, d) };
+}
+
+/** The window's tab groups, in reading order. */
+function groupsIn(layout: Layout, root: Id): TabsNode[] {
+  return tabGroups(layout).filter((g) => rootOf(layout, g.id) === root);
+}
+
+/** Where a group goes when its origin is gone: as new panels would, never back into the same window. */
+function fallbackTarget(state: DockState, env: Env, group: Id, root: Id): Target | undefined {
+  const layout = activeLayout(state);
+  const g = layout.nodes[group];
+  if (g?.kind !== 'tabs') return undefined;
+  const what: Movable = { group };
+  const elsewhere = (id: Id): boolean => rootOf(layout, id) !== root;
+  const usable = (x: TabsNode): boolean => !x.locked && elsewhere(x.id);
+  const cands: Target[] = [];
+  const docsOnly = g.children.every((c) => {
+    const p = layout.nodes[c];
+    return p?.kind === 'panel' && !!typeOfInstance(state, env, p.instance)?.document;
+  });
+  const groups = tabGroups(layout);
+  const docs = groups.find((x) => x.role === 'documents');
+  if (docsOnly && docs && usable(docs)) cands.push({ kind: 'group', group: docs.id });
+  const active = state.view.activeGroup ? layout.nodes[state.view.activeGroup] : undefined;
+  if (active?.kind === 'tabs' && usable(active)) cands.push({ kind: 'group', group: active.id });
+  for (const o of readingOrder(state, env)) {
+    const x = layout.nodes[o.group];
+    if (x?.kind === 'tabs' && usable(x)) cands.push({ kind: 'group', group: x.id });
+  }
+  const main = mainRoot(layout);
+  if (main && main.children.length === 0) cands.push({ kind: 'root', root: main.id });
+  const top = main?.children[0];
+  if (top !== undefined) cands.push({ kind: 'beside', node: top, axis: 'inline', side: 'end' });
+  return cands.find((t) => checkTarget(state, env, what, t));
+}
+
+/** «Dock»: the window's content back where it came from (`diseno-presentaciones.md`, 5, A). */
+export function dockBack(state: DockState, env: Env, c: CommandOf<'window.dock'>): Outcome {
+  const layout = activeLayout(state);
+  const r = rootNode(layout, c.root);
+  if (!r || r.place.type !== 'floating') return reject('missing');
+  const groups = groupsIn(layout, r.id);
+  if (groups.length === 0) return reject('missing');
+  const origin = r.place.origin;
+
+  // Back into an accordion stack: the panels go in where they were, as the app placed them.
+  const stack = origin?.kind === 'stack' ? layout.nodes[origin.stack] : undefined;
+  if (origin?.kind === 'stack' && stack?.kind === 'stack') {
+    const d = new Draft(layout);
+    let at = origin.index;
+    let first: Id | undefined;
+    for (const g of groups)
+      for (const c of g.children) {
+        const p = d.need(c);
+        if (p.kind !== 'panel') continue;
+        first ??= p.instance;
+        d.detach(p.id);
+        d.insert(stack.id, p, at++);
+      }
+    return done(commit(state, env, d), 'window.dock', { root: r.id, ...(first !== undefined ? { instance: first } : {}), target: 'group' });
+  }
+
+  const fromOrigin: Target | undefined =
+    origin === undefined || origin.kind === 'stack' ? undefined : origin.kind === 'group' ? { kind: 'group', group: origin.group, index: origin.index } : origin;
+  let s = state;
+  let landed: Id | undefined;
+  let kind: Target['kind'] | undefined;
+  for (const g of groups) {
+    // After the first, the others join the group it landed in.
+    let t: Target | undefined = landed ? { kind: 'group', group: landed } : fromOrigin;
+    // Its own place passes even where the presentation offers no such target (fixed): the app had it there.
+    if (!t || !checkTarget(s, env, { group: g.id }, t, { ignoreFilter: !landed })) t = fallbackTarget(s, env, g.id, r.id);
+    if (!t) return reject('invalid-target');
+    const l = activeLayout(s);
+    const d = new Draft(l);
+    d.detach(g.id);
+    const at = attach(d, env, d.need(g.id) as TabsNode, t);
+    s = commit(s, env, d);
+    landed ??= at;
+    kind ??= t.kind;
+  }
+  return done({ ...s, view: { ...s.view, activeGroup: landed ?? null } }, 'window.dock', { root: r.id, ...(landed ? { group: landed } : {}), ...(kind ? { target: kind } : {}) });
 }
 
 export function setRect(state: DockState, env: Env, c: CommandOf<'window.setRect'>): Outcome {

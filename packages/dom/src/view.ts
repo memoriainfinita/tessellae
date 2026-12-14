@@ -7,8 +7,12 @@
 import {
   activeLayout,
   COMMANDS,
+  coveredBy,
+  coveringGroup,
   mainRoot,
   panelNode,
+  rootOf,
+  rootsOf,
   textOf,
   type Command,
   type DispatchOptions,
@@ -33,12 +37,14 @@ import { Menus } from './views/menus.ts';
 import { measure, type Space } from './measure.ts';
 import { setupPrint } from './print.ts';
 import { Reconciler } from './render/reconcile.ts';
-import { renderNode, type Pass } from './render/tree.ts';
+import { renderNode, shownNode, type Pass } from './render/tree.ts';
 import { builtinRenderers, type Renderer } from './render/renderers.ts';
 import type { StackView } from './views/stack.ts';
 import { Tooltip } from './tooltip.ts';
 import { MoveDrag } from './drag/move.ts';
+import { WindowDrag } from './drag/window.ts';
 import { nativeEntry } from './drag/entry.ts';
+import { Floats } from './views/float.ts';
 
 /** What the views share. */
 export interface ViewCtx {
@@ -103,7 +109,9 @@ export class DockView implements ViewCtx {
   readonly menuBuilders: Menus;
   readonly moveDrag: MoveDrag;
   readonly announcer: Announcer;
-  readonly places: ReadonlySet<RootNode['place']['type']> = new Set(['main']);
+  readonly places: ReadonlySet<RootNode['place']['type']> = new Set(['main', 'floating']);
+  readonly floats: Floats;
+  readonly windowDrag: WindowDrag;
   readonly groups = new Map<Id, GroupView>();
   readonly stacks = new Map<Id, StackView>();
   readonly recent = new Map<Id, Id[]>();
@@ -154,6 +162,8 @@ export class DockView implements ViewCtx {
     );
     this.menuBuilders = new Menus(this);
     this.moveDrag = new MoveDrag(this);
+    this.floats = new Floats(this);
+    this.windowDrag = new WindowDrag(this);
     this.announcer = new Announcer(container);
 
     container.classList.add('tsl-dock');
@@ -201,6 +211,18 @@ export class DockView implements ViewCtx {
 
   rtl(): boolean {
     return this.win.getComputedStyle(this.container).direction === 'rtl';
+  }
+
+  /** The area the roots fill, in client coordinates: floating windows are placed in it. */
+  areaBox(): DOMRect {
+    return this.rootBox.getBoundingClientRect();
+  }
+
+  /** Size of that area, logical px. */
+  areaSpace(): Space {
+    const r = this.rootBox.getBoundingClientRect();
+    if (r.width > 0 || !this.space) return { inline: r.width, block: r.height };
+    return this.space;
   }
 
   layout(): Layout {
@@ -527,6 +549,10 @@ export class DockView implements ViewCtx {
       if ('children' in n) for (const c of n.children) visit(c);
     };
     if (main) visit(main.id);
+    // Then the floating windows, from the back, as the core's reading order (`diseno-presentaciones.md`, 5, 13).
+    const floating = rootsOf(l).filter((r) => r.place.type === 'floating');
+    floating.sort((a, b) => (a.place.type === 'floating' && b.place.type === 'floating' ? a.place.z - b.place.z : 0));
+    for (const r of floating) visit(r.id);
     return out;
   }
 
@@ -585,9 +611,19 @@ export class DockView implements ViewCtx {
       // A presentation with no renderer is painted as free; the core still applies its rules.
       renderer: (main && this.renderers.get(main.presentation)) || (this.renderers.get('free') as Renderer),
       regions: new Set<HTMLElement>(),
+      labels: new Set<string>(),
     };
     r.begin();
-    r.setChildren(this.rootBox, main ? [renderNode(pass, main.id)] : []);
+    const kids = main ? [renderNode(pass, main.id)] : [];
+    // Floating windows over the main root, in a stable order: raising one only changes its z-index.
+    if (this.places.has('floating')) {
+      const cover = coveringGroup(s);
+      // A window is covered by a group of another root, never by its own (that one fills the dock instead).
+      const covered = (id: Id): boolean => !!cover && rootOf(l, cover) !== id && coveredBy(l, cover, id);
+      kids.push(...this.floats.paint(pass, l, this.areaSpace(), (id) => shownNode(this, l, id), covered));
+    }
+    r.setChildren(this.rootBox, kids);
+    this.floats.finish();
     r.end();
     for (const el of this.regions) {
       if (pass.regions.has(el)) continue;
@@ -596,7 +632,8 @@ export class DockView implements ViewCtx {
       delete el.dataset.tslRegion;
     }
     this.regions = pass.regions;
-    const named = new Set([...pass.regions].map((el) => el.getAttribute('aria-labelledby')));
+    // A region may be named by several texts (a window: «Floating window» and its panels).
+    const named = new Set([...pass.labels, ...[...pass.regions].flatMap((el) => (el.getAttribute('aria-labelledby') ?? '').split(/\s+/))]);
     for (const [key, span] of this.regionNames) {
       if (named.has(span.id)) continue;
       span.remove();
@@ -615,6 +652,7 @@ export class DockView implements ViewCtx {
       }
     }
     r.sweep(pass.seen, (key) => {
+      this.floats.sweep(key);
       const g = this.groups.get(key);
       if (g) {
         g.dispose();
@@ -640,6 +678,7 @@ export class DockView implements ViewCtx {
     const group = gEl?.dataset.tslNode;
     if (!group) return;
     this.lastFocus.set(group, t);
+    this.floats.noteFocus(group);
     if (this.dock.state.view.activeGroup !== group) this.dock.dispatch({ type: 'focus.group', group });
   }
 
@@ -729,8 +768,20 @@ export class DockView implements ViewCtx {
         if (!instance || !tab) return false;
         this.menuBuilders.openMove(tab, { instance });
         return true;
+      case 'window.float':
+        // From a tab or the header of a panel in a stack; focus follows it (`diseno-presentaciones.md`, 5, 15).
+        if (!instance) return false;
+        this.floats.float({ instance });
+        return true;
+      case 'window.dock': {
+        const root = rootOf(this.layout(), t.closest<HTMLElement>('[data-tsl-window]')?.dataset.tslWindow ?? group ?? '');
+        const r = root ? this.layout().nodes[root] : undefined;
+        if (r?.kind !== 'root' || r.place.type !== 'floating') return false;
+        this.floats.dock(r.id);
+        return true;
+      }
       default:
-        // Floating, edges and windows come with their presentations (`diseno.md`, 6).
+        // Edges and separate windows come with their rounds (`diseno.md`, 6).
         return false;
     }
   }
@@ -771,6 +822,7 @@ export class DockView implements ViewCtx {
     for (const c of this.cleanups.splice(0)) c();
     for (const g of this.groups.values()) g.dispose();
     this.groups.clear();
+    this.floats.dispose();
     this.hosts.dispose();
     this.container.replaceChildren();
     this.container.classList.remove('tsl-dock');

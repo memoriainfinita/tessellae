@@ -7,7 +7,7 @@
  * follows the pointer. The drop is the same command as «Move…», announced
  * the same way. Escape cancels.
  */
-import { panelNode, type Id, type Movable, type Placeable, type Target } from '@tessellae/core';
+import { panelNode, rootOf, type Id, type Movable, type Placeable, type Target } from '@tessellae/core';
 import { afterPaint } from '../focus.ts';
 import type { DockView } from '../view.ts';
 
@@ -42,6 +42,7 @@ export class MoveDrag {
   private edges: HTMLElement | null = null;
   private line: HTMLElement | null = null;
   private over: Id | null = null;
+  private edgeRoot: Id | null = null;
   private edgeSpots: Spot[] = [];
   private groupSpots: Spot[] = [];
   private chosen: Spot | null = null;
@@ -75,8 +76,6 @@ export class MoveDrag {
     this.targets = targets;
     v.dragging(true);
     this.ghost = fresh ? null : this.makeGhost(what);
-    this.edges = v.layer('tsl-compass tsl-compass-edges');
-    this.drawEdges();
     this.move(at);
     return true;
   }
@@ -86,6 +85,12 @@ export class MoveDrag {
     const v = this.v;
     const c = v.container.getBoundingClientRect();
     if (this.ghost) Object.assign(this.ghost.style, { left: `${at.clientX - c.left + 12}px`, top: `${at.clientY - c.top + 12}px` });
+    // The sides of the whole layout: those of the root under the pointer, a window or the main one (gap 8).
+    const root = v.floats.rootAt(at.clientX, at.clientY);
+    if (!this.edges || root !== this.edgeRoot) {
+      this.edgeRoot = root;
+      this.drawEdges(root);
+    }
     const g = this.groupAt(at.clientX, at.clientY);
     if (g !== this.over) {
       this.over = g;
@@ -106,10 +111,19 @@ export class MoveDrag {
     return t;
   }
 
-  /** End of a tab or group drag: the same command as «Move…». */
-  end(cancelled: boolean): void {
+  /**
+   * End of a tab or group drag: the same command as «Move…». With Shift held
+   * at the drop, it floats there instead (`diseno-presentaciones.md`, 5, 14).
+   */
+  end(cancelled: boolean, e?: PointerEvent | null): void {
     const v = this.v;
     const what = this.what;
+    const canFloat = this.targets.some((t) => t.kind === 'float');
+    if (!cancelled && e?.shiftKey && what && !('panelType' in what) && canFloat) {
+      this.cleanup();
+      v.floats.float(what, { x: e.clientX, y: e.clientY }, true);
+      return;
+    }
     const to = this.stop(cancelled);
     if (!to || !what || 'panelType' in what) return;
     const r = 'instance' in what ? v.act({ type: 'panel.move', instance: what.instance, to }, { gesture: true }) : v.act({ type: 'group.move', group: what.group, to }, { gesture: true });
@@ -130,6 +144,7 @@ export class MoveDrag {
     this.groupSpots = [];
     this.chosen = null;
     this.over = null;
+    this.edgeRoot = null;
     v.preview(null);
     v.dragging(false);
   }
@@ -151,9 +166,13 @@ export class MoveDrag {
     return el;
   }
 
+  /** The group under the pointer: in the front window there, else in the main root. */
   private groupAt(x: number, y: number): Id | null {
-    for (const [id, g] of this.v.groups) {
+    const v = this.v;
+    const root = v.floats.rootAt(x, y);
+    for (const [id, g] of v.groups) {
       if (!g.el.isConnected || g.el.hasAttribute('inert')) continue;
+      if (root !== null && rootOf(v.layout(), id) !== root) continue;
       const r = g.el.getBoundingClientRect();
       if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return id;
     }
@@ -214,15 +233,19 @@ export class MoveDrag {
     this.groupSpots.push({ rect: list.getBoundingClientRect(), target: { kind: 'group', group }, el: list, strip: true });
   }
 
-  /** Compass on the edges of each root that offers sides of its whole layout. */
-  private drawEdges(): void {
+  /** Compass on the edges of the root under the pointer, where it offers sides of its whole layout. */
+  private drawEdges(root: Id | null): void {
     const v = this.v;
-    const box = this.edges;
-    if (!box) return;
+    this.edges?.remove();
+    this.edgeSpots = [];
+    const box = v.layer('tsl-compass tsl-compass-edges');
+    this.edges = box;
     const c = v.container.getBoundingClientRect();
     const rtl = v.rtl();
+    const l = v.layout();
     for (const t of this.targets) {
       if (t.kind !== 'beside' || v.groups.has(t.node)) continue;
+      if (root !== null && rootOf(l, t.node) !== root) continue;
       const el = v.nodeEl(t.node);
       if (!el) continue;
       const r = el.getBoundingClientRect();

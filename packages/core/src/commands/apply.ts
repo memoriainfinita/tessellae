@@ -48,6 +48,7 @@ const REDUCERS: { readonly [T in Exclude<CommandType, DockHandled>]: Reducer<T> 
   'window.float': win.float,
   'window.setRect': win.setRect,
   'window.raise': win.raise,
+  'window.dock': win.dockBack,
   'window.detach': win.detach,
   'window.attach': win.attachBack,
   'window.reopen': win.reopen,

@@ -17,12 +17,12 @@ function groupNode(layout: Layout, id: Id): TabsNode | undefined {
   return g?.kind === 'tabs' ? g : undefined;
 }
 
-export function moveGroup(state: DockState, env: Env, c: CommandOf<'group.move'>): Outcome {
-  const layout = activeLayout(state);
-  const g = groupNode(layout, c.group);
-  if (!g) return reject('missing');
-  if (!checkTarget(state, env, { group: c.group }, c.to)) return reject('invalid-target');
-  const d = new Draft(layout);
+/**
+ * Detach a tab group to move it elsewhere. Its zone stays behind: the last
+ * stack of a zone leaves an empty one with its name and role, and the
+ * documents role passes to another stack of the zone.
+ */
+export function detachGroup(d: Draft, env: Env, g: TabsNode): void {
   if (lastOfZone(d, g)) {
     // The zone stays: an empty stack keeps its place, its name and its role.
     const keep: TabsNode = { kind: 'tabs', id: env.ids(), parent: g.parent, children: [], zone: g.zone as string, ...(g.role ? { role: g.role } : {}) };
@@ -30,16 +30,27 @@ export function moveGroup(state: DockState, env: Env, c: CommandOf<'group.move'>
     // The moved stack leaves both behind; beside a zoned stack it takes that zone.
     const { role: _r, zone: _z, ...plain } = d.need(g.id) as TabsNode;
     d.set(plain);
-  } else {
-    d.detach(g.id);
-    if (g.role === 'documents' && g.zone !== undefined) {
-      // The documents role stays in its zone, with another stack of it; new documents keep opening there.
+    return;
+  }
+  d.detach(g.id);
+  if (g.zone !== undefined) {
+    // The documents role stays in its zone, with another stack of it; new documents keep opening there.
+    if (g.role === 'documents') {
       const heir = d.all().find((x): x is TabsNode => x.kind === 'tabs' && x.id !== g.id && x.zone === g.zone);
       if (heir) d.set({ ...heir, role: 'documents' });
-      const { role: _r, ...plain } = d.need(g.id) as TabsNode;
-      d.set(plain);
     }
+    const { role: _r, zone: _z, ...plain } = d.need(g.id) as TabsNode;
+    d.set(plain);
   }
+}
+
+export function moveGroup(state: DockState, env: Env, c: CommandOf<'group.move'>): Outcome {
+  const layout = activeLayout(state);
+  const g = groupNode(layout, c.group);
+  if (!g) return reject('missing');
+  if (!checkTarget(state, env, { group: c.group }, c.to)) return reject('invalid-target');
+  const d = new Draft(layout);
+  detachGroup(d, env, g);
   const landed = attach(d, env, d.need(g.id) as TabsNode, c.to);
   const s = commit(state, env, d);
   const zone = c.to.kind === 'zone' ? c.to.zone : (s.doc.layouts[s.view.layout]?.nodes[landed] as TabsNode | undefined)?.zone;

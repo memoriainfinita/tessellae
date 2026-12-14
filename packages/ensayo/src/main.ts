@@ -175,12 +175,15 @@ const dock = createDock({
     {
       id: 'desktop',
       name: 'Desktop',
+      // 2: the video and the iframe in a floating window, to see they keep playing and loaded when it floats and docks.
+      version: 2,
       widths: ['compact', 'medium', 'expanded'],
       main: build.split(
         'inline',
         [1, build.tabs(['explorer', 'counter', 'widget'], { id: 'side' })],
-        [3, build.split('block', [3, build.tabs([], { id: 'docs', role: 'documents' })], [1, build.tabs(['terminal', 'frame', 'video', 'slow'], { id: 'bottom' })])],
+        [3, build.split('block', [3, build.tabs([], { id: 'docs', role: 'documents' })], [1, build.tabs(['terminal', 'slow'], { id: 'bottom' })])],
       ),
+      floating: [{ rect: { x: 520, y: 48, width: 480, height: 320 }, node: build.tabs(['video', 'frame'], { id: 'float' }) }],
     },
     {
       // The app sets the places; the user collapses and resizes.

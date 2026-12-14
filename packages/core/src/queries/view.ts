@@ -39,6 +39,20 @@ export function coveringGroup(state: DockState): Id | undefined {
 }
 
 /**
+ * True when node `id` is hidden behind the covering group: the others of its
+ * root; from a floating window, every other root too (`diseno-presentaciones.md`, 5, 9).
+ */
+export function coveredBy(layout: Layout, cover: Id | undefined, id: Id): boolean {
+  if (cover === undefined || id === cover) return false;
+  const coverRoot = rootOf(layout, cover);
+  const root = rootOf(layout, id);
+  if (root === coverRoot) return true;
+  const cr = coverRoot ? layout.nodes[coverRoot] : undefined;
+  const r = root ? layout.nodes[root] : undefined;
+  return cr?.kind === 'root' && cr.place.type === 'floating' && r?.kind === 'root' && r.place.type !== 'nested';
+}
+
+/**
  * Instances on screen now: placed, not hidden, known, the active tab of their
  * group (or an expanded stack entry, or a grid widget), in a shown root, not
  * behind a maximized group or one in focus mode, not in a closed sheet or an
@@ -48,14 +62,15 @@ export function visiblePanels(state: DockState, env: Env): Id[] {
   const layout = activeLayout(state);
   const out = new Set<Id>();
   const cover = coveringGroup(state);
-  const maxRoot = cover ? rootOf(layout, cover) : undefined;
 
   const visit = (id: Id, root: RootNode): void => {
     const n = layout.nodes[id];
     if (!n) return;
+    // A group maximized in a floating window covers the other roots whole.
+    if (n.kind === 'root' && cover !== undefined && rootOf(layout, cover) !== n.id && coveredBy(layout, cover, n.id)) return;
     switch (n.kind) {
       case 'tabs': {
-        if (cover && root.id === maxRoot && n.id !== cover) return;
+        if (coveredBy(layout, cover, n.id)) return;
         if (root.place.type === 'edge' && n.autoHide && state.view.peek !== n.id) return;
         const act = layout.active[n.id];
         if (act === undefined || !isKnown(state, env, act)) return;
@@ -125,13 +140,12 @@ export function readingOrder(state: DockState, env: Env): OrderedGroup[] {
   const out: OrderedGroup[] = [];
   // Behind a maximized group (or one in focus mode), the other groups of its root are not shown.
   const cover = coveringGroup(state);
-  const maxRoot = cover ? rootOf(layout, cover) : undefined;
 
   const visit = (id: Id): void => {
     const n = layout.nodes[id];
     if (!n) return;
     if (n.kind === 'tabs') {
-      const covered = maxRoot !== undefined && n.id !== cover && rootOf(layout, n.id) === maxRoot;
+      const covered = coveredBy(layout, cover, n.id);
       if (!covered && hasShown(state, env, layout, n.id)) out.push({ group: n.id, level: levelOf(layout, n.id) });
       for (const c of n.children) {
         const p = layout.nodes[c];

@@ -31,14 +31,20 @@ export class Reconciler {
     this.parking.dataset.tsl = 'parking';
   }
 
-  /** Move an element into place, keeping state with `moveBefore()` when possible. */
-  place(parent: Element, el: Element, before: Element | null): void {
-    if (el.parentNode === parent && el.nextSibling === before) return;
+  /**
+   * Move an element into place, keeping state with `moveBefore()` when
+   * possible. `moveBefore()` needs both ends in the document: into a parent
+   * made in this pass (a new group, a new window), the move waits for the end
+   * of the pass, when it is attached. Returns false when it waits.
+   */
+  place(parent: Element, el: Element, before: Element | null): boolean {
+    if (el.parentNode === parent && el.nextSibling === before) return true;
     const wasConnected = el.isConnected;
     if (wasConnected && this.moveBefore && el.ownerDocument === parent.ownerDocument) {
+      if (!parent.isConnected && this.pass) return false;
       try {
         (parent as Element & { moveBefore(n: Node, b: Node | null): void }).moveBefore(el, before);
-        return;
+        return true;
       } catch {
         // Fall through to insertBefore.
       }
@@ -49,6 +55,7 @@ export class Reconciler {
     parent.insertBefore(el, before);
     if (wasConnected) this.moves.notifyMove(el, 'after', { toWindow: false });
     if (active?.isConnected) focusEl(active);
+    return true;
   }
 
   /**
@@ -57,18 +64,19 @@ export class Reconciler {
    * moves once (one `beforeMove`/`afterMove` pair without `moveBefore()`).
    */
   begin(): void {
-    this.pass = { pending: new Set(), kept: new Set() };
+    this.pass = { pending: new Set(), kept: new Set(), waiting: [] };
   }
 
-  /** End the pass: park what was left over and placed nowhere. */
+  /** End the pass: the moves that waited for their parent, then park what was left over and placed nowhere. */
   end(): void {
     const p = this.pass;
     this.pass = null;
     if (!p) return;
+    for (const [parent, list, park] of p.waiting) this.setChildren(parent, list, park);
     for (const el of p.pending) if (!p.kept.has(el) && el.parentNode !== this.parking) this.place(this.parking, el, null);
   }
 
-  private pass: { pending: Set<Element>; kept: Set<Element> } | null = null;
+  private pass: { pending: Set<Element>; kept: Set<Element>; waiting: [Element, readonly Element[], boolean][] } | null = null;
 
   /**
    * Make `parent`'s children exactly `list`, moving as little as possible.
@@ -78,12 +86,15 @@ export class Reconciler {
    */
   setChildren(parent: Element, list: readonly Element[], park = true): void {
     const p = this.pass;
+    let waits = false;
     for (let i = 0; i < list.length; i++) {
       const el = list[i] as Element;
       p?.kept.add(el);
-      const at = parent.children[i] ?? null;
-      if (at !== el) this.place(parent, el, at);
+      // After one waits, the order here no longer matters: the whole list is set again at the end.
+      const at = waits ? null : (parent.children[i] ?? null);
+      if (at !== el && !this.place(parent, el, at)) waits = true;
     }
+    if (waits) p?.waiting.push([parent, list, park]);
     if (park && p) {
       for (let i = list.length; i < parent.children.length; i++) p.pending.add(parent.children[i] as Element);
       return;

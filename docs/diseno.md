@@ -70,7 +70,7 @@ Paso 4 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/
   1. Núcleo: modelo, órdenes, destinos, historial, guardado y migraciones, con sus pruebas; diseño concreto en `diseno-nucleo.md`
   2. Capa DOM con la presentación de árbol libre (pestañas y divisiones), la que Simulacrum usa hoy de dockview (`investigacion.md`, Simulacrum); con el estado vacío, el panel de fallo y la impresión; diseño concreto en `diseno-dom.md`
   3. Arrastre con puntero y con dedo, y traer desde fuera con su orden «abrir aquí»
-  4. Las demás presentaciones y contenedores: fija, zonas, móvil, tablero, flotantes, borde y hoja; y los docks anidados. Diseño concreto en `diseno-presentaciones.md`; primera ronda (fija y zonas) construida el 2026-12-13
+  4. Las demás presentaciones y contenedores: fija, zonas, móvil, tablero, flotantes, borde y hoja; y los docks anidados. Diseño concreto en `diseno-presentaciones.md`; primera ronda (fija y zonas) construida el 2026-12-13; segunda (flotantes), el 2026-12-14. La ventana aparte pasa a ronda propia, la tercera (mykl, 2026-12-14; `diseno-presentaciones.md`, 5, 19)
   5. Ventanas aparte (con otra pantalla y siempre encima donde exista) y guardado en IndexedDB; con el menú de disposiciones (guardar como, renombrar, borrar, bloquear, restablecer), exportar e importar, guardado parcial, la ventana de preferencias y el editor de atajos
   6. Adaptadores y elemento personalizado
 - La app de ensayo crece con cada paso; los paneles de cada marco, con los adaptadores (mykl; `prd.md`, App de ensayo)

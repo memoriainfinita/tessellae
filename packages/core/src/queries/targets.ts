@@ -162,7 +162,8 @@ export function checkTarget(
   env: Env,
   what: Placeable,
   t: Target,
-  options: { readonly ignoreLock?: boolean } = {},
+  /** `ignoreFilter`: skip the presentation's target filter, for «Dock» back to where the app had it. */
+  options: { readonly ignoreLock?: boolean; readonly ignoreFilter?: boolean } = {},
 ): boolean {
   const layout = activeLayout(state);
   // A new panel follows `panel.open`: allowed with the layout locked, never into a locked group.
@@ -251,7 +252,7 @@ export function checkTarget(
     // A panel not open yet has no instance to ask about.
     if (inst !== undefined && type?.canMove && !type.canMove({ state, instance: inst, target: t })) return false;
   }
-  if (pres?.filterTargets && !pres.filterTargets(state, what, [t]).length) return false;
+  if (!options.ignoreFilter && pres?.filterTargets && !pres.filterTargets(state, what, [t]).length) return false;
   return true;
 }
 

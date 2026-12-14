@@ -81,6 +81,7 @@ Paso 3 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/
 ### Ventana flotante
 
 - `region` con nombre, no `dialog`: con `dialog`, NVDA lee todo el contenido al entrar (mykl; `pruebas.md`, 7)
+- El marco es un botón asa al inicio de la barra de título (mykl, 2026-12-14; `diseno-presentaciones.md`, 5, 3)
 - Con el foco en su marco o título: las flechas la mueven (`prd.md`, Principios); Mayús con las flechas cambia su tamaño. Ctrl con las flechas no: en Mac es de Mission Control (mykl, 2026-12-12; `investigacion.md`, Atajos de teclado)
 - Su posición inicial no tapa lo que tiene el foco; donde la ponga el usuario no cuenta (mykl, 2026-12-12; Understanding WCAG 2.4.11)
 
@@ -130,6 +131,7 @@ Paso 3 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/
 - Traer algo de fuera crea un panel; sin arrastre, la orden «abrir aquí». Con dedo o lápiz no llega desde fuera de la página (`prd.md`, Arrastre)
 - Ratón y lápiz: el arrastre empieza al moverse 4 px CSS (mykl, 2026-12-12)
 - Un grupo entero, desde la parte vacía de su cabecera; sin cabecera, desde su botón de menú (mykl, 2026-12-12)
+  - Excepción: en una flotante con un solo grupo, la parte vacía de su cabecera mueve la ventana; el grupo sale con «Dock», con «Dock to» o arrastrando sus pestañas (mykl, 2026-12-14; `diseno-presentaciones.md`, 5, B)
 - Brújula sobre el grupo bajo el puntero (dentro y sus cuatro lados) y en los bordes de la raíz, con solo los destinos posibles; sobre una tira de pestañas, insertar en esa posición con una raya (mykl, 2026-12-12; `diseno-arrastre.md`, 2)
 - Durante el arrastre, los paneles sin eventos de puntero, para que un iframe no se quede el arrastre (`diseno-arrastre.md`, 1)
 - Umbrales táctiles, fijados juntos (mykl, 2026-12-12; `pruebas.md`, 8 y 15):

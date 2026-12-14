@@ -111,6 +111,42 @@ export interface Messages {
     readonly title: () => string;
     readonly open: () => string;
   };
+  /** Floating windows (`diseno-presentaciones.md`, 5). `name`: the window's name, from `groupLabel`. */
+  readonly window: {
+    /** First part of the region's name; the visible names of its panels follow. */
+    readonly region: () => string;
+    readonly handle: (name: string) => string;
+    /** Description of the handle's keys. */
+    readonly handleKeys: () => string;
+    readonly dock: (name: string) => string;
+    readonly maximize: (name: string) => string;
+    readonly restore: (name: string) => string;
+    readonly menu: (name: string) => string;
+    readonly close: (name: string) => string;
+    readonly resize: (name: string) => string;
+    /** Menu items. */
+    readonly float: () => string;
+    readonly floating: () => string;
+    readonly position: () => string;
+    readonly size: () => string;
+    readonly smaller: () => string;
+    readonly larger: () => string;
+    readonly defaultSize: () => string;
+    readonly dockItem: () => string;
+    readonly dockTo: () => string;
+    readonly closeWindow: () => string;
+    /** A place of «Position»: vertical then horizontal, physical. */
+    readonly place: (block: 'top' | 'middle' | 'bottom', inline: 'left' | 'center' | 'right') => string;
+    /** A group of a floating window in «Move…» and «Dock to». */
+    readonly inWindow: (group: string) => string;
+    /** Label of an alignment guide; `other`: the window's name, or `null` for the dock. */
+    readonly aligned: (other: string | null) => string;
+    /** Announcements. */
+    readonly atEdge: () => string;
+    readonly moved: (name: string, aligned: readonly (string | null)[]) => string;
+    readonly placed: (name: string, place: string) => string;
+    readonly sized: (name: string, width: string, height: string) => string;
+  };
   readonly failure: {
     readonly title: (panel: string) => string;
     readonly detail: (error: string) => string;
@@ -140,6 +176,8 @@ const ANNOUNCE: Partial<Record<MessageKey, (p: NamedParams) => string>> = {
   'group.focusMode': (p) => (p.value ? 'Focus mode on' : 'Focus mode off'),
   'group.lock': (p) => (p.value ? 'Group locked' : 'Group unlocked'),
   'group.header': () => 'Header moved',
+  'window.float': (p) => (p.group ? `${p.group} in a floating window` : 'In a floating window'),
+  'window.dock': (p) => (p.group ? `Docked in ${p.group}` : p.panel ? `${p.panel} docked` : 'Docked'),
   'group.singleTab': (p) => (p.value ? 'Showing only the active tab' : 'Showing all tabs'),
   'tabGroup.create': () => 'Tab group created',
   'tabGroup.collapse': (p) => (p.value ? 'Tab group collapsed' : 'Tab group expanded'),
@@ -195,6 +233,7 @@ const COMMAND_NAMES: Readonly<Record<CommandType, string>> = {
   'window.float': 'float',
   'window.setRect': 'move window',
   'window.raise': 'bring window to front',
+  'window.dock': 'dock window',
   'window.detach': 'open in new window',
   'window.attach': 'bring window back',
   'window.reopen': 'reopen windows',
@@ -319,6 +358,42 @@ export const en: Messages = {
     title: () => 'No panels here',
     open: () => 'Open panel…',
   },
+  window: {
+    region: () => 'Floating window',
+    handle: (name) => `Move ${name} window`,
+    handleKeys: () => 'Arrow keys move it, Shift with arrow keys resizes it, Enter chooses a position',
+    dock: (name) => `Dock ${name}`,
+    maximize: (name) => `Maximize ${name}`,
+    restore: (name) => `Restore ${name}`,
+    menu: (name) => `${name} window menu`,
+    close: (name) => `Close ${name} window`,
+    resize: (name) => `Resize ${name} window`,
+    float: () => 'Float',
+    floating: () => 'Floating window',
+    position: () => 'Position',
+    size: () => 'Size',
+    smaller: () => 'Smaller',
+    larger: () => 'Larger',
+    defaultSize: () => 'Default size',
+    dockItem: () => 'Dock',
+    dockTo: () => 'Dock to',
+    closeWindow: () => 'Close window',
+    place: (block, inline) => {
+      if (block === 'middle' && inline === 'center') return 'Centre';
+      const b = block === 'top' ? 'Top' : block === 'bottom' ? 'Bottom' : '';
+      const i = inline === 'left' ? 'left' : inline === 'right' ? 'right' : '';
+      return b && i ? `${b} ${i}` : b || i.charAt(0).toUpperCase() + i.slice(1);
+    },
+    inWindow: (group) => `${group}, in a floating window`,
+    aligned: (other) => (other === null ? 'Aligned with the dock' : `Aligned with ${other}`),
+    atEdge: () => 'At the edge of the dock',
+    moved: (name, aligned) => {
+      const names = aligned.map((a) => (a === null ? 'the dock' : a));
+      return names.length ? `${name} window moved, aligned with ${names.join(' and ')}` : `${name} window moved`;
+    },
+    placed: (name, place) => `${name} window: ${place}`,
+    sized: (name, width, height) => `${name} window ${width} by ${height} pixels`,
+  },
   failure: {
     title: (panel) => `${panel} could not be opened`,
     detail: (error) => error,
@@ -342,6 +417,7 @@ export function withMessages(base: Messages, over: DeepPartial<Messages> | undef
     ...over,
     menu: { ...base.menu, ...over.menu },
     empty: { ...base.empty, ...over.empty },
+    window: { ...base.window, ...over.window },
     failure: { ...base.failure, ...over.failure },
     keyNames: { ...base.keyNames, ...over.keyNames },
   } as Messages;

@@ -4,7 +4,7 @@
  * `aria-disabled`. «Move…» offers only the targets `targets()` returns and this
  * renderer can paint; going over one paints its drop preview.
  */
-import { allows, panelNode, type Id, type Movable, type Target } from '@tessellae/core';
+import { allows, panelNode, rootOf, type Id, type Movable, type Target } from '@tessellae/core';
 import { afterPaint, focusEl } from '../focus.ts';
 import { Matcher } from '../keys.ts';
 import type { MenuItem } from '../menu/menu.ts';
@@ -114,7 +114,15 @@ export class Menus {
     items.push({ label: m.openPanel(), separatorBefore: true, submenu: () => this.panelItems(group) });
     items.push({ label: m.undo(), separatorBefore: true, disabled: !v.dock.history.canUndo(), ...this.keys('history.undo'), run: () => v.act({ type: 'history.undo' }) });
     items.push({ label: m.redo(), disabled: !v.dock.history.canRedo(), ...this.keys('history.redo'), run: () => v.act({ type: 'history.redo' }) });
-    v.menus.open(anchor, items, { label: v.messages.groupMenu(), last });
+    // The header of a window's only group is its title bar: its menu is the window's too (`diseno-presentaciones.md`, 5, 2).
+    const win = v.floats.titledBy(group);
+    const fv = win ? v.floats.views.get(win) : undefined;
+    if (fv) {
+      const own = v.floats.windowItems(fv, false);
+      if (own[0]) own[0] = { ...own[0], separatorBefore: true };
+      items.push(...own);
+    }
+    v.menus.open(anchor, items, { label: fv ? v.messages.window.menu(fv.name()) : v.messages.groupMenu(), last });
   }
 
   openSeparator(anchor: HTMLElement, split: Id, index: number, at?: { x: number; y: number }): void {
@@ -183,7 +191,7 @@ export class Menus {
 
   openMove(anchor: HTMLElement, what: Movable): void {
     const [item] = this.moveItem(what);
-    if (!item) {
+    if (!item?.submenu) {
       this.v.announcer.say(this.v.messages.rejected('presentation'));
       return;
     }
@@ -196,6 +204,11 @@ export class Menus {
     const m = v.messages.menu;
     const l = v.layout();
     const items: MenuItem[] = [];
+    const inWindow = (instance: Id): boolean => {
+      const node = panelNode(l, instance);
+      const r = node ? l.nodes[rootOf(l, node.id) ?? ''] : undefined;
+      return r?.kind === 'root' && r.place.type === 'floating';
+    };
     for (const [id, inst] of Object.entries(v.dock.state.doc.instances)) {
       const p = panelNode(l, id);
       const name = v.panelName(id).text;
@@ -212,7 +225,8 @@ export class Menus {
           let r;
           // Where nothing moves (fixed), a hidden panel comes back in its own place,
           // and one not in the layout is opened, which places it without moving anything.
-          if (p?.hidden && (p.parent === group || !moves || !intoTabs)) r = v.act({ type: 'panel.show', instance: id });
+          // One hidden in a floating window comes back in it, where it was (`diseno-presentaciones.md`, 5, gap 4).
+          if (p?.hidden && (p.parent === group || !moves || !intoTabs || inWindow(id))) r = v.act({ type: 'panel.show', instance: id });
           else if (!p && (!moves || !intoTabs)) r = v.act({ type: 'panel.open', panelType: inst.type, instance: id, ...(intoTabs ? { at: { kind: 'group', group } as const } : {}) });
           else r = v.act({ type: 'panel.move', instance: id, to: { kind: 'group', group } });
           if (r.status === 'applied') {
@@ -225,12 +239,18 @@ export class Menus {
     return items;
   }
 
-  /** «Move…», or nothing where the presentation moves nothing (fixed). */
+  /**
+   * «Move…», or nothing where the presentation moves nothing (fixed). There,
+   * if it may float, «Float» is an item of its own (`diseno-presentaciones.md`, 5, A).
+   */
   private moveItem(what: Movable): MenuItem[] {
     const v = this.v;
     const m = v.messages.menu;
     const changing = 'instance' in what ? 'panel.move' : 'group.move';
-    if (!v.dock.permits(changing)) return [];
+    if (!v.dock.permits(changing)) {
+      if (!v.places.has('floating') || !v.dock.targets(what).some((t) => t.kind === 'float')) return [];
+      return [{ label: v.messages.window.float(), disabled: v.lockedOut('window.float'), whyDisabled: this.locked, ...this.keys('window.float'), run: () => v.floats.float(what) }];
+    }
     return [{
       label: m.move(),
       disabled: v.lockedOut(changing), whyDisabled: this.locked,
@@ -277,6 +297,12 @@ export class Menus {
     const l = v.layout();
     const all = v.dock.targets(what).filter((t) => this.paintable(t));
     const run = (t: Target) => (): void => {
+      // A floating window gets its place and size from the DOM layer, and remembers where it came from.
+      if (t.kind === 'float') {
+        v.preview(null);
+        v.floats.float(what);
+        return;
+      }
       const r = 'instance' in what ? v.act({ type: 'panel.move', instance: what.instance, to: t }) : v.act({ type: 'group.move', group: what.group, to: t });
       v.preview(null);
       if (r.status !== 'applied') return;
@@ -304,16 +330,24 @@ export class Menus {
     }
     const items = this.targetItems(all, (t) => () => {
       v.preview(null);
-      void v.openEntry(item, panelType, t);
+      void v.openEntry(item, panelType, t.kind === 'float' ? { kind: 'float', rect: v.floats.initialRect(null) } : t);
     });
     v.menus.open(anchor, items, { label: v.messages.menu.openHere() });
     return true;
   }
 
-  private targetItems(all: readonly Target[], run: (t: Target) => () => void, within: MenuItem[] = []): MenuItem[] {
+  /** Targets as menu items: into a group, beside a node, a zone, a floating window. */
+  targetItems(all: readonly Target[], run: (t: Target) => () => void, within: MenuItem[] = []): MenuItem[] {
     const v = this.v;
     const m = v.messages.menu;
+    const l = v.layout();
     const groupEl = (id: Id): Element | null => v.groups.get(id)?.el ?? v.container.querySelector(`[data-tsl-node="${CSS.escape(id)}"]`);
+    // A group of a floating window says so, apart from those of the main root (gap 7).
+    const floating = (id: Id): boolean => {
+      const r = l.nodes[rootOf(l, id) ?? ''];
+      return r?.kind === 'root' && r.place.type === 'floating';
+    };
+    const named = (id: Id, name: string): string => (floating(id) ? v.messages.window.inWindow(name) : name);
     const items: MenuItem[] = [];
     const groups = all.filter((t): t is Extract<Target, { kind: 'group' }> => t.kind === 'group' && t.index === undefined);
     if (groups.length)
@@ -321,7 +355,7 @@ export class Menus {
         label: m.toGroup(),
         submenu: () =>
           groups.map((t) => ({
-            label: v.groupName(t.group),
+            label: named(t.group, v.groupName(t.group)),
             highlight: (on: boolean) => v.preview(on && groupEl(t.group) ? { el: groupEl(t.group) as Element } : null),
             run: run(t),
           })),
@@ -333,7 +367,7 @@ export class Menus {
         label: m.beside(),
         submenu: () =>
           nodes.map((node) => ({
-            label: v.nodeName(node),
+            label: named(node, v.nodeName(node)),
             submenu: () =>
               beside
                 .filter((t) => t.node === node)
@@ -353,6 +387,8 @@ export class Menus {
         const zoneEl = (): Element | null => v.container.querySelector(`[data-tsl-zone="${CSS.escape(t.zone)}"]:not([data-tsl-gone])`);
         items.push({ label: m.zone(v.messages.zoneName(t.zone)), highlight: (on: boolean) => v.preview(on && zoneEl() ? { el: zoneEl() as Element } : null), run: run(t) });
       }
+    const float = all.find((t) => t.kind === 'float');
+    if (float) items.push({ label: v.messages.window.floating(), run: run(float) });
     if (within.length) items.push({ label: m.inGroup(), submenu: () => within });
     return items;
   }
