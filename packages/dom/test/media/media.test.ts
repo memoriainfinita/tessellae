@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import axe from 'axe-core';
-import { cmd } from '@tessellae/core';
+import { build, cmd, type FactoryLayout } from '@tessellae/core';
 import { describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import '../../src/styles.css';
@@ -52,5 +52,40 @@ describe('reduced motion', () => {
     expect(Math.max(...durations(menu))).toBeLessThanOrEqual(0.01);
     for (const t of document.querySelectorAll('[role="tab"]')) expect(Math.max(...durations(t))).toBeLessThanOrEqual(0.01);
     await userEvent.keyboard('{Escape}');
+  });
+});
+
+/** Edges, sheets and the mobile view (`diseno-presentaciones.md`, 7, decisions 4 and 7; hueco 35). */
+const PHONE: FactoryLayout = {
+  id: 'phone',
+  presentation: 'mobile',
+  widths: ['compact'],
+  main: build.tabs(['explorer', 'terminal'], { id: 'main' }),
+  sheets: [{ node: build.tabs(['outline'], { id: 'notes' }), height: 'half' }],
+};
+const EDGED: FactoryLayout = { id: 'edged', widths: ['medium', 'expanded'], main: build.tabs(['explorer', 'terminal'], { id: 'm' }), edges: [{ side: 'inline-end', node: build.tabs(['outline'], { id: 'right', autoHide: true }) }] };
+
+describe('edges and sheets under the media preferences', () => {
+  it.runIf(reduced)('a sheet changes height without a transition', async () => {
+    setup({ layouts: [PHONE, EDGED] }, {}, { width: 380, height: 640 });
+    await frames();
+    const sheet = q('[data-tsl="sheet"]');
+    expect(Math.max(...getComputedStyle(sheet).transitionDuration.split(',').map((d) => parseFloat(d) || 0))).toBeLessThanOrEqual(0.01);
+  });
+
+  it.runIf(forced)('the sheet and its handle, and the peeking strip button, keep a border', async () => {
+    const { container, dock } = setup({ layouts: [PHONE, EDGED] }, {}, { width: 380, height: 640 });
+    await frames();
+    const border = (el: Element): boolean => getComputedStyle(el).borderTopStyle !== 'none' && parseFloat(getComputedStyle(el).borderTopWidth) > 0;
+    expect(border(q('[data-tsl="sheet"]'))).toBe(true);
+    expect(border(q('[data-tsl="sheet-handle"]'))).toBe(true);
+    const r = await axe.run(container, { rules: { region: { enabled: false } } });
+    expect(r.violations.map((v) => v.id)).toEqual([]);
+    container.style.width = '1000px';
+    await until(() => dock.state.view.layout === 'edged');
+    await frames();
+    await userEvent.click(q('[data-tsl="edge-button"]'));
+    await until(() => !!document.querySelector('[data-tsl="peek"]:popover-open'));
+    expect(border(q('[data-tsl="edge-button"]'))).toBe(true);
   });
 });

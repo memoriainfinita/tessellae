@@ -61,6 +61,7 @@ export const cmd = {
   edge: {
     dock: make('edge.dock'),
     autoHide: make('edge.autoHide'),
+    size: make('edge.size'),
     peek: make('edge.peek'),
   },
   sheet: { height: make('sheet.height') },

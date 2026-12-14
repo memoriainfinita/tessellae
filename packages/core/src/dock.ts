@@ -12,10 +12,11 @@ import * as hist from './history.ts';
 import type { Announcement } from './messages.ts';
 import type { FactoryLayout } from './model/build.ts';
 import { mainRoot, rootsOf } from './model/nodes.ts';
+import { mobileFactory } from './model/mobile.ts';
 import { windowsToFloating } from './model/windows.ts';
 import type { Axis, DockDocument, DockState, Id, Instance, Layout, Prefs, Side } from './model/types.ts';
 import { LIBRARY_PREFS } from './prefs.ts';
-import { fixedPresentation, freePresentation, zonesPresentation, type PresentationRules } from './presentation.ts';
+import { fixedPresentation, freePresentation, mobilePresentation, zonesPresentation, type PresentationRules } from './presentation.ts';
 import { activeLayout, checkTarget, targets, type Movable, type Placeable, type Target } from './queries/targets.ts';
 import { neighbor, readingOrder, visiblePanels, type OrderedGroup } from './queries/view.ts';
 import { migrateState, textOf, typeVersion, type PanelType } from './registry.ts';
@@ -148,6 +149,8 @@ export interface Dock {
   prefs(): Prefs;
   /** Shown name of a layout: its own name, or the factory's. */
   layoutName(id: Id): string | undefined;
+  /** The width classes, narrowest first; `mobile` marks those painted as a phone (`diseno-presentaciones.md`, 7, D). */
+  widths(): readonly WidthClass[];
   shortcuts(): Record<string, ShortcutDefault>;
   /** Floating windows that were separate windows: «Reopen N windows». */
   reopenable(): Id[];
@@ -171,7 +174,7 @@ export function createDock(options: DockOptions): Dock {
     if (types.has(t.id)) throw new Error(`tessellae: type ${t.id} registered twice`);
     types.set(t.id, t);
   }
-  const presentations = new Map<string, PresentationRules>([freePresentation, fixedPresentation, zonesPresentation].map((p) => [p.id, p]));
+  const presentations = new Map<string, PresentationRules>([freePresentation, fixedPresentation, zonesPresentation, mobilePresentation].map((p) => [p.id, p]));
   for (const p of options.presentations ?? []) presentations.set(p.id, p);
   const factories = new Map<Id, FactoryLayout>();
   for (const f of options.layouts) {
@@ -179,12 +182,16 @@ export function createDock(options: DockOptions): Dock {
     factories.set(f.id, f);
   }
   if (!factories.size) throw new Error('tessellae: at least one factory layout is needed');
+  const widths = options.widths ?? DEFAULT_WIDTHS;
+  // The mobile view without a factory layout of the app gets one made by the dock (`diseno-presentaciones.md`, 7, D).
+  const mobile = mobileFactory(options.layouts, widths, types);
+  if (mobile) factories.set(mobile.id, mobile);
   const env: Env = {
     types,
     presentations,
     factories,
     prefDefaults: { ...LIBRARY_PREFS, ...options.prefs, shortcuts: {} },
-    widths: options.widths ?? DEFAULT_WIDTHS,
+    widths,
     ids: options.ids ?? defaultIds(),
   };
   const app: AppVersioning = {
@@ -423,7 +430,8 @@ export function createDock(options: DockOptions): Dock {
     let next = l;
     for (const r of rootsOf(l)) {
       let space: Space | undefined;
-      if (r.place.type === 'main') space = v?.height !== undefined ? { inline: v.width, block: v.height } : undefined;
+      // With docked edges, the DOM layer measures the main root's own area (`diseno-presentaciones.md`, 7, hueco 25).
+      if (r.place.type === 'main') space = rootSpaces.get(r.id) ?? (v?.height !== undefined ? { inline: v.width, block: v.height } : undefined);
       else if (r.place.type === 'floating' || (r.place.type === 'window' && r.place.rect)) {
         const rect = r.place.rect as { width: number; height: number };
         space = { inline: rect.width, block: rect.height };
@@ -544,6 +552,7 @@ export function createDock(options: DockOptions): Dock {
       setState({ ...state, doc: { ...state.doc, layouts: { ...state.doc.layouts, [l.id]: next } } }, { type: 'system', reason: 'windows' });
     },
     prefs: () => effectivePrefs(state.doc, env.prefDefaults),
+    widths: () => env.widths,
     layoutName: (id) => {
       const l = state.doc.layouts[id];
       if (l?.name) return l.name;

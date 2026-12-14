@@ -4,7 +4,7 @@
  * `aria-disabled`. «Move…» offers only the targets `targets()` returns and this
  * renderer can paint; going over one paints its drop preview.
  */
-import { allows, panelNode, rootOf, type Id, type Movable, type Target } from '@tessellae/core';
+import { allows, panelNode, rootOf, rootsOf, type Command, type EdgeSide, type Id, type Movable, type Target } from '@tessellae/core';
 import { afterPaint, focusEl } from '../focus.ts';
 import { Matcher } from '../keys.ts';
 import type { MenuItem } from '../menu/menu.ts';
@@ -25,6 +25,8 @@ export class Menus {
 
   /** A disabled item was chosen while the layout is locked (`spec-dom.md`, 3). */
   private readonly locked = (): void => this.v.announcer.say(this.v.messages.rejected('locked'));
+  /** A disabled item the presentation refuses. */
+  private readonly refused = (): void => this.v.announcer.say(this.v.messages.rejected('presentation'));
 
   /** A shortcut for a menu item: for assistive technology and as shown (`prd.md`, Teclado). */
   keysOf(id: string): { keys: string | null; keysText: string | null } {
@@ -86,15 +88,35 @@ export class Menus {
     if (node?.kind !== 'tabs') return;
     const items: MenuItem[] = [];
     const isMax = l.maximized === group;
+    // What the presentation refuses stays in the menu, off, saying why (`diseno-presentaciones.md`, 7, hueco 38).
+    const refused = (type: Command['type']): Pick<MenuItem, 'disabled' | 'whyDisabled'> =>
+      !v.dock.permits(type) ? { disabled: true, whyDisabled: this.refused } : v.lockedOut(type) ? { disabled: true, whyDisabled: this.locked } : {};
     items.push({
       label: isMax ? m.restore() : m.maximize(),
       ...this.keysOf('group.maximize'),
+      ...refused('group.maximize'),
       run: () => (v.act({ type: 'group.maximize', group: isMax ? null : group }), afterPaint(v.activeWin(), () => v.focusGroup(group))),
     });
-    items.push({ label: m.focusMode(), checked: !!l.focusMode, toggle: true, run: () => v.act({ type: 'group.focusMode', on: !l.focusMode }) });
+    items.push({ label: m.focusMode(), checked: !!l.focusMode, toggle: true, ...refused('group.focusMode'), run: () => v.act({ type: 'group.focusMode', on: !l.focusMode }) });
+    // A group in an edge: hide it there, and the edge's size without dragging (decisions 8 and B; WCAG 2.5.7).
+    const edge = rootsOf(l).find((r) => r.place.type === 'edge' && rootOf(l, group) === r.id);
+    if (edge) {
+      items.push({
+        label: v.messages.edge.hideInEdge(),
+        checked: !!node.autoHide,
+        toggle: true,
+        ...this.keysOf('edge.autoHide'),
+        ...refused('edge.autoHide'),
+        run: () => {
+          v.act({ type: 'edge.autoHide', group, autoHide: !node.autoHide });
+          afterPaint(v.activeWin(), () => (node.autoHide ? v.focusGroup(group) : v.edges.focusButton(group)));
+        },
+      });
+      if (!node.autoHide) items.push({ label: v.messages.window.size(), ...refused('edge.size'), submenu: () => v.edges.sizeItems(edge.id, false) });
+    }
     items.push({
       label: m.header(),
-      disabled: v.lockedOut('group.header'), whyDisabled: this.locked,
+      ...refused('group.header'),
       submenu: () =>
         (['block-start', 'block-end', 'inline-start', 'inline-end', 'none'] as const).map((pos) => ({
           label: m.headerAt(pos, pos === 'none' ? null : edgeDirection(pos, v.rtl())),
@@ -106,7 +128,7 @@ export class Menus {
       label: m.singleTab(),
       checked: !!node.singleTab,
       toggle: true,
-      disabled: v.lockedOut('group.singleTab'), whyDisabled: this.locked,
+      ...refused('group.singleTab'),
       run: () => (v.act({ type: 'group.singleTab', group, on: !node.singleTab }), afterPaint(v.activeWin(), () => v.focusGroup(group))),
     });
     items.push({ label: node.locked ? m.unlockGroup() : m.lockGroup(), run: () => v.act({ type: 'group.lock', group, locked: !node.locked }) });
@@ -298,6 +320,11 @@ export class Menus {
     const l = v.layout();
     const all = v.dock.targets(what).filter((t) => this.paintable(t));
     const run = (t: Target) => (): void => {
+      if (t.kind === 'edge') {
+        v.preview(null);
+        this.toEdge(what, t.side, false);
+        return;
+      }
       // A floating window gets its place and size from the DOM layer, and remembers where it came from.
       if (t.kind === 'float') {
         v.preview(null);
@@ -320,7 +347,56 @@ export class Menus {
       v.separate.followTo(what, from);
     };
     const within = 'instance' in what ? this.orderItems(what.instance, all, run) : [];
-    return this.targetItems(all, run, within);
+    return this.targetItems(all, run, within, (t) => () => this.toEdge(what, t.side, true));
+  }
+
+  /**
+   * Dock to an edge, or hide in it, as one history step (decision C). A panel
+   * goes there in a group of its own. From a separate window, it goes to the
+   * main window's edge, which is said (decision 10).
+   */
+  toEdge(what: Movable, side: EdgeSide, hide: boolean): void {
+    const v = this.v;
+    const l = v.layout();
+    const fromNode = 'instance' in what ? panelNode(l, what.instance)?.id : what.group;
+    const fromRoot = fromNode ? l.nodes[rootOf(l, fromNode) ?? ''] : undefined;
+    const fromWindow = fromRoot?.kind === 'root' && fromRoot.place.type === 'window';
+    const name = 'instance' in what ? v.panelName(what.instance).text : v.groupName(what.group);
+    let group: Id | null = null;
+    if ('group' in what) {
+      if (v.act({ type: 'edge.dock', group: what.group, side, ...(hide ? { autoHide: true } : {}) }).status !== 'applied') return;
+      group = what.group;
+    } else {
+      const merge = `to-edge:${what.instance}:${++uid}`;
+      v.dock.history.seal();
+      if (v.act({ type: 'panel.move', instance: what.instance, to: { kind: 'edge', side } }, { merge }).status !== 'applied') return;
+      group = v.groupOfInstance(what.instance);
+      if (hide && group) v.act({ type: 'edge.autoHide', group, autoHide: true }, { merge });
+      v.dock.history.seal();
+      v.act({ type: 'panel.activate', instance: what.instance });
+    }
+    if (fromWindow) v.announcer.say(v.messages.edge.inMainEdge(name, edgeDirection(side, v.rtl())));
+    const g = group;
+    if (!g) return;
+    afterPaint(v.activeWin(), () => {
+      if (hide) v.edges.focusButton(g);
+      else v.focusGroup(g);
+    });
+  }
+
+  /** Alt+Shift+B: the sides of the edge as a menu, since the command needs one (decision 8). */
+  openEdge(anchor: HTMLElement, what: Movable): void {
+    const v = this.v;
+    const all = v.dock.targets(what).filter((t): t is Extract<Target, { kind: 'edge' }> => t.kind === 'edge' && this.paintable(t));
+    if (!all.length) {
+      v.announcer.say(v.messages.rejected('presentation'));
+      return;
+    }
+    const items: MenuItem[] = [
+      ...all.map((t) => ({ label: v.messages.edge.dockTo(edgeDirection(t.side, v.rtl())), run: () => this.toEdge(what, t.side, false) })),
+      ...all.map((t, i) => ({ label: v.messages.edge.hideIn(edgeDirection(t.side, v.rtl())), separatorBefore: i === 0, run: () => this.toEdge(what, t.side, true) })),
+    ];
+    v.menus.open(anchor, items, { label: v.messages.edge.section() });
   }
 
   /**
@@ -346,7 +422,7 @@ export class Menus {
   }
 
   /** Targets as menu items: into a group, beside a node, a zone, a floating window. */
-  targetItems(all: readonly Target[], run: (t: Target) => () => void, within: MenuItem[] = []): MenuItem[] {
+  targetItems(all: readonly Target[], run: (t: Target) => () => void, within: MenuItem[] = [], hide?: (t: Extract<Target, { kind: 'edge' }>) => () => void): MenuItem[] {
     const v = this.v;
     const m = v.messages.menu;
     const l = v.layout();
@@ -358,7 +434,7 @@ export class Menus {
     };
     const named = (id: Id, name: string): string => {
       const p = placeOf(id);
-      return p === 'floating' ? v.messages.window.inWindow(name) : p === 'window' ? v.messages.separate.inWindow(name) : name;
+      return p === 'floating' ? v.messages.window.inWindow(name) : p === 'window' ? v.messages.separate.inWindow(name) : p === 'sheet' ? v.messages.sheet.inSheet(name) : name;
     };
     const items: MenuItem[] = [];
     const groups = all.filter((t): t is Extract<Target, { kind: 'group' }> => t.kind === 'group' && t.index === undefined);
@@ -399,6 +475,18 @@ export class Menus {
         const zoneEl = (): Element | null => v.main.container.querySelector(`[data-tsl-zone="${CSS.escape(t.zone)}"]:not([data-tsl-gone])`);
         items.push({ label: m.zone(v.messages.zoneName(t.zone)), highlight: (on: boolean) => v.preview(on && zoneEl() ? { el: zoneEl() as Element } : null), run: run(t) });
       }
+    // «Edge»: dock to each side, and hide in it, where the presentation allows edges (`diseno-presentaciones.md`, 7, decision 8).
+    const edges = all.filter((t): t is Extract<Target, { kind: 'edge' }> => t.kind === 'edge');
+    if (edges.length)
+      items.push({
+        label: v.messages.edge.section(),
+        submenu: () => [
+          ...edges.map((t) => ({ label: v.messages.edge.dockTo(edgeDirection(t.side, v.rtl())), run: run(t) })),
+          ...(hide ? edges.map((t, i) => ({ label: v.messages.edge.hideIn(edgeDirection(t.side, v.rtl())), separatorBefore: i === 0, run: hide(t) })) : []),
+        ],
+      });
+    const sheet = all.find((t) => t.kind === 'sheet');
+    if (sheet) items.push({ label: v.messages.sheet.target(), run: run(sheet) });
     const float = all.find((t) => t.kind === 'float');
     if (float) items.push({ label: v.messages.window.floating(), run: run(float) });
     const win = all.find((t) => t.kind === 'window');
@@ -461,6 +549,7 @@ export class Menus {
     if (t.kind === 'zone') return true;
     if (t.kind === 'float') return v.places.has('floating');
     if (t.kind === 'edge') return v.places.has('edge');
+    if (t.kind === 'sheet') return v.places.has('sheet');
     if (t.kind === 'window') return v.places.has('window');
     return false;
   }

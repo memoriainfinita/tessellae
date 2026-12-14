@@ -318,7 +318,8 @@ describe('zones', () => {
   });
 
   it('keeps working at 320 px without horizontal overflow', async () => {
-    const { container } = setup({ types: ALL, layouts: [ZONES] }, {}, { width: 320, height: 480 });
+    // Claiming `compact`: without it, the dock makes the mobile layout there (`diseno-presentaciones.md`, 7, D).
+    const { container } = setup({ types: ALL, layouts: [{ ...ZONES, widths: ['compact', 'medium', 'expanded'] }] }, {}, { width: 320, height: 480 });
     await frames();
     const dock = container.querySelector('.tsl-dock') ?? container;
     expect(dock.scrollWidth).toBeLessThanOrEqual(320);

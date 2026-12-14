@@ -62,6 +62,9 @@ Paso 1 del TODO de `state.md`. Diseño aprobado por mykl el 2026-11-27. Banco en
    - Clics reales de mykl en Chrome y Firefox instalados (`18-foco-ventanas/servir.mjs`); con Playwright no se mide, porque hace creer a cada página que tiene el foco
    - Mide `document.hasFocus()` en las dos ventanas 600 ms después de la llamada, y mykl dice cuál ve delante
    - Controles: un clic que no hace nada tiene que dejar el foco en la ventana aparte; al pulsar, la ventana pulsada tiene que tener el foco
+19. Panel asomado y menú del dock: si un menú abierto desde dentro de un `<dialog popover>` cierra ese panel, según el modo de cada popover; y si Escape llega a un `CloseWatcher` propio. Para el diseño de la ronda 4 (`diseno-presentaciones.md`, 7), el 2026-12-14
+   - El menú como los del dock: `popover="manual"`, fuera del panel (`dom/src/menu/menu.ts`)
+   - Control: con `popover="auto"`, un clic fuera tiene que cerrar el panel
 
 ## Resultados
 
@@ -414,3 +417,25 @@ Pasadas que no cuentan, guardadas:
 - **`focus()` de la ventana aparte desde la principal la trae delante** en los dos, dentro del clic y 3 s después: `hasFocus()` pasa a la aparte y mykl la ve delante
 - **`opener.focus()` desde la ventana aparte no trae la principal** en los dos, ni dentro del clic ni 3 s después: el foco sigue en la aparte y mykl ve delante la aparte
 - Los mismos resultados en Chrome y en Firefox
+
+### 19. Panel asomado y menú del dock
+
+2026-12-14, Windows 10. Chrome 158 del sistema, Firefox 155 y WebKit 26.6 de Playwright (no es Safari), sin ventana. Una página nueva por caso (`19-asomado/prueba.mjs`, `19-asomado.json`).
+
+- Control válido en los tres: con `popover="auto"`, el clic fuera cierra el panel
+- `CloseWatcher` existe en los tres. Solo escritorio: Android sigue en la 11
+
+| Panel | Menú | Al abrir el menú | Al pulsar en el menú | Escape |
+|---|---|---|---|---|
+| `auto` | `manual` | abierto | **se cierra** | — |
+| `auto` | `auto` | **se cierra** | cerrado | — |
+| `auto` | `auto` con `showPopover({ source })` | abierto | abierto | cierra |
+| `manual` | `manual` | abierto | abierto | **no cierra** |
+| `manual` con `CloseWatcher` propio | `manual` | abierto | abierto | cierra, por el `CloseWatcher` |
+
+Igual en los tres.
+
+- **Un menú `manual` de fuera cierra un panel `auto` al pulsarlo**: es el caso de los menús del dock
+- **Un `popover="auto"` sin `source` cierra el panel al abrirse**: también lo haría uno de la app colgado de `body`
+- **`manual` con `CloseWatcher` propio** aguanta el menú y se cierra con Escape
+- Falta en Android: atrás con esta combinación, el foco y TalkBack

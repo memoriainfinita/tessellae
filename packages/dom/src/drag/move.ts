@@ -9,6 +9,7 @@
  */
 import { panelNode, rootOf, type Id, type Movable, type Placeable, type Target } from '@tessellae/core';
 import { afterPaint } from '../focus.ts';
+import { edgeDirection } from '../messages.ts';
 import type { DockView, Surface } from '../view.ts';
 
 export interface Point {
@@ -32,6 +33,8 @@ interface Spot {
 
 const SIDES: readonly Side[] = ['block-start', 'inline-end', 'block-end', 'inline-start'];
 const CELL = 36;
+/** Thickness of the drop strips of the edges. */
+const BAND = 8;
 
 export class MoveDrag {
   private readonly v: DockView;
@@ -76,7 +79,12 @@ export class MoveDrag {
     }
     // Where nothing moves (fixed), a press on a tab does not start a drag.
     if (!fresh && !v.dock.permits('instance' in what ? 'panel.move' : 'group.move')) return false;
-    const targets = v.dock.targets(what).filter((t) => v.menuBuilders.paintable(t));
+    let targets = v.dock.targets(what).filter((t) => v.menuBuilders.paintable(t));
+    // In the mobile view a dragged tab only reorders its bar; to a sheet it goes by the menu (`diseno-presentaciones.md`, 7, decision 2).
+    if (v.mobile.active && !fresh) {
+      const own = 'instance' in what ? v.groupOfInstance(what.instance) : null;
+      targets = own ? targets.filter((t) => t.kind === 'group' && t.group === own) : [];
+    }
     if (!targets.length) return false;
     // A long press may have opened the menu; moving closes it (`spec-dom.md`, 6).
     if (v.menus.isOpen) v.menus.close(false);
@@ -270,6 +278,25 @@ export class MoveDrag {
       Object.assign(b.style, { left: `${x - c.left}px`, top: `${y - c.top}px`, width: `${CELL}px`, height: `${CELL}px` });
       box.append(b);
       this.edgeSpots.push({ rect: new DOMRect(x, y, CELL, CELL), target: t, el, side, cell: b });
+    }
+    // An 8 px strip on each side of the dock an edge may take: dropping there docks to it (`diseno-presentaciones.md`, 7, decision 9).
+    const frame = this.surf === v.main ? v.edges.frame : null;
+    if (!frame?.isConnected) return;
+    const f = frame.getBoundingClientRect();
+    for (const t of this.targets) {
+      if (t.kind !== 'edge') continue;
+      const dir = edgeDirection(t.side, rtl);
+      const rect =
+        dir === 'left' ? new DOMRect(f.left, f.top, BAND, f.height)
+        : dir === 'right' ? new DOMRect(f.right - BAND, f.top, BAND, f.height)
+        : dir === 'above' ? new DOMRect(f.left, f.top, f.width, BAND)
+        : new DOMRect(f.left, f.bottom - BAND, f.width, BAND);
+      const b = v.doc.createElement('span');
+      b.className = 'tsl-edge-drop';
+      b.dataset.side = t.side;
+      Object.assign(b.style, { left: `${rect.left - c.left}px`, top: `${rect.top - c.top}px`, width: `${rect.width}px`, height: `${rect.height}px` });
+      box.append(b);
+      this.edgeSpots.push({ rect, target: t, el: b, cell: b });
     }
   }
 

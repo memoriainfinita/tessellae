@@ -10,6 +10,7 @@ import {
   coveredBy,
   coveringGroup,
   mainRoot,
+  MOBILE_LAYOUT,
   panelNode,
   rootOf,
   rootsOf,
@@ -17,6 +18,7 @@ import {
   type Command,
   type DispatchOptions,
   type DispatchResult,
+  type EdgeSide,
   type Dock,
   type Id,
   type Layout,
@@ -29,7 +31,7 @@ import { Announcer } from './announce.ts';
 import { afterPaint, focusEl, focusables } from './focus.ts';
 import { eventChord, Matcher, platformOf } from './keys.ts';
 import { MenuHost } from './menu/menu.ts';
-import { en, withMessages, type DeepPartial, type Messages, type NamedParams } from './messages.ts';
+import { edgeDirection, en, withMessages, type DeepPartial, type Messages, type NamedParams } from './messages.ts';
 import type { DockIcon, EntryPanel, MountOptions } from './mount.ts';
 import { Hosts, titleText, type HostRec } from './views/hosts.ts';
 import type { GroupView } from './views/group.ts';
@@ -45,6 +47,9 @@ import { MoveDrag } from './drag/move.ts';
 import { WindowDrag } from './drag/window.ts';
 import { nativeEntry } from './drag/entry.ts';
 import { Floats } from './views/float.ts';
+import { Edges } from './views/edge.ts';
+import { MobileView } from './views/mobile.ts';
+import { Sheets } from './views/sheet.ts';
 import { SeparateWindows } from './views/separate.ts';
 
 /**
@@ -119,6 +124,12 @@ export interface ViewCtx {
 
 let regionUid = 0;
 
+/** An F6 stop: a group, an open panel of a stack, or the strip of an edge. */
+type Stop = { readonly group: Id } | { readonly stack: Id; readonly instance: Id } | { readonly strip: EdgeSide };
+
+/** Order of the roots, as the core's reading order (`queries/view.ts`). */
+const ROOT_ORDER = ['edge:block-start', 'edge:inline-start', 'main', 'sheet', 'edge:inline-end', 'edge:block-end', 'floating'];
+
 export class DockView implements ViewCtx {
   readonly doc: Document;
   readonly win: Window & typeof globalThis;
@@ -133,6 +144,9 @@ export class DockView implements ViewCtx {
   readonly announcer: { say(text: string): void };
   readonly places: ReadonlySet<RootNode['place']['type']>;
   readonly floats: Floats;
+  readonly edges: Edges;
+  readonly sheets: Sheets;
+  readonly mobile: MobileView;
   readonly separate: SeparateWindows;
   /** The main window's surface. */
   readonly main: Surface;
@@ -182,7 +196,7 @@ export class DockView implements ViewCtx {
     this.cleanups.push(() => win.removeEventListener('focus', onWinFocus));
     this.renderers = new Map([...builtinRenderers, ...(options.renderers ?? [])].map((x) => [x.id, x]));
     // Separate windows where the browser opens windows (`diseno-presentaciones.md`, 6, 16).
-    this.places = new Set<RootNode['place']['type']>(typeof win.open === 'function' ? ['main', 'floating', 'window'] : ['main', 'floating']);
+    this.places = new Set<RootNode['place']['type']>(typeof win.open === 'function' ? ['main', 'floating', 'window', 'edge', 'sheet'] : ['main', 'floating', 'edge', 'sheet']);
     this.hosts = new Hosts(this);
     this.reconciler = new Reconciler(this.doc, this.hosts);
     const tooltip = new Tooltip(container);
@@ -196,6 +210,9 @@ export class DockView implements ViewCtx {
     this.menuBuilders = new Menus(this);
     this.moveDrag = new MoveDrag(this);
     this.floats = new Floats(this);
+    this.edges = new Edges(this);
+    this.sheets = new Sheets(this);
+    this.mobile = new MobileView(this);
     this.windowDrag = new WindowDrag(this);
     this.mainAnnouncer = new Announcer(container);
     this.announcer = {
@@ -563,11 +580,12 @@ export class DockView implements ViewCtx {
     const out: Record<string, unknown> = {};
     if (typeof p.instance === 'string') out.panel = this.panelName(p.instance).text;
     if (typeof p.group === 'string') out.group = this.groupName(p.group);
-    if (typeof p.layout === 'string') out.layout = this.dock.layoutName(p.layout) ?? '';
+    if (typeof p.layout === 'string') out.layout = p.layout === MOBILE_LAYOUT ? this.messages.mobile.layoutName() : (this.dock.layoutName(p.layout) ?? '');
     if (typeof p.command === 'string') out.command = this.messages.commandName(p.command as Command['type']);
     if (typeof p.zone === 'string') out.zone = this.messages.zoneName(p.zone);
     if (typeof p.root === 'string' && this.layout().nodes[p.root]) out.window = this.floats.windowName(p.root);
     for (const k of ['index', 'level', 'value', 'reason', 'width', 'target'] as const) if (p[k] !== undefined) out[k] = p[k];
+    if (typeof p.value === 'string' && /^(inline|block)-(start|end)$/.test(p.value)) out.edge = edgeDirection(p.value as EdgeSide, this.rtl());
     return out as NamedParams;
   }
 
@@ -659,11 +677,10 @@ export class DockView implements ViewCtx {
    * F6 stops in reading order: groups, and each open panel of a stack by its
    * header; a stack with none open stops at its first header.
    */
-  private stops(surface: Surface = this.main): ({ readonly group: Id } | { readonly stack: Id; readonly instance: Id })[] {
+  private stops(surface: Surface = this.main): Stop[] {
     const l = this.layout();
-    const main = mainRoot(l);
     const order = new Set(this.dock.readingOrder().map((o) => o.group));
-    const out: ({ group: Id } | { stack: Id; instance: Id })[] = [];
+    const out: Stop[] = [];
     const visit = (id: Id): void => {
       const n = l.nodes[id];
       if (!n) return;
@@ -686,26 +703,41 @@ export class DockView implements ViewCtx {
       visit(surface.root);
       return out;
     }
-    if (main) visit(main.id);
-    // Then the floating windows, from the back, as the core's reading order (`diseno-presentaciones.md`, 5, 13).
-    const floating = rootsOf(l).filter((r) => r.place.type === 'floating');
-    floating.sort((a, b) => (a.place.type === 'floating' && b.place.type === 'floating' ? a.place.z - b.place.z : 0));
-    for (const r of floating) visit(r.id);
+    // The roots in the core's reading order: edges around the main root, open sheets after it,
+    // then the floating windows from the back (`queries/view.ts`; `diseno-presentaciones.md`, 5, 13 and 7, huecos 5 and 24).
+    const rank = (r: RootNode): [number, number] => {
+      const p = r.place;
+      const key = p.type === 'edge' ? `edge:${p.side}` : p.type;
+      return [ROOT_ORDER.indexOf(key), p.type === 'floating' ? p.z : 0];
+    };
+    const roots = rootsOf(l).filter((r) => ROOT_ORDER.includes(r.place.type === 'edge' ? `edge:${r.place.side}` : r.place.type));
+    roots.sort((a, b) => {
+      const [ra, za] = rank(a);
+      const [rb, zb] = rank(b);
+      return ra - rb || za - zb;
+    });
+    for (const r of roots) {
+      // The strip of an edge is one stop of its own, before its docked groups.
+      if (r.place.type === 'edge' && this.edges.strips.has(r.place.side)) out.push({ strip: r.place.side });
+      visit(r.id);
+    }
     return out;
   }
 
-  /** F6 when stacks are shown; false when there are none and the core's order does it. */
+  /** F6 when stacks or strips are shown; false when there are none and the core's order does it. */
   private hopStops(from: HTMLElement, forward: boolean): boolean {
     const windows = this.separate.surfaces().length > 0;
-    if (this.stacks.size === 0 && !windows) return false;
+    if (this.stacks.size === 0 && this.edges.strips.size === 0 && !windows) return false;
     const stops = this.stops(this.surfaceOf(from));
-    if (!windows && !stops.some((s) => 'stack' in s)) return false;
+    if (!windows && !stops.some((s) => 'stack' in s || 'strip' in s)) return false;
     const entry = from.closest<HTMLElement>('[data-tsl="entry"]');
     const group = from.closest<HTMLElement>('.tsl-group')?.dataset.tslNode;
-    const at = stops.findIndex((s) => ('stack' in s ? entry?.dataset.tslInstance === s.instance : s.group === group));
+    const strip = group ? undefined : from.closest<HTMLElement>('[data-tsl="edge-strip"]')?.dataset.side;
+    const at = stops.findIndex((s) => ('stack' in s ? entry?.dataset.tslInstance === s.instance : 'strip' in s ? strip === s.strip : s.group === group));
     const next = stops[at < 0 ? (forward ? 0 : stops.length - 1) : (at + (forward ? 1 : -1) + stops.length) % stops.length];
     if (!next) return true;
     if ('stack' in next) this.stacks.get(next.stack)?.focusHeader(next.instance);
+    else if ('strip' in next) this.edges.focusStrip(next.strip);
     else {
       if (this.dock.state.view.activeGroup !== next.group) this.dock.dispatch({ type: 'focus.group', group: next.group });
       this.focusGroup(next.group);
@@ -743,21 +775,36 @@ export class DockView implements ViewCtx {
     const l = activeLayout(s);
     const main = mainRoot(l);
     const r = this.reconciler;
+    // Sizes against each root's own measured box: with edges, the main root no longer fills the dock (hueco 25).
+    const sizes = new Map<Id, number[]>();
+    const mainSpace = main ? (this.edges.spaceOf(main.id) ?? this.space) : undefined;
+    if (main && mainSpace) for (const [k, x] of this.dock.sizes(main.id, mainSpace)) sizes.set(k, x);
+    for (const root of rootsOf(l)) {
+      const sp = root.place.type === 'edge' ? this.edges.spaceOf(root.id) : undefined;
+      if (sp) for (const [k, x] of this.dock.sizes(root.id, sp)) sizes.set(k, x);
+    }
     const pass: Pass = {
       v: this,
       r,
       l,
       s,
-      sizes: main && this.space ? this.dock.sizes(main.id, this.space) : new Map<Id, number[]>(),
+      sizes,
       seen: new Set<string>(),
       placed: new Set<Id>(),
       // A presentation with no renderer is painted as free; the core still applies its rules.
       renderer: (main && this.renderers.get(main.presentation)) || (this.renderers.get('free') as Renderer),
       regions: new Set<HTMLElement>(),
       labels: new Set<string>(),
+      concealed: new Set<Id>(),
     };
     r.begin();
-    const kids = main ? [renderNode(pass, main.id)] : [];
+    // The main root always inside the frame of the edges, so it never moves (`views/edge.ts`).
+    const mobile = this.mobile.begin(l);
+    const mainEl = main ? renderNode(pass, main.id) : null;
+    // The mobile view: its top bar, and the sheets after the main root (`diseno-presentaciones.md`, 7).
+    const lead = mobile && main ? [this.mobile.topBar(pass)] : [];
+    const kids = [this.edges.paint(pass, mainEl, lead, this.places.has('sheet') ? this.sheets.paint(pass, l) : [])];
+    this.edges.frame?.toggleAttribute('data-tsl-mobile', mobile);
     // Floating windows over the main root, in a stable order: raising one only changes its z-index.
     if (this.places.has('floating')) {
       const cover = coveringGroup(s);
@@ -770,6 +817,9 @@ export class DockView implements ViewCtx {
     if (this.places.has('window')) this.separate.paint(pass, l);
     this.floats.finish();
     r.end();
+    this.edges.finish();
+    this.sheets.finish();
+    for (const g of this.groups.values()) g.settleActions();
     this.relocateLabels();
     for (const g of this.groups.values()) g.rewatch();
     for (const el of this.regions) {
@@ -818,6 +868,9 @@ export class DockView implements ViewCtx {
     // Windows whose root left close now, their panels already where the state puts them (hueco 11).
     this.separate.finish();
     this.container.dataset.tslLocked = l.locked ? 'true' : 'false';
+    // The width class, and `mobile` when it is painted as a phone, for the app's CSS (decision 2).
+    const wc = this.dock.widths().find((w) => w.id === s.view.widthClass);
+    this.container.dataset.tslWidth = wc?.mobile ? `${s.view.widthClass} mobile` : s.view.widthClass;
   }
 
   /**
@@ -970,8 +1023,32 @@ export class DockView implements ViewCtx {
         this.floats.dock(r.id);
         return true;
       }
+      case 'edge.dock': {
+        // From a tab, the panel; from elsewhere in a group, the group (`diseno-presentaciones.md`, 7, decision 8).
+        const anchor = tab ?? head ?? (group ? this.groups.get(group)?.headerEl : undefined);
+        if (!anchor) return false;
+        this.menuBuilders.openEdge(anchor, instance ? { instance } : { group: group as Id });
+        return true;
+      }
+      case 'edge.autoHide': {
+        const g = group ? this.layout().nodes[group] : undefined;
+        if (g?.kind !== 'tabs' || !group) return false;
+        const r = this.act({ type: 'edge.autoHide', group, autoHide: !g.autoHide });
+        if (r.status === 'applied') afterPaint(this.activeWin(), () => (g.autoHide ? this.focusGroup(group) : this.edges.focusButton(group)));
+        return true;
+      }
+      case 'sheet.height': {
+        // The sheet's height menu, from inside it (hueco 43).
+        const handle = t.closest<HTMLElement>('[data-tsl="sheet"]')?.querySelector<HTMLElement>('[data-tsl="sheet-handle"]');
+        if (!handle) return false;
+        handle.click();
+        return true;
+      }
+      case 'panels.all':
+        if (!this.mobile.active) return false;
+        this.mobile.openAll(t);
+        return true;
       default:
-        // Edges and separate windows come with their rounds (`diseno.md`, 6).
         return false;
     }
   }
@@ -992,12 +1069,13 @@ export class DockView implements ViewCtx {
   /** Focus the first stop of a window: its empty state, or its first group or stack header. */
   focusFirst(surface: Surface = this.main): void {
     if (this.focusDockEmpty(surface)) return;
-    const stop = this.stacks.size || surface.root !== null ? this.stops(surface)[0] : undefined;
+    // Not a strip: focusing its button would peek a group the user did not ask for.
+    const stop = this.stacks.size || surface.root !== null ? this.stops(surface).find((x) => !('strip' in x)) : undefined;
     if (stop && 'stack' in stop) {
       this.stacks.get(stop.stack)?.focusHeader(stop.instance);
       return;
     }
-    if (stop) {
+    if (stop && 'group' in stop) {
       this.focusGroup(stop.group);
       return;
     }
@@ -1022,6 +1100,9 @@ export class DockView implements ViewCtx {
     for (const g of this.groups.values()) g.dispose();
     this.groups.clear();
     this.floats.dispose();
+    this.edges.dispose();
+    this.sheets.dispose();
+    this.mobile.dispose();
     this.separate.dispose();
     this.hosts.dispose();
     this.container.replaceChildren();

@@ -6,7 +6,7 @@ import type { DockState, Id, Instance, Layout, PanelNode, TabsNode } from '../mo
 import { activeLayout, checkTarget, type Target } from '../queries/targets.ts';
 import { isKnown } from '../queries/view.ts';
 import { allows, typeVersion } from '../registry.ts';
-import { attach, commit, defaultTarget, typeOfInstance, withInstance } from './ops.ts';
+import { attach, commit, defaultTarget, reveal, typeOfInstance, withInstance } from './ops.ts';
 import { reject, type Applied, type CommandOf, type Outcome } from './types.ts';
 
 function done(state: DockState, key: Applied['announce']['key'], params: Record<string, unknown>): Applied {
@@ -75,7 +75,8 @@ export function show(state: DockState, env: Env, c: CommandOf<'panel.show'>, at?
   }
   const g = d.need(p.parent);
   if (g.kind === 'tabs') d.setActive(g.id, c.instance);
-  const s = commit(state, env, d);
+  // In a closed sheet or an auto-hidden edge group, it comes into view (`diseno-presentaciones.md`, 7, hueco 26).
+  const s = reveal(commit(state, env, d), env, p.parent);
   const changed = s !== state || p.hidden;
   if (!changed && layout.active[p.parent] === c.instance) return done(s, 'panel.show', { instance: c.instance, group: p.parent });
   return done({ ...s, view: { ...s.view, activeGroup: g.kind === 'tabs' ? g.id : s.view.activeGroup } }, 'panel.show', {
@@ -138,7 +139,7 @@ export function activate(state: DockState, env: Env, c: CommandOf<'panel.activat
   if (g?.kind !== 'tabs') return reject('invalid');
   const d = new Draft(layout);
   d.setActive(g.id, c.instance);
-  const s = commit(state, env, d);
+  const s = reveal(commit(state, env, d), env, g.id);
   return done({ ...s, view: { ...s.view, activeGroup: g.id } }, 'panel.activate', { instance: c.instance, group: g.id });
 }
 

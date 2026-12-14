@@ -80,7 +80,14 @@ export type Place =
       /** Where its content came from, kept for «Dock» once it is floating again. */
       readonly origin?: FloatOrigin;
     } & WindowSpot)
-  | { readonly type: 'edge'; readonly side: EdgeSide }
+  | {
+      readonly type: 'edge';
+      readonly side: EdgeSide;
+      /** Thickness of the docked area, in CSS px; a quarter of the dock when omitted (`diseno-presentaciones.md`, 7, B). */
+      readonly size?: number;
+    }
+  /** Mobile sheet: its one child is a `sheet` node (`diseno-presentaciones.md`, 7, A). */
+  | { readonly type: 'sheet' }
   | {
       readonly type: 'nested';
       /** Instance whose panel hosts this nested dock. */

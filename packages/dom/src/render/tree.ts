@@ -30,6 +30,19 @@ export interface Pass {
   readonly regions: Set<HTMLElement>;
   /** Ids of other hidden texts in use (descriptions), kept like region names. */
   readonly labels: Set<string>;
+  /**
+   * Groups painted out of sight: a hidden group not peeking, a closed sheet.
+   * Their panels stay mounted and get the hidden notice (huecos 19 and 30).
+   */
+  readonly concealed: Set<Id>;
+}
+
+/** A group hidden in an edge: painted in its peek, not in the edge's docked tree. */
+export function hiddenInEdge(l: Layout, id: Id): boolean {
+  const n = l.nodes[id];
+  if (n?.kind !== 'tabs' || !n.autoHide) return false;
+  const r = l.nodes[rootOf(l, id) ?? ''];
+  return r?.kind === 'root' && r.place.type === 'edge';
 }
 
 /** Paint a node through the presentation's renderer. */
@@ -58,6 +71,7 @@ export function shownNode(v: DockView, l: Layout, id: Id): boolean {
   if (!n) return false;
   if (n.kind === 'panel') return !n.hidden && v.isKnown(n.instance);
   if (n.kind === 'tabs' && n.role === 'documents') return true;
+  if (hiddenInEdge(l, id)) return false;
   return 'children' in n && n.children.some((c) => shownNode(v, l, c));
 }
 
@@ -116,7 +130,7 @@ function builtin(p: Pass, id: Id): HTMLElement {
       }
       // A group maximized in a floating window covers every root (`diseno-presentaciones.md`, 5, 9).
       const cover = coveringGroup(s);
-      g.update(n as TabsNode, l, s, coveredBy(l, cover, id), cover === id, p.placed);
+      g.update(n as TabsNode, l, s, coveredBy(l, cover, id), cover === id, p.placed, p.concealed.has(id));
       return g.el;
     }
     case 'stack': {
@@ -149,6 +163,8 @@ function renderSplit(p: Pass, n: SplitNode): HTMLElement {
   const list: HTMLElement[] = [];
   let prev = -1;
   n.children.forEach((c, i) => {
+    // A group hidden in the edge lives in its peek (`views/edge.ts`).
+    if (hiddenInEdge(l, c)) return;
     const child = renderNode(p, c);
     const shown = shownNode(v, l, c);
     child.toggleAttribute('data-tsl-gone', !shown);

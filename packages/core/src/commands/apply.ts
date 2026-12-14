@@ -56,6 +56,7 @@ const REDUCERS: { readonly [T in Exclude<CommandType, DockHandled>]: Reducer<T> 
   'window.onTop': win.onTop,
   'edge.dock': win.dockEdge,
   'edge.autoHide': win.autoHide,
+  'edge.size': win.edgeSize,
   'edge.peek': win.peek,
   'sheet.height': win.sheetHeight,
   'grid.move': win.gridMove,

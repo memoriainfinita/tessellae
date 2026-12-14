@@ -50,7 +50,8 @@ export type Command =
   | { readonly type: 'window.screen'; readonly root: Id; readonly screen: string | null }
   | { readonly type: 'window.onTop'; readonly root: Id; readonly onTop: boolean }
   // Edges and sheet
-  | { readonly type: 'edge.dock'; readonly group: Id; readonly side: EdgeSide }
+  | { readonly type: 'edge.dock'; readonly group: Id; readonly side: EdgeSide; readonly autoHide?: boolean }
+  | { readonly type: 'edge.size'; readonly root: Id; readonly size: number }
   | { readonly type: 'edge.autoHide'; readonly group: Id; readonly autoHide: boolean }
   | { readonly type: 'edge.peek'; readonly group: Id | null }
   | { readonly type: 'sheet.height'; readonly sheet: Id; readonly height: SheetHeight }
@@ -138,6 +139,7 @@ export const COMMANDS: Readonly<Record<CommandType, CommandMeta>> = {
   'window.onTop': m(true, true, false),
   'edge.dock': m(true, true, false),
   'edge.autoHide': m(true, true, false),
+  'edge.size': m(true, true, false),
   'edge.peek': m(false, false, true),
   'sheet.height': m(false, false, true),
   'grid.move': m(true, true, false),

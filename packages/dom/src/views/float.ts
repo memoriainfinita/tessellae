@@ -311,7 +311,7 @@ export class Floats {
   /** Paint the floating roots of the layout, in a stable order. */
   paint(p: Pass, l: Layout, space: Space, shown: (id: Id) => boolean, covered: (id: Id) => boolean): HTMLElement[] {
     const v = this.v;
-    this.claims = new Map();
+    // Claims are cleared after `finish`: the edges claim theirs before this paint (`views/edge.ts`).
     const out: HTMLElement[] = [];
     for (const root of rootsOf(l)) {
       if (root.place.type !== 'floating') continue;
@@ -336,6 +336,7 @@ export class Floats {
       const c = this.claims.get(id);
       g.setWindow(c?.[0] ?? [], c?.[1] ?? [], c?.[2] ?? []);
     }
+    this.claims = new Map();
   }
 
   claim(group: Id, lead: readonly Element[], end: readonly Element[], last: readonly Element[]): void {

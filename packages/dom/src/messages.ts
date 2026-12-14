@@ -23,6 +23,8 @@ export interface NamedParams {
   readonly zone?: string;
   /** A floating or separate window, by its name. */
   readonly window?: string;
+  /** An edge, by the side it shows on. */
+  readonly edge?: Direction;
 }
 
 /** Physical direction words for a logical side, already resolved for the text direction. */
@@ -188,6 +190,47 @@ export interface Messages {
     readonly retry: () => string;
     readonly close: () => string;
   };
+  /** Panels in the edges (`diseno-presentaciones.md`, 7). `dir`: the side as it shows. */
+  readonly edge: {
+    /** Name of an edge's area, of its strip and of its «Move…» entries. */
+    readonly region: (dir: Direction) => string;
+    readonly section: () => string;
+    readonly dockTo: (dir: Direction) => string;
+    readonly hideIn: (dir: Direction) => string;
+    /** Check item of a group already in an edge. */
+    readonly hideInEdge: () => string;
+    readonly keep: (name: string) => string;
+    readonly hide: (name: string) => string;
+    /** The separator toward the centre. */
+    readonly separator: (dir: Direction) => string;
+    readonly pixels: (n: number, lang: string) => string;
+    readonly larger: () => string;
+    readonly smaller: () => string;
+    /** A command from a separate window went to the main window's edge (decision 10). */
+    readonly inMainEdge: (name: string, dir: Direction) => string;
+  };
+  /** Mobile sheets (`diseno-presentaciones.md`, 7, decisions 4 and 5). */
+  readonly sheet: {
+    readonly heightName: (h: 'peek' | 'half' | 'full') => string;
+    /** The handle's name: what it does and the height now. */
+    readonly handle: (h: 'peek' | 'half' | 'full') => string;
+    readonly close: (name: string) => string;
+    /** Said when a sheet opens. */
+    readonly opened: (name: string, h: 'peek' | 'half' | 'full') => string;
+    readonly closed: (name: string) => string;
+    readonly target: () => string;
+    readonly inSheet: (group: string) => string;
+  };
+  /** The mobile view (`diseno-presentaciones.md`, 7, decisions 2 and 3). */
+  readonly mobile: {
+    readonly more: (count: number, lang: string) => string;
+    readonly allPanels: () => string;
+    readonly recent: () => string;
+    readonly hidden: () => string;
+    readonly inSheet: () => string;
+    /** Name of the layout the dock makes for mobile widths (hueco 41). */
+    readonly layoutName: () => string;
+  };
   readonly unknownPanel: () => string;
   /** Number in the dock's language. */
   readonly percent: (value: number, lang: string) => string;
@@ -195,7 +238,10 @@ export interface Messages {
   readonly keyNames: Readonly<Record<string, string>>;
 }
 
-const sideWord: Record<Direction, string> = { left: 'left', right: 'right', above: 'above', below: 'below' };
+const EDGE_WORD: Record<Direction, string> = { left: 'Left', right: 'Right', above: 'Top', below: 'Bottom' };
+const SHEET_HEIGHT: Record<'peek' | 'half' | 'full', string> = { peek: 'Peek', half: 'Half', full: 'Full' };
+
+const sideWord: Record<Direction, string> ={ left: 'left', right: 'right', above: 'above', below: 'below' };
 
 const ANNOUNCE: Partial<Record<MessageKey, (p: NamedParams) => string>> = {
   'panel.open': (p) => `${p.panel} opened`,
@@ -223,6 +269,11 @@ const ANNOUNCE: Partial<Record<MessageKey, (p: NamedParams) => string>> = {
   'tabGroup.collapse': (p) => (p.value ? 'Tab group collapsed' : 'Tab group expanded'),
   'tabGroup.ungroup': () => 'Tabs ungrouped',
   'size.reset': () => 'Default size',
+  'edge.dock': (p) => (p.edge ? `${p.group} in the ${EDGE_WORD[p.edge].toLowerCase()} edge` : ''),
+  'edge.autoHide': (p) => (p.value ? `${p.group} hidden in the edge` : `${p.group} docked`),
+  'edge.size': (p) => `Edge ${p.value} pixels`,
+  // Said by the sheet view, which knows whether it opened, changed or closed (`views/sheet.ts`; decision 5).
+  'sheet.height': () => '',
   'size.equalize': () => 'Sizes equalized',
   'size.collapse': () => 'Collapsed',
   'size.expand': () => 'Expanded',
@@ -281,6 +332,7 @@ const COMMAND_NAMES: Readonly<Record<CommandType, string>> = {
   'window.onTop': 'always on top',
   'edge.dock': 'dock to edge',
   'edge.autoHide': 'auto hide',
+  'edge.size': 'edge size',
   'edge.peek': 'peek',
   'sheet.height': 'sheet height',
   'grid.move': 'move widget',
@@ -465,6 +517,37 @@ export const en: Messages = {
     retry: () => 'Try again',
     close: () => 'Close',
   },
+  edge: {
+    region: (dir) => `${EDGE_WORD[dir]} edge`,
+    section: () => 'Edge',
+    dockTo: (dir) => `Dock to the ${EDGE_WORD[dir].toLowerCase()} edge`,
+    hideIn: (dir) => `Hide in the ${EDGE_WORD[dir].toLowerCase()} edge`,
+    hideInEdge: () => 'Hide in the edge',
+    keep: (name) => `Keep ${name} docked`,
+    hide: (name) => `Hide ${name}`,
+    separator: (dir) => `Size of the ${EDGE_WORD[dir].toLowerCase()} edge`,
+    pixels: (n, lang) => `${new Intl.NumberFormat(lang).format(n)} pixels`,
+    larger: () => 'Larger',
+    smaller: () => 'Smaller',
+    inMainEdge: (name, dir) => `${name} in the ${EDGE_WORD[dir].toLowerCase()} edge of the main window`,
+  },
+  sheet: {
+    heightName: (h) => SHEET_HEIGHT[h],
+    handle: (h) => `Sheet height: ${SHEET_HEIGHT[h].toLowerCase()}`,
+    close: (name) => `Close ${name}`,
+    opened: (name, h) => `${name} sheet, ${SHEET_HEIGHT[h].toLowerCase()} height`,
+    closed: (name) => `${name} sheet closed`,
+    target: () => 'New sheet',
+    inSheet: (group) => `${group}, in a sheet`,
+  },
+  mobile: {
+    more: (count, lang) => `More (${new Intl.NumberFormat(lang).format(count)})`,
+    allPanels: () => 'All panels',
+    recent: () => 'Recent',
+    hidden: () => 'Hidden',
+    inSheet: () => 'In a sheet',
+    layoutName: () => 'Mobile',
+  },
   unknownPanel: () => 'Unknown panel',
   percent: (value, lang) => new Intl.NumberFormat(lang, { style: 'percent', maximumFractionDigits: 0 }).format(value),
   keyNames: {
@@ -485,6 +568,9 @@ export function withMessages(base: Messages, over: DeepPartial<Messages> | undef
     window: { ...base.window, ...over.window },
     separate: { ...base.separate, ...over.separate },
     failure: { ...base.failure, ...over.failure },
+    edge: { ...base.edge, ...over.edge },
+    sheet: { ...base.sheet, ...over.sheet },
+    mobile: { ...base.mobile, ...over.mobile },
     keyNames: { ...base.keyNames, ...over.keyNames },
   } as Messages;
 }

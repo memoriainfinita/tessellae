@@ -118,7 +118,7 @@ Aceptadas por mykl el 2026-12-13, todas con su recomendación. Los puntos 10, 11
    - En ese ancho, el botón «2 more» ocupa 62 px, y la lista de pestañas se queda con 14
    - De la pestaña con foco se ven 14 de sus 110 px
    - La prueba comprueba que no hay desbordamiento horizontal y que la pestaña con foco se ve en parte
-   - Por debajo de 600 px manda la disposición de móvil del PRD, que llega en la tercera ronda
+   - Por debajo de 600 px manda la disposición de móvil del PRD, que llega en la cuarta ronda (sección 7)
 
    Recomendación: arreglar el punto 10 y, en zonas, nada más
 9. Arreglado al medir el punto 8; fallo anterior a esta ronda y de todas las presentaciones:
@@ -326,7 +326,7 @@ Revisión del diseño contra el PRD entero, `spec.md` y `spec-dom.md`, pedida po
 16. Atajos: `window.dock` entra en el mapa de atajos sin combinación de serie, para que el usuario le ponga una en el editor (`prd.md`, Teclado). Recomendación: así
 17. Dentro de una flotante manda su presentación: en zonas, división libre dentro de la ventana; en la fija, nada se mueve dentro. Recomendación: así
 18. Ensayo: la flotante de fábrica lleva el panel de vídeo o el iframe, y una prueba comprueba que no se recarga al flotar ni al acoplar donde hay `moveBefore()` (`prd.md`, App de ensayo). Recomendación: así
-19. Flotantes en la vista de móvil (por debajo de 600 px): con la ronda 3, junto a la hoja. Recomendación: así
+19. Flotantes en la vista de móvil (por debajo de 600 px): con la ronda 4, junto a la hoja (sección 7, punto 11). Recomendación: así
 
 ### Archivos
 
@@ -749,3 +749,332 @@ Aceptadas por mykl el 2026-12-14, todas con su recomendación.
 10. Un panel que se crea por primera vez dentro de una ventana aparte espera una microtarea, para que su anfitrión ya esté en el documento de la ventana (hueco 13). Recomendación: así
 11. Ventana en la que se anuncia y a la que van los atajos: la del menú abierto; si no hay, la que tiene el foco; si no, la última en la que se actuó. Recomendación: así
 12. De la regla del hueco 11, importar no tiene prueba propia en la capa DOM: va por el mismo camino que restablecer y cambiar de disposición, que sí la tienen, y el núcleo la prueba. Recomendación: así
+
+## 7. Cuarta ronda: borde, hoja y móvil
+
+Diseño propuesto el 2026-12-14, revisado dos veces contra el PRD (46 huecos) y aprobado entero por mykl ese día, con el cambio E en el PRD. Cada decisión lleva su recomendación.
+
+### Lo que ya fijan PRD, spec, lienzo, pruebas y núcleo
+
+- PRD:
+  - Presentaciones: «Vista de móvil, con pestañas y hojas»; cualquier presentación puede permitir flotantes y paneles en el borde
+  - Paneles en el borde: grupos acoplados y grupos que se esconden; en la tira, cada grupo es un botón con `aria-expanded`; el asomado es un `<dialog popover>`; asoman con clic o con el foco; asomar al pasar el ratón es opción del usuario con retardo, cumple WCAG 1.4.13 y nunca es la única forma
+  - Hoja de móvil: `<dialog popover>` con botón de cerrar visible; atrás de Android y Escape la cierran; sus alturas también como órdenes con nombre
+  - Disposiciones: una activa por anchura; por debajo de 600 px CSS, vista de móvil; con el zoom alto se llega a ella
+  - Principios: objetivos táctiles amplios; la vista de móvil mantiene visible el elemento con foco (WCAG 2.4.11 y 1.4.10)
+- `spec.md`:
+  - Anchuras de serie medidas en el contenedor del dock: compacta por debajo de 600 (vista de móvil), media hasta 839, ancha desde 840 (3)
+  - Órdenes: acoplar al borde, esconder en el borde, asomar; hoja: cambiar de altura (4)
+- `spec-dom.md`, Panel en el borde y hoja de móvil:
+  - Al recibir el foco, el panel asoma y el foco se queda en el botón; Tab o Intro entran en el panel
+  - Escape y atrás llegan por CloseWatcher; atrás no llega como tecla
+  - Solo un `<dialog>` puede impedir el cierre, y solo si se abrió con un gesto
+- Lienzo, tabla «Flotantes y móvil»:
+  - Panel en el borde: tira con un botón por grupo (texto vertical en los lados); el asomado con su nombre, «Keep … docked» y «Hide …»
+  - Menú de mover, sección «Layout»: «Left edge of the layout», «Bottom of the layout», «Hide in the edge»
+  - Hoja: asa que es un botón («Sheet height: half»); arrastrarla cambia la altura; activarla abre «Full», «Half», «Peek» como `menuitemradio`; título y cerrar de 44 × 44. La hoja dibujada tapa la barra de pestañas
+- Lienzo, tabla «Vista de móvil»:
+  - Barra arriba con el título del panel (`h2`) y su menú; un panel por pantalla; abajo, pestañas de 56 px de alto y «More (4)»
+  - «More» abre una hoja «All panels» con buscador y lista (`listbox`), con marcas «Recent» y «Hidden». Esa hoja deja a la vista la barra de pestañas
+- `pruebas.md`:
+  - 8 y 15: umbrales táctiles (pulsación larga por `contextmenu`, arrastre tras 350 ms quieto)
+  - 11: en Chrome 157 de Android, atrás cierra las cuatro hojas probadas sin pedir activación; el popover no da `cancel`; los `<dialog>` meten el foco al abrir; el foco devuelto a `body` TalkBack lo lee «Unlabelled»; las hojas que no mueven el foco se abren y cierran en silencio
+- `investigacion.md`, Panel en el borde y hoja de móvil: `popover="auto"` se cierra al pulsar fuera; un arrastre que empieza en una lista desplazada mueve la lista; nada publicado sobre anunciar las alturas
+- `pruebas.md`, 19, hecha para este diseño en escritorio (Chrome 158, Firefox 155 y WebKit 26.6 de Playwright, que no es Safari):
+  - Panel `popover="auto"` y menú `popover="manual"` fuera de él, como los del dock (`menu/menu.ts`): pulsar en el menú cierra el panel
+  - Menú `popover="auto"` sin `source`: abrirlo cierra el panel; con `showPopover({ source })` sigue abierto
+  - Panel `popover="manual"` con un `CloseWatcher` propio: el menú no lo cierra y Escape sí
+  - Android no está medido con esta combinación
+- Lienzo, tabla «Preferencias del usuario»: «Show edge panels on hover» y su retardo en segundos, en la ventana de preferencias, que se construye en el paso 5 (`diseno.md`, 6). Su nota dice que con teclado el panel del borde se abre con Intro; `spec-dom.md` fijó después que asome con el foco
+- Ya en el núcleo:
+  - Raíz `edge` con `side`, una por lado (`r:edge.<side>`), con división o pestañas dentro; `autoHide` en el grupo; `view.peek`, que no se guarda
+  - `edge.dock`, `edge.autoHide`, `edge.peek`; `dock.measure` para las raíces del borde
+  - Nodo `sheet` con `height` (`closed`, `peek`, `half`, `full`) y `sheet.height`; la matriz de serie solo admite `sheet` bajo una raíz, y no hay sitio de raíz para hojas
+  - `visiblePanels` no cuenta una hoja cerrada ni un grupo escondido sin asomar
+  - Preferencias `peekOnHover` (falsa) y `peekDelay` (500 ms)
+  - `edge.dock` con Alt+Mayús+B (`Dock+KeyB`)
+  - Sin presentación de móvil: con ninguna disposición declarada para `compact`, se usa la primera; el ensayo declara su disposición libre para las tres anchuras
+- Capa DOM: los destinos `edge` solo se pintan si la vista tiene el sitio `edge`, que hoy no se da
+
+### Decisiones que cambian algo ya aceptado
+
+A. Hojas como raíces:
+   - Sitio de raíz nuevo, `{ type: 'sheet' }`, con un nodo `sheet` dentro y un grupo de pestañas en él. En la disposición de fábrica, `sheets: [{ node, height? }]`, con id `r:sheet.<n>`
+   - Destino nuevo `{ kind: 'sheet' }`: lleva un panel o un grupo a una hoja nueva
+   - Una sola hoja abierta: `sheet.height` a otra altura que `closed` cierra las demás en el mismo paso
+   - La limpieza quita la hoja que se queda sin paneles, como hoy
+   - Solo en presentaciones con `sheets: true` (bandera nueva, como `edges`); de serie, la de móvil
+   - La matriz de serie sigue admitiendo `sheet` bajo una raíz, pero solo bajo una raíz `sheet`: deja de poder ser lo de arriba de la principal o de una flotante
+   - Campo opcional: no cambia la versión del formato
+
+   Recomendación: así
+B. Grosor del borde:
+   - El núcleo no guarda cuánto mide un borde acoplado. Sitio `edge` con `size` opcional, en px CSS; sin él, un cuarto del dock en ese eje, sin bajar de `dock.minSpace` de lo que tiene
+   - `size.grow`, `size.shrink` y `size.reset` aceptan la raíz del borde; orden nueva `edge.size` para el arrastre de su separador, en el historial
+   - El asomado de los grupos escondidos usa el mismo `size`
+
+   Recomendación: así
+C. Esconder en un paso: `edge.dock` con `autoHide` opcional, para que «Hide in the edge» desde fuera del borde sea un solo paso del historial. Recomendación: así
+D. Disposición de móvil de serie:
+   - `WidthClass` con `mobile` opcional; de serie, `compact` la lleva
+   - En una anchura `mobile` sin disposición de fábrica declarada, el dock crea una de fábrica, `tsl:mobile`, a partir de la disposición de serie de la anchura siguiente: todos sus paneles, en orden de lectura (`readingOrder`), en las pestañas de la principal, con presentación `mobile`. Los de flotantes, bordes y ventanas aparte entran también; los docks anidados siguen en su panel
+   - Un tipo cuyos `containers` no admiten pestañas no puede ir ahí: queda oculto, y «All panels» lo lista desactivado, con el motivo «Not available in this layout»
+   - Versión: la de la disposición de la que sale, para que «Restablecer» y las migraciones funcionen igual que con las de la app
+   - Si la app declara una disposición para esa anchura, manda la de la app, sea de la presentación que sea
+   - Hoy `defaultLayoutFor` cae en la primera disposición: deja de pasar en las anchuras `mobile`
+
+   Recomendación: así. Alternativa real: obligar a la app a dar la de móvil; se pierde que una app sin ella funcione en un móvil
+E. `popover="manual"` en lugar de `<dialog popover>` a secas:
+   - El PRD (Paneles en el borde; Hoja de móvil), `spec-dom.md` e `investigacion.md` dicen `<dialog popover>`, que es `popover="auto"`
+   - Con `auto`, pulsar en un menú del dock abierto desde el panel lo cierra, y abrir un `popover="auto"` de la app colgado de `body` también (`pruebas.md`, 19)
+   - Propuesta: `<dialog popover="manual">` con un `CloseWatcher` propio, para el asomado y para la hoja. Escape y atrás llegan por el `CloseWatcher`; el clic fuera lo mira el dock, que no cuenta como fuera lo que salió del panel (menús, globos). Sin `CloseWatcher`, Escape por teclado
+   - Cambia el texto del PRD y de `spec-dom.md` en esos dos sitios
+   - En `spec-dom.md` se corrige además «Solo un `<dialog>` puede impedir el cierre»: en la prueba 11, el `<div>` con `CloseWatcher` también da `cancel` cancelable tras un toque. Queda: solo un `<dialog>` o un `CloseWatcher`, y solo si se abrió con un gesto
+
+   Recomendación: así
+F. Arreglos de referencias: la sección 2, decisión 8, dice que la vista de móvil «llega en la tercera ronda», y la sección 5, punto 19, «con la ronda 3»: pasan a la cuarta. Recomendación: así
+
+### Decisiones
+
+1. Presentación `mobilePresentation` (`id: 'mobile'`):
+   - Contenedores: la principal, un grupo de pestañas; las hojas, un grupo de pestañas. Sin división, rejilla ni acordeón; sin `beside`
+   - `floating`, `edges` y `windows` falsos de serie; la app puede darle reglas propias con ellos (PRD, Presentaciones)
+   - Sin maximizar ni modo enfoque: el panel ya ocupa la pantalla. Sin órdenes de tamaño
+   - La app la usa también en sus disposiciones de fábrica para `compact`
+
+   Recomendación: así
+2. Pintado de la vista de móvil (lienzo, «Vista de móvil»):
+   - Arriba, barra con el título del panel activo (`h2`) y su botón de menú de 44 × 44, que es el menú de pestaña de siempre, con lo que la presentación permite
+   - Abajo, la barra de pestañas (cabecera `block-end`), de 56 px, con `tablist`, flechas, Inicio y Fin como en las demás
+   - Caben tantas pestañas como permite un ancho mínimo de 72 px cada una, y una casilla más para «More (N)». La activa siempre se ve: si va más allá, ocupa la última casilla
+   - Pulsación larga en una pestaña: su menú, con los umbrales de `spec-dom.md`, 6. Arrastrar una pestaña la reordena en la barra; a una hoja se pasa por el menú
+   - Clase de anchura `mobile` también en el atributo del contenedor (`data-tsl-width`), para el CSS de la app
+
+   Recomendación: así
+3. «More (N)», hoja «All panels» (lienzo, «Vista de móvil»):
+   - Hoja propia del dock, no de la disposición, con buscador y `listbox`. Se pone encima de la hoja abierta sin cambiar su altura; no cuenta para la regla de una sola hoja (decisión A)
+   - Lista los paneles que no están en la barra: los de la barra que no caben, los de las hojas y los ocultos, marcados «Recent» y «Hidden» como en el lienzo
+   - Elegir uno lo activa donde está, abriendo su hoja, o lo muestra si estaba oculto
+   - N cuenta esos paneles
+
+   Recomendación: así
+4. Hoja (decisión A):
+   - `<dialog popover="manual">` con un `CloseWatcher` propio (decisión E)
+   - Cerrar es `sheet.height` a `closed`: los paneles se quedan en la hoja. Como nada se pierde, el dock no impide el cierre; solo lo hace si la app rechaza la orden (hueco 15)
+   - Encima de la barra de pestañas, como la hoja «All panels» del lienzo y no como la hoja dibujada en «Flotantes y móvil»: las pestañas siguen a la vista y se puede cambiar de panel sin cerrarla
+   - Alturas: `peek`, el asa y la fila del título; `half`, la mitad del espacio entre la barra de arriba y la de abajo; `full`, todo ese espacio
+   - Con `peek` y `half`, el panel de la principal se encoge al espacio que queda, para que lo que tiene el foco no quede tapado (WCAG 2.4.11). Con `full`, solo el panel de la principal queda `inert`: la barra de arriba y la de pestañas siguen a la vista y se usan
+   - Asa: botón con su altura en el nombre («Sheet height: half») que abre «Full», «Half», «Peek» como `menuitemradio`. Arrastrarla, con `touch-action: none`, cambia la altura y al soltar se queda en la más cercana; por debajo de `peek`, se cierra. Solo el asa arrastra: el contenido se desplaza sin mover la hoja
+   - Fila de título: nombre del panel activo y cerrar, de 44 × 44. Con varios paneles, su tira de pestañas debajo
+   - Abrir una hoja cerrada (desde «All panels», o mostrando uno de sus paneles): a `half`
+   - Con reducir movimiento, los cambios de altura sin transición; en colores forzados, borde de la hoja y del asa
+
+   Recomendación: así
+5. Foco y anuncios de la hoja (`pruebas.md`, 11):
+   - Al abrir, el foco va al asa, cuyo nombre dice la altura, y se anuncia «Notes sheet, half height». El `<dialog>` lleva el nombre de su panel
+   - Al cerrar, el foco vuelve a lo que la abrió (la pestaña, «More», el menú); si ya no existe, a la pestaña activa de la principal. Nunca a `body`
+   - Cada cambio de altura se anuncia («Sheet height: full»)
+
+   Recomendación: así
+6. Borde acoplado (decisiones B y C):
+   - Cuatro áreas alrededor de la principal. Los lados `inline` van de arriba abajo; los `block`, solo a lo ancho del centro, entre los dos laterales
+   - Un borde sin grupos no ocupa nada. Con grupos acoplados, su área mide `size`, con un separador hacia el centro que se mueve como los demás (flechas, Inicio, Fin, arrastre)
+   - Dentro, la presentación de la principal, como en las flotantes (sección 5, punto 17). Varios grupos en el mismo borde, en división a lo largo del borde
+   - Cada área es una región con nombre («Left edge», con el lado según `dir`)
+
+   Recomendación: así
+7. Tira y asomado de los grupos escondidos:
+   - La tira sale en el borde solo si tiene grupos escondidos: `toolbar` con nombre («Bottom edge») y `aria-orientation` vertical en los laterales, con texto vertical (lienzo)
+   - Un botón por grupo, con `aria-expanded`, con el nombre de su panel activo; si el grupo tiene más, «Outline and 2 more»
+   - Asomado: `<dialog popover="manual">` con `CloseWatcher` (decisión E), pegado a la tira y encima de la principal, sin mover nada. Cabecera con el nombre, «Keep Outline docked» (`edge.autoHide` falso) y «Hide Outline» (`edge.peek` a nada)
+   - Abre con clic o con el foco en el botón: el foco se queda en el botón, y Tab o Intro entran en el panel (`spec-dom.md`). Pasar a otro botón de la tira cambia el asomado
+   - Se cierra con Escape (el foco vuelve a su botón), con un clic fuera de él y de lo que salió de él (menús, globos), o cuando el foco sale del botón y del panel
+   - Al pasar el ratón, solo con `peekOnHover`, tras `peekDelay`. Cumple 1.4.13: el puntero puede entrar en el panel, que sigue abierto hasta que el puntero sale de los dos o se descarta
+   - Con reducir movimiento, sin transición; en colores forzados, el botón asomado con borde
+
+   Recomendación: así
+8. Llegar al borde, sin arrastrar:
+   - En «Move…», sección «Edge»: «Dock to the left edge» y los demás lados permitidos (`edge.dock`), y «Hide in the left edge» y los demás (`edge.dock` con `autoHide`). Las entradas de lado de toda la disposición («Left of the layout») siguen como están: son otra cosa, una división en la principal
+   - En el menú de un grupo que ya está en un borde: «Hide in the edge» como casilla (`edge.autoHide`)
+   - Alt+Mayús+B abre esos lados como submenú, porque la orden necesita un lado
+   - `edge.autoHide` entra en el mapa de atajos sin combinación, como `window.dock`
+
+   Recomendación: así
+9. Arrastre al borde:
+   - Mientras se arrastra en una presentación con `edges: true`, una franja de 8 px en cada lado permitido del dock, como dockview (`investigacion.md`, Funciones de dockview-enterprise); soltar ahí es `edge.dock`
+   - La brújula de los bordes de la raíz no cambia: sigue dando los lados de la disposición
+
+   Recomendación: así
+10. Borde desde una ventana aparte (sección 6, hueco 18): los bordes son de la principal. «Dock to…» o «Hide in…» sobre un grupo de una ventana aparte lo lleva al borde de la principal y lo anuncia («Meters in the left edge of the main window»). Recomendación: así
+11. Flotantes y ventana aparte en la vista de móvil (sección 5, punto 19; sección 6, punto 16): con las banderas de la presentación, falsas de serie (punto 1). Si la app las activa, funcionan como en las demás presentaciones. Recomendación: así
+12. Ventana aparte estrecha (sección 6, hueco 17): sin cambios. Su disposición la sigue eligiendo la anchura del dock principal; la vista de móvil no se aplica dentro de ella. Recomendación: así
+13. Ensayo:
+   - Disposición de fábrica para `compact` con la presentación de móvil y una hoja, y la libre solo para `medium` y `expanded`
+   - En la libre, un grupo acoplado abajo y uno escondido a la derecha
+
+   Recomendación: así
+14. Pruebas en la batería, en los tres navegadores con axe-core:
+   - Borde: acoplar, esconder, asomar por clic, foco y ratón con la preferencia, 1.4.13, Escape, clic fuera y menús desde el asomado sin cerrarlo; tamaño por separador y teclado; anuncios
+   - Hoja: abrir, alturas por menú y por arrastre, cerrar con el botón y Escape, foco devuelto con nombre, una sola abierta, `inert` con `full`, principal encogida con `half`
+   - Vista de móvil: disposición creada (decisión D), barra, «More» y «All panels», paso por la anchura con el zoom
+   - Reducir movimiento y colores forzados
+
+   Recomendación: así
+15. Pruebas aisladas en el Xiaomi, que piden el visto bueno de mykl antes, por el móvil y el sonido de TalkBack:
+   - `<dialog popover="manual">` con `CloseWatcher` propio (decisión E), que la prueba 11 no midió: atrás la cierra, el foco va al asa y vuelve con nombre, y lo que dice TalkBack al abrir y al cerrar
+   - La app rechaza el cierre y se pulsa atrás otra vez, abierta con gesto y sin él (hueco 15)
+   - Arrastre real con el dedo: asa de la hoja y pestañas de la barra
+   - Abrir la hoja con el doble toque de TalkBack, foco devuelto al botón de abrir, y el gesto atrás de TalkBack (`pruebas.md`, 11, falta)
+   - `CloseWatcher` y atrás en Firefox de Android
+   - Si la pulsación larga sigue el ajuste «retardo de mantener pulsado» (`spec-dom.md`, 6)
+   - `window.open` como pestaña en Chrome de Android, con la ventana aparte activada en la vista de móvil (sección 6, hueco 19)
+
+   Recomendación: así
+
+### Huecos cerrados al revisar contra el PRD
+
+Revisión del diseño contra el PRD entero, `spec.md` y `spec-dom.md`, hecha el 2026-12-14 al escribirlo.
+
+1. Estado vacío (`prd.md`, Grupos): la vista de móvil sin paneles muestra el estado vacío del dock con su orden de abrir paneles, y la barra sin pestañas. Recomendación: así
+2. Cambiar de anchura con una hoja abierta o un asomado: el asomado se cierra (`view.peek` no se guarda); la altura de la hoja es de su disposición y vuelve con ella. Recomendación: así
+3. Permisos del tipo (`prd.md`, Modelo): el permiso `edge` ya se aplica (`dock.test.ts`). Para las hojas vale `containers`: un destino dentro de una hoja pide `tabs` y `sheet` (`queries/targets.ts`, `wheres`), así que un tipo que declara `containers` sin `sheet` no entra en hojas y «Move…» no se lo ofrece; un tipo sin `containers` entra. Recomendación: así
+4. Paneles en el borde con la disposición bloqueada: asomar sigue (`edge.peek` se permite bloqueada); acoplar, esconder y cambiar el grosor no. Cambiar la altura de una hoja sí, como asomar. Recomendación: así
+5. F6 (`spec-dom.md`, 11): recorre las áreas acopladas del borde como grupos, la tira como una parada y, si hay hoja abierta, su grupo después de la principal. Con un asomado abierto, entra en él. Recomendación: así
+6. Impresión (`prd.md`, Impresión): los paneles de los bordes acoplados y de las hojas abiertas se imprimen; los escondidos y las hojas cerradas, no, como los ocultos. Recomendación: así
+7. Derecha a izquierda (`spec-dom.md`, 7): los lados `inline` siguen `dir`; la tira lateral con texto vertical gira según el lado; el nombre de las regiones dice el lado que se ve. Recomendación: así
+8. Atributo estable para pruebas (`prd.md`, Para la app): `data-tsl="edge"` con el lado, `data-tsl="sheet"` y `data-tsl="edge-strip"` (decisión al construir 1; `strip` ya es la franja de una división plegada). Recomendación: así
+9. Idioma: textos nuevos en `messages.ts` («More (N)» con `Intl.PluralRules`), en el catálogo inglés. Recomendación: así
+10. Asomar al pasar el ratón (`prd.md`, Paneles en el borde; Preferencias del usuario): funciona en esta ronda con `peekOnHover` y `peekDelay`, que la app pone de serie y cambia con `prefs.set`. La casilla y el retardo para el usuario llegan con la ventana de preferencias del paso 5 (`diseno.md`, 6), como en el lienzo. Recomendación: así
+11. Nota del lienzo «Preferencias del usuario» («con teclado, el panel del borde se abre siempre con Intro»): manda `spec-dom.md`, que es posterior (asoma con el foco; Intro entra). Recomendación: corregir la nota del lienzo al construir
+12. Control por voz (`prd.md`, Principios; WCAG 2.5.3): los botones de la tira, las pestañas de la barra y «More (N)» tienen como nombre su texto visible, sin `aria-label` distinto. Recomendación: así
+13. Botones de solo icono (`prd.md`, Principios): asa, cerrar de la hoja, menú de la barra de arriba, «Keep … docked» y «Hide …» del asomado, con nombre que se puede decir y el tooltip de 1.4.13, como los demás. Recomendación: así
+14. Tamaño sin arrastrar, con un solo puntero (WCAG 2.5.7): el grosor del borde, con «Size» del menú del grupo (decisión B); la altura de la hoja, con el menú del asa. Recomendación: así
+15. Interceptar órdenes (`prd.md`, Para la app), con `sheet.height` a `closed` y `edge.peek` a nada:
+   - En el `cancel` del `CloseWatcher`, el dock comprueba la orden con `dock.check`. Si la app la rechazaría y el evento es cancelable (hubo activación, `pruebas.md`, 11), `preventDefault()` y el `CloseWatcher` sigue
+   - Si no es cancelable, el cierre sigue, la orden se rechaza, la hoja o el asomado siguen abiertos y el dock crea un `CloseWatcher` nuevo. Uno creado sin activación puede no recoger el siguiente atrás, que entonces saldría de la página: se comprueba en el Xiaomi (punto 15)
+
+   Recomendación: así
+16. Atajos (`prd.md`, Teclado): `aria-keyshortcuts` en los botones de la tira y en las pestañas de la barra cuando tengan atajo, como en las demás pestañas. Recomendación: así
+17. Zoom y texto ampliado (`prd.md`, Principios): las barras de arriba y de abajo, la fila de título de la hoja y la tira crecen con el texto, sin alturas fijas; las alturas de la hoja se miden en cada cambio. Recomendación: así
+18. Atajo propio por panel en el borde (`investigacion.md`, Valoración: «tecla propia por panel, como Alt+número»): ya lo da «ir a la pestaña N» y el editor de atajos; nada nuevo. Recomendación: así
+19. Avisos de visible y oculto (`prd.md`, Modelo): los paneles de una hoja cerrada y de un grupo escondido sin asomar reciben el aviso de oculto y quedan sin pintar (`content-visibility: hidden`), montados; al abrir o asomar, el de visible. Sale de `visiblePanels`, que ya no los cuenta. Recomendación: así
+20. Desbordamiento de pestañas (`prd.md`, Pestañas): la barra de abajo usa siempre «More», porque varias filas o el desplazamiento no caben al alcance del pulgar; la preferencia del usuario vale para las tiras de las hojas y del borde. Recomendación: así
+21. Pestañas fijadas y grupos de pestañas en la barra de abajo: las fijadas, primero en la misma fila; los grupos de pestañas se conservan en el modelo y en la barra salen sus pestañas sin el grupo, con su nombre en la descripción accesible. Recomendación: así
+22. Separador del borde acoplado (`prd.md`, Separadores): el mismo de siempre, con su menú (más, menos, tamaño de serie y plegar), en vivo o al soltar según la preferencia. Plegar, con Intro o desde el menú, es esconder en el borde (`edge.autoHide`); con el puntero grueso, zona de agarre de 24 px (`spec-dom.md`, Separador). Recomendación: así
+23. Docks anidados en la vista de móvil: con la ronda 6, como en la sección 6, hueco 21. Recomendación: así
+
+Segunda revisión, pedida por mykl el 2026-12-14 antes de aprobar, con el PRD leído línea a línea:
+
+24. Orden de lectura y F6 en el núcleo (`prd.md`, Modelo: vecinos y orden de lectura desde el modelo):
+   - `readingOrder` ya pone los bordes alrededor de la principal (`ROOT_ORDER` en `queries/view.ts`), pero cuenta los grupos escondidos sin asomar y no conoce las hojas
+   - Cambio del núcleo: los grupos escondidos solo cuentan si están asomados; las hojas abiertas van justo después de la principal; las cerradas no cuentan
+   - La tira es una parada de F6 de la capa DOM, no un grupo (hueco 5)
+
+   Recomendación: así
+25. Tamaño del borde y espacio de la principal (`prd.md`, Modelo: tamaño de serie, mínimo y máximo; reparto del espacio):
+   - `size` nunca deja a la principal por debajo de su mínimo (`dock.minSpace`) ni al borde por debajo del suyo; si no caben los dos, manda el mínimo de la principal y el borde mide lo que queda
+   - Arrastrar el separador por debajo del mínimo del borde se para en el mínimo; esconderlo es plegar (hueco 22)
+   - Acoplar un grupo a un borde quita el espacio a la principal, no a los otros bordes
+
+   Recomendación: así
+26. Mostrar o activar un panel de un grupo escondido (`prd.md`, Modelo: sitio del oculto recordado): `panel.show` y `panel.activate` lo asoman (`view.peek`), igual que mostrar uno de una hoja cerrada la abre (punto 4). Si no, «Open panel» lo dejaría sin ver. Recomendación: así
+27. Hoja o grupo escondido con todos sus paneles ocultos (`prd.md`, Cerrar y ocultar):
+   - La hoja pasa a `closed`, y el foco va según el punto 5
+   - El botón del grupo escondido sale de la tira; el área acoplada sin nada que mostrar no ocupa sitio, como en la sección 2, decisión 4
+   - Los dos conservan su sitio y vuelven al mostrar un panel
+
+   Recomendación: así
+28. Cabeceras con lo de la app (`prd.md`, Modelo: hueco en la cabecera de cada pila): la barra de arriba de la vista de móvil, la fila de título de la hoja y la cabecera del asomado llevan el hueco de `headerActions` de su grupo. El asomado muestra la cabecera de su grupo, con sus pestañas si tiene varias, y añade «Keep … docked» y «Hide …» (corrige el punto 7, que solo nombraba el nombre). Recomendación: así
+29. Contenido creado la primera vez que se muestra (`prd.md`, Modelo): el de un grupo escondido se crea al asomar por primera vez; el de una hoja cerrada, al abrirla. Recomendación: así
+30. Abrir, cerrar y asomar no mueven anfitriones: el `<dialog>` está en su sitio y solo cambia su `popover`. Lo único que mueve es pasar un panel a una hoja o a un borde, con `moveBefore()` donde exista, sin recargar iframes (`prd.md`, Ventana aparte: no se recargan dentro de la misma ventana). Recomendación: así
+31. Orden del foco con el asomado abierto (`prd.md`, Principios: teclado sin trampas): el `<dialog>` del asomado va en el DOM justo después de su botón, para que Tab pase del botón al panel y del panel al botón siguiente de la tira. La capa superior no cambia el orden del DOM. Recomendación: así
+32. Menú del botón de la tira (`prd.md`, Pestañas: menú con Mayús F10, tecla de menú, clic derecho y pulsación larga): abre el menú de su grupo. Arrastrar el botón mueve el grupo entero, como su cabecera (`prd.md`, Arrastre: mover un grupo entero). Recomendación: así
+33. Nombres en la tira, en la barra de arriba y en las listas (`prd.md`, Pestañas; Anuncios e idiomas):
+   - Nombres largos recortados según la dirección del texto, con el nombre entero en el nombre accesible y en el tooltip; el título de la barra de arriba salta de línea en lugar de cortarse
+   - Nombres de la app en `<span dir="auto" lang="…">`, también en la tira, la fila de título de la hoja y «All panels»
+   - Decoraciones (icono, modificado, aviso) en la tira y en la barra de abajo, también en el nombre o la descripción accesible; el botón de un grupo escondido lleva la marca si la lleva alguno de sus paneles
+
+   Recomendación: así
+34. Anuncios (`prd.md`, Principios: toda acción de puntero se anuncia): acoplar, esconder, cambiar el grosor y la altura se anuncian con sus claves de `messages.ts`. Asomar no se anuncia: lo dice `aria-expanded` del botón y el foco, y anunciarlo en cada paso de foco por la tira sería ruido. Recomendación: así
+35. Colores forzados (`spec-dom.md`, 8): la pestaña activa de la barra de abajo, que el lienzo marca con sombra, va con borde; también «More» abierto y el botón asomado. Anillo de foco de 2.4.13 en la tira, el asa y las dos barras (`spec-dom.md`, 4). Recomendación: así
+36. Puntero grueso (`prd.md`, Principios: objetivos táctiles amplios): con `pointer: coarse`, la tira mide 44 px de grosor y sus botones 44 de largo como mínimo; las barras de la vista de móvil ya lo cumplen (56 y 44). Recomendación: así
+37. Asa de la hoja y umbrales táctiles (`spec-dom.md`, 6): el asa no espera los 350 ms quieta, porque no compite con el desplazamiento (tiene `touch-action: none`); arrastra al moverse 8 px con el dedo y 4 con ratón o lápiz, como los separadores. Recomendación: así
+38. Cabecera del grupo en la vista de móvil (`prd.md`, Pestañas: cabecera arriba, abajo, al inicio o al fin): la de la principal es siempre la barra de abajo y la de las hojas va arriba; `group.header` y `group.singleTab` se rechazan en la presentación de móvil, con su motivo en el menú. Recomendación: así
+39. Maximizar con bordes (`prd.md`, Grupos): sin cambios en el núcleo. `coveredBy` tapa los otros grupos de la raíz del maximizado; los bordes, que son otras raíces, siguen a la vista y sus grupos escondidos pueden asomar encima. Recomendación: así
+40. Atenuar los grupos sin foco (`prd.md`, Grupos): también los de los bordes y las hojas. Recomendación: así
+41. Disposición creada para móvil (decisión D) y disposiciones (`prd.md`, Disposiciones):
+   - Su nombre visible, «Mobile», sale de `messages.ts`
+   - Los paneles desconocidos de la disposición de origen entran conservados, como en cualquier disposición
+   - El guardado parcial que no encaja (una hoja o un borde que ya no existe) sigue la regla de `spec.md`, 3: a su grupo, al antepasado más cercano o adonde van los nuevos
+
+   Recomendación: así
+42. Historial (`prd.md`, Disposiciones): asomar y la altura de la hoja no entran en el historial (`edge.peek` y `sheet.height`, ya así en el núcleo); la altura sí se guarda. Acoplar, esconder, el grosor y pasar a una hoja sí entran. Recomendación: así
+43. Atajos (`prd.md`, Teclado): `sheet.height` y abrir «All panels» entran en el mapa de atajos sin combinación, como `edge.autoHide`. Recomendación: así
+44. «Open in…» con algo de fuera (`prd.md`, Arrastre: «abrir aquí»): ofrece también los bordes y una hoja nueva, donde la presentación los permite; las franjas de 8 px del punto 9 también reciben lo que se arrastra desde fuera. Recomendación: así
+45. Temas e iconos (`prd.md`, Temas; `spec-dom.md`, 8): las piezas nuevas con variables `--tsl-*`; el asa, «More», «Keep … docked» y «Hide …» entran en `dockIcons`. Recomendación: así
+46. iOS y Safari (`prd.md`, Principios: VoiceOver de iOS, Safari): Safari sin probar. `CloseWatcher` recoge también el gesto de escape de VoiceOver en iOS (`investigacion.md`, Panel en el borde y hoja de móvil). WebKit 26.6 de Playwright lo tiene (`pruebas.md`, 19), pero eso no es Safari. Sin `CloseWatcher`, Escape por teclado; el gesto de VoiceOver quedaría sin efecto. `[PENDIENTE: CloseWatcher y el gesto de escape de VoiceOver en un iPhone; no hay dispositivo]` Recomendación: así
+
+### Archivos
+
+- Núcleo:
+  - Sitio `sheet`, `sheets` en la disposición de fábrica, destino `sheet`, una sola hoja abierta, bandera `sheets` (decisión A; `model/types.ts`, `model/build.ts`, `queries/targets.ts`, `commands/window.ts`, `presentation.ts`, comprobaciones del documento)
+  - `size` en el sitio `edge`, `edge.size`, tamaño de la raíz del borde en `size.*` (decisión B); `autoHide` en `edge.dock` (decisión C)
+  - `mobile` en `WidthClass` y disposición `tsl:mobile` (decisión D; `env.ts`, `commands/layout.ts`, `dock.ts`)
+  - `mobilePresentation` (`presentation.ts`); `edge.autoHide`, `sheet.height` y «All panels» en el mapa de atajos (`shortcuts.ts`, hueco 43)
+  - `readingOrder` sin los grupos escondidos sin asomar y con las hojas abiertas (`queries/view.ts`, hueco 24); límites del grosor (hueco 25); `panel.show` y `panel.activate` que asoman (hueco 26)
+- Capa DOM:
+  - `views/edge.ts`: áreas acopladas, tira, asomado, ratón con retardo, franjas al arrastrar
+  - `views/sheet.ts`: hojas, asa, alturas, `CloseWatcher`, foco
+  - `views/mobile.ts`: barras de arriba y abajo, «More» y «All panels»
+  - Sitios `edge` y `sheet` en `view.ts` y `render/tree.ts`; F6; «Edge» en `views/menus.ts`
+  - Textos en `messages.ts`; estilos en `styles.css`
+- Ensayo: disposiciones del punto 13
+- Docs: `prd.md`, Paneles en el borde y Hoja de móvil (decisión E, con el visto bueno de mykl); `spec.md`, 3 y 4; `spec-dom.md`, Panel en el borde y hoja de móvil; `pruebas.md`, 19 hecha y las del punto 15 cuando se hagan
+- Lienzo: la nota de la tabla «Preferencias del usuario» (hueco 11)
+
+### Construido
+
+Cuarta ronda del paso 4, construida el 2026-12-14.
+
+- Núcleo (`packages/core`):
+  - Sitio `sheet` y nodo `sheet`, destino `{kind:'sheet'}`, una sola hoja abierta (`openSheet`), bandera `sheets` de la presentación, comprobación de que solo una raíz `sheet` lleva hoja (`model/types.ts`, `queries/targets.ts`, `commands/ops.ts`, `checks.ts`)
+  - `sheets` en la disposición de fábrica: raíz `r:sheet.<n>`, cerrada si no se dice, y solo la primera abierta sigue abierta (`model/build.ts`)
+  - `size` en el sitio `edge`, `edge.size` con su mínimo, y `size.grow`, `size.shrink` y `size.reset` sobre la raíz del borde (`commands/window.ts`, `commands/size.ts`); `autoHide` en `edge.dock`
+  - `mobile` en `WidthClass`, `tsl:mobile` hecha por el dock (`model/mobile.ts`, `dock.ts`); `mobilePresentation` (`presentation.ts`)
+  - `readingOrder` sin los grupos escondidos sin asomar y con las hojas abiertas tras la principal (`queries/view.ts`); `panel.show` y `panel.activate` asoman o abren la hoja (`reveal`, `commands/panel.ts`)
+  - `edge.autoHide`, `sheet.height` y `panels.all` en el mapa de atajos, sin combinación (`shortcuts.ts`)
+  - `dock.widths()`, nuevo (decisión al construir 14)
+  - 128 pruebas, con `test/edges-sheets.test.ts` (14)
+- Capa DOM (`packages/dom`):
+  - `views/edge.ts`: marco siempre pintado alrededor de la principal, áreas acopladas con su separador (teclas, arrastre en vivo o al soltar, menú), tira `toolbar`, asomado `<dialog popover="manual">` con `CloseWatcher`, foco, clic fuera, ratón con retardo, medida de la principal y de los bordes con `dock.measure`
+  - `views/sheet.ts`: hojas con asa (menú `menuitemradio` y arrastre), fila de título con menú y cerrar, alturas medidas entre las barras, foco al abrir y al cerrar, anuncios, `CloseWatcher`
+  - `views/mobile.ts`: barra de arriba, barra de pestañas en la cabecera `block-end` del grupo principal con casillas de 72 px y «More (N)», hoja «All panels» con buscador y `listbox`, principal encogida o `inert` según la hoja
+  - `render/tree.ts`: `Pass.concealed` (grupos pintados sin verse) y `hiddenInEdge`; `views/group.ts`: cabecera que fija la vista de móvil, modo barra, `placeActions` (hueco 28)
+  - F6 con la tira como parada y las raíces en el orden del núcleo (`view.ts`); «Edge» y «New sheet» en «Move…», Alt+Mayús+B, «Hide in the edge» y «Size» en el menú del grupo, órdenes que la presentación rechaza apagadas con su motivo (`views/menus.ts`); franjas de 8 px al arrastrar (`drag/move.ts`)
+  - `data-tsl-width`, nombre «Mobile» de `tsl:mobile`, textos en `messages.edge`, `messages.sheet` y `messages.mobile`, iconos `keep`, `hide`, `sheetHandle` y `more` en `dockIcons`, estilos con colores forzados, reducir movimiento y puntero grueso
+  - Pruebas nuevas por navegador: `test/edges.test.ts` (14), `test/sheets.test.ts` (11), 2 en `test/media/media.test.ts`, «Open in…» hacia un borde en `test/entry.test.ts` (hueco 44) y el borde desde una ventana aparte con su anuncio en `test/separate.test.ts` (decisión 10), con axe-core. La batería entera: 551 en verde y 7 saltadas
+- Ensayo: la libre para `medium` y `expanded`, versión 3, con Terminal y Slow panel acoplados abajo y Widget escondido a la derecha; «Phone» para `compact` con la presentación de móvil y una hoja; «Phone (mobile)» en el selector
+- Docs: `spec.md`, 1, 3 y catálogo; `spec-dom.md`, Panel en el borde y hoja de móvil; lienzo, nota de «Preferencias» (hueco 11)
+- Sin hacer aquí: las pruebas del punto 15 en el Xiaomi, que piden el visto bueno de mykl
+
+### Decisiones al construir
+
+Aceptadas por mykl el 2026-12-14, todas con su recomendación.
+
+1. Atributo de la tira: `data-tsl="edge-strip"`, no `strip` como dice el hueco 8, que ya es la franja de una división plegada (`render/tree.ts`). Los demás: `edge-button`, `peek`, `edge-separator`, `sheet-handle`, `sheet-menu`, `sheet-close`, `mobile-top`, `all-panels`. Recomendación: así, y corregir el hueco 8
+2. Escape por teclado en el documento mientras hay un asomado o una hoja abiertos, además del `CloseWatcher`: uno creado sin gesto del usuario (al abrir con `panel.activate` o desde el núcleo) no recibió Escape en Chromium ni en WebKit en la batería. Cede a lo que ya tomó la tecla (un menú, un globo). El `CloseWatcher` sigue para el gesto atrás. Recomendación: así; el Xiaomi dirá si atrás llega en ese caso (punto 15)
+3. Un `<dialog>` mostrado con `showPopover()` aplica los pasos de enfoque del diálogo y se lleva el foco a su primer control. El dock lo muestra con `inert` puesto y, si aun así el foco cambia, lo devuelve (`showWithoutFocus`). Recomendación: así; comprobar con NVDA y TalkBack que no se anuncia un salto
+4. El grosor del borde desde la capa DOM va siempre con `edge.size` y el valor pintado: `size.grow` sobre un borde sin `size` se rechaza en el núcleo, que no conoce el dock. El tope que deja a la principal su mínimo (hueco 25) lo pone la capa DOM. Recomendación: así
+5. «Hide in the left edge» sobre un panel suelto: `panel.move` al borde y `edge.autoHide` del grupo nuevo, unidos en un paso del historial con la misma clave. Recomendación: así, que es la decisión C para un panel
+6. Anuncios de la hoja dichos por la vista: al abrir «Notes sheet, half height», al cambiar «Sheet height: full», al cerrar «Notes sheet closed» (texto nuevo `sheet.closed`). La clave `sheet.height` del núcleo queda callada en el catálogo inglés, porque no sabe si abre o cambia. Recomendación: así
+7. El clic fuera cierra el asomado y «All panels», no la hoja: con `peek` y `half` la principal se usa a su lado, y con `full` solo queda fuera la barra de pestañas. Recomendación: así
+8. «All panels» marca «Hidden» también los paneles del documento que esta disposición no coloca (los de otra disposición), como «Open panel». «In a sheet» para los de una hoja. Recomendación: así
+9. Hoja con un solo panel: sin tira de pestañas, y su menú de pestaña en un botón de 44 × 44 de la fila de título; sin él, ese panel no podría salir de la hoja. Recomendación: así
+10. Barra de abajo sin el × de cada pestaña: se cierra desde su menú (pulsación larga, Mayús F10 o el menú de arriba), para que quepan las casillas de 72 px. Recomendación: así
+11. `data-tsl-width` lleva la clase y `mobile` separados por espacio (`compact mobile`), para `[data-tsl-width~=mobile]` en el CSS de la app. Recomendación: así
+12. El marco se pinta siempre, también sin bordes, y la regla de aislamiento de la decisión 17 de la sección 5 pasa a `.tsl-roots > .tsl-frame` y a la principal dentro de él. Recomendación: así
+13. Asomar al pasar el ratón: se cierra 300 ms después de que el puntero salga del botón y del panel (WCAG 1.4.13, se puede pasar de uno a otro). Un clic sobre un asomado abierto por el ratón lo deja fijo en lugar de cerrarlo. Recomendación: así
+14. `dock.widths()` en la API pública del núcleo, para pintar `data-tsl-width`. Recomendación: así
+15. Las hojas de fábrica nacen cerradas si no dicen altura (el constructor `build.sheet` sigue con `peek` por omisión). Recomendación: así
+16. «Open in…» con algo de fuera ofrece solo «Dock to …» en «Edge»: esconder necesita el grupo, que no existe hasta que se abre. Recomendación: así
+17. La pulsación larga en la barra de abajo usa el `contextmenu` del navegador, como las demás pestañas. Recomendación: así; el Xiaomi lo confirma (punto 15)

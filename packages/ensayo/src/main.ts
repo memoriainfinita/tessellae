@@ -183,14 +183,25 @@ const dock = createDock({
       id: 'desktop',
       name: 'Desktop',
       // 2: the video and the iframe in a floating window, to see they keep playing and loaded when it floats and docks.
-      version: 2,
-      widths: ['compact', 'medium', 'expanded'],
-      main: build.split(
-        'inline',
-        [1, build.tabs(['explorer', 'counter', 'widget'], { id: 'side' })],
-        [3, build.split('block', [3, build.tabs([], { id: 'docs', role: 'documents' })], [1, build.tabs(['terminal', 'slow'], { id: 'bottom' })])],
-      ),
+      // 3: a group docked at the bottom edge and one hidden in the right edge; only for medium and
+      // expanded, with its own layout for compact (`diseno-presentaciones.md`, 7, decision 13).
+      version: 3,
+      widths: ['medium', 'expanded'],
+      main: build.split('inline', [1, build.tabs(['explorer', 'counter'], { id: 'side' })], [3, build.tabs([], { id: 'docs', role: 'documents' })]),
       floating: [{ rect: { x: 520, y: 48, width: 480, height: 320 }, node: build.tabs(['video', 'frame'], { id: 'float' }) }],
+      edges: [
+        { side: 'block-end', node: build.tabs(['terminal', 'slow'], { id: 'bottom' }) },
+        { side: 'inline-end', node: build.tabs(['widget'], { id: 'right', autoHide: true }) },
+      ],
+    },
+    {
+      // A phone: the mobile presentation, one panel on screen, a sheet below (decision 13).
+      id: 'phone',
+      name: 'Phone',
+      presentation: 'mobile',
+      widths: ['compact'],
+      main: build.tabs(['explorer', 'counter', 'terminal', 'frame', 'video'], { id: 'p-main' }),
+      sheets: [{ node: build.tabs(['widget', 'slow'], { id: 'p-sheet' }) }],
     },
     {
       // The app sets the places; the user collapses and resizes.

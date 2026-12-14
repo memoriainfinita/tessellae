@@ -22,7 +22,8 @@ Paso 2 del TODO de `state.md`, a partir de `docs/prd.md`. Secciones: 1 modelo de
   - Principal
   - Cada ventana flotante, con su posición y tamaño
   - Cada ventana aparte, con su sitio en la pantalla, su pantalla, si está siempre encima y dónde estaba como flotante (`diseno-presentaciones.md`, 6, A)
-  - Cada borde, con lados lógicos
+  - Cada borde, con lados lógicos y su grosor en px (`size`); sin él, un cuarto del dock (`diseno-presentaciones.md`, 7, B)
+  - Cada hoja de móvil, con un nodo `sheet` y su grupo; una sola abierta a la vez (`diseno-presentaciones.md`, 7, A)
   - Cada dock anidado, colgado de un nodo del árbol de fuera
 - Cada raíz declara su presentación (mykl)
 - La misma forma en memoria y al guardar (mykl)
@@ -155,6 +156,7 @@ Siempre, en cualquier presentación (mykl):
 - De fábrica y propias (`prd.md`, Disposiciones)
 - Una activa por anchura de pantalla (`prd.md`, Disposiciones)
 - Anchuras de serie, las clases de Material 3 medidas en el contenedor del dock, no en la ventana: compacta por debajo de 600 px CSS (vista de móvil), media hasta 839, ancha desde 840; la app las cambia (mykl, 2026-12-11)
+- Una anchura marcada `mobile` (de serie, la compacta) sin disposición de la app recibe `tsl:mobile`, hecha por el dock desde la de la anchura siguiente (`diseno-presentaciones.md`, 7, D)
 - Bloquear y restablecer (`prd.md`, Disposiciones)
 - Borrar una propia pide confirmación, con el foco en «Cancelar», porque no entra en el historial; restablecer no confirma, porque se deshace (mykl, 2026-12-11)
 - La de fábrica no cambia: la da la app en su código (mykl)
@@ -204,7 +206,7 @@ Versión más nueva que la conocida, migración que lanza un error o comprobacio
 
 ### Qué no se guarda
 
-- Arrastre en curso, panel asomado, menús abiertos, foco, historial (mykl)
+- Arrastre en curso, panel asomado, menús abiertos, foco, historial (mykl). La altura de una hoja sí se guarda (`diseno-presentaciones.md`, 7, hueco 42)
 
 ### Cuándo se guarda
 
@@ -293,8 +295,8 @@ Sale de `prd.md`, Funciones; (R), recomendado y aceptado por mykl sin estar en e
 - Grupos: mover grupo entero, maximizar, modo enfoque, bloquear, posición de la cabecera, pestaña única (mykl, 2026-12-12), grupo de pestañas (crear, nombre y color, plegar, desagrupar)
 - Tamaño: más, menos, tamaño de serie, repartir igual, plegar y desplegar
 - Ventanas: flotar, mover y redimensionar una flotante, traer al frente (mykl, 2026-12-12; `diseno-nucleo.md`, 5), acoplar una flotante de vuelta a su sitio de origen o, si ya no existe, adonde van los paneles nuevos, también en la fija (mykl, 2026-12-14; `diseno-presentaciones.md`, 5, A), pasar a ventana aparte, traer de vuelta, reabrir ventanas, colocar en otra pantalla y siempre encima donde exista
-- Borde: acoplar al borde, esconder en el borde, asomar
-- Hoja de móvil: cambiar de altura
+- Borde: acoplar al borde, también escondido en un solo paso (`diseno-presentaciones.md`, 7, C), esconder en el borde, grosor (`edge.size`, también con más, menos y tamaño de serie; 7, B), asomar
+- Hoja de móvil: pasar a una hoja nueva (destino `sheet`), cambiar de altura (`diseno-presentaciones.md`, 7, A)
 - Disposición: cambiar, guardar como propia, restablecer, bloquear y desbloquear, exportar, importar, renombrar propia (R), quitar propia (R)
 - Historial: deshacer, rehacer
 - Navegación (mykl, 2026-12-12; `diseno-nucleo.md`, 3): grupo siguiente y anterior (F6, siempre activas), ir a la pestaña N, pestaña siguiente y anterior; entrar en un grupo, que la capa DOM da cuando el foco llega a él (mykl, 2026-12-12; `diseno-nucleo.md`, 5)

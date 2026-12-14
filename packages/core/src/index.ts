@@ -42,7 +42,7 @@ export type { OrderedGroup } from './queries/view.ts';
 
 export { allows, migrateState, tagsShare, textOf, typeVersion } from './registry.ts';
 export type { InsertSizing, PanelType, SizeHints, Text, Where } from './registry.ts';
-export { admits, baseAdmits, fixedPresentation, freePresentation, zonesPresentation } from './presentation.ts';
+export { admits, baseAdmits, fixedPresentation, freePresentation, mobilePresentation, zonesPresentation } from './presentation.ts';
 export type { PresentationRules } from './presentation.ts';
 
 export { canRedo, canUndo, emptyHistory, rebase, record, redo, seal, snapshotOf, undo } from './history.ts';
@@ -68,6 +68,7 @@ export {
 export type { Chord, ChordProblem, Conflict, Platform, ShortcutDefault, ShortcutScope } from './shortcuts.ts';
 
 export { DEFAULT_WIDTHS, widthClassOf } from './env.ts';
+export { MOBILE_LAYOUT } from './model/mobile.ts';
 export type { Env, WidthClass } from './env.ts';
 export { Emitter } from './events.ts';
 export type { DockEventName, DockEvents } from './events.ts';

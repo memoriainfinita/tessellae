@@ -90,9 +90,11 @@ Paso 3 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/
 - En la tira, cada grupo es un botón con `aria-expanded` (`prd.md`, Paneles en el borde)
 - Al recibir el foco, el panel asoma y el foco se queda en el botón; Tab o Intro entran en el panel (mykl, 2026-12-12; `prd.md`, Paneles en el borde)
 - Asomar al pasar el ratón, como opción del usuario con retardo (`prd.md`, Paneles en el borde)
-- `<dialog popover>` con botón de cerrar visible (`prd.md`, Paneles en el borde; Hoja de móvil)
+- `<dialog popover="manual">` con su propio `CloseWatcher` y botón de cerrar visible; el clic fuera lo mira el dock, sin contar lo que salió del panel (menús, globos) (`prd.md`, Paneles en el borde; Hoja de móvil; `pruebas.md`, 19; `diseno-presentaciones.md`, 7, E)
 - Escape y el botón atrás de Android llegan por CloseWatcher; atrás no llega como tecla (`pruebas.md`, 11)
-- Solo un `<dialog>` puede impedir el cierre, y solo si se abrió con un gesto del usuario (`pruebas.md`, 11)
+- Escape por teclado también desde el documento, mientras hay un asomado o una hoja abiertos: un `CloseWatcher` creado sin gesto del usuario no recibió Escape en Chromium ni en WebKit (`test/sheets.test.ts`, 2026-12-14; `diseno-presentaciones.md`, 7, decisiones al construir)
+- Un `<dialog>` mostrado como popover se enfoca a sí mismo; el dock lo muestra con `inert` puesto y deja el foco donde estaba (`views/edge.ts`, `showWithoutFocus`; `diseno-presentaciones.md`, 7, decisiones al construir)
+- Solo un `<dialog>` o un `CloseWatcher` pueden impedir el cierre, y solo si se abrieron con un gesto del usuario (`pruebas.md`, 11)
 
 ### Grupos
 

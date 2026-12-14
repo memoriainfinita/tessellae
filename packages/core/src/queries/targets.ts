@@ -13,7 +13,9 @@ export type Target =
   | { readonly kind: 'float'; readonly rect?: Rect }
   | { readonly kind: 'edge'; readonly side: EdgeSide }
   | { readonly kind: 'window' }
-  | { readonly kind: 'root'; readonly root: Id };
+  | { readonly kind: 'root'; readonly root: Id }
+  /** A new mobile sheet (`diseno-presentaciones.md`, 7, A). */
+  | { readonly kind: 'sheet' };
 
 /** What is being moved: one panel instance or a whole tab group. */
 export type Movable = { readonly instance: Id } | { readonly group: Id };
@@ -69,6 +71,8 @@ function landing(layout: Layout, t: Target): { root: Id | undefined; place: Wher
       return { root: undefined, place: 'edge' };
     case 'window':
       return { root: undefined, place: 'window' };
+    case 'sheet':
+      return { root: undefined, place: 'sheet' };
     case 'zone': {
       const g = tabGroups(layout).find((x) => x.zone === t.zone);
       return landingOfNode(layout, g?.id);
@@ -106,7 +110,7 @@ function wheres(layout: Layout, t: Target): Where[] {
   const chain = g ? [g.id, ...ancestors(layout, g.id)] : [];
   for (const a of chain) {
     const k = layout.nodes[a]?.kind;
-    if (k === 'sheet') out.push('sheet');
+    if (k === 'sheet' && !out.includes('sheet')) out.push('sheet');
     if (k === 'grid') out.push('grid');
   }
   return out;
@@ -219,6 +223,12 @@ export function checkTarget(
   if (t.kind === 'float' && !pres?.floating) return false;
   if (t.kind === 'edge' && !pres?.edges) return false;
   if (t.kind === 'window' && !pres?.windows) return false;
+  if (t.kind === 'sheet' && !pres?.sheets) return false;
+  // A group in a sheet going to a new sheet changes nothing.
+  if (t.kind === 'sheet' && 'group' in what) {
+    const r = layout.nodes[rootOf(layout, what.group) ?? ''];
+    if (r?.kind === 'root' && r.place.type === 'sheet') return false;
+  }
   if (t.kind === 'beside') {
     const n = layout.nodes[t.node];
     const parent = n?.parent ? layout.nodes[n.parent] : undefined;
@@ -301,5 +311,6 @@ export function targets(state: DockState, env: Env, what: Placeable): Target[] {
   out.push({ kind: 'float' });
   for (const side of EDGE_SIDES) out.push({ kind: 'edge', side });
   out.push({ kind: 'window' });
+  out.push({ kind: 'sheet' });
   return out.filter((t) => checkTarget(state, env, what, t));
 }

@@ -8,6 +8,8 @@ import type { PresentationRules } from './presentation.ts';
 export interface WidthClass {
   readonly id: string;
   readonly max?: number;
+  /** The mobile view: without a factory layout for it, the dock makes one (`diseno-presentaciones.md`, 7, D). */
+  readonly mobile?: boolean;
 }
 
 /**
@@ -26,7 +28,7 @@ export interface Env {
 
 /** Material 3 window size classes, measured on the dock's container. */
 export const DEFAULT_WIDTHS: readonly WidthClass[] = [
-  { id: 'compact', max: 599 },
+  { id: 'compact', max: 599, mobile: true },
   { id: 'medium', max: 839 },
   { id: 'expanded' },
 ];

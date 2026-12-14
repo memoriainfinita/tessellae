@@ -53,6 +53,11 @@ export interface FactoryLayout {
   readonly main: BuildNode | null;
   readonly floating?: readonly { readonly rect: Rect; readonly node: BuildNode }[];
   readonly edges?: readonly { readonly side: EdgeSide; readonly node: BuildNode }[];
+  /**
+   * Mobile sheets, each a root holding one sheet node around its group; closed when
+   * `height` is omitted, and only the first one given open stays open (`diseno-presentaciones.md`, 7, A).
+   */
+  readonly sheets?: readonly { readonly node: BuildNode; readonly height?: SheetHeight }[];
   /** Nested docks, each hosted by the panel of an instance whose type `hostsDock`. */
   readonly nested?: readonly { readonly host: Id; readonly node: BuildNode | null }[];
   /** Width classes for which this is the default layout. */
@@ -169,6 +174,13 @@ export function buildLayout(def: FactoryLayout): Built {
   root('r:main', { type: 'main' }, def.main, 'main');
   def.floating?.forEach((f, i) => root(`r:float.${i}`, { type: 'floating', rect: f.rect, z: i }, f.node, `float.${i}`));
   def.edges?.forEach((e) => root(`r:edge.${e.side}`, { type: 'edge', side: e.side }, e.node, `edge.${e.side}`));
+  let open = false;
+  def.sheets?.forEach((sh, i) => {
+    const want = sh.height ?? 'closed';
+    const height: SheetHeight = want !== 'closed' && !open ? want : 'closed';
+    if (height !== 'closed') open = true;
+    root(`r:sheet.${i}`, { type: 'sheet' }, { sheet: sh.node, height }, `sheet.${i}`);
+  });
   def.nested?.forEach((n) => root(`r:nested.${n.host}`, { type: 'nested', host: n.host }, n.node, `nested.${n.host}`));
 
   const layout: Layout = {

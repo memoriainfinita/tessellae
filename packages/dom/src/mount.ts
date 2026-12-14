@@ -5,7 +5,7 @@ import type { Renderer } from './render/renderers.ts';
 import { DockView } from './view.ts';
 
 /** The dock's own icons an app may replace (`prd.md`, «iconos cambiables»). */
-export type DockIcon = 'close' | 'groupMenu' | 'separatorMenu' | 'chevron' | 'move' | 'dock' | 'maximize' | 'restore' | 'resize';
+export type DockIcon = 'close' | 'groupMenu' | 'separatorMenu' | 'chevron' | 'move' | 'dock' | 'maximize' | 'restore' | 'resize' | 'keep' | 'hide' | 'sheetHandle' | 'more';
 
 export interface MountOptions {
   /** Replacements for the English texts. */

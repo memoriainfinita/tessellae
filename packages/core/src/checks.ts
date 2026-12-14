@@ -45,6 +45,10 @@ export function checkLayout(layout: Layout): string[] {
     for (const c of childrenOf(n)) {
       const child = layout.nodes[c];
       if (child && !baseAdmits(n.kind, child.kind)) problems.push(`${n.kind} ${id} cannot hold ${child.kind} ${c}`);
+      // A sheet lives only in a sheet root, and a sheet root holds only a sheet (`diseno-presentaciones.md`, 7, A).
+      if (n.kind === 'root' && child && (child.kind === 'sheet') !== (n.place.type === 'sheet')) {
+        problems.push(`root ${id} (${n.place.type}) cannot hold ${child.kind} ${c}`);
+      }
       visit(c, id, next);
     }
   };

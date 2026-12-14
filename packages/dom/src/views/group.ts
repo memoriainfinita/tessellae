@@ -16,6 +16,9 @@ import type { HostRec } from './hosts.ts';
 
 let uid = 0;
 
+/** Least width of a tab in the mobile bar (`diseno-presentaciones.md`, 7, decision 2). */
+const BAR_SLOT = 72;
+
 type ListKind = 'pinned' | 'main';
 
 export class GroupView {
@@ -106,7 +109,8 @@ export class GroupView {
         this.v.menuBuilders.openGroup(this.menuBtn, id, e.key === 'ArrowUp');
       }
     });
-    this.more.addEventListener('click', () => this.v.menuBuilders.openPicker(this.more, id));
+    // In the mobile bar, «More (N)» opens the «All panels» sheet (`diseno-presentaciones.md`, 7, decision 3).
+    this.more.addEventListener('click', () => (this.el.hasAttribute('data-tsl-bar') ? this.v.mobile.openAll(this.more) : this.v.menuBuilders.openPicker(this.more, id)));
     this.dragCleanup = gesture(
       this.header,
       {
@@ -157,11 +161,14 @@ export class GroupView {
     this.scheduleOverflow();
   }
 
-  update(node: TabsNode, l: Layout, s: DockState, covered: boolean, isMax: boolean, placed: Set<Id>): void {
+  update(node: TabsNode, l: Layout, s: DockState, covered: boolean, isMax: boolean, placed: Set<Id>, concealed = false): void {
     this.node = node;
     const v = this.v;
     const m = v.messages;
-    const header = node.header ?? 'block-start';
+    // The mobile view sets it: the bar below for the main root, on top in a sheet (hueco 38).
+    const header = v.mobile.forcedHeader(node.id) ?? node.header ?? 'block-start';
+    const bar = v.mobile.isBar(node.id);
+    this.el.toggleAttribute('data-tsl-bar', bar);
     this.el.dataset.header = header;
     // The dock's texts in its language (WCAG 3.1.2); not on the group, whose panels are the app's.
     this.header.lang = v.lang;
@@ -190,14 +197,15 @@ export class GroupView {
     // Tab lists. Pinned tabs: their own named row, or first in the same list (`prd.md`, Pestañas).
     // Single tab: only the active one shows; the rest are reached with More.
     const single = !!node.singleTab;
-    const inline = single || v.dock.prefs().pinnedTabs === 'inline';
+    // The mobile bar: pinned tabs first in the same row, tab groups without their chips (hueco 21).
+    const inline = single || bar || v.dock.prefs().pinnedTabs === 'inline';
     this.el.toggleAttribute('data-tsl-single', single);
     const groupsByMember = new Map<Id, TabGroup>();
     for (const tg of node.tabGroups ?? []) for (const mbr of tg.members) groupsByMember.set(mbr, tg);
     const pinnedTabs = inline ? [] : this.visible.filter((p) => p.pinned);
     const mainTabs = single
       ? this.visible.filter((p) => p.instance === shownActive)
-      : this.visible.filter((p) => (inline || !p.pinned) && !(groupsByMember.get(p.instance)?.collapsed && p.instance !== shownActive));
+      : this.visible.filter((p) => (inline || !p.pinned) && (bar || !(groupsByMember.get(p.instance)?.collapsed && p.instance !== shownActive)));
     this.inlinePinned = inline;
     this.pinned.hidden = pinnedTabs.length === 0;
     this.list.hidden = mainTabs.length === 0;
@@ -229,7 +237,7 @@ export class GroupView {
       // Set each time: the panel may come from a stack, where it is a named group.
       rec.panel.setAttribute('role', 'tabpanel');
       if (tab) rec.panel.setAttribute('aria-labelledby', tab.id);
-      v.hosts.setShown(rec, on && !covered);
+      v.hosts.setShown(rec, on && !covered && !concealed);
       if (on) v.tabpanelFocusable(rec);
       panelEls.push(rec.panel);
     }
@@ -286,6 +294,8 @@ export class GroupView {
       tab.dataset.tslTip = name.text;
       tab.dataset.tslTipCut = '';
       tab.dataset.tslList = kind;
+      // The bar hides what does not fit, after measuring (`fitBar`); elsewhere every tab shows.
+      if (!this.el.hasAttribute('data-tsl-bar')) tab.hidden = false;
       tab.toggleAttribute('data-tsl-pinned', !!p.pinned);
       // Dock+1…9 go to the tab by its place among the reachable ones.
       const place = this.visible.indexOf(p);
@@ -436,7 +446,7 @@ export class GroupView {
   private onListKey(e: KeyboardEvent, list: HTMLElement): void {
     const t = e.target as HTMLElement;
     if (t.getAttribute('role') !== 'tab') return;
-    const tabs = [...list.querySelectorAll<HTMLElement>('[role="tab"]')];
+    const tabs = [...list.querySelectorAll<HTMLElement>('[role="tab"]:not([hidden])')];
     const i = tabs.indexOf(t);
     const vertical = list.getAttribute('aria-orientation') === 'vertical';
     const rtl = this.v.rtl();
@@ -623,7 +633,80 @@ export class GroupView {
     });
   }
 
+  /**
+   * The mobile bar: as many tabs as fit at 72 px each, and one slot more for
+   * «More (N)»; the active one always shows, in the last slot if it is further
+   * on. N counts the tabs left out and the panels in sheets or hidden
+   * (`diseno-presentaciones.md`, 7, decisions 2 and 3).
+   */
+  private fitBar(): void {
+    const v = this.v;
+    const tabs = [...this.list.querySelectorAll<HTMLElement>('[role="tab"]')];
+    const outside = v.mobile.outsideCount();
+    const width = this.header.clientWidth;
+    const slots = Math.max(1, Math.floor(width / BAR_SLOT));
+    const needMore = tabs.length > slots || outside > 0;
+    const fit = needMore ? Math.max(1, slots - 1) : tabs.length;
+    const act = tabs.findIndex((t) => t.getAttribute('aria-selected') === 'true');
+    const shown = new Set(tabs.slice(0, fit));
+    if (act >= fit) {
+      shown.delete(tabs[fit - 1] as HTMLElement);
+      shown.add(tabs[act] as HTMLElement);
+    }
+    this.overflowed = [];
+    for (const t of tabs) {
+      t.hidden = !shown.has(t);
+      if (t.hidden) this.overflowed.push(t.dataset.tslInstance as Id);
+    }
+    // The roving stop stays on a shown tab.
+    if (!tabs.some((t) => !t.hidden && t.tabIndex === 0)) {
+      const sel = tabs.find((t) => !t.hidden && t.getAttribute('aria-selected') === 'true') ?? tabs.find((t) => !t.hidden);
+      if (sel) sel.tabIndex = 0;
+    }
+    for (const t of tabs) if (t.hidden) t.tabIndex = -1;
+    const n = this.overflowed.length + outside;
+    this.more.hidden = n === 0;
+    // An icon the app may give (hueco 45), then its text, which is its name (WCAG 2.5.3).
+    let icon = this.more.querySelector<HTMLElement>(':scope > .tsl-more-icon');
+    let text = this.more.querySelector<HTMLElement>(':scope > .tsl-more-text');
+    if (!icon || !text) {
+      icon = v.doc.createElement('span');
+      icon.className = 'tsl-more-icon';
+      text = v.doc.createElement('span');
+      text.className = 'tsl-more-text';
+      this.more.replaceChildren(icon, text);
+    }
+    v.icon(icon, 'more', '');
+    setText(text, v.messages.mobile.more(n, v.lang));
+    this.more.setAttribute('aria-haspopup', 'dialog');
+    this.more.dataset.tslTip = v.messages.mobile.allPanels();
+    this.more.setAttribute('aria-description', v.messages.mobile.allPanels());
+  }
+
+  /** Tabs of the mobile bar left out for lack of room. */
+  overflowed: Id[] = [];
+
+  /** Put the app's header actions in another row (the mobile top bar, a sheet's title row), for this render (hueco 28). */
+  placeActions(slot: HTMLElement): void {
+    this.actionsSlot = slot;
+    if (this.actions.parentElement !== slot) slot.append(this.actions);
+  }
+
+  /** After the pass: actions nobody claimed go back to the header. */
+  settleActions(): void {
+    if (!this.actionsSlot && this.actions.parentElement !== this.header) this.header.insertBefore(this.actions, this.winEnd);
+    this.actionsSlot = null;
+  }
+
+  private actionsSlot: HTMLElement | null = null;
+
   private checkOverflow(): void {
+    if (this.el.hasAttribute('data-tsl-bar')) {
+      this.fitBar();
+      return;
+    }
+    this.more.setAttribute('aria-haspopup', 'listbox');
+    if (this.more.querySelector(':scope > .tsl-more-text')) this.more.replaceChildren();
     const mode = this.el.dataset.overflow;
     const vertical = this.list.getAttribute('aria-orientation') === 'vertical';
     const single = this.el.hasAttribute('data-tsl-single');

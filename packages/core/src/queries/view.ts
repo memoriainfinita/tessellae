@@ -120,7 +120,7 @@ export interface OrderedGroup {
   readonly level: number;
 }
 
-const ROOT_ORDER = ['edge:block-start', 'edge:inline-start', 'main', 'edge:inline-end', 'edge:block-end', 'floating', 'window'];
+const ROOT_ORDER = ['edge:block-start', 'edge:inline-start', 'main', 'sheet', 'edge:inline-end', 'edge:block-end', 'floating', 'window'];
 
 function rootRank(r: RootNode): [number, number] {
   const p = r.place;
@@ -146,9 +146,14 @@ export function readingOrder(state: DockState, env: Env): OrderedGroup[] {
   const visit = (id: Id): void => {
     const n = layout.nodes[id];
     if (!n) return;
+    // A closed sheet is not on screen (`diseno-presentaciones.md`, 7, hueco 24).
+    if (n.kind === 'sheet' && n.height === 'closed') return;
     if (n.kind === 'tabs') {
+      // An auto-hidden edge group counts only while it peeks; the strip is a stop of the DOM layer.
+      const unpeeked = n.autoHide && state.view.peek !== n.id;
       const covered = coveredBy(layout, cover, n.id);
-      if (!covered && hasShown(state, env, layout, n.id)) out.push({ group: n.id, level: levelOf(layout, n.id) });
+      if (!covered && !unpeeked && hasShown(state, env, layout, n.id)) out.push({ group: n.id, level: levelOf(layout, n.id) });
+      if (unpeeked) return;
       for (const c of n.children) {
         const p = layout.nodes[c];
         if (p?.kind !== 'panel' || p.hidden) continue;

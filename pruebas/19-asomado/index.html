@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>19 asomado</title>
+<style>
+  #peek { inset: 40px 0 auto auto; width: 200px; height: 200px; margin: 0; }
+  #menu { inset: 300px auto auto 20px; width: 150px; margin: 0; }
+  #outside { position: absolute; top: 500px; left: 20px; }
+</style>
+</head>
+<body>
+<button id="strip">Outline</button>
+<button id="outside">Outside</button>
+<dialog id="peek" aria-label="Outline">
+  <p>Peek</p>
+  <button id="open">Menu</button>
+</dialog>
+<div id="menu">
+  <button id="item">Item</button>
+</div>
+<script>
+  // Case set by the script: peek and menu popover modes, whether the menu is
+  // shown with a source, and whether the peek gets its own CloseWatcher.
+  const q = new URLSearchParams(location.search);
+  const peek = document.getElementById('peek');
+  const menu = document.getElementById('menu');
+  peek.setAttribute('popover', q.get('peek'));
+  menu.setAttribute('popover', q.get('menu'));
+  window.log = [];
+  let watcher = null;
+  peek.addEventListener('toggle', (e) => {
+    log.push('peek ' + e.newState);
+    if (e.newState === 'open' && q.has('watcher')) {
+      watcher = new CloseWatcher();
+      watcher.onclose = () => { log.push('watcher close'); peek.hidePopover(); };
+    }
+    if (e.newState === 'closed' && watcher) { watcher.destroy(); watcher = null; }
+  });
+  document.getElementById('strip').onclick = () => peek.showPopover();
+  document.getElementById('open').onclick = (e) =>
+    q.has('source') ? menu.showPopover({ source: e.currentTarget }) : menu.showPopover();
+  document.getElementById('item').onclick = () => { log.push('item'); menu.hidePopover(); };
+</script>
+</body>
+</html>

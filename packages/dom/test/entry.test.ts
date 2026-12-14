@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Bringing something from outside: native drop and «Open here» (`docs/diseno-arrastre.md`).
-import { cmd } from '@tessellae/core';
+import { activeLayout, cmd, groupOf, rootOf } from '@tessellae/core';
 import { describe, expect, it } from 'vitest';
 import { commands, page, server, userEvent } from 'vitest/browser';
 import type { Entry } from '../src/index.ts';
@@ -200,6 +200,27 @@ describe('Open here (openIn)', () => {
     const made = titled(dock, 'Draft') as string;
     expect(order('side')).toContain(made);
     await until(() => document.activeElement === tab(made));
+  });
+
+  it('offers the edges, and the choice opens it docked there (`diseno-presentaciones.md`, 7, hueco 44)', async () => {
+    const { dock, view } = setup({}, { entry: entry() });
+    await frames(2);
+    const b = document.createElement('button');
+    b.textContent = 'Open in…';
+    document.body.append(b);
+    b.focus();
+    expect(view.openIn(b, 'Draft')).toBe(true);
+    await until(() => !!document.querySelector('[role="menu"]'));
+    const item = (label: string): HTMLElement | undefined => [...document.querySelectorAll<HTMLElement>('[role^="menuitem"]')].find((x) => x.textContent?.startsWith(label));
+    item('Edge')?.click();
+    await until(() => !!item('Dock to the right edge'));
+    // Only docking: hiding needs a group, which does not exist until it opens.
+    expect(item('Hide in the right edge')).toBeUndefined();
+    item('Dock to the right edge')?.click();
+    await until(() => !!titled(dock, 'Draft'));
+    const l = activeLayout(dock.state);
+    const r = l.nodes[rootOf(l, groupOf(l, titled(dock, 'Draft') as string)?.id ?? '') ?? ''];
+    expect(r?.kind === 'root' && r.place.type === 'edge' && r.place.side).toBe('inline-end');
   });
 
   it('refused items announce and open no menu', async () => {

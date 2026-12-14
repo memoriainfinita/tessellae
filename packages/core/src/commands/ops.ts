@@ -12,6 +12,8 @@ import type {
   PanelNode,
   Rect,
   RootNode,
+  SheetHeight,
+  SheetNode,
   SplitNode,
   TabsNode,
 } from '../model/types.ts';
@@ -186,7 +188,55 @@ export function attach(d: Draft, env: Env, node: PanelNode | TabsNode, t: Target
       d.insert(t.root, grp, 0);
       return grp.id;
     }
+    case 'sheet': {
+      const grp = asGroup();
+      const sheet: SheetNode = { kind: 'sheet', id: env.ids(), parent: '', children: [grp.id], height: 'closed' };
+      d.set(sheet);
+      d.set({ ...(d.need(grp.id) as TabsNode), parent: sheet.id });
+      addRoot(d, env, { type: 'sheet' }, sheet);
+      openSheet(d, sheet.id, 'half');
+      return grp.id;
+    }
   }
+}
+
+/** Open one sheet at a height and close the others: one sheet open at a time (`diseno-presentaciones.md`, 7, A). */
+export function openSheet(d: Draft, sheet: Id, height: SheetHeight): void {
+  for (const n of d.all()) {
+    if (n.kind === 'sheet' && n.id !== sheet && n.height !== 'closed') d.set({ ...n, height: 'closed' });
+  }
+  const s = d.need(sheet);
+  if (s.kind === 'sheet' && s.height !== height) d.set({ ...s, height });
+}
+
+/** The sheet node a group sits in, if any. */
+export function sheetOf(layout: Layout, group: Id): SheetNode | undefined {
+  let n = layout.nodes[group];
+  let guard = 0;
+  while (n && n.parent !== null && guard++ < 1000) {
+    n = layout.nodes[n.parent];
+    if (n?.kind === 'sheet') return n;
+  }
+  return undefined;
+}
+
+/**
+ * Bring a group into view: an auto-hidden edge group peeks; a closed sheet
+ * opens at half height (`diseno-presentaciones.md`, 7, hueco 26).
+ */
+export function reveal(state: DockState, env: Env, group: Id): DockState {
+  const layout = activeLayout(state);
+  const g = layout.nodes[group];
+  if (g?.kind !== 'tabs') return state;
+  let s = state;
+  const sh = sheetOf(layout, group);
+  if (sh && sh.height === 'closed') {
+    const d = new Draft(layout);
+    openSheet(d, sh.id, 'half');
+    s = commit(s, env, d);
+  }
+  if (g.autoHide && edgeRootOf(layout, group) && s.view.peek !== group) s = { ...s, view: { ...s.view, peek: group } };
+  return s;
 }
 
 /** State whose doc has an instance added (used to check targets before it exists). */

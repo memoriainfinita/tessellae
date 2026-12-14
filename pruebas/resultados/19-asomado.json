@@ -1,0 +1,219 @@
+{
+  "id": "19-asomado",
+  "date": "2026-12-14T12:40:38.842Z",
+  "results": {
+    "chromium": {
+      "version": "158.0.8127.109",
+      "result": {
+        "closeWatcher": true,
+        "control": {
+          "openBefore": true,
+          "openAfterOutsideClick": false,
+          "valid": true
+        },
+        "peek auto, menu manual": {
+          "openAfterStrip": true,
+          "menuOpen": true,
+          "openAfterMenu": true,
+          "openAfterItem": false,
+          "openAfterEscape": false,
+          "log": [
+            "peek open",
+            "item",
+            "peek closed"
+          ]
+        },
+        "peek auto, menu auto": {
+          "openAfterStrip": true,
+          "menuOpen": true,
+          "openAfterMenu": false,
+          "openAfterItem": false,
+          "openAfterEscape": false,
+          "log": [
+            "peek open",
+            "peek closed",
+            "item"
+          ]
+        },
+        "peek auto, menu auto with source": {
+          "openAfterStrip": true,
+          "menuOpen": true,
+          "openAfterMenu": true,
+          "openAfterItem": true,
+          "openAfterEscape": false,
+          "log": [
+            "peek open",
+            "item",
+            "peek closed"
+          ]
+        },
+        "peek manual, menu manual": {
+          "openAfterStrip": true,
+          "menuOpen": true,
+          "openAfterMenu": true,
+          "openAfterItem": true,
+          "openAfterEscape": true,
+          "log": [
+            "peek open",
+            "item"
+          ]
+        },
+        "peek manual with CloseWatcher, menu manual": {
+          "openAfterStrip": true,
+          "menuOpen": true,
+          "openAfterMenu": true,
+          "openAfterItem": true,
+          "openAfterEscape": false,
+          "log": [
+            "peek open",
+            "item",
+            "watcher close",
+            "peek closed"
+          ]
+        }
+      }
+    },
+    "firefox": {
+      "version": "155.0",
+      "result": {
+        "closeWatcher": true,
+        "control": {
+          "openBefore": true,
+          "openAfterOutsideClick": false,
+          "valid": true
+        },
+        "peek auto, menu manual": {
+          "openAfterStrip": true,
+          "menuOpen": true,
+          "openAfterMenu": true,
+          "openAfterItem": false,
+          "openAfterEscape": false,
+          "log": [
+            "peek open",
+            "item",
+            "peek closed"
+          ]
+        },
+        "peek auto, menu auto": {
+          "openAfterStrip": true,
+          "menuOpen": true,
+          "openAfterMenu": false,
+          "openAfterItem": false,
+          "openAfterEscape": false,
+          "log": [
+            "peek open",
+            "peek closed",
+            "item"
+          ]
+        },
+        "peek auto, menu auto with source": {
+          "openAfterStrip": true,
+          "menuOpen": true,
+          "openAfterMenu": true,
+          "openAfterItem": true,
+          "openAfterEscape": false,
+          "log": [
+            "peek open",
+            "item",
+            "peek closed"
+          ]
+        },
+        "peek manual, menu manual": {
+          "openAfterStrip": true,
+          "menuOpen": true,
+          "openAfterMenu": true,
+          "openAfterItem": true,
+          "openAfterEscape": true,
+          "log": [
+            "peek open",
+            "item"
+          ]
+        },
+        "peek manual with CloseWatcher, menu manual": {
+          "openAfterStrip": true,
+          "menuOpen": true,
+          "openAfterMenu": true,
+          "openAfterItem": true,
+          "openAfterEscape": false,
+          "log": [
+            "peek open",
+            "item",
+            "watcher close",
+            "peek closed"
+          ]
+        }
+      }
+    },
+    "webkit": {
+      "version": "26.6",
+      "result": {
+        "closeWatcher": true,
+        "control": {
+          "openBefore": true,
+          "openAfterOutsideClick": false,
+          "valid": true
+        },
+        "peek auto, menu manual": {
+          "openAfterStrip": true,
+          "menuOpen": true,
+          "openAfterMenu": true,
+          "openAfterItem": false,
+          "openAfterEscape": false,
+          "log": [
+            "peek open",
+            "item",
+            "peek closed"
+          ]
+        },
+        "peek auto, menu auto": {
+          "openAfterStrip": true,
+          "menuOpen": true,
+          "openAfterMenu": false,
+          "openAfterItem": false,
+          "openAfterEscape": false,
+          "log": [
+            "peek open",
+            "peek closed",
+            "item"
+          ]
+        },
+        "peek auto, menu auto with source": {
+          "openAfterStrip": true,
+          "menuOpen": true,
+          "openAfterMenu": true,
+          "openAfterItem": true,
+          "openAfterEscape": false,
+          "log": [
+            "peek open",
+            "item",
+            "peek closed"
+          ]
+        },
+        "peek manual, menu manual": {
+          "openAfterStrip": true,
+          "menuOpen": true,
+          "openAfterMenu": true,
+          "openAfterItem": true,
+          "openAfterEscape": true,
+          "log": [
+            "peek open",
+            "item"
+          ]
+        },
+        "peek manual with CloseWatcher, menu manual": {
+          "openAfterStrip": true,
+          "menuOpen": true,
+          "openAfterMenu": true,
+          "openAfterItem": true,
+          "openAfterEscape": false,
+          "log": [
+            "peek open",
+            "item",
+            "watcher close",
+            "peek closed"
+          ]
+        }
+      }
+    }
+  }
+}

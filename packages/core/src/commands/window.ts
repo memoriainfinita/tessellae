@@ -7,7 +7,8 @@ import { readingOrder } from '../queries/view.ts';
 import { detachGroup } from './group.ts';
 import { floatingFromWindow, newWindowPlace, windowFromFloating } from '../model/windows.ts';
 import { allows } from '../registry.ts';
-import { attach, commit, edgeRootOf, floatRect, typeOfInstance } from './ops.ts';
+import { attach, commit, edgeAxis, edgeRootOf, floatRect, openSheet, typeOfInstance } from './ops.ts';
+import { constraintOf } from '../sizing.ts';
 import { reject, type Applied, type CommandOf, type Outcome } from './types.ts';
 
 function done(state: DockState, key: Applied['announce']['key'], params: Record<string, unknown>): Applied {
@@ -279,16 +280,38 @@ export function dockEdge(state: DockState, env: Env, c: CommandOf<'edge.dock'>):
   if (g?.kind !== 'tabs') return reject('missing');
   const r = moveTo(state, env, { group: c.group }, { kind: 'edge', side: c.side }, 'edge.dock');
   if (!r.ok) return r;
-  // Docked open, not auto-hidden.
+  // Docked open, or hidden in the edge in the same step (`diseno-presentaciones.md`, 7, C).
+  const hide = !!c.autoHide;
   const l2 = activeLayout(r.state);
   const g2 = l2.nodes[c.group];
-  if (g2?.kind === 'tabs' && g2.autoHide) {
-    const { autoHide: _a, ...rest } = g2;
+  let s = r.state;
+  if (g2?.kind === 'tabs' && !!g2.autoHide !== hide) {
     const d = new Draft(l2);
-    d.set(rest);
-    return done(commit(r.state, env, d), 'edge.dock', { group: c.group, value: c.side });
+    if (hide) d.set({ ...g2, autoHide: true });
+    else {
+      const { autoHide: _a, ...rest } = g2;
+      d.set(rest);
+    }
+    s = commit(r.state, env, d);
   }
-  return done(r.state, 'edge.dock', { group: c.group, value: c.side });
+  if (s.view.peek === c.group && !hide) s = { ...s, view: { ...s.view, peek: null } };
+  return done(s, 'edge.dock', { group: c.group, value: c.side });
+}
+
+/** Thickness of a docked edge, never below what its content needs (`diseno-presentaciones.md`, 7, B and hueco 25). */
+export function edgeSize(state: DockState, env: Env, c: CommandOf<'edge.size'>): Outcome {
+  const layout = activeLayout(state);
+  const r = rootNode(layout, c.root);
+  if (r?.place.type !== 'edge') return reject('missing');
+  if (!Number.isFinite(c.size) || c.size <= 0) return reject('invalid');
+  const top = r.children[0];
+  const axis = edgeAxis(r.place.side) === 'inline' ? 'block' : 'inline';
+  const min = top !== undefined ? constraintOf(layout, state.doc, env, top, axis).min : 0;
+  const size = Math.round(Math.max(min, c.size));
+  if (r.place.size === size) return reject('no-change');
+  const d = new Draft(layout);
+  d.set({ ...r, place: { ...r.place, size } });
+  return done(commit(state, env, d), 'edge.size', { root: r.id, value: size });
 }
 
 export function autoHide(state: DockState, env: Env, c: CommandOf<'edge.autoHide'>): Outcome {
@@ -324,8 +347,10 @@ export function sheetHeight(state: DockState, env: Env, c: CommandOf<'sheet.heig
   if (s?.kind !== 'sheet') return reject('missing');
   if (s.height === c.height) return reject('no-change');
   const d = new Draft(layout);
-  d.set({ ...s, height: c.height });
-  return done(commit(state, env, d), 'sheet.height', { value: c.height });
+  if (c.height === 'closed') d.set({ ...s, height: 'closed' });
+  else openSheet(d, s.id, c.height);
+  const group = s.children[0];
+  return done(commit(state, env, d), 'sheet.height', { value: c.height, ...(group !== undefined ? { group } : {}) });
 }
 
 function overlaps(a: Cell, b: Cell): boolean {

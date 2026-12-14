@@ -17,6 +17,8 @@ export interface PresentationRules {
   readonly floating?: boolean;
   readonly edges?: boolean;
   readonly windows?: boolean;
+  /** Mobile sheets: roots that hold one tab group (`diseno-presentaciones.md`, 7, A). */
+  readonly sheets?: boolean;
   /** Commands allowed in this presentation; all when omitted. */
   readonly commands?: (type: string) => boolean;
   /** Further filter for valid targets. */
@@ -99,6 +101,34 @@ export const zonesPresentation: PresentationRules = {
       return true;
     });
   },
+};
+
+/** Commands the mobile view refuses: the panel already fills the screen, and the header is the bottom bar. */
+const MOBILE_REFUSED: ReadonlySet<string> = new Set([
+  'group.maximize',
+  'group.focusMode',
+  'group.header',
+  'group.singleTab',
+  'size.grow',
+  'size.shrink',
+  'size.set',
+  'size.reset',
+  'size.equalize',
+  'size.collapse',
+  'size.expand',
+]);
+
+/**
+ * Mobile view: the main root is one tab group with the tabs at the bottom;
+ * sheets hold one tab group each (`diseno-presentaciones.md`, 7, 1). Floating
+ * windows, edges and separate windows only when the app turns them on.
+ */
+export const mobilePresentation: PresentationRules = {
+  id: 'mobile',
+  containers: ['tabs', 'sheet'],
+  sheets: true,
+  commands: (type) => !MOBILE_REFUSED.has(type),
+  filterTargets: (_state, _what, ts) => ts.filter((t) => t.kind !== 'beside'),
 };
 
 /** Free tree of splits with tab stacks; allows floating windows, edges and separate windows. */

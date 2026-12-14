@@ -162,13 +162,13 @@ Nodos del árbol.
 ### Paneles en el borde
 
 - Grupos acoplados al borde y grupos que se esconden en él
-- En la tira del borde, cada grupo es un botón con `aria-expanded`; el panel asomado es un `<dialog popover>`
+- En la tira del borde, cada grupo es un botón con `aria-expanded`; el panel asomado es un `<dialog popover="manual">` con su propio `CloseWatcher`: con `popover="auto"`, los menús del dock abiertos desde el panel lo cerraban (mykl, 2026-12-14; `docs/pruebas.md`, 19)
 - Asoman con clic o al recibir el foco
 - Asomar al pasar el ratón por encima: opción del usuario, con retardo configurable; la app decide si viene activada de serie. Cumple WCAG 1.4.13: Escape lo descarta, el puntero puede pasar al panel, y sigue abierto hasta que el usuario se va o lo descarta. Nunca es la única forma
 
 ### Hoja de móvil
 
-- `<dialog popover>` con botón de cerrar visible; el botón atrás de Android y Escape la cierran
+- `<dialog popover="manual">` con su propio `CloseWatcher` y botón de cerrar visible (mykl, 2026-12-14; `docs/pruebas.md`, 19); el botón atrás de Android y Escape la cierran
 - Sus alturas también como órdenes con nombre
 
 ### Cerrar y ocultar

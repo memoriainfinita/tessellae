@@ -333,6 +333,27 @@ describe('separate windows', () => {
     expect(q('[data-test="outline-input"]').ownerDocument).toBe(document);
   });
 
+  it('docking to an edge from a separate window goes to the main window, and says so (`diseno-presentaciones.md`, 7, decision 10)', async () => {
+    const { dock, notes } = setup();
+    await frames();
+    dock.dispatch(cmd.panel.activate({ instance: 'outline' }));
+    await frames();
+    const w = await toWindow('outline');
+    const doc = w.document;
+    const t = q('[role="tab"][data-tsl-instance="outline"]', doc);
+    t.focus();
+    t.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'B', code: 'KeyB', altKey: true, shiftKey: true, bubbles: true, cancelable: true }));
+    await until(() => !!menuItem('Dock to the left edge', doc));
+    menuItem('Dock to the left edge', doc)?.click();
+    await until(() => {
+      const l = activeLayout(dock.state);
+      const r = l.nodes[rootOf(l, groupOf(l, 'outline')?.id ?? '') ?? ''];
+      return r?.kind === 'root' && r.place.type === 'edge';
+    });
+    await until(() => [...notes, ...(said.get(w) ?? [])].some((n) => n.includes('Outline in the left edge of the main window')));
+    expect(document.querySelector('[data-tsl="edge"][data-side="inline-start"]')?.contains(tab('outline'))).toBe(true);
+  });
+
   it('a panel created for the first time inside the window gets a host in its document; windowSetup defines elements there', async () => {
     const seen: string[] = [];
     const types: DomPanelType[] = TYPES.map((t) =>

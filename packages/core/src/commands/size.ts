@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import type { Env } from '../env.ts';
 import { Draft } from '../model/nodes.ts';
-import type { DockState, Id, Layout, SplitNode, StackNode } from '../model/types.ts';
+import type { DockState, Id, Layout, RootNode, SplitNode, StackNode } from '../model/types.ts';
 import { activeLayout } from '../queries/targets.ts';
 import { constraintOf, resizeChild } from '../sizing.ts';
 import { commit } from './ops.ts';
+import * as win from './window.ts';
 import { reject, type Applied, type CommandOf, type Outcome } from './types.ts';
 
 function done(state: DockState, key: Applied['announce']['key'], params: Record<string, unknown>): Applied {
@@ -34,8 +35,33 @@ function setSizes(state: DockState, env: Env, split: SplitNode, sizes: number[],
   return done(commit(state, env, d), key, { value: Math.round(sizes[split.children.indexOf(node)] ?? 0) });
 }
 
+/** An edge root: its thickness changes (`diseno-presentaciones.md`, 7, B). */
+function edgeRoot(layout: Layout, id: Id): RootNode | undefined {
+  const n = layout.nodes[id];
+  return n?.kind === 'root' && n.place.type === 'edge' ? n : undefined;
+}
+
+function setEdge(state: DockState, env: Env, r: RootNode, size: number | undefined, key: Applied['announce']['key']): Outcome {
+  if (r.place.type !== 'edge') return reject('invalid');
+  if (size === undefined) {
+    if (r.place.size === undefined) return reject('no-change');
+    const { size: _s, ...place } = r.place;
+    const d = new Draft(activeLayout(state));
+    d.set({ ...r, place });
+    return done(commit(state, env, d), key, { root: r.id });
+  }
+  const r2 = win.edgeSize(state, env, { type: 'edge.size', root: r.id, size });
+  return r2.ok ? done(r2.state, key, { root: r.id, value: (r2.announce.params as { value?: number }).value ?? size }) : r2;
+}
+
 function grow(state: DockState, env: Env, node: Id, by: number, key: 'size.grow' | 'size.shrink'): Outcome {
   const layout = activeLayout(state);
+  const er = edgeRoot(layout, node);
+  if (er?.place.type === 'edge') {
+    // Without a size yet, the DOM layer sends `edge.size` with what it painted.
+    if (er.place.size === undefined) return reject('invalid', 'edge not sized yet');
+    return setEdge(state, env, er, er.place.size + by, key);
+  }
   const slot = splitSlot(layout, node);
   if (!slot) return reject('invalid', 'not inside a split');
   const cons = slot.split.children.map((c) => constraintOf(layout, state.doc, env, c, slot.split.axis));
@@ -61,6 +87,8 @@ export function set(state: DockState, env: Env, c: CommandOf<'size.set'>): Outco
 
 export function reset(state: DockState, env: Env, c: CommandOf<'size.reset'>): Outcome {
   const layout = activeLayout(state);
+  const er = edgeRoot(layout, c.node);
+  if (er) return setEdge(state, env, er, undefined, 'size.reset');
   const slot = splitSlot(layout, c.node);
   if (!slot) return reject('invalid', 'not inside a split');
   const { split, index } = slot;

@@ -59,7 +59,8 @@
     isolation: isolate;
   }
   /* Nothing in the main root (a maximized group) rises above a window (decision 17). */
-  .tsl-roots > .tsl-root {
+  .tsl-roots > .tsl-root,
+  .tsl-roots > .tsl-frame {
     isolation: isolate;
   }
   .tsl-float {
@@ -874,6 +875,355 @@
     white-space: nowrap;
   }
 
+  /* Drop strips of the edges while dragging (decision 9). */
+  .tsl-edge-drop {
+    position: absolute;
+    background: color-mix(in srgb, var(--tsl-accent) 20%, transparent);
+    outline: 1px dashed var(--tsl-accent);
+    outline-offset: -1px;
+  }
+  .tsl-edge-drop[data-on] {
+    background: color-mix(in srgb, var(--tsl-accent) 55%, transparent);
+  }
+  @media (forced-colors: active) {
+    .tsl-edge-drop {
+      outline-color: Highlight;
+    }
+    .tsl-edge-drop[data-on] {
+      background: Highlight;
+    }
+  }
+  /* Frame of the edges around the main root (`diseno-presentaciones.md`, 7, decision 6):
+     the inline sides run the full height, the block sides only across the centre. */
+  .tsl-frame {
+    display: grid;
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    min-block-size: 0;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: 'is top ie' 'is bs ie' 'is main ie' 'is be ie';
+    isolation: isolate;
+  }
+  .tsl-frame > .tsl-root {
+    grid-area: main;
+    isolation: isolate;
+  }
+  .tsl-edge {
+    display: flex;
+    min-inline-size: 0;
+    min-block-size: 0;
+  }
+  .tsl-edge[data-tsl-empty] {
+    display: none;
+  }
+  .tsl-edge[data-side='inline-start'] {
+    grid-area: is;
+  }
+  .tsl-edge[data-side='inline-end'] {
+    grid-area: ie;
+  }
+  .tsl-edge[data-side='block-start'] {
+    grid-area: bs;
+    flex-direction: column;
+  }
+  .tsl-edge[data-side='block-end'] {
+    grid-area: be;
+    flex-direction: column;
+  }
+  .tsl-edge-root {
+    display: flex;
+    min-inline-size: 0;
+    min-block-size: 0;
+  }
+  .tsl-edge-root > * {
+    flex: 1 1 auto;
+  }
+  .tsl-edge[data-side^='inline'] > .tsl-edge-sep {
+    cursor: col-resize;
+  }
+  .tsl-edge[data-side^='inline'] > .tsl-edge-sep::before {
+    inset-inline: calc(var(--tsl-grip) / -2);
+  }
+  .tsl-edge[data-side^='block'] > .tsl-edge-sep {
+    cursor: row-resize;
+  }
+  .tsl-edge[data-side^='block'] > .tsl-edge-sep::before {
+    inset-block: calc(var(--tsl-grip) / -2);
+  }
+  /* The strip of groups hidden in an edge (decision 7). It grows with the text (hueco 17). */
+  .tsl-edge-strip {
+    --tsl-strip: 28px;
+    display: flex;
+    gap: 2px;
+    padding: 2px;
+    background: var(--tsl-header-bg);
+    min-inline-size: 0;
+    min-block-size: 0;
+  }
+  .tsl-edge[data-side^='inline'] > .tsl-edge-strip {
+    flex-direction: column;
+    min-inline-size: var(--tsl-strip);
+    border-inline: 1px solid var(--tsl-border);
+  }
+  .tsl-edge[data-side^='block'] > .tsl-edge-strip {
+    flex-direction: row;
+    min-block-size: var(--tsl-strip);
+    border-block: 1px solid var(--tsl-border);
+  }
+  .tsl-edge-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: var(--tsl-target);
+    min-block-size: var(--tsl-target);
+    max-inline-size: 100%;
+    max-block-size: 100%;
+    padding: 4px 6px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--tsl-fg);
+    font: inherit;
+    overflow: hidden;
+  }
+  .tsl-edge-btn:hover,
+  .tsl-edge-btn[aria-expanded='true'] {
+    background: var(--tsl-tab-active-bg);
+    border-color: var(--tsl-border);
+  }
+  .tsl-edge-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* Vertical text on the side edges, turned toward the edge it is on (hueco 7). */
+  .tsl-edge[data-side^='inline'] .tsl-edge-btn {
+    writing-mode: vertical-rl;
+    padding: 6px 4px;
+  }
+  .tsl-edge[data-side='inline-start'] .tsl-edge-btn {
+    transform: rotate(180deg);
+  }
+  .tsl-edge-btn[data-tsl-modified] .tsl-edge-name::after {
+    content: ' •';
+  }
+  @media (pointer: coarse) {
+    .tsl-edge-strip {
+      --tsl-strip: 44px;
+    }
+    .tsl-edge-btn {
+      min-inline-size: 44px;
+      min-block-size: 44px;
+    }
+  }
+  /* The peek: in the top layer, placed by script against its strip. */
+  .tsl-peek {
+    display: none;
+    padding: 0;
+    box-sizing: border-box;
+    border: 1px solid var(--tsl-border);
+    background: var(--tsl-bg);
+    color: var(--tsl-fg);
+    box-shadow: 0 4px 16px color-mix(in srgb, CanvasText 25%, transparent);
+    overflow: hidden;
+  }
+  .tsl-peek:popover-open {
+    display: flex;
+  }
+  .tsl-peek > .tsl-group {
+    flex: 1 1 auto;
+  }
+  @media (forced-colors: active) {
+    .tsl-edge-btn[aria-expanded='true'] {
+      border-color: Highlight;
+    }
+    .tsl-peek {
+      border-color: CanvasText;
+    }
+  }
+
+  /* The mobile view (`diseno-presentaciones.md`, 7, decision 2). The bars grow with the text (hueco 17). */
+  .tsl-mobile-top {
+    grid-area: top;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-block-size: 44px;
+    padding-block: 2px;
+    padding-inline: 12px 2px;
+    background: var(--tsl-header-bg);
+    border-block-end: 1px solid var(--tsl-border);
+  }
+  /* The title wraps instead of being cut (hueco 33). */
+  .tsl-mobile-title {
+    flex: 1 1 auto;
+    margin: 0;
+    font-size: 1.0625em;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .tsl-mobile-actions,
+  .tsl-sheet-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .tsl-mobile-menu,
+  .tsl-sheet-close {
+    flex: 0 0 auto;
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+  }
+  .tsl-mobile-menu[hidden],
+  .tsl-sheet-menu[hidden] {
+    display: none;
+  }
+  /* An open sheet at peek or half: the main panel ends where it starts (WCAG 2.4.11). */
+  .tsl-group[data-tsl-bar] > .tsl-panels {
+    margin-block-end: var(--tsl-sheet-cover, 0px);
+  }
+  /* The tab bar: 56 px, tabs of 72 px at least, and «More (N)» (decision 2; hueco 20). */
+  .tsl-group[data-tsl-bar] > .tsl-header {
+    min-block-size: 56px;
+    border-block-end: 0;
+    border-block-start: 1px solid var(--tsl-border);
+  }
+  .tsl-group[data-tsl-bar] .tsl-tablist {
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+  .tsl-group[data-tsl-bar] .tsl-tab {
+    flex: 1 1 72px;
+    min-inline-size: 72px;
+    justify-content: center;
+  }
+  .tsl-group[data-tsl-bar] .tsl-tab[hidden],
+  .tsl-group[data-tsl-bar] .tsl-more[hidden] {
+    display: none;
+  }
+  .tsl-group[data-tsl-bar] .tsl-tab[aria-selected='true'] {
+    box-shadow: inset 0 3px 0 var(--tsl-accent);
+  }
+  .tsl-group[data-tsl-bar] .tsl-more {
+    flex: 0 0 72px;
+    min-inline-size: 72px;
+  }
+  .tsl-group[data-tsl-bar] .tsl-groupmenu,
+  .tsl-group[data-tsl-bar] .tsl-chips,
+  .tsl-group[data-tsl-bar] .tsl-close {
+    display: none;
+  }
+  /* Sheets (decision 4). */
+  .tsl-sheet {
+    display: none;
+    flex-direction: column;
+    padding: 0;
+    box-sizing: border-box;
+    border: 1px solid var(--tsl-border);
+    border-block-end: 0;
+    border-start-start-radius: 12px;
+    border-start-end-radius: 12px;
+    background: var(--tsl-bg);
+    color: var(--tsl-fg);
+    box-shadow: 0 -4px 16px color-mix(in srgb, CanvasText 20%, transparent);
+    overflow: hidden;
+  }
+  .tsl-sheet:popover-open {
+    display: flex;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .tsl-sheet:not([data-tsl-still]) {
+      transition: top 0.2s ease, height 0.2s ease;
+    }
+  }
+  .tsl-sheet-handle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    min-block-size: var(--tsl-target);
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--tsl-muted);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+  /* A pill, unless the app gave its own icon (hueco 45). */
+  .tsl-sheet-handle:has(> span:empty)::before {
+    content: '';
+    inline-size: 36px;
+    block-size: 4px;
+    border-radius: 2px;
+    background: currentColor;
+  }
+  .tsl-sheet-title {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding-inline: 12px 2px;
+  }
+  .tsl-sheet-name {
+    flex: 1 1 auto;
+    margin: 0;
+    font-size: 1em;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tsl-sheet > .tsl-group {
+    flex: 1 1 auto;
+    min-block-size: 0;
+  }
+  .tsl-sheet[data-height='peek'] > .tsl-group {
+    display: none;
+  }
+  /* With one panel, no tab strip under the title (decision 4). */
+  .tsl-sheet > .tsl-group:not(:has(.tsl-tablist [role='tab'] + [role='tab'])) > .tsl-header {
+    display: none;
+  }
+  .tsl-all {
+    gap: 4px;
+  }
+  .tsl-all-search {
+    margin-inline: 12px;
+    inline-size: auto;
+  }
+  .tsl-all-list {
+    flex: 1 1 auto;
+    overflow: auto;
+  }
+  .tsl-all-mark {
+    color: var(--tsl-muted);
+  }
+  @media (pointer: coarse) {
+    .tsl-sheet-handle {
+      min-block-size: 44px;
+    }
+  }
+  @media (forced-colors: active) {
+    .tsl-sheet,
+    .tsl-sheet-handle {
+      border: 1px solid CanvasText;
+    }
+    .tsl-group[data-tsl-bar] .tsl-tab[aria-selected='true'] {
+      box-shadow: none;
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+    .tsl-group[data-tsl-bar] .tsl-more[aria-expanded='true'] {
+      outline: 2px solid Highlight;
+    }
+  }
+
   /* Stack of panels one under another (accordion). */
   .tsl-stack {
     display: flex;
@@ -1075,6 +1425,13 @@
     .tsl-guide {
       display: none !important;
     }
+    /* Hidden groups and closed sheets do not print, like hidden panels (hueco 6). */
+    .tsl-edge-strip,
+    .tsl-edge-sep,
+    .tsl-sheet:not(:popover-open),
+    .tsl-peek:not(:popover-open) {
+      display: none !important;
+    }
     /* A window's panels print after the main root's, in DOM order. */
     .tsl-float,
     .tsl-float-body,
@@ -1082,6 +1439,9 @@
     .tsl-sep-body,
     .tsl-dock,
     .tsl-roots,
+    .tsl-frame,
+    .tsl-edge,
+    .tsl-edge-root,
     .tsl-root,
     .tsl-split,
     .tsl-group,
