@@ -5,7 +5,9 @@ import type { Cell, DockState, FloatOrigin, GridNode, Id, Layout, LayoutNode, Pa
 import { activeLayout, checkTarget, type Movable, type Target } from '../queries/targets.ts';
 import { readingOrder } from '../queries/view.ts';
 import { detachGroup } from './group.ts';
-import { attach, commit, edgeRootOf, typeOfInstance } from './ops.ts';
+import { floatingFromWindow, newWindowPlace, windowFromFloating } from '../model/windows.ts';
+import { allows } from '../registry.ts';
+import { attach, commit, edgeRootOf, floatRect, typeOfInstance } from './ops.ts';
 import { reject, type Applied, type CommandOf, type Outcome } from './types.ts';
 
 function done(state: DockState, key: Applied['announce']['key'], params: Record<string, unknown>): Applied {
@@ -197,33 +199,56 @@ export function raise(state: DockState, env: Env, c: CommandOf<'window.raise'>):
 }
 
 export function detach(state: DockState, env: Env, c: CommandOf<'window.detach'>): Outcome {
-  if (!('root' in c.what)) return moveTo(state, env, c.what, { kind: 'window' }, 'window.detach');
   const layout = activeLayout(state);
+  if (!('root' in c.what)) {
+    const origin = originOf(layout, c.what);
+    const r = moveTo(state, env, c.what, { kind: 'window' }, 'window.detach');
+    if (!r.ok) return r;
+    // Keep where it came from and where it opened (`diseno-presentaciones.md`, 6, A).
+    const l2 = activeLayout(r.state);
+    const group = r.state.view.activeGroup;
+    const root = group ? l2.nodes[rootOf(l2, group) ?? ''] : undefined;
+    if (root?.kind !== 'root' || root.place.type !== 'window') return r;
+    const d = new Draft(l2);
+    d.set({ ...root, place: newWindowPlace(c.rect, origin) });
+    return { ...r, state: commit(r.state, env, d), announce: { ...r.announce, params: { ...r.announce.params, root: root.id } } as Applied['announce'] };
+  }
   const r = rootNode(layout, c.what.root);
   if (!r || r.place.type !== 'floating') return reject('invalid', 'only a floating window can be detached as a whole');
   const main = layout.roots.map((x) => layout.nodes[x]).find((x) => x?.kind === 'root' && x.place.type === 'main') as RootNode | undefined;
   if (!main || !env.presentations.get(main.presentation)?.windows) return reject('presentation');
+  // The type's float permission covers separate windows too (`diseno-nucleo.md`, 5).
+  for (const g of groupsIn(layout, r.id))
+    for (const ch of g.children) {
+      const p = layout.nodes[ch];
+      if (p?.kind === 'panel' && !allows(typeOfInstance(state, env, p.instance), 'float')) return reject('not-allowed');
+    }
   const d = new Draft(layout);
-  d.set({ ...r, place: { type: 'window', rect: r.place.rect } });
+  d.set({ ...r, place: windowFromFloating(r.place, c.rect) });
   return done(commit(state, env, d), 'window.detach', { root: r.id });
 }
 
+/**
+ * Back to the main window as a floating window, at its floating rect, keeping
+ * where it was on the screen. Allowed while locked: closing a window from the
+ * system cannot be refused (`diseno-presentaciones.md`, 6, C).
+ */
 export function attachBack(state: DockState, env: Env, c: CommandOf<'window.attach'>): Outcome {
   const layout = activeLayout(state);
   const r = rootNode(layout, c.root);
   if (!r || r.place.type !== 'window') return reject('missing');
-  const rect = r.place.rect ?? { x: 32, y: 32, width: 480, height: 320 };
   const d = new Draft(layout);
-  d.set({ ...r, place: { type: 'floating', rect, z: nextZ(layout) } });
+  d.set({ ...r, place: floatingFromWindow(r.place, nextZ(layout), false, floatRect(d)) });
   return done(commit(state, env, d), 'window.attach', { root: r.id });
 }
 
+/** «Reopen»: a floating window that was a separate window, open as one again where it was. */
 export function reopen(state: DockState, env: Env, c: CommandOf<'window.reopen'>): Outcome {
   const layout = activeLayout(state);
   const r = rootNode(layout, c.root);
   if (!r || r.place.type !== 'floating' || !r.place.wasWindow) return reject('missing');
   const d = new Draft(layout);
-  d.set({ ...r, place: { type: 'window', rect: r.place.rect } });
+  d.set({ ...r, place: windowFromFloating(r.place, c.rect) });
   return done(commit(state, env, d), 'window.reopen', { root: r.id });
 }
 

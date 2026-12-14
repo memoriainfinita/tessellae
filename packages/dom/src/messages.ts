@@ -21,6 +21,8 @@ export interface NamedParams {
   readonly width?: string;
   /** Zone it went to, by its name. */
   readonly zone?: string;
+  /** A floating or separate window, by its name. */
+  readonly window?: string;
 }
 
 /** Physical direction words for a logical side, already resolved for the text direction. */
@@ -147,6 +149,39 @@ export interface Messages {
     readonly placed: (name: string, place: string) => string;
     readonly sized: (name: string, width: string, height: string) => string;
   };
+  /** Separate windows (`diseno-presentaciones.md`, 6). `name`: the window's name, from `groupLabel`. */
+  readonly separate: {
+    /** First part of the region's name, as `window.region`. */
+    readonly region: () => string;
+    /** Title of the window's document: its name and the page's. */
+    readonly title: (name: string, page: string) => string;
+    readonly back: () => string;
+    /** «Move…» target, and the floating window's item. */
+    readonly target: () => string;
+    readonly openInNew: () => string;
+    readonly moveToScreen: () => string;
+    /** A screen: its label, or its number; `main`: the main window's. */
+    readonly screen: (label: string | null, index: number, main: boolean) => string;
+    readonly onTop: () => string;
+    /** A group of a separate window in «Move…». */
+    readonly inWindow: (group: string) => string;
+    /** Why an item is off. */
+    readonly notAvailable: () => string;
+    readonly notAllowed: () => string;
+    readonly oneScreen: () => string;
+    readonly otherOnTop: () => string;
+    readonly whileOnTop: () => string;
+    /** The «Reopen» bar. */
+    readonly reopen: (count: number, lang: string) => string;
+    readonly reopenOffer: (count: number, lang: string) => string;
+    readonly dismiss: () => string;
+    /** Announcements. */
+    readonly blocked: () => string;
+    readonly notOnTop: (name: string) => string;
+    readonly floatedInMain: (name: string) => string;
+    readonly movedToMain: (name: string) => string;
+    readonly movedToWindow: (name: string) => string;
+  };
   readonly failure: {
     readonly title: (panel: string) => string;
     readonly detail: (error: string) => string;
@@ -178,6 +213,11 @@ const ANNOUNCE: Partial<Record<MessageKey, (p: NamedParams) => string>> = {
   'group.header': () => 'Header moved',
   'window.float': (p) => (p.group ? `${p.group} in a floating window` : 'In a floating window'),
   'window.dock': (p) => (p.group ? `Docked in ${p.group}` : p.panel ? `${p.panel} docked` : 'Docked'),
+  'window.detach': (p) => `${p.window ?? p.panel ?? ''} in a separate window`,
+  'window.attach': (p) => `${p.window ?? ''} back in the main window`,
+  'window.reopen': (p) => `${p.window ?? ''} in a separate window`,
+  'window.screen': (p) => (p.value ? `Moved to ${p.value}` : 'Moved to the main screen'),
+  'window.onTop': (p) => (p.value ? 'Always on top' : 'No longer always on top'),
   'group.singleTab': (p) => (p.value ? 'Showing only the active tab' : 'Showing all tabs'),
   'tabGroup.create': () => 'Tab group created',
   'tabGroup.collapse': (p) => (p.value ? 'Tab group collapsed' : 'Tab group expanded'),
@@ -394,6 +434,31 @@ export const en: Messages = {
     placed: (name, place) => `${name} window: ${place}`,
     sized: (name, width, height) => `${name} window ${width} by ${height} pixels`,
   },
+  separate: {
+    region: () => 'Separate window',
+    title: (name, page) => (page ? `${name} — ${page}` : name),
+    back: () => 'Back to main window',
+    target: () => 'Separate window',
+    openInNew: () => 'Open in new window',
+    moveToScreen: () => 'Move to screen',
+    screen: (label, index, main) => `${label || `Screen ${index}`}${main ? ' (main)' : ''}`,
+    onTop: () => 'Always on top',
+    inWindow: (group) => `${group}, in a separate window`,
+    notAvailable: () => 'Not available in this browser',
+    notAllowed: () => 'Not allowed by the browser',
+    oneScreen: () => 'Only one screen',
+    otherOnTop: () => 'Another window is always on top',
+    whileOnTop: () => 'Not possible while always on top',
+    reopen: (count, lang) => (new Intl.PluralRules(lang).select(count) === 'one' ? 'Reopen 1 window' : `Reopen ${count} windows`),
+    reopenOffer: (count, lang) =>
+      new Intl.PluralRules(lang).select(count) === 'one' ? '1 separate window was closed; it can be reopened' : `${count} separate windows were closed; they can be reopened`,
+    dismiss: () => 'Dismiss',
+    blocked: () => 'The browser blocked the new window',
+    notOnTop: (name) => `${name} opened as a normal window, not always on top`,
+    floatedInMain: (name) => `${name} floating in the main window`,
+    movedToMain: (name) => `${name} moved to the main window`,
+    movedToWindow: (name) => `${name} moved to a separate window`,
+  },
   failure: {
     title: (panel) => `${panel} could not be opened`,
     detail: (error) => error,
@@ -418,6 +483,7 @@ export function withMessages(base: Messages, over: DeepPartial<Messages> | undef
     menu: { ...base.menu, ...over.menu },
     empty: { ...base.empty, ...over.empty },
     window: { ...base.window, ...over.window },
+    separate: { ...base.separate, ...over.separate },
     failure: { ...base.failure, ...over.failure },
     keyNames: { ...base.keyNames, ...over.keyNames },
   } as Messages;

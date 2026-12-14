@@ -1,0 +1,13 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+#dock {
+  width: 900px;
+  height: 500px;
+}
+.prueba-fuente {
+  font-family: Prueba17, monospace;
+}

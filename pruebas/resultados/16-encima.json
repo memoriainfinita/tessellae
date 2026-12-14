@@ -1,0 +1,93 @@
+{
+  "id": "16-encima",
+  "date": "2026-12-14T03:01:14.415Z",
+  "chromium": {
+    "version": "158.0.8127.109",
+    "soporte": true,
+    "pipComoPagina": true,
+    "fallos": {
+      "pip-propio": "locator.click: Timeout 5000ms exceeded."
+    },
+    "pasos": {
+      "control-caducado": {
+        "ok": false,
+        "error": "NotAllowedError: Failed to execute 'requestWindow' on 'DocumentPictureInPicture': Document PiP requires user activation"
+      },
+      "control-main": {
+        "ok": true
+      },
+      "pip-marco": {
+        "ok": false,
+        "error": "NotAllowedError: Failed to execute 'requestWindow' on 'DocumentPictureInPicture': Opening a PiP window is only allowed from a top-level browsing context"
+      },
+      "abrir": {
+        "ok": true
+      },
+      "main-tras-abrir": {
+        "activa": false
+      },
+      "main-al-clic-en-popup": {
+        "activa": true
+      },
+      "pip-opener": {
+        "ok": true
+      },
+      "volver-opener": {
+        "ok": true
+      },
+      "volver-propio": {
+        "ok": true
+      },
+      "pip-tras-cerrar-popup": {
+        "abierta": true
+      }
+    }
+  },
+  "firefox": {
+    "version": "155.0",
+    "soporte": true,
+    "pipComoPagina": true,
+    "fallos": {},
+    "pasos": {
+      "control-caducado": {
+        "ok": false,
+        "error": "NotAllowedError: DocumentPictureInPicture.requestWindow: Document Picture-in-Picture requires user activation"
+      },
+      "control-main": {
+        "ok": true
+      },
+      "pip-marco": {
+        "ok": false,
+        "error": "NotAllowedError: DocumentPictureInPicture.requestWindow: Document Picture-in-Picture is only available in top-level contexts"
+      },
+      "abrir": {
+        "ok": true
+      },
+      "main-tras-abrir": {
+        "activa": false
+      },
+      "main-al-clic-en-popup": {
+        "activa": true
+      },
+      "pip-opener": {
+        "ok": true
+      },
+      "volver-opener": {
+        "ok": true
+      },
+      "volver-propio": {
+        "ok": true
+      },
+      "pip-tras-cerrar-popup": {
+        "abierta": true
+      },
+      "pip-propio": {
+        "ok": true
+      }
+    }
+  },
+  "webkit": {
+    "version": "26.6",
+    "soporte": false
+  }
+}

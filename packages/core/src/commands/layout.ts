@@ -4,6 +4,7 @@ import { buildLayout, type Built } from '../model/build.ts';
 import type { DockDocument, DockState, Id, Instance, Layout, Prefs } from '../model/types.ts';
 import { activeLayout } from '../queries/targets.ts';
 import { readingOrder } from '../queries/view.ts';
+import { windowsToFloating } from '../model/windows.ts';
 import { typeVersion } from '../registry.ts';
 import { reconcile } from './ops.ts';
 import { reject, type Applied, type CommandOf, type Outcome } from './types.ts';
@@ -48,9 +49,18 @@ export function prevGroup(state: DockState, env: Env): Outcome {
 }
 
 /** Make a layout active for the current width, then place documents it lacks. */
-export function activate(state: DockState, env: Env, layout: Id): DockState {
+/**
+ * Make a layout the active one. Its separate windows come as floating windows
+ * that «Reopen» opens again: a switch is not always a gesture, and one gesture
+ * opens one window (`diseno-presentaciones.md`, 6, hueco 1). `keepWindows`
+ * keeps them, for a copy of the layout whose windows are open now.
+ */
+export function activate(state: DockState, env: Env, layout: Id, keepWindows = false): DockState {
+  const l = state.doc.layouts[layout];
+  const arriving = l && !keepWindows ? windowsToFloating(l) : l;
+  const layouts = arriving && arriving !== l ? { ...state.doc.layouts, [layout]: arriving } : state.doc.layouts;
   const s: DockState = {
-    doc: { ...state.doc, byWidth: { ...state.doc.byWidth, [state.view.widthClass]: layout } },
+    doc: { ...state.doc, layouts, byWidth: { ...state.doc.byWidth, [state.view.widthClass]: layout } },
     view: { ...state.view, layout, activeGroup: null, peek: null },
   };
   return reconcile(s, env);
@@ -73,7 +83,8 @@ export function saveAs(state: DockState, env: Env, c: CommandOf<'layout.saveAs'>
     ...state,
     doc: { ...state.doc, layouts: { ...state.doc.layouts, [id]: copy }, order: [...state.doc.order, id] },
   };
-  return done(activate(s, env, id), 'layout.saveAs', { layout: id, value: name });
+  // The copy takes over the windows open now.
+  return done(activate(s, env, id, true), 'layout.saveAs', { layout: id, value: name });
 }
 
 export function reset(state: DockState, env: Env): Outcome {
@@ -82,7 +93,7 @@ export function reset(state: DockState, env: Env): Outcome {
   const def = env.factories.get(cur.origin.factory);
   if (!def) return reject('missing', `factory layout ${cur.origin.factory}`);
   const built = buildLayout(def);
-  const fresh: Layout = { ...built.layout, id: cur.id };
+  const fresh: Layout = windowsToFloating({ ...built.layout, id: cur.id });
   const doc = ensureInstances(state.doc, built, env);
   const s: DockState = { ...state, doc: { ...doc, layouts: { ...doc.layouts, [cur.id]: fresh } } };
   return done(reconcile(s, env), 'layout.reset', { layout: cur.id });

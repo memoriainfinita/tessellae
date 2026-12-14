@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>16 encima</title>
+</head>
+<body>
+<!-- 16: which window may open the always-on-top window (Document Picture-in-Picture)
+     when the user acts in a separate window, and what closes it.
+     Questions:
+       - After window.open, has the main page still got its activation? (main-tras-abrir)
+       - From a click in a popup: does the main page's requestWindow() work? (pip-opener)
+       - From a click inside that always-on-top window: may the main page open a normal
+         popup again (volver-opener), or the always-on-top window itself (volver-propio)?
+       - Does it survive closing the popup? (pip-tras-cerrar-popup)
+       - From the popup's own requestWindow() (pip-propio), last: it hung Chrome once
+       - From an iframe (pip-marco): top-level only?
+     Controls: requestWindow() 6 s after a click must fail (activation detector);
+     requestWindow() from a click in the main page must work (the API works here). -->
+<h1>Prueba 16: ventana siempre encima</h1>
+<button id="control-main" type="button">Control: encima desde la principal</button>
+<button id="control-caducado" type="button">Control: encima 6 s después del clic</button>
+<button id="abrir" type="button">Abrir ventana aparte</button>
+<iframe id="marco" title="Marco" srcdoc="<button id='pip-marco' type='button'>Encima desde el marco</button>"></iframe>
+<script>
+const r = (window.r = { soporte: 'documentPictureInPicture' in window, pasos: {} });
+let popup = null;
+let pip = null;
+
+async function pedir(win, donde) {
+  try {
+    const w = await win.documentPictureInPicture.requestWindow({ width: 320, height: 200 });
+    r.pasos[donde] = { ok: true };
+    return w;
+  } catch (e) {
+    r.pasos[donde] = { ok: false, error: `${e.name}: ${e.message}` };
+    return null;
+  }
+}
+
+function boton(doc, id, texto) {
+  const b = doc.createElement('button');
+  b.id = id;
+  b.type = 'button';
+  b.textContent = texto;
+  doc.body.append(b);
+  return b;
+}
+
+document.getElementById('control-caducado').addEventListener('click', () => {
+  setTimeout(async () => {
+    const w = await pedir(window, 'control-caducado');
+    w?.close();
+  }, 6000);
+});
+
+document.getElementById('control-main').addEventListener('click', async () => {
+  const w = await pedir(window, 'control-main');
+  w?.close();
+});
+
+document.getElementById('abrir').addEventListener('click', () => {
+  popup = window.open('', 'pop16', 'popup,width=420,height=320,left=60,top=60');
+  r.pasos.abrir = { ok: !!popup };
+  // Right after window.open, in the same task: is the main page's activation used up?
+  r.pasos['main-tras-abrir'] = { activa: navigator.userActivation?.isActive ?? null };
+  if (!popup) return;
+  const d = popup.document;
+  d.title = 'ventana aparte';
+  boton(d, 'pip-opener', 'Encima con la API de la principal').addEventListener('click', async () => {
+    r.pasos['main-al-clic-en-popup'] = { activa: navigator.userActivation?.isActive ?? null };
+    pip = await pedir(window, 'pip-opener');
+    if (!pip) return;
+    const pd = pip.document;
+    boton(pd, 'volver-opener', 'Volver con open de la principal').addEventListener('click', () => {
+      const w = window.open('', 'vuelta-opener', 'popup,width=300,height=200,left=500,top=60');
+      r.pasos['volver-opener'] = { ok: !!w };
+      w?.close();
+    });
+    boton(pd, 'volver-propio', 'Volver con open de esta ventana').addEventListener('click', () => {
+      let w = null;
+      try { w = pip.open('', 'vuelta-propio', 'popup,width=300,height=200,left=500,top=300'); } catch (e) { r.pasos['volver-propio'] = { ok: false, error: `${e.name}: ${e.message}` }; return; }
+      r.pasos['volver-propio'] = { ok: !!w };
+      w?.close();
+    });
+  });
+  boton(d, 'pip-propio', 'Encima con la API de esta ventana').addEventListener('click', async () => {
+    const w = await pedir(popup, 'pip-propio');
+    w?.close();
+  });
+});
+
+// Close the popup and see whether the always-on-top window survives it.
+window.cerrarPopup = async () => {
+  popup?.close();
+  await new Promise((res) => setTimeout(res, 800));
+  r.pasos['pip-tras-cerrar-popup'] = { abierta: !!pip && !pip.closed };
+};
+window.cerrarPip = () => pip?.close();
+
+const marco = document.getElementById('marco');
+marco.addEventListener('load', () => {
+  marco.contentDocument.getElementById('pip-marco').addEventListener('click', async () => {
+    const w = await pedir(marco.contentWindow, 'pip-marco');
+    w?.close();
+  });
+});
+</script>
+</body>
+</html>

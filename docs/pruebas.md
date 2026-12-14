@@ -49,6 +49,15 @@ Paso 1 del TODO de `state.md`. Diseño aprobado por mykl el 2026-11-27. Banco en
    - Toques reales por adb; la página pregunta al script qué gesto toca y le manda lo que vio, sin CDP (`15-umbral/prueba.mjs`)
    - Dos dianas del tamaño de una pestaña: `#dock`, con `touch-action: none` y sin selección, y `#nativo`, con lo del navegador
    - Controles: un toque da `click` y ningún `contextmenu` en las dos; mantener 1200 ms en `#nativo` da `contextmenu`
+16. Ventana siempre encima abierta desde una ventana aparte: qué ventana puede pedirla con un clic en otra, si sobrevive a cerrar la ventana aparte y si desde ella se puede volver a abrir una ventana normal. Para el diseño de la ronda 3 (`diseno-presentaciones.md`, 6), el 2026-12-14
+   - Con ventana visible: Document Picture-in-Picture no funciona sin ella
+   - Controles: pedirla 6 s después de un clic tiene que fallar; pedirla con un clic en la principal tiene que funcionar
+17. Ventana aparte del dock, con el dock construido: lo que la batería de Vitest no alcanza porque corre dentro de un iframe. Para la ronda 3 (`diseno-presentaciones.md`, 6), el 2026-12-14
+   - CSP con `style-src 'self'` y una fuente con `url()` relativo en una hoja enlazada desde otra carpeta
+   - Los seis marcos de la prueba 5 creados por primera vez dentro de la ventana
+   - «Always on top» de verdad, con ventana visible
+   - El ensayo: «Open in new window» en la flotante del vídeo y el iframe
+   - Controles: un `<style>` metido en la ventana tiene que quedar bloqueado por la CSP; la principal tiene que cargar la fuente desde su propia hoja
 
 ## Resultados
 
@@ -359,3 +368,35 @@ Pasadas que no cuentan, guardadas:
 - **Con `touch-action: none` y sin selección, el puntero sigue vivo tras el `contextmenu`**: lo que se mueva después llega como `pointermove`, sin `pointercancel`. Sin ellos, el navegador cancela el puntero al moverse o al llegar la pulsación larga y empieza a seleccionar texto
 - **Moverse antes de los 500 ms anula la pulsación larga** en Chrome: con 350 ms quieto y mover, no hay `contextmenu`
 - adb sostiene unos 35 ms más de lo pedido con `motionevent` (350 → 383-390) y casi exacto con `swipe`
+
+### 16. Ventana siempre encima desde una ventana aparte
+
+2026-12-14, Windows 10. Chrome 158 del sistema y Firefox 155 de Playwright, con ventana visible; WebKit 26.6 de Playwright, solo para ver si existe la API. Dos pasadas, iguales (`16-encima.json`, la segunda).
+
+- Controles válidos en los dos: pedirla 6 s después del clic da `NotAllowedError` («requires user activation»); con un clic en la principal se abre
+- **`window.open` gasta la activación de la principal**: justo después, `navigator.userActivation.isActive` es falso en los dos
+- **Un clic en la ventana aparte activa también la principal**: dentro de ese clic, `isActive` de la principal es verdadero, y su `documentPictureInPicture.requestWindow()` abre la ventana encima en los dos
+- **La ventana encima pedida por la principal sobrevive a cerrar la ventana aparte** en los dos
+- **Con un clic dentro de la ventana encima, la principal puede abrir una ventana normal** con `window.open`, y también la propia ventana encima, en los dos
+- Desde un iframe, rechazada en los dos: solo en el contexto de nivel superior
+- Pedirla con la API de la propia ventana aparte: en Firefox se abre; en Chrome el clic no termina en 5 s y la ventana deja de responder, las dos veces. Sin buscar la causa; el dock no la necesita
+- WebKit: sin `documentPictureInPicture`
+
+### 17. Ventana aparte del dock
+
+2026-12-14, Windows 10. Chrome 158 del sistema y Firefox 155 de Playwright, con ventana visible y sin sonido; WebKit 26.6 de Playwright sin ventana. Dock y ensayo servidos por Vite desde el repositorio (`17-ventana-dock/prueba.mjs`, `17-ventana-dock.json`).
+
+- Controles válidos en los tres: el `<style>` de control queda con `display: block` y da la violación `style-src-elem inline`; la principal carga la fuente
+- **CSP**: con `style-src 'self'`, la ventana recibe tres hojas construidas, ningún `<link>` copiado y ninguna violación, y pestañas y raíces tienen su `display: flex`, en los tres
+- **Fuente con `url()` relativo**: carga en la ventana (`document.fonts.check` verdadero) en los tres
+- **Seis marcos creados por primera vez en la ventana**: React, Preact, Vue, Svelte, Solid y Angular montan en el documento de la ventana; dos clics dan la cuenta 2 y lo escrito llega al eco, en los tres
+- **«Always on top»** en Chrome y Firefox: la ventana encima se abre con el contenido y sus estilos, la ventana normal se cierra y se guarda `onTop`; al quitarlo, se abre una ventana normal, la ventana encima se cierra y `onTop` queda en falso. WebKit, sin la API
+- **«Back to main window»** desde cada ventana: ninguna raíz de ventana aparte y ninguna ventana abierta, en los tres
+- **Ensayo** en Chrome y Firefox, con «Open in new window» en la flotante y vuelta con «Back to main window»:
+  - El vídeo sigue sin pausa en la ventana y al volver: unos 1,5 s de avance en 1,5 s
+  - El iframe se recarga al ir y al volver: pierde la marca puesta en su ventana las dos veces. Control: al cambiar de pestaña en la misma página la conserva
+  - Avisos: en cada viaje, `beforeMove` del vídeo, y `beforeMove` y `afterMove` del iframe
+  - En WebKit el panel de vídeo del ensayo no se crea, porque falta `canvas.captureStream`; el resto del ensayo no se probó allí
+- «Move to screen»: en Chrome existe `getScreenDetails`, `screen.isExtended` es falso (una pantalla) y el permiso está en `prompt`; Firefox y WebKit no tienen la API ni el permiso `window-management`
+- Foco entre ventanas, sin resultado: con Playwright, `document.hasFocus()` es verdadero en las dos ventanas a la vez, antes y después de `opener.focus()` y de `focus()` de la ventana aparte
+- Método: con ventana visible, a veces un clic de Playwright no termina («waiting for element to be visible, enabled and stable»), sobre todo en una ventana que no está delante. La prueba llama antes a `bringToFront()` y, si aun así no termina en 5 s, reintenta una vez con el ratón en el sitio del elemento sin esa espera. Cada reintento se cuenta: en la pasada guardada, 12 en Chrome y ninguno en Firefox ni WebKit. En otra pasada, sin los reintentos, fallaron así cuatro pasos en Chrome y Firefox

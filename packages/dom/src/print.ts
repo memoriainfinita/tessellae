@@ -2,27 +2,29 @@
 /**
  * Printing: visible panels one after another, without headers or separators
  * (`@media print` in the stylesheet). Before printing, the panels the app
- * chooses are marked; the app prints their content.
+ * chooses are marked; the app prints their content. Each window prints its
+ * own panels (`diseno-presentaciones.md`, 6, 17).
  */
 import type { Id } from '@tessellae/core';
-import type { DockView } from './view.ts';
+import type { DockView, Surface } from './view.ts';
 
-export function setupPrint(v: DockView): () => void {
+export function setupPrint(v: DockView, s: Surface = v.main): () => void {
+  const inHere = (el: Element): boolean => el.ownerDocument === s.doc;
   const before = (): void => {
     const visible = v.dock.visiblePanels();
     const chosen: readonly Id[] = v.options.print ? v.options.print(visible) : visible;
     const set = new Set(chosen);
-    for (const [id, rec] of v.hosts.recs) rec.panel.toggleAttribute('data-tsl-print', set.has(id));
-    v.container.toggleAttribute('data-tsl-printing', true);
+    for (const [id, rec] of v.hosts.recs) if (inHere(rec.panel)) rec.panel.toggleAttribute('data-tsl-print', set.has(id));
+    s.container.toggleAttribute('data-tsl-printing', true);
   };
   const after = (): void => {
-    for (const rec of v.hosts.recs.values()) rec.panel.removeAttribute('data-tsl-print');
-    v.container.removeAttribute('data-tsl-printing');
+    for (const rec of v.hosts.recs.values()) if (inHere(rec.panel)) rec.panel.removeAttribute('data-tsl-print');
+    s.container.removeAttribute('data-tsl-printing');
   };
-  v.win.addEventListener('beforeprint', before);
-  v.win.addEventListener('afterprint', after);
+  s.win.addEventListener('beforeprint', before);
+  s.win.addEventListener('afterprint', after);
   return () => {
-    v.win.removeEventListener('beforeprint', before);
-    v.win.removeEventListener('afterprint', after);
+    s.win.removeEventListener('beforeprint', before);
+    s.win.removeEventListener('afterprint', after);
   };
 }

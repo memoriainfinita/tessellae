@@ -59,7 +59,7 @@ export class Tooltip {
       else if (this.target && !this.target.matches(':hover')) this.hide();
     });
     on(container, 'focusout', (e) => {
-      if (this.target && e.target instanceof Node && this.target.contains(e.target) && !this.target.matches(':hover')) this.hide();
+      if (this.target && isNode(e.target) && this.target.contains(e.target) && !this.target.matches(':hover')) this.hide();
     });
     on(doc, 'keydown', (e) => {
       if (e.key !== 'Escape' || !this.target) return;
@@ -80,8 +80,9 @@ export class Tooltip {
   }
 
   private tipOf(node: EventTarget | null): HTMLElement | null {
-    if (!(node instanceof this.win.Element)) return null;
-    const t = node.closest<HTMLElement>('[data-tsl-tip]');
+    if (!isNode(node) || node.nodeType !== 1) return null;
+    const el = node as Element;
+    const t = el.closest<HTMLElement>('[data-tsl-tip]');
     if (!t || !t.dataset.tslTip) return null;
     if (t.dataset.tslTipCut !== undefined) {
       const name = t.querySelector<HTMLElement>('.tsl-name') ?? t;
@@ -154,4 +155,9 @@ export class Tooltip {
     for (const c of this.cleanups) c();
     this.el.remove();
   }
+}
+
+/** A node of any window: `instanceof Node` fails across windows (`spec-dom.md`, 9). */
+function isNode(x: unknown): x is Node {
+  return !!x && typeof x === 'object' && typeof (x as Node).nodeType === 'number';
 }

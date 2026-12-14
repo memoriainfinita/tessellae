@@ -401,6 +401,11 @@ export class Floats {
     return v.messages.groupLabel(names.slice(0, 3), Math.max(0, names.length - 3));
   }
 
+  /** The last group focused in the main root. */
+  get lastMainGroup(): Id | null {
+    return this.lastMain;
+  }
+
   noteFocus(group: Id): void {
     const l = this.v.layout();
     if (rootOf(l, group) === mainRoot(l)?.id) this.lastMain = group;
@@ -460,7 +465,8 @@ export class Floats {
     const centred = clampRect({ x: (space.inline - w) / 2 + n * CASCADE, y: (space.block - h) / 2 + n * CASCADE, width: w, height: h }, space);
     const source = what ? ('group' in what ? what.group : v.groupOfInstance(what.instance)) : null;
     const el = source ? v.nodeEl(source) : null;
-    if (!el?.isConnected) return centred;
+    // From a separate window, its place there says nothing about the main one (`diseno-presentaciones.md`, 6, hueco 18).
+    if (!el?.isConnected || el.ownerDocument !== v.doc) return centred;
     const src = this.logical(el.getBoundingClientRect());
     const overlap = (r: Rect): number =>
       Math.max(0, Math.min(r.x + r.width, src.x + src.width) - Math.max(r.x, src.x)) * Math.max(0, Math.min(r.y + r.height, src.y + src.height) - Math.max(r.y, src.y));
@@ -487,12 +493,19 @@ export class Floats {
       v.announcer.say(v.messages.rejected(reason));
       return false;
     }
+    const from = v.surfaceOf(v.nodeEl(('group' in what ? what.group : v.groupOfInstance(what.instance)) ?? ''));
     const r = v.act({ type: 'window.float', what, rect }, fromGesture ? { gesture: true } : undefined);
     if (r.status !== 'applied') return false;
+    if (from.root !== null) {
+      // To the main window: focus goes there, and the window it left says where it went (`diseno-presentaciones.md`, 6, huecos 16 y 18).
+      if ('instance' in what) v.act({ type: 'panel.activate', instance: what.instance });
+      v.separate.followTo(what, from, v.messages.separate.floatedInMain(v.separate.nameOf(what)));
+      return true;
+    }
     if ('instance' in what) {
       v.act({ type: 'panel.activate', instance: what.instance });
-      afterPaint(v.win, () => v.focusTab(what.instance));
-    } else afterPaint(v.win, () => v.focusGroup(what.group));
+      afterPaint(v.activeWin(), () => v.focusTab(what.instance));
+    } else afterPaint(v.activeWin(), () => v.focusGroup(what.group));
     return true;
   }
 
@@ -507,7 +520,7 @@ export class Floats {
     const r = v.act({ type: 'window.dock', root });
     if (r.status !== 'applied') return;
     const g = r.state.view.activeGroup;
-    afterPaint(v.win, () => (g ? v.focusGroup(g) : v.focusFirst()));
+    afterPaint(v.activeWin(), () => (g ? v.focusGroup(g) : v.focusFirst()));
   }
 
   /** «Dock to ▸»: the first group goes to the target; the others join the group it landed in, one history step. */
@@ -525,13 +538,13 @@ export class Floats {
       for (const instance of this.instancesOf(g)) if (landing) v.act({ type: 'panel.move', instance, to: { kind: 'group', group: landing } }, { merge: key });
     v.dock.history.seal();
     v.preview(null);
-    if (landing) afterPaint(v.win, () => v.focusGroup(landing));
+    if (landing) afterPaint(v.activeWin(), () => v.focusGroup(landing));
   }
 
   toggleMaximize(group: Id): void {
     const v = this.v;
     v.act({ type: 'group.maximize', group: v.layout().maximized === group ? null : group });
-    afterPaint(v.win, () => v.focusGroup(group));
+    afterPaint(v.activeWin(), () => v.focusGroup(group));
   }
 
   /** «Close window»: each panel closes or hides as from its tab, documents asking first (decision 16). */
@@ -544,7 +557,7 @@ export class Floats {
     }
     const back = this.lastMain;
     for (const g of this.groupsIn(root)) for (const instance of this.instancesOf(g)) v.closePanel(instance, true);
-    afterPaint(v.win, () => {
+    afterPaint(v.activeWin(), () => {
       // Still on screen (a document kept open): focus stays where it is.
       if (this.views.get(root)?.el.isConnected) return;
       if (back && v.layout().nodes[back]) v.focusGroup(back);
@@ -683,6 +696,17 @@ export class Floats {
           whyDisabled: () => v.announcer.say(v.messages.rejected('locked')),
           submenu: () => v.menuBuilders.targetItems(all, (t) => () => this.dockTo(fv.id, t)),
         });
+    }
+    // The whole window to a window of the system (`diseno-presentaciones.md`, 6, 7).
+    if (v.places.has('window')) {
+      const whyNot = v.dock.check({ type: 'window.detach', what: { root: fv.id } }, { gesture: true });
+      items.push({
+        label: v.messages.separate.openInNew(),
+        disabled: whyNot !== null,
+        whyDisabled: () => whyNot && v.announcer.say(v.messages.rejected(whyNot)),
+        ...v.menuBuilders.keysOf('window.detach'),
+        run: () => v.separate.detach({ root: fv.id }),
+      });
     }
     if (withMaximize && fv.single) {
       const isMax = v.layout().maximized === fv.single;

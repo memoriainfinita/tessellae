@@ -18,6 +18,7 @@ import type {
 import { activeLayout, checkTarget, type Movable, type Target } from '../queries/targets.ts';
 import { readingOrder } from '../queries/view.ts';
 import type { PanelType } from '../registry.ts';
+import { DEFAULT_FLOAT } from '../model/windows.ts';
 
 /** Type of an instance, if registered. */
 export function typeOfInstance(state: DockState, env: Env, instance: Id): PanelType | undefined {
@@ -40,8 +41,6 @@ export function edgeAxis(side: EdgeSide): Axis {
   return side.startsWith('inline') ? 'block' : 'inline';
 }
 
-const DEFAULT_FLOAT: Rect = { x: 32, y: 32, width: 480, height: 320 };
-
 function nextZ(d: Draft): number {
   let z = 0;
   for (const r of d.roots) {
@@ -51,7 +50,8 @@ function nextZ(d: Draft): number {
   return z;
 }
 
-function floatRect(d: Draft): Rect {
+/** Rect of a new floating window: cascaded from the default, one step per floating window there is. */
+export function floatRect(d: Draft): Rect {
   const k = d.roots.filter((r) => {
     const n = d.get(r);
     return n?.kind === 'root' && n.place.type === 'floating';

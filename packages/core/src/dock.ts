@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { applyCommand, presentationAllows } from './commands/apply.ts';
+import { applyCommand, presentationAllows, screenOnly } from './commands/apply.ts';
 import { cmd } from './commands/build.ts';
 import { activate, defaultLayoutFor, effectivePrefs } from './commands/layout.ts';
 import { reconcile } from './commands/ops.ts';
@@ -12,6 +12,7 @@ import * as hist from './history.ts';
 import type { Announcement } from './messages.ts';
 import type { FactoryLayout } from './model/build.ts';
 import { mainRoot, rootsOf } from './model/nodes.ts';
+import { windowsToFloating } from './model/windows.ts';
 import type { Axis, DockDocument, DockState, Id, Instance, Layout, Prefs, Side } from './model/types.ts';
 import { LIBRARY_PREFS } from './prefs.ts';
 import { fixedPresentation, freePresentation, zonesPresentation, type PresentationRules } from './presentation.ts';
@@ -64,7 +65,7 @@ export type DispatchResult =
   | { readonly status: 'pending'; readonly result: Promise<DispatchResult> };
 
 /** What caused a state change. */
-export type Change = Command | { readonly type: 'system'; readonly reason: 'load' | 'register' | 'unregister' | 'viewport' | 'restore' | 'instance-state' };
+export type Change = Command | { readonly type: 'system'; readonly reason: 'load' | 'register' | 'unregister' | 'viewport' | 'restore' | 'instance-state' | 'windows' };
 
 export type Listener = (next: DockState, prev: DockState, change: Change) => void;
 
@@ -131,7 +132,19 @@ export interface Dock {
   /** The least space a node's visible panels ask for, in both axes (their types' `size.min`); a query. */
   minSpace(node: Id): Space;
   /** Why a command would be rejected now, or null if it would apply; nothing changes. */
-  check(command: Command): RejectReason | null;
+  check(command: Command, options?: Pick<DispatchOptions, 'gesture'>): RejectReason | null;
+  /**
+   * The root an undo (or redo) within a gesture would open as a separate
+   * window, or null: the DOM layer opens that window before dispatching.
+   */
+  historyWindow(dir: 'undo' | 'redo'): Id | null;
+  /**
+   * Separate windows that closed without coming back (the page was hidden or
+   * restored from the back-forward cache, or a window could not open): they
+   * become floating windows that «Reopen» opens again. All of them, or `roots`.
+   * Outside the history (`diseno-presentaciones.md`, 6, hueco 11 and 12).
+   */
+  closeWindows(roots?: readonly Id[]): void;
   prefs(): Prefs;
   /** Shown name of a layout: its own name, or the factory's. */
   layoutName(id: Id): string | undefined;
@@ -350,7 +363,7 @@ export function createDock(options: DockOptions): Dock {
     if (!out.ok) return rejected(c, out.reason, out.detail);
     // New splits get px sizes at once when the space is known, within the same step.
     const next = meta.layout ? materializeAll(out.state, lastViewport) : out.state;
-    if (meta.history) {
+    if (meta.history && !screenOnly(activeLayout(prev), c)) {
       const before = activeLayout(prev);
       const after = next.doc.layouts[before.id];
       if (shapeChanged(before, after)) history = hist.record(history, before, c.type, opts.merge);
@@ -511,11 +524,24 @@ export function createDock(options: DockOptions): Dock {
       const l = activeLayout(state);
       return { inline: constraintOf(l, state.doc, env, node, 'inline').min, block: constraintOf(l, state.doc, env, node, 'block').min };
     },
-    check: (c) => {
+    check: (c, opts = {}) => {
       if (disposed) return 'invalid';
       if (status === 'loading') return 'loading';
-      const out = applyCommand(state, env, c, {});
+      if (c.type === 'layout.import') return null;
+      if (c.type === 'history.undo' || c.type === 'history.redo') {
+        if (activeLayout(state).locked) return 'locked';
+        return (c.type === 'history.undo' ? hist.canUndo : hist.canRedo)(history, state.view.layout) ? null : 'no-change';
+      }
+      const out = applyCommand(state, env, c, opts.gesture ? { gesture: true } : {});
       return out.ok ? null : out.reason;
+    },
+    historyWindow: (dir) => hist.pendingWindow(history, state, dir),
+    closeWindows(roots) {
+      const l = activeLayout(state);
+      const only = roots ? new Set(roots) : null;
+      const next = windowsToFloating(l, (id) => !!only && !only.has(id));
+      if (next === l) return;
+      setState({ ...state, doc: { ...state.doc, layouts: { ...state.doc.layouts, [l.id]: next } } }, { type: 'system', reason: 'windows' });
     },
     prefs: () => effectivePrefs(state.doc, env.prefDefaults),
     layoutName: (id) => {

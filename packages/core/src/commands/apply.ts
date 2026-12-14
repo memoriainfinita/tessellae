@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import type { Env } from '../env.ts';
 import { mainRoot } from '../model/nodes.ts';
-import type { DockState } from '../model/types.ts';
+import type { DockState, Layout } from '../model/types.ts';
 import { activeLayout } from '../queries/targets.ts';
 import * as group from './group.ts';
 import * as layout from './layout.ts';
@@ -89,6 +89,17 @@ export function presentationAllows(state: DockState, env: Env, type: CommandType
 }
 
 /**
+ * True for `window.setRect` on a separate window: the system moves it, so it
+ * is kept but stays outside the history and the lock, and does not count as
+ * reshaping a factory copy (`diseno-presentaciones.md`, 6, B).
+ */
+export function screenOnly(layout: Layout, c: Command): boolean {
+  if (c.type !== 'window.setRect') return false;
+  const r = layout.nodes[c.root];
+  return r?.kind === 'root' && r.place.type === 'window';
+}
+
+/**
  * Apply one command purely: checks the lock, the gesture and the presentation,
  * runs its reducer (which ends with the cleanup) and marks a touched factory
  * copy. History and import are handled by the dock.
@@ -99,12 +110,13 @@ export function applyCommand(state: DockState, env: Env, c: Command, options: Ap
     return reject('invalid', `${c.type} is handled by the dock`);
   }
   const before = activeLayout(state);
-  if (before.locked && meta.layout && !meta.whenLocked) return reject('locked');
+  const screen = screenOnly(before, c);
+  if (before.locked && meta.layout && !meta.whenLocked && !screen) return reject('locked');
   if (meta.gesture && !options.gesture) return reject('gesture');
   if (!presentationAllows(state, env, c.type)) return reject('presentation');
   const reducer = REDUCERS[c.type] as Reducer<typeof c.type>;
   const out = reducer(state, env, c as never);
-  if (!out.ok || !meta.layout || UNTOUCHING.has(c.type)) return out;
+  if (!out.ok || !meta.layout || UNTOUCHING.has(c.type) || screen) return out;
   const after = out.state.doc.layouts[before.id];
   if (after && after !== before && after.origin && !after.touched && after.nodes !== before.nodes) {
     const touched = { ...after, touched: true };

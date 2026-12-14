@@ -73,7 +73,17 @@ export class Hosts {
   /** Mark shown or hidden; creates the content the first time it is shown. */
   setShown(r: HostRec, shown: boolean): void {
     // After a failure, only «retry» creates again.
-    if (shown && !r.created && !r.creating && !r.failure) void this.create(r);
+    if (shown && !r.created && !r.creating && !r.failure) {
+      // In a separate window the host reaches that window's document only at the end of the render:
+      // `create` waits for it, so the app mounts with `host.ownerDocument` (`diseno-presentaciones.md`, 6, hueco 13).
+      if (this.ctx.separate.holds(r.instance)) {
+        r.creating = true;
+        queueMicrotask(() => {
+          r.creating = false;
+          if (r.shown && !r.created && !r.failure && this.recs.get(r.instance) === r) void this.create(r);
+        });
+      } else void this.create(r);
+    }
     if (r.shown === shown) return;
     r.shown = shown;
     if (r.created) this.call(r, () => r.handle?.visible?.(shown));
@@ -236,11 +246,12 @@ export class Hosts {
 
 /** After a retry, keep focus inside the panel instead of losing it with the failure box. */
 function ctxFocusAfter(ctx: ViewCtx, r: HostRec): void {
-  const win = ctx.doc.defaultView;
+  const doc = r.panel.ownerDocument;
+  const win = doc.defaultView;
   if (!win) return;
   win.requestAnimationFrame(() => {
-    const a = ctx.doc.activeElement;
-    if (!a || a === ctx.doc.body || !a.isConnected) r.panel.focus();
+    const a = doc.activeElement;
+    if (!a || a === doc.body || !a.isConnected) r.panel.focus();
   });
 }
 

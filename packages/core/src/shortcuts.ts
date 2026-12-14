@@ -29,6 +29,9 @@ export const DEFAULT_SHORTCUTS: Readonly<Record<string, ShortcutDefault>> = {
   'window.float': { keys: ['Dock+KeyF'], scope: 'controls' },
   // No chord of its own: the user gives it one (`diseno-presentaciones.md`, 5, gap 16).
   'window.dock': { keys: [], scope: 'controls' },
+  // Separate windows, likewise (`diseno-presentaciones.md`, 6, 7 and hueco 8).
+  'window.detach': { keys: [], scope: 'controls' },
+  'window.attach': { keys: [], scope: 'controls' },
   'edge.dock': { keys: ['Dock+KeyB'], scope: 'controls' },
   'group.maximize': { keys: ['Dock+Enter'], scope: 'controls' },
   'history.undo': { keys: ['Dock+KeyZ'], scope: 'controls' },

@@ -55,7 +55,7 @@ export function separatorDrag(v: DockView, el: HTMLElement, where: () => SepWher
 
   const placeLine = (at: number): void => {
     if (!d?.line) return;
-    const c = v.container.getBoundingClientRect();
+    const c = v.surfaceOf(el).container.getBoundingClientRect();
     const x = Math.min(d.max, Math.max(d.min, at));
     if (d.axis === 'inline') d.line.style.left = `${x - c.left}px`;
     else d.line.style.top = `${x - c.top}px`;
@@ -80,10 +80,10 @@ export function separatorDrag(v: DockView, el: HTMLElement, where: () => SepWher
         const max = box ? (axis === 'inline' ? box.right : box.bottom) : Infinity;
         let line: HTMLElement | null = null;
         if (!live) {
-          line = v.layer('tsl-resize-line');
+          line = v.layer('tsl-resize-line', el);
           line.dataset.axis = axis;
           const r = el.getBoundingClientRect();
-          const c = v.container.getBoundingClientRect();
+          const c = v.surfaceOf(el).container.getBoundingClientRect();
           Object.assign(line.style, axis === 'inline' ? { top: `${r.top - c.top}px`, height: `${r.height}px` } : { left: `${r.left - c.left}px`, width: `${r.width}px` });
         }
         v.dragging(true);
@@ -114,7 +114,7 @@ export function separatorDrag(v: DockView, el: HTMLElement, where: () => SepWher
           return;
         }
         if (d.frame) return;
-        d.frame = v.win.requestAnimationFrame(() => {
+        d.frame = v.winOf(el).requestAnimationFrame(() => {
           if (!d) return;
           d.frame = 0;
           resizeTo(d.from + (d.last - d.origin) * d.sign, d.key);
@@ -123,7 +123,7 @@ export function separatorDrag(v: DockView, el: HTMLElement, where: () => SepWher
       end(_e, cancelled) {
         const x = d;
         if (!x) return;
-        if (x.frame) v.win.cancelAnimationFrame(x.frame);
+        if (x.frame) v.winOf(el).cancelAnimationFrame(x.frame);
         x.line?.remove();
         v.dragging(false);
         const want = x.from + (x.last - x.origin) * x.sign;

@@ -27,7 +27,7 @@ export class Menus {
   private readonly locked = (): void => this.v.announcer.say(this.v.messages.rejected('locked'));
 
   /** A shortcut for a menu item: for assistive technology and as shown (`prd.md`, Teclado). */
-  private keys(id: string): { keys: string | null; keysText: string | null } {
+  keysOf(id: string): { keys: string | null; keysText: string | null } {
     const map = this.v.dock.shortcuts();
     return {
       keys: Matcher.ariaKeys(map, id, this.v.platform),
@@ -47,12 +47,12 @@ export class Menus {
     if (group && l.active[group] !== instance)
       items.push({ label: m.activate(), run: () => (v.act({ type: 'panel.activate', instance }), v.focusTab(instance)) });
     if (type?.rename)
-      items.push({ label: m.rename(), disabled: v.lockedOut('panel.rename'), whyDisabled: this.locked, ...this.keys('panel.rename'), run: () => group && v.groups.get(group)?.startRename(instance) });
+      items.push({ label: m.rename(), disabled: v.lockedOut('panel.rename'), whyDisabled: this.locked, ...this.keysOf('panel.rename'), run: () => group && v.groups.get(group)?.startRename(instance) });
     if (allows(type, 'pin'))
       items.push({
         label: p?.pinned ? m.unpin() : m.pin(),
         disabled: v.lockedOut('panel.pin'), whyDisabled: this.locked,
-        ...this.keys('panel.pin'),
+        ...this.keysOf('panel.pin'),
         run: () => (v.act({ type: 'panel.pin', instance, pinned: !p?.pinned }), v.focusTab(instance)),
       });
     items.push(...this.moveItem({ instance }));
@@ -74,7 +74,7 @@ export class Menus {
         },
       });
     if (allows(type, 'close'))
-      items.push({ label: type?.document ? m.close() : m.hide(), ...this.keys('panel.close'), separatorBefore: true, run: () => v.closePanel(instance, true) });
+      items.push({ label: type?.document ? m.close() : m.hide(), ...this.keysOf('panel.close'), separatorBefore: true, run: () => v.closePanel(instance, true) });
     v.menus.open(anchor, items, at ? { label: v.messages.tabMenu(v.panelName(instance).text), at } : { label: v.messages.tabMenu(v.panelName(instance).text) });
   }
 
@@ -88,8 +88,8 @@ export class Menus {
     const isMax = l.maximized === group;
     items.push({
       label: isMax ? m.restore() : m.maximize(),
-      ...this.keys('group.maximize'),
-      run: () => (v.act({ type: 'group.maximize', group: isMax ? null : group }), afterPaint(v.win, () => v.focusGroup(group))),
+      ...this.keysOf('group.maximize'),
+      run: () => (v.act({ type: 'group.maximize', group: isMax ? null : group }), afterPaint(v.activeWin(), () => v.focusGroup(group))),
     });
     items.push({ label: m.focusMode(), checked: !!l.focusMode, toggle: true, run: () => v.act({ type: 'group.focusMode', on: !l.focusMode }) });
     items.push({
@@ -99,7 +99,7 @@ export class Menus {
         (['block-start', 'block-end', 'inline-start', 'inline-end', 'none'] as const).map((pos) => ({
           label: m.headerAt(pos, pos === 'none' ? null : edgeDirection(pos, v.rtl())),
           checked: (node.header ?? 'block-start') === pos,
-          run: () => (v.act({ type: 'group.header', group, position: pos }), afterPaint(v.win, () => v.focusGroup(group))),
+          run: () => (v.act({ type: 'group.header', group, position: pos }), afterPaint(v.activeWin(), () => v.focusGroup(group))),
         })),
     });
     items.push({
@@ -107,22 +107,23 @@ export class Menus {
       checked: !!node.singleTab,
       toggle: true,
       disabled: v.lockedOut('group.singleTab'), whyDisabled: this.locked,
-      run: () => (v.act({ type: 'group.singleTab', group, on: !node.singleTab }), afterPaint(v.win, () => v.focusGroup(group))),
+      run: () => (v.act({ type: 'group.singleTab', group, on: !node.singleTab }), afterPaint(v.activeWin(), () => v.focusGroup(group))),
     });
     items.push({ label: node.locked ? m.unlockGroup() : m.lockGroup(), run: () => v.act({ type: 'group.lock', group, locked: !node.locked }) });
     items.push(...this.moveItem({ group }));
     items.push({ label: m.openPanel(), separatorBefore: true, submenu: () => this.panelItems(group) });
-    items.push({ label: m.undo(), separatorBefore: true, disabled: !v.dock.history.canUndo(), ...this.keys('history.undo'), run: () => v.act({ type: 'history.undo' }) });
-    items.push({ label: m.redo(), disabled: !v.dock.history.canRedo(), ...this.keys('history.redo'), run: () => v.act({ type: 'history.redo' }) });
+    items.push({ label: m.undo(), separatorBefore: true, disabled: !v.dock.history.canUndo(), ...this.keysOf('history.undo'), run: () => v.separate.history('undo') });
+    items.push({ label: m.redo(), disabled: !v.dock.history.canRedo(), ...this.keysOf('history.redo'), run: () => v.separate.history('redo') });
     // The header of a window's only group is its title bar: its menu is the window's too (`diseno-presentaciones.md`, 5, 2).
     const win = v.floats.titledBy(group);
     const fv = win ? v.floats.views.get(win) : undefined;
-    if (fv) {
-      const own = v.floats.windowItems(fv, false);
-      if (own[0]) own[0] = { ...own[0], separatorBefore: true };
-      items.push(...own);
-    }
-    v.menus.open(anchor, items, { label: fv ? v.messages.window.menu(fv.name()) : v.messages.groupMenu(), last });
+    // Likewise in a separate window (`diseno-presentaciones.md`, 6, 3).
+    const sep = fv ? null : v.separate.titledBy(group);
+    const own = fv ? v.floats.windowItems(fv, false) : sep ? v.separate.windowItems(sep) : [];
+    if (own[0]) own[0] = { ...own[0], separatorBefore: true };
+    items.push(...own);
+    const label = fv ? v.messages.window.menu(fv.name()) : sep ? v.messages.window.menu(v.floats.windowName(sep)) : v.messages.groupMenu();
+    v.menus.open(anchor, items, { label, last });
   }
 
   openSeparator(anchor: HTMLElement, split: Id, index: number, at?: { x: number; y: number }): void {
@@ -195,7 +196,7 @@ export class Menus {
       this.v.announcer.say(this.v.messages.rejected('presentation'));
       return;
     }
-    this.v.menus.open(anchor, item.submenu?.() ?? [], { label: item.label });
+    this.v.menus.open(anchor, (item.submenu?.() ?? []) as readonly MenuItem[], { label: item.label });
   }
 
   /** Hidden, unplaced and unknown panels; unknown ones only offer removal (`spec.md`, 2). */
@@ -207,7 +208,7 @@ export class Menus {
     const inWindow = (instance: Id): boolean => {
       const node = panelNode(l, instance);
       const r = node ? l.nodes[rootOf(l, node.id) ?? ''] : undefined;
-      return r?.kind === 'root' && r.place.type === 'floating';
+      return r?.kind === 'root' && (r.place.type === 'floating' || r.place.type === 'window');
     };
     for (const [id, inst] of Object.entries(v.dock.state.doc.instances)) {
       const p = panelNode(l, id);
@@ -249,12 +250,12 @@ export class Menus {
     const changing = 'instance' in what ? 'panel.move' : 'group.move';
     if (!v.dock.permits(changing)) {
       if (!v.places.has('floating') || !v.dock.targets(what).some((t) => t.kind === 'float')) return [];
-      return [{ label: v.messages.window.float(), disabled: v.lockedOut('window.float'), whyDisabled: this.locked, ...this.keys('window.float'), run: () => v.floats.float(what) }];
+      return [{ label: v.messages.window.float(), disabled: v.lockedOut('window.float'), whyDisabled: this.locked, ...this.keysOf('window.float'), run: () => v.floats.float(what) }];
     }
     return [{
       label: m.move(),
       disabled: v.lockedOut(changing), whyDisabled: this.locked,
-      ...('instance' in what ? this.keys('panel.move') : {}),
+      ...('instance' in what ? this.keysOf('panel.move') : {}),
       submenu: () => this.moveTargets(what),
     }];
   }
@@ -276,15 +277,15 @@ export class Menus {
         label: open ? m.collapse() : m.expand(),
         run: () => {
           v.act({ type: open ? 'size.collapse' : 'size.expand', node: node.id });
-          afterPaint(v.win, () => st.focusHeader(instance));
+          afterPaint(v.activeWin(), () => st.focusHeader(instance));
         },
       });
     }
     if (type?.rename)
-      items.push({ label: m.rename(), disabled: v.lockedOut('panel.rename'), whyDisabled: this.locked, ...this.keys('panel.rename'), run: () => st.startRename(instance) });
+      items.push({ label: m.rename(), disabled: v.lockedOut('panel.rename'), whyDisabled: this.locked, ...this.keysOf('panel.rename'), run: () => st.startRename(instance) });
     items.push(...this.moveItem({ instance }));
     if (allows(type, 'close'))
-      items.push({ label: type?.document ? m.close() : m.hide(), ...this.keys('panel.close'), separatorBefore: items.length > 0, run: () => v.closePanel(instance, true) });
+      items.push({ label: type?.document ? m.close() : m.hide(), ...this.keysOf('panel.close'), separatorBefore: items.length > 0, run: () => v.closePanel(instance, true) });
     // Hidden panels come back from here too, in a layout made only of stacks (`prd.md`, Cerrar y ocultar).
     items.push({ label: m.openPanel(), separatorBefore: true, submenu: () => this.panelItems(st.id) });
     const label = v.messages.tabMenu(v.panelName(instance).text);
@@ -303,13 +304,20 @@ export class Menus {
         v.floats.float(what);
         return;
       }
+      // A separate window opens within this choice (`diseno-presentaciones.md`, 6, 1).
+      if (t.kind === 'window') {
+        v.preview(null);
+        v.separate.detach(what);
+        return;
+      }
+      const from = v.activeSurface();
       const r = 'instance' in what ? v.act({ type: 'panel.move', instance: what.instance, to: t }) : v.act({ type: 'group.move', group: what.group, to: t });
       v.preview(null);
       if (r.status !== 'applied') return;
-      if ('instance' in what) {
-        v.act({ type: 'panel.activate', instance: what.instance });
-        v.focusTab(what.instance);
-      } else if (l.nodes[what.group] || v.layout().nodes[what.group]) v.focusGroup(what.group);
+      if ('instance' in what) v.act({ type: 'panel.activate', instance: what.instance });
+      if ('group' in what && !l.nodes[what.group] && !v.layout().nodes[what.group]) return;
+      // Into another window, focus follows it there (`diseno-presentaciones.md`, 6, hueco 16).
+      v.separate.followTo(what, from);
     };
     const within = 'instance' in what ? this.orderItems(what.instance, all, run) : [];
     return this.targetItems(all, run, within);
@@ -323,7 +331,8 @@ export class Menus {
     const v = this.v;
     const entry = v.options.entry;
     const panelType = entry?.typeOf(item) ?? null;
-    const all = panelType ? v.dock.targets({ panelType }).filter((t) => this.paintable(t)) : [];
+    // Not into a new separate window: opening the item may wait on the app, past the click that may open a window.
+    const all = panelType ? v.dock.targets({ panelType }).filter((t) => t.kind !== 'window' && this.paintable(t)) : [];
     if (!entry || !panelType || !all.length) {
       v.announcer.say(v.messages.entryRefused());
       return false;
@@ -341,13 +350,16 @@ export class Menus {
     const v = this.v;
     const m = v.messages.menu;
     const l = v.layout();
-    const groupEl = (id: Id): Element | null => v.groups.get(id)?.el ?? v.container.querySelector(`[data-tsl-node="${CSS.escape(id)}"]`);
-    // A group of a floating window says so, apart from those of the main root (gap 7).
-    const floating = (id: Id): boolean => {
+    const groupEl = (id: Id): Element | null => v.groups.get(id)?.el ?? v.nodeEl(id);
+    // A group of a floating or separate window says so, apart from those of the main root (gap 7; `diseno-presentaciones.md`, 6, 7).
+    const placeOf = (id: Id): string | undefined => {
       const r = l.nodes[rootOf(l, id) ?? ''];
-      return r?.kind === 'root' && r.place.type === 'floating';
+      return r?.kind === 'root' ? r.place.type : undefined;
     };
-    const named = (id: Id, name: string): string => (floating(id) ? v.messages.window.inWindow(name) : name);
+    const named = (id: Id, name: string): string => {
+      const p = placeOf(id);
+      return p === 'floating' ? v.messages.window.inWindow(name) : p === 'window' ? v.messages.separate.inWindow(name) : name;
+    };
     const items: MenuItem[] = [];
     const groups = all.filter((t): t is Extract<Target, { kind: 'group' }> => t.kind === 'group' && t.index === undefined);
     if (groups.length)
@@ -384,11 +396,13 @@ export class Menus {
     for (const t of all)
       if (t.kind === 'zone') {
         // The preview shows over the zone's region; an empty zone has none painted.
-        const zoneEl = (): Element | null => v.container.querySelector(`[data-tsl-zone="${CSS.escape(t.zone)}"]:not([data-tsl-gone])`);
+        const zoneEl = (): Element | null => v.main.container.querySelector(`[data-tsl-zone="${CSS.escape(t.zone)}"]:not([data-tsl-gone])`);
         items.push({ label: m.zone(v.messages.zoneName(t.zone)), highlight: (on: boolean) => v.preview(on && zoneEl() ? { el: zoneEl() as Element } : null), run: run(t) });
       }
     const float = all.find((t) => t.kind === 'float');
     if (float) items.push({ label: v.messages.window.floating(), run: run(float) });
+    const win = all.find((t) => t.kind === 'window');
+    if (win) items.push({ label: v.messages.separate.target(), run: run(win) });
     if (within.length) items.push({ label: m.inGroup(), submenu: () => within });
     return items;
   }
@@ -442,7 +456,7 @@ export class Menus {
     const v = this.v;
     if (t.kind === 'group' || t.kind === 'beside') {
       const id = t.kind === 'group' ? t.group : t.node;
-      return !!v.groups.get(id) || !!v.container.querySelector(`[data-tsl-node="${CSS.escape(id)}"]`);
+      return !!v.groups.get(id) || !!v.nodeEl(id)?.isConnected;
     }
     if (t.kind === 'zone') return true;
     if (t.kind === 'float') return v.places.has('floating');
@@ -463,7 +477,8 @@ export class Menus {
       const i = recent.indexOf(id);
       return i < 0 ? recent.length + gv.visibleInstances().indexOf(id) : i;
     };
-    const doc = v.doc;
+    // In the window of the group it is for (`diseno-presentaciones.md`, 6, 5).
+    const doc = anchor.ownerDocument;
     const box = doc.createElement('div');
     box.className = 'tsl-picker';
     box.dataset.tsl = 'picker';
@@ -533,8 +548,8 @@ export class Menus {
       e.preventDefault();
       draw();
     });
-    input.addEventListener('blur', () => afterPaint(v.win, () => this.picker === box && !box.contains(doc.activeElement) && this.closePicker(false)));
-    v.container.append(box);
+    input.addEventListener('blur', () => afterPaint(v.winOf(box), () => this.picker === box && !box.contains(doc.activeElement) && this.closePicker(false)));
+    v.surfaceOf(anchor).container.append(box);
     try {
       box.showPopover();
     } catch {

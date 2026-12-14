@@ -45,6 +45,25 @@ import { MoveDrag } from './drag/move.ts';
 import { WindowDrag } from './drag/window.ts';
 import { nativeEntry } from './drag/entry.ts';
 import { Floats } from './views/float.ts';
+import { SeparateWindows } from './views/separate.ts';
+
+/**
+ * A document the dock paints in: the main window's, or a separate window's
+ * (`diseno-presentaciones.md`, 6). Each has its own live region, drop
+ * preview, layers and listeners; nodes are made in the main document and
+ * adopted when placed.
+ */
+export interface Surface {
+  readonly doc: Document;
+  readonly win: Window & typeof globalThis;
+  readonly container: HTMLElement;
+  readonly rootBox: HTMLElement;
+  readonly overlay: HTMLElement;
+  readonly parking: HTMLElement;
+  readonly announcer: Announcer;
+  /** The separate window's root; null for the main window (main and floating roots). */
+  readonly root: Id | null;
+}
 
 /** What the views share. */
 export interface ViewCtx {
@@ -60,9 +79,12 @@ export interface ViewCtx {
   readonly hosts: Hosts;
   readonly menus: MenuHost;
   readonly menuBuilders: Menus;
+  /** Separate windows (`diseno-presentaciones.md`, 6). */
+  readonly separate: SeparateWindows;
   /** Tab and group drags with the pointer. */
   readonly moveDrag: MoveDrag;
-  readonly announcer: Announcer;
+  /** Says in the window that has focus (`diseno-presentaciones.md`, 6, 5). */
+  readonly announcer: { say(text: string): void };
   readonly options: MountOptions;
   /** Text direction at the container. */
   rtl(): boolean;
@@ -89,7 +111,7 @@ export interface ViewCtx {
   layout(): Layout;
   /** Show the drop preview over an element, or hide it. */
   preview(target: { el: Element; side?: 'inline-start' | 'inline-end' | 'block-start' | 'block-end' } | null): void;
-  layer(cls: string): HTMLElement;
+  layer(cls: string, at?: Node | null): HTMLElement;
   dragging(on: boolean): void;
   readonly groups: Map<Id, GroupView>;
   readonly recent: Map<Id, Id[]>;
@@ -108,9 +130,16 @@ export class DockView implements ViewCtx {
   readonly menus: MenuHost;
   readonly menuBuilders: Menus;
   readonly moveDrag: MoveDrag;
-  readonly announcer: Announcer;
-  readonly places: ReadonlySet<RootNode['place']['type']> = new Set(['main', 'floating']);
+  readonly announcer: { say(text: string): void };
+  readonly places: ReadonlySet<RootNode['place']['type']>;
   readonly floats: Floats;
+  readonly separate: SeparateWindows;
+  /** The main window's surface. */
+  readonly main: Surface;
+  /** The surface the user acted in last: announcements and frames go there. */
+  private lastSurface: Surface | null = null;
+  /** Announcements held while a window opens, to say them in it. */
+  private sayHeld: string[] | null = null;
   readonly windowDrag: WindowDrag;
   readonly groups = new Map<Id, GroupView>();
   readonly stacks = new Map<Id, StackView>();
@@ -123,6 +152,7 @@ export class DockView implements ViewCtx {
   private readonly reconciler: Reconciler;
   private readonly rootBox: HTMLElement;
   private readonly overlay: HTMLElement;
+  private readonly mainAnnouncer: Announcer;
   private readonly lastFocus = new Map<Id, HTMLElement>();
   private pending = false;
   private disposed = false;
@@ -151,12 +181,15 @@ export class DockView implements ViewCtx {
     win.addEventListener('focus', onWinFocus);
     this.cleanups.push(() => win.removeEventListener('focus', onWinFocus));
     this.renderers = new Map([...builtinRenderers, ...(options.renderers ?? [])].map((x) => [x.id, x]));
+    // Separate windows where the browser opens windows (`diseno-presentaciones.md`, 6, 16).
+    this.places = new Set<RootNode['place']['type']>(typeof win.open === 'function' ? ['main', 'floating', 'window'] : ['main', 'floating']);
     this.hosts = new Hosts(this);
     this.reconciler = new Reconciler(this.doc, this.hosts);
     const tooltip = new Tooltip(container);
     this.cleanups.push(() => tooltip.dispose());
+    // Menus open in the document of the element that opens them.
     this.menus = new MenuHost(
-      container,
+      (doc) => this.surfaceOfDoc(doc).container,
       () => this.rtl(),
       () => this.lang,
     );
@@ -164,7 +197,16 @@ export class DockView implements ViewCtx {
     this.moveDrag = new MoveDrag(this);
     this.floats = new Floats(this);
     this.windowDrag = new WindowDrag(this);
-    this.announcer = new Announcer(container);
+    this.mainAnnouncer = new Announcer(container);
+    this.announcer = {
+      say: (text) => {
+        if (this.sayHeld) {
+          if (text) this.sayHeld.push(text);
+          return;
+        }
+        this.activeSurface().announcer.say(text);
+      },
+    };
 
     container.classList.add('tsl-dock');
     container.dataset.tsl = 'dock';
@@ -174,21 +216,18 @@ export class DockView implements ViewCtx {
     this.overlay.className = 'tsl-preview';
     this.overlay.hidden = true;
     this.overlay.dataset.tsl = 'preview';
-    container.append(this.rootBox, this.reconciler.parking, this.overlay, this.announcer.region);
-    this.announcer.region.lang = this.lang;
-    this.cleanups.push(nativeEntry(this));
+    container.append(this.rootBox, this.reconciler.parking, this.overlay, this.mainAnnouncer.region);
+    this.mainAnnouncer.region.lang = this.lang;
+    this.main = { doc: this.doc, win: this.win, container, rootBox: this.rootBox, overlay: this.overlay, parking: this.reconciler.parking, announcer: this.mainAnnouncer, root: null };
+    this.cleanups.push(nativeEntry(this, container));
 
     this.cleanups.push(dock.subscribe(() => this.invalidate()));
     this.cleanups.push(dock.events.on('announce', (a) => this.announcer.say(this.messages.announce(a.key, this.named(a.params as Record<string, unknown>)))));
     dock.setBeforeClose((instance) => this.hosts.askClose(instance));
     this.cleanups.push(() => dock.setBeforeClose(null));
 
-    const onKey = (e: KeyboardEvent): void => this.onKeyCapture(e);
-    const onFocus = (e: FocusEvent): void => this.onFocusIn(e);
-    container.addEventListener('keydown', onKey, true);
-    container.addEventListener('focusin', onFocus);
-    this.cleanups.push(() => container.removeEventListener('keydown', onKey, true));
-    this.cleanups.push(() => container.removeEventListener('focusin', onFocus));
+    this.cleanups.push(this.listen(this.main));
+    this.separate = new SeparateWindows(this);
 
     this.cleanups.push(
       measure(dock, container, (space) => {
@@ -211,6 +250,97 @@ export class DockView implements ViewCtx {
 
   rtl(): boolean {
     return this.win.getComputedStyle(this.container).direction === 'rtl';
+  }
+
+  /**
+   * Keys, focus and pointer of a surface: shortcuts, F6 and menus work in each
+   * window (`spec-dom.md`, 9). Returns the cleanup.
+   */
+  listen(s: Surface): () => void {
+    const onKey = (e: KeyboardEvent): void => {
+      this.lastSurface = s;
+      this.onKeyCapture(e);
+    };
+    const onFocus = (e: FocusEvent): void => {
+      this.lastSurface = s;
+      this.onFocusIn(e);
+    };
+    const onPointer = (): void => {
+      this.lastSurface = s;
+    };
+    const onWinFocus = (): void => {
+      this.lastSurface = s;
+    };
+    s.container.addEventListener('keydown', onKey, true);
+    s.container.addEventListener('focusin', onFocus);
+    s.container.addEventListener('pointerdown', onPointer, true);
+    s.win.addEventListener('focus', onWinFocus);
+    return () => {
+      s.container.removeEventListener('keydown', onKey, true);
+      s.container.removeEventListener('focusin', onFocus);
+      s.container.removeEventListener('pointerdown', onPointer, true);
+      s.win.removeEventListener('focus', onWinFocus);
+      if (this.lastSurface === s) this.lastSurface = null;
+    };
+  }
+
+  /** Run `fn` holding back what it announces: a window it opens says it there (`diseno-presentaciones.md`, 6, 8). */
+  holdSay<T>(fn: () => T): [T, string[]] {
+    const prev = this.sayHeld;
+    const held: string[] = [];
+    this.sayHeld = held;
+    try {
+      return [fn(), held];
+    } finally {
+      this.sayHeld = prev;
+    }
+  }
+
+  /** Every surface: the main window's and each open separate window's. */
+  surfaces(): Surface[] {
+    return [this.main, ...this.separate.surfaces()];
+  }
+
+  /** The surface of a document; the main one if it is none of the dock's. */
+  surfaceOfDoc(doc: Document): Surface {
+    return this.surfaces().find((s) => s.doc === doc) ?? this.main;
+  }
+
+  /** The surface an element is in. */
+  surfaceOf(node: Node | null | undefined): Surface {
+    return node ? this.surfaceOfDoc(node.ownerDocument ?? (node as Document)) : this.main;
+  }
+
+  /**
+   * Where the user is: the surface with focus, else the last one acted in,
+   * else the main one. Its live region speaks, and its frames run even while
+   * the main window is minimized (`diseno-presentaciones.md`, 6, 5).
+   */
+  activeSurface(): Surface {
+    const all = this.surfaces();
+    // A menu open in a window: the user is there.
+    const menuDoc = this.menus.openDoc;
+    const inMenu = menuDoc ? all.find((s) => s.doc === menuDoc) : undefined;
+    if (inMenu) return inMenu;
+    const focused = all.find((s) => s.doc.hasFocus());
+    if (focused) return focused;
+    if (this.lastSurface && all.includes(this.lastSurface)) return this.lastSurface;
+    return this.main;
+  }
+
+  /** The window of the active surface, for frames and timers. */
+  activeWin(): Window & typeof globalThis {
+    return this.activeSurface().win;
+  }
+
+  /** The window an element is in, for its frames, timers and observers (`diseno-presentaciones.md`, 6, 5). */
+  winOf(el: Node): Window & typeof globalThis {
+    return ((el.ownerDocument ?? (el as Document)).defaultView ?? this.win) as Window & typeof globalThis;
+  }
+
+  /** Put an element in the main window's parking now: a separate window is going away. */
+  parkInMain(el: Element): void {
+    this.reconciler.place(this.reconciler.parking, el, null);
   }
 
   /** The area the roots fill, in client coordinates: floating windows are placed in it. */
@@ -286,7 +416,8 @@ export class DockView implements ViewCtx {
 
   private retext(): void {
     this.menus.close(false);
-    this.announcer.region.lang = this.lang;
+    this.mainAnnouncer.region.lang = this.lang;
+    this.separate.retext();
     this.hosts.retext();
     this.invalidate();
   }
@@ -359,11 +490,11 @@ export class DockView implements ViewCtx {
   }
 
   preview(target: { el: Element; side?: 'inline-start' | 'inline-end' | 'block-start' | 'block-end' } | null): void {
-    if (!target) {
-      this.overlay.hidden = true;
-      return;
-    }
-    const c = this.container.getBoundingClientRect();
+    for (const s of this.surfaces()) s.overlay.hidden = true;
+    if (!target) return;
+    // Painted in the target's window (`diseno-presentaciones.md`, 6, 7).
+    const surf = this.surfaceOf(target.el);
+    const c = surf.container.getBoundingClientRect();
     const r = target.el.getBoundingClientRect();
     let { left, top, width, height } = { left: r.left - c.left, top: r.top - c.top, width: r.width, height: r.height };
     const rtl = this.rtl();
@@ -377,8 +508,8 @@ export class DockView implements ViewCtx {
         if (side === 'end') top += height;
       }
     }
-    Object.assign(this.overlay.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` });
-    this.overlay.hidden = false;
+    Object.assign(surf.overlay.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` });
+    surf.overlay.hidden = false;
   }
 
   /**
@@ -402,22 +533,23 @@ export class DockView implements ViewCtx {
     if (r.status === 'pending') r = await r.result;
     if (r.status !== 'applied') return false;
     const made = Object.keys(this.dock.state.doc.instances).find((i) => !before.has(i));
-    if (made) afterPaint(this.win, () => this.focusTab(made));
+    if (made) afterPaint(this.activeWin(), () => this.focusTab(made));
     return true;
   }
 
   /** An element drawn over the dock while dragging (resize line, copy, compass); removed by the caller. */
-  layer(cls: string): HTMLElement {
-    const el = this.doc.createElement('div');
+  layer(cls: string, at?: Node | null): HTMLElement {
+    const surf = this.surfaceOf(at);
+    const el = surf.doc.createElement('div');
     el.className = cls;
     el.setAttribute('aria-hidden', 'true');
-    this.container.append(el);
+    surf.container.append(el);
     return el;
   }
 
   /** While a drag lasts: the panels take no pointer events, or an iframe would swallow the drag (`diseno-arrastre.md`, 1). */
   dragging(on: boolean): void {
-    this.container.toggleAttribute('data-tsl-dragging', on);
+    for (const s of this.surfaces()) s.container.toggleAttribute('data-tsl-dragging', on);
   }
 
   groupOfInstance(instance: Id): Id | null {
@@ -434,6 +566,7 @@ export class DockView implements ViewCtx {
     if (typeof p.layout === 'string') out.layout = this.dock.layoutName(p.layout) ?? '';
     if (typeof p.command === 'string') out.command = this.messages.commandName(p.command as Command['type']);
     if (typeof p.zone === 'string') out.zone = this.messages.zoneName(p.zone);
+    if (typeof p.root === 'string' && this.layout().nodes[p.root]) out.window = this.floats.windowName(p.root);
     for (const k of ['index', 'level', 'value', 'reason', 'width', 'target'] as const) if (p[k] !== undefined) out[k] = p[k];
     return out as NamedParams;
   }
@@ -526,7 +659,7 @@ export class DockView implements ViewCtx {
    * F6 stops in reading order: groups, and each open panel of a stack by its
    * header; a stack with none open stops at its first header.
    */
-  private stops(): ({ readonly group: Id } | { readonly stack: Id; readonly instance: Id })[] {
+  private stops(surface: Surface = this.main): ({ readonly group: Id } | { readonly stack: Id; readonly instance: Id })[] {
     const l = this.layout();
     const main = mainRoot(l);
     const order = new Set(this.dock.readingOrder().map((o) => o.group));
@@ -548,6 +681,11 @@ export class DockView implements ViewCtx {
       }
       if ('children' in n) for (const c of n.children) visit(c);
     };
+    // F6 stays in the window it is pressed in; between windows, the system moves (`diseno-presentaciones.md`, 6, 5).
+    if (surface.root !== null) {
+      visit(surface.root);
+      return out;
+    }
     if (main) visit(main.id);
     // Then the floating windows, from the back, as the core's reading order (`diseno-presentaciones.md`, 5, 13).
     const floating = rootsOf(l).filter((r) => r.place.type === 'floating');
@@ -558,9 +696,10 @@ export class DockView implements ViewCtx {
 
   /** F6 when stacks are shown; false when there are none and the core's order does it. */
   private hopStops(from: HTMLElement, forward: boolean): boolean {
-    if (this.stacks.size === 0) return false;
-    const stops = this.stops();
-    if (!stops.some((s) => 'stack' in s)) return false;
+    const windows = this.separate.surfaces().length > 0;
+    if (this.stacks.size === 0 && !windows) return false;
+    const stops = this.stops(this.surfaceOf(from));
+    if (!windows && !stops.some((s) => 'stack' in s)) return false;
     const entry = from.closest<HTMLElement>('[data-tsl="entry"]');
     const group = from.closest<HTMLElement>('.tsl-group')?.dataset.tslNode;
     const at = stops.findIndex((s) => ('stack' in s ? entry?.dataset.tslInstance === s.instance : s.group === group));
@@ -585,13 +724,17 @@ export class DockView implements ViewCtx {
     this.pending = false;
     if (this.disposed) return;
     if (this.dock.status === 'loading') return;
-    const hadFocus = this.container.contains(this.doc.activeElement);
+    const hadFocus = this.surfaces().filter((s) => s.container.contains(s.doc.activeElement));
     this.paint();
-    const a = this.doc.activeElement;
-    if (hadFocus && (!a || a === this.doc.body || !this.container.contains(a))) {
+    const now = this.surfaces();
+    for (const s of hadFocus) {
+      if (!now.includes(s)) continue;
+      const a = s.doc.activeElement;
+      if (a && a !== s.doc.body && s.container.contains(a)) continue;
       const g = this.dock.state.view.activeGroup;
-      if (g && this.groups.get(g)?.el.isConnected) this.focusGroup(g);
-      else this.focusFirst();
+      const el = g ? this.groups.get(g)?.el : undefined;
+      if (g && el?.isConnected && el.ownerDocument === s.doc) this.focusGroup(g);
+      else this.focusFirst(s);
     }
   }
 
@@ -623,8 +766,12 @@ export class DockView implements ViewCtx {
       kids.push(...this.floats.paint(pass, l, this.areaSpace(), (id) => shownNode(this, l, id), covered));
     }
     r.setChildren(this.rootBox, kids);
+    // Each separate window's root in its own document (`diseno-presentaciones.md`, 6, 3).
+    if (this.places.has('window')) this.separate.paint(pass, l);
     this.floats.finish();
     r.end();
+    this.relocateLabels();
+    for (const g of this.groups.values()) g.rewatch();
     for (const el of this.regions) {
       if (pass.regions.has(el)) continue;
       el.removeAttribute('role');
@@ -647,7 +794,11 @@ export class DockView implements ViewCtx {
         continue;
       }
       if (!pass.placed.has(id)) {
-        if (rec.panel.parentNode !== r.parking) r.place(r.parking, rec.panel, null);
+        // A panel hidden in a separate window waits in that window: it does not reload twice (`diseno-presentaciones.md`, 6, 4).
+        const node = panelNode(l, id);
+        const home = node ? this.separate.parkingFor(rootOf(l, node.id)) : null;
+        const parking = home ?? r.parking;
+        if (rec.panel.parentNode !== parking) r.place(parking, rec.panel, null);
         this.hosts.setShown(rec, false);
       }
     }
@@ -664,7 +815,27 @@ export class DockView implements ViewCtx {
         this.stacks.delete(key);
       }
     });
+    // Windows whose root left close now, their panels already where the state puts them (hueco 11).
+    this.separate.finish();
     this.container.dataset.tslLocked = l.locked ? 'true' : 'false';
+  }
+
+  /**
+   * A hidden text names an element only in its own document: after each
+   * render, each text goes to the document of the element it names.
+   */
+  private relocateLabels(): void {
+    if (this.separate.surfaces().length === 0 && ![...this.regionNames.values()].some((s) => s.ownerDocument !== this.doc)) return;
+    const byId = new Map([...this.regionNames.values()].map((s) => [s.id, s]));
+    for (const s of this.surfaces()) {
+      for (const el of s.container.querySelectorAll('[aria-labelledby],[aria-describedby]')) {
+        const ids = `${el.getAttribute('aria-labelledby') ?? ''} ${el.getAttribute('aria-describedby') ?? ''}`.split(/\s+/);
+        for (const id of ids) {
+          const span = byId.get(id);
+          if (span && span.parentNode !== s.container) s.container.append(span);
+        }
+      }
+    }
   }
 
   /** Command meta for menus: disabled while the layout is locked. */
@@ -745,13 +916,32 @@ export class DockView implements ViewCtx {
       case 'group.maximize':
         if (!group) return false;
         this.act({ type: 'group.maximize', group: this.layout().maximized === group ? null : group });
-        afterPaint(this.win, () => this.focusGroup(group));
+        afterPaint(this.activeWin(), () => this.focusGroup(group));
         return true;
       case 'history.undo':
-      case 'history.redo':
-        this.act({ type: id });
-        if (group) afterPaint(this.win, () => (this.layout().nodes[group] ? this.focusGroup(group) : this.focusFirst()));
+      case 'history.redo': {
+        // A step that brings back a separate window opens it within this key press (`diseno-presentaciones.md`, 6, 13).
+        const surf = this.surfaceOf(t);
+        if (this.separate.history(id === 'history.undo' ? 'undo' : 'redo').opened) return true;
+        if (group) afterPaint(this.activeWin(), () => (this.layout().nodes[group] ? this.focusGroup(group) : this.focusFirst(this.surfaces().includes(surf) ? surf : this.main)));
         return true;
+      }
+      case 'window.detach': {
+        // From a tab, the panel; from elsewhere in a floating window, the whole window.
+        const win = rootOf(this.layout(), t.closest<HTMLElement>('[data-tsl-window]')?.dataset.tslWindow ?? group ?? '');
+        const wr = win ? this.layout().nodes[win] : undefined;
+        if (instance) this.separate.detach({ instance });
+        else if (wr?.kind === 'root' && wr.place.type === 'floating') this.separate.detach({ root: wr.id });
+        else if (group) this.separate.detach({ group });
+        else return false;
+        return true;
+      }
+      case 'window.attach': {
+        const root = this.surfaceOf(t).root;
+        if (root === null) return false;
+        this.separate.back(root);
+        return true;
+      }
       case 'panel.pin':
         if (!instance) return false;
         this.act({ type: 'panel.pin', instance, pinned: !panelNode(this.layout(), instance)?.pinned });
@@ -793,20 +983,29 @@ export class DockView implements ViewCtx {
   }
 
   /** Focus the dock's empty state, if nothing else is on screen. */
-  focusDockEmpty(): boolean {
+  focusDockEmpty(surface: Surface = this.main): boolean {
     this.flush();
-    const el = this.rootBox.querySelector<HTMLElement>('[data-tsl="dock-empty"]');
+    const el = surface.rootBox.querySelector<HTMLElement>('[data-tsl="dock-empty"]');
     return !!el && focusEl(el);
   }
 
-  focusFirst(): void {
-    if (this.focusDockEmpty()) return;
-    const stop = this.stacks.size ? this.stops()[0] : undefined;
+  /** Focus the first stop of a window: its empty state, or its first group or stack header. */
+  focusFirst(surface: Surface = this.main): void {
+    if (this.focusDockEmpty(surface)) return;
+    const stop = this.stacks.size || surface.root !== null ? this.stops(surface)[0] : undefined;
     if (stop && 'stack' in stop) {
       this.stacks.get(stop.stack)?.focusHeader(stop.instance);
       return;
     }
-    const first = this.dock.readingOrder()[0];
+    if (stop) {
+      this.focusGroup(stop.group);
+      return;
+    }
+    const l = this.layout();
+    const first = this.dock.readingOrder().find((o) => {
+      const r = l.nodes[rootOf(l, o.group) ?? ''];
+      return !(r?.kind === 'root' && r.place.type === 'window');
+    });
     if (first) this.focusGroup(first.group);
   }
 
@@ -823,6 +1022,7 @@ export class DockView implements ViewCtx {
     for (const g of this.groups.values()) g.dispose();
     this.groups.clear();
     this.floats.dispose();
+    this.separate.dispose();
     this.hosts.dispose();
     this.container.replaceChildren();
     this.container.classList.remove('tsl-dock');

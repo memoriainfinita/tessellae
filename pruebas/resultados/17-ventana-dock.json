@@ -1,0 +1,400 @@
+{
+  "id": "17-ventana-dock",
+  "date": "2026-12-14T11:56:04.987Z",
+  "chromium": {
+    "version": "158.0.8127.109",
+    "fallos": {},
+    "abrir": {
+      "titulo": "Text — 17 ventana aparte"
+    },
+    "csp": {
+      "ventana": {
+        "hojas": 3,
+        "enlaces": 0,
+        "pestaña": "flex",
+        "raices": "flex"
+      },
+      "violacionesPrincipal": [],
+      "violacionesVentana": [],
+      "controlInline": "block",
+      "violacionesTrasControl": [
+        "style-src-elem inline"
+      ]
+    },
+    "fuente": {
+      "principal": 1,
+      "ventana": {
+        "cargadas": 1,
+        "check": true,
+        "familia": "Prueba17, monospace"
+      }
+    },
+    "foco": {
+      "antes": {
+        "principal": true,
+        "ventana": true
+      },
+      "trasOpener": {
+        "principal": true,
+        "ventana": true
+      },
+      "trasPopup": {
+        "principal": true,
+        "ventana": true
+      }
+    },
+    "pantallas": {
+      "api": true,
+      "extendida": false,
+      "permiso": "prompt"
+    },
+    "marcos-abrir": true,
+    "marco-react": {
+      "creado": "ventana",
+      "cuenta": "0",
+      "eco": "ab"
+    },
+    "marco-preact": {
+      "creado": "ventana",
+      "cuenta": "0",
+      "eco": "ab"
+    },
+    "marco-vue": {
+      "creado": "ventana",
+      "cuenta": "0",
+      "eco": "ab"
+    },
+    "marco-svelte": {
+      "creado": "ventana",
+      "cuenta": "0",
+      "eco": "ab"
+    },
+    "marco-solid": {
+      "creado": "ventana",
+      "cuenta": "0",
+      "eco": "ab"
+    },
+    "marco-angular": {
+      "creado": "ventana",
+      "cuenta": "0",
+      "eco": "ab"
+    },
+    "erroresMarcos": [],
+    "pipApi": true,
+    "ventanaAntesDeEncima": {
+      "boton": true,
+      "rect": [
+        424.6875,
+        0,
+        25.712499618530273,
+        24.80000114440918
+      ],
+      "visible": "visible",
+      "ancho": 450,
+      "alto": 500
+    },
+    "encima-menu": [
+      "menuitem|Maximize groupAlt+Shift+Enter|null",
+      "menuitemcheckbox|Focus mode|null",
+      "menuitem|Tabs position|null",
+      "menuitemcheckbox|Show only the active tab|null",
+      "menuitem|Lock group|null",
+      "menuitem|Move…|null",
+      "menuitem|Open panel|null",
+      "menuitem|Undo layout changeAlt+Shift+Z|null",
+      "menuitem|Redo layout changeAlt+Shift+Y|true",
+      "menuitem|Back to main window|null",
+      "menuitem|Move to screen|true",
+      "menuitemcheckbox|Always on top|null",
+      "menuitem|Close window|null"
+    ],
+    "encima-poner": {
+      "onTop": true,
+      "pipAbierta": true,
+      "contenidoEnPip": true,
+      "estilosEnPip": "flex"
+    },
+    "ventanaNormalCerrada": true,
+    "encima-quitar": {
+      "onTop": false,
+      "pipAbierta": false,
+      "ventanaNormal": true
+    },
+    "volver": {
+      "ventanas": 0,
+      "popupsAbiertos": 0
+    },
+    "ensayo": {
+      "controlMarca": "principal",
+      "enVentana": {
+        "pausado": false,
+        "avance": 1.5
+      },
+      "marcaEnVentana": null,
+      "enPrincipal": {
+        "pausado": false,
+        "avance": 1.5
+      },
+      "marcaAlVolver": null,
+      "ventanaCerrada": true,
+      "avisosIda": [
+        "video will restart",
+        "frame will reload",
+        "frame reloaded"
+      ],
+      "avisos": [
+        "video will restart",
+        "frame will reload",
+        "frame reloaded",
+        "video will restart",
+        "frame will reload",
+        "frame reloaded"
+      ]
+    },
+    "reintentos": 12,
+    "consola": []
+  },
+  "firefox": {
+    "version": "155.0",
+    "fallos": {},
+    "abrir": {
+      "titulo": "Text — 17 ventana aparte"
+    },
+    "csp": {
+      "ventana": {
+        "hojas": 3,
+        "enlaces": 0,
+        "pestaña": "flex",
+        "raices": "flex"
+      },
+      "violacionesPrincipal": [],
+      "violacionesVentana": [],
+      "controlInline": "block",
+      "violacionesTrasControl": [
+        "style-src-elem inline"
+      ]
+    },
+    "fuente": {
+      "principal": 1,
+      "ventana": {
+        "cargadas": 1,
+        "check": true,
+        "familia": "Prueba17, monospace"
+      }
+    },
+    "foco": {
+      "antes": {
+        "principal": true,
+        "ventana": true
+      },
+      "trasOpener": {
+        "principal": true,
+        "ventana": true
+      },
+      "trasPopup": {
+        "principal": true,
+        "ventana": true
+      }
+    },
+    "pantallas": {
+      "api": false,
+      "extendida": null,
+      "permiso": "TypeError: 'window-management' (value of 'name' member of PermissionDescriptor) is not a valid value for enumeration PermissionName."
+    },
+    "marcos-abrir": true,
+    "marco-react": {
+      "creado": "ventana",
+      "cuenta": "2",
+      "eco": "ab"
+    },
+    "marco-preact": {
+      "creado": "ventana",
+      "cuenta": "2",
+      "eco": "ab"
+    },
+    "marco-vue": {
+      "creado": "ventana",
+      "cuenta": "2",
+      "eco": "ab"
+    },
+    "marco-svelte": {
+      "creado": "ventana",
+      "cuenta": "2",
+      "eco": "ab"
+    },
+    "marco-solid": {
+      "creado": "ventana",
+      "cuenta": "2",
+      "eco": "ab"
+    },
+    "marco-angular": {
+      "creado": "ventana",
+      "cuenta": "2",
+      "eco": "ab"
+    },
+    "erroresMarcos": [],
+    "pipApi": true,
+    "ventanaAntesDeEncima": {
+      "boton": true,
+      "rect": [
+        426.3999938964844,
+        0,
+        24,
+        24.800003051757812
+      ],
+      "visible": "visible",
+      "ancho": 450,
+      "alto": 499
+    },
+    "encima-menu": [
+      "menuitem|Maximize groupAlt+Shift+Enter|null",
+      "menuitemcheckbox|Focus mode|null",
+      "menuitem|Tabs position|null",
+      "menuitemcheckbox|Show only the active tab|null",
+      "menuitem|Lock group|null",
+      "menuitem|Move…|null",
+      "menuitem|Open panel|null",
+      "menuitem|Undo layout changeAlt+Shift+Z|null",
+      "menuitem|Redo layout changeAlt+Shift+Y|true",
+      "menuitem|Back to main window|null",
+      "menuitem|Move to screen|true",
+      "menuitemcheckbox|Always on top|null",
+      "menuitem|Close window|null"
+    ],
+    "encima-poner": {
+      "onTop": true,
+      "pipAbierta": true,
+      "contenidoEnPip": true,
+      "estilosEnPip": "flex"
+    },
+    "ventanaNormalCerrada": true,
+    "encima-quitar": {
+      "onTop": false,
+      "pipAbierta": false,
+      "ventanaNormal": true
+    },
+    "volver": {
+      "ventanas": 0,
+      "popupsAbiertos": 0
+    },
+    "ensayo": {
+      "controlMarca": "principal",
+      "enVentana": {
+        "pausado": false,
+        "avance": 1.5
+      },
+      "marcaEnVentana": null,
+      "enPrincipal": {
+        "pausado": false,
+        "avance": 1.5
+      },
+      "marcaAlVolver": null,
+      "ventanaCerrada": true,
+      "avisosIda": [
+        "video will restart",
+        "frame will reload",
+        "frame reloaded"
+      ],
+      "avisos": [
+        "video will restart",
+        "frame will reload",
+        "frame reloaded",
+        "video will restart",
+        "frame will reload",
+        "frame reloaded"
+      ]
+    },
+    "reintentos": 0,
+    "consola": []
+  },
+  "webkit": {
+    "version": "26.6",
+    "fallos": {},
+    "abrir": {
+      "titulo": "Text — 17 ventana aparte"
+    },
+    "csp": {
+      "ventana": {
+        "hojas": 3,
+        "enlaces": 0,
+        "pestaña": "flex",
+        "raices": "flex"
+      },
+      "violacionesPrincipal": [],
+      "violacionesVentana": [],
+      "controlInline": "block",
+      "violacionesTrasControl": [
+        "style-src-elem inline"
+      ]
+    },
+    "fuente": {
+      "principal": 1,
+      "ventana": {
+        "cargadas": 1,
+        "check": true,
+        "familia": "Prueba17, monospace"
+      }
+    },
+    "foco": {
+      "antes": {
+        "principal": true,
+        "ventana": true
+      },
+      "trasOpener": {
+        "principal": true,
+        "ventana": true
+      },
+      "trasPopup": {
+        "principal": true,
+        "ventana": true
+      }
+    },
+    "pantallas": {
+      "api": false,
+      "extendida": null,
+      "permiso": "TypeError: Type error"
+    },
+    "marcos-abrir": true,
+    "marco-react": {
+      "creado": "ventana",
+      "cuenta": "2",
+      "eco": "ab"
+    },
+    "marco-preact": {
+      "creado": "ventana",
+      "cuenta": "2",
+      "eco": "ab"
+    },
+    "marco-vue": {
+      "creado": "ventana",
+      "cuenta": "2",
+      "eco": "ab"
+    },
+    "marco-svelte": {
+      "creado": "ventana",
+      "cuenta": "2",
+      "eco": "ab"
+    },
+    "marco-solid": {
+      "creado": "ventana",
+      "cuenta": "2",
+      "eco": "ab"
+    },
+    "marco-angular": {
+      "creado": "ventana",
+      "cuenta": "2",
+      "eco": "ab"
+    },
+    "erroresMarcos": [],
+    "pipApi": false,
+    "volver": {
+      "ventanas": 0,
+      "popupsAbiertos": 0
+    },
+    "ensayo": {
+      "falloDelPanel": "Video could not be openedcanvas.captureStream is not a function. (In 'canvas.captureStream(30)', 'canvas.captureStream' is undefined)Try againClose"
+    },
+    "reintentos": 0,
+    "consola": []
+  }
+}

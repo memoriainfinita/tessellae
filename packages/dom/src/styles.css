@@ -96,6 +96,53 @@
   .tsl-float-body > .tsl-root {
     flex: 1 1 auto;
   }
+  /* A separate window: the dock fills its document (`diseno-presentaciones.md`, 6, 3). */
+  .tsl-dock[data-tsl-separate] {
+    block-size: 100vh;
+    block-size: 100dvh;
+  }
+  /* Below its groups' least size it scrolls (hueco 17). */
+  .tsl-sep {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    min-block-size: 0;
+    overflow: auto;
+  }
+  .tsl-sep-body {
+    display: flex;
+    flex: 1 1 auto;
+    position: relative;
+  }
+  .tsl-sep-body > .tsl-root {
+    flex: 1 1 auto;
+  }
+  .tsl-sep-back {
+    inline-size: auto;
+    padding-inline: 8px;
+    white-space: nowrap;
+  }
+  /* «Reopen N windows», above the dock (decision 12). */
+  .tsl-reopen {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px;
+    background: var(--tsl-header-bg);
+    border-block-end: 1px solid var(--tsl-border);
+  }
+  .tsl-reopen[hidden] {
+    display: none;
+  }
+  .tsl-reopen-text {
+    flex: 1 1 auto;
+  }
+  .tsl-reopen button {
+    min-block-size: var(--tsl-target);
+    font: inherit;
+  }
   .tsl-titlebar {
     display: flex;
     align-items: center;
@@ -1021,6 +1068,7 @@
     .tsl-picker,
     .tsl-titlebar,
     .tsl-float-grip,
+    .tsl-reopen,
     .tsl-float-corner,
     .tsl-guide {
       display: none !important;
@@ -1028,6 +1076,8 @@
     /* A window's panels print after the main root's, in DOM order. */
     .tsl-float,
     .tsl-float-body,
+    .tsl-sep,
+    .tsl-sep-body,
     .tsl-dock,
     .tsl-roots,
     .tsl-root,

@@ -3,7 +3,8 @@ import { checkDocument } from '../checks.ts';
 import { defaultLayoutFor, ensureInstances } from '../commands/layout.ts';
 import type { Env } from '../env.ts';
 import { buildLayout } from '../model/build.ts';
-import type { DockDocument, Id, Layout, LayoutNode } from '../model/types.ts';
+import type { DockDocument, Id, Layout } from '../model/types.ts';
+import { windowsToFloating as layoutWindowsToFloating } from '../model/windows.ts';
 
 /** Current dock format version. */
 export const FORMAT = 1;
@@ -66,22 +67,10 @@ function fillWidths(doc: DockDocument, env: Env): DockDocument {
 function windowsToFloating(doc: DockDocument): DockDocument {
   let layouts: Record<Id, Layout> | undefined;
   for (const [id, l] of Object.entries(doc.layouts)) {
-    let nodes: Record<Id, LayoutNode> | undefined;
-    let z = 0;
-    for (const r of l.roots) {
-      const n = l.nodes[r];
-      if (n?.kind === 'root' && n.place.type === 'floating') z = Math.max(z, n.place.z + 1);
-    }
-    for (const r of l.roots) {
-      const n = l.nodes[r];
-      if (n?.kind !== 'root' || n.place.type !== 'window') continue;
-      nodes ??= { ...l.nodes };
-      const rect = n.place.rect ?? { x: 32, y: 32, width: 480, height: 320 };
-      nodes[r] = { ...n, place: { type: 'floating', rect, z: z++, wasWindow: true } };
-    }
-    if (nodes) {
+    const next = layoutWindowsToFloating(l);
+    if (next !== l) {
       layouts ??= { ...doc.layouts };
-      layouts[id] = { ...l, nodes };
+      layouts[id] = next;
     }
   }
   return layouts ? { ...doc, layouts } : doc;

@@ -153,19 +153,30 @@ describe('proportions and px never mix', () => {
 });
 
 describe('undo within a gesture', () => {
-  it('keeps one separate window and turns the others floating', () => {
+  const kinds = (dock: ReturnType<typeof makeDock>): string[] =>
+    Object.values(activeLayout(dock.state).nodes).flatMap((r) => (r.kind === 'root' ? [r.place.type] : []));
+
+  it('opens one window that is not open now, and keeps open the ones that are', () => {
     const dock = makeDock();
     dock.dispatch(cmd.window.detach({ what: { instance: 'outline' } }), { gesture: true });
     dock.dispatch(cmd.window.detach({ what: { instance: 'terminal' } }), { gesture: true });
     dock.dispatch(cmd.panel.move({ instance: 'explorer', to: { kind: 'float' } }));
+    // Unrelated undo without a gesture: both windows stay open.
+    dock.dispatch(cmd.history.undo());
+    expect(kinds(dock).filter((k) => k === 'window')).toHaveLength(2);
+    const roots = Object.values(activeLayout(dock.state).nodes).filter((n) => n.kind === 'root' && n.place.type === 'window');
+    for (const r of roots) dock.dispatch(cmd.window.attach({ root: r.id }));
+    expect(kinds(dock).filter((k) => k === 'window')).toHaveLength(0);
+    // Undoing the last return within a gesture opens that one window again.
+    const pending = dock.historyWindow('undo');
+    expect(pending).toBe(roots[1]?.id);
     dock.dispatch(cmd.history.undo(), { gesture: true });
-    const roots = Object.values(activeLayout(dock.state).nodes).filter((n) => n.kind === 'root');
-    const kinds = roots.map((r) => (r.kind === 'root' ? r.place.type : '')).sort();
-    expect(kinds.filter((k) => k === 'window')).toHaveLength(1);
-    expect(kinds.filter((k) => k === 'floating')).toHaveLength(1);
-    dock.dispatch(cmd.history.redo());
-    const after = Object.values(activeLayout(dock.state).nodes).filter((n) => n.kind === 'root' && n.place.type === 'window');
-    expect(after).toHaveLength(0);
+    expect(kinds(dock).filter((k) => k === 'window')).toHaveLength(1);
+    // Without a gesture, the other comes back floating, ready to reopen.
+    expect(dock.historyWindow('undo')).toBe(roots[0]?.id);
+    dock.dispatch(cmd.history.undo());
+    expect(kinds(dock).filter((k) => k === 'window')).toHaveLength(1);
+    expect(dock.reopenable()).toEqual([roots[0]?.id]);
   });
 });
 

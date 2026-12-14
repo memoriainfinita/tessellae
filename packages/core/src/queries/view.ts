@@ -40,7 +40,9 @@ export function coveringGroup(state: DockState): Id | undefined {
 
 /**
  * True when node `id` is hidden behind the covering group: the others of its
- * root; from a floating window, every other root too (`diseno-presentaciones.md`, 5, 9).
+ * root; from a floating window, every other root too (`diseno-presentaciones.md`, 5, 9),
+ * except separate windows, which are other windows of the system
+ * (`diseno-presentaciones.md`, 6, hueco 2).
  */
 export function coveredBy(layout: Layout, cover: Id | undefined, id: Id): boolean {
   if (cover === undefined || id === cover) return false;
@@ -49,7 +51,7 @@ export function coveredBy(layout: Layout, cover: Id | undefined, id: Id): boolea
   if (root === coverRoot) return true;
   const cr = coverRoot ? layout.nodes[coverRoot] : undefined;
   const r = root ? layout.nodes[root] : undefined;
-  return cr?.kind === 'root' && cr.place.type === 'floating' && r?.kind === 'root' && r.place.type !== 'nested';
+  return cr?.kind === 'root' && cr.place.type === 'floating' && r?.kind === 'root' && r.place.type !== 'nested' && r.place.type !== 'window';
 }
 
 /**

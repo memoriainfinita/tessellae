@@ -9,7 +9,7 @@
  */
 import { panelNode, rootOf, type Id, type Movable, type Placeable, type Target } from '@tessellae/core';
 import { afterPaint } from '../focus.ts';
-import type { DockView } from '../view.ts';
+import type { DockView, Surface } from '../view.ts';
 
 export interface Point {
   readonly clientX: number;
@@ -46,9 +46,17 @@ export class MoveDrag {
   private edgeSpots: Spot[] = [];
   private groupSpots: Spot[] = [];
   private chosen: Spot | null = null;
+  /** The window the drag happens in: pointer events do not cross windows (`diseno-presentaciones.md`, 6, 6). */
+  private surf: Surface;
 
   constructor(v: DockView) {
     this.v = v;
+    this.surf = v.main;
+  }
+
+  /** The root under a point in the drag's window: the separate window's, or the front floating one or the main. */
+  private rootAt(x: number, y: number): Id | null {
+    return this.surf.root ?? this.v.floats.rootAt(x, y);
   }
 
   get active(): boolean {
@@ -72,6 +80,8 @@ export class MoveDrag {
     if (!targets.length) return false;
     // A long press may have opened the menu; moving closes it (`spec-dom.md`, 6).
     if (v.menus.isOpen) v.menus.close(false);
+    const from = (at as Partial<Event>).target;
+    this.surf = v.surfaceOf(from && typeof (from as Node).nodeType === 'number' ? (from as Node) : null);
     this.what = what;
     this.targets = targets;
     v.dragging(true);
@@ -83,10 +93,10 @@ export class MoveDrag {
   move(at: Point): void {
     if (!this.what) return;
     const v = this.v;
-    const c = v.container.getBoundingClientRect();
+    const c = this.surf.container.getBoundingClientRect();
     if (this.ghost) Object.assign(this.ghost.style, { left: `${at.clientX - c.left + 12}px`, top: `${at.clientY - c.top + 12}px` });
     // The sides of the whole layout: those of the root under the pointer, a window or the main one (gap 8).
-    const root = v.floats.rootAt(at.clientX, at.clientY);
+    const root = this.rootAt(at.clientX, at.clientY);
     if (!this.edges || root !== this.edgeRoot) {
       this.edgeRoot = root;
       this.drawEdges(root);
@@ -130,8 +140,8 @@ export class MoveDrag {
     if (r.status !== 'applied') return;
     if ('instance' in what) {
       v.act({ type: 'panel.activate', instance: what.instance });
-      afterPaint(v.win, () => v.focusTab(what.instance));
-    } else afterPaint(v.win, () => v.focusGroup(what.group));
+      afterPaint(v.activeWin(), () => v.focusTab(what.instance));
+    } else afterPaint(v.activeWin(), () => v.focusGroup(what.group));
   }
 
   private cleanup(): void {
@@ -152,7 +162,7 @@ export class MoveDrag {
   /** The copy that follows the pointer: the tab, or the group with its name and tabs; marked with a border. */
   private makeGhost(what: Movable): HTMLElement {
     const v = this.v;
-    const el = v.layer('tsl-ghost');
+    const el = v.layer('tsl-ghost', this.surf.container);
     el.lang = v.lang;
     if ('instance' in what) {
       el.textContent = v.panelName(what.instance).text;
@@ -169,9 +179,9 @@ export class MoveDrag {
   /** The group under the pointer: in the front window there, else in the main root. */
   private groupAt(x: number, y: number): Id | null {
     const v = this.v;
-    const root = v.floats.rootAt(x, y);
+    const root = this.rootAt(x, y);
     for (const [id, g] of v.groups) {
-      if (!g.el.isConnected || g.el.hasAttribute('inert')) continue;
+      if (!g.el.isConnected || g.el.hasAttribute('inert') || g.el.ownerDocument !== this.surf.doc) continue;
       if (root !== null && rootOf(v.layout(), id) !== root) continue;
       const r = g.el.getBoundingClientRect();
       if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return id;
@@ -193,8 +203,8 @@ export class MoveDrag {
     const gel = v.groups.get(group)?.el;
     if (!gel) return;
     const r = gel.getBoundingClientRect();
-    const c = v.container.getBoundingClientRect();
-    const box = v.layer('tsl-compass');
+    const c = this.surf.container.getBoundingClientRect();
+    const box = v.layer('tsl-compass', this.surf.container);
     this.compass = box;
     const cx = r.left + r.width / 2;
     const cy = r.top + r.height / 2;
@@ -238,9 +248,9 @@ export class MoveDrag {
     const v = this.v;
     this.edges?.remove();
     this.edgeSpots = [];
-    const box = v.layer('tsl-compass tsl-compass-edges');
+    const box = v.layer('tsl-compass tsl-compass-edges', this.surf.container);
     this.edges = box;
-    const c = v.container.getBoundingClientRect();
+    const c = this.surf.container.getBoundingClientRect();
     const rtl = v.rtl();
     const l = v.layout();
     for (const t of this.targets) {
@@ -338,8 +348,8 @@ export class MoveDrag {
       this.line = null;
       return;
     }
-    this.line ??= v.layer('tsl-insert');
-    const c = v.container.getBoundingClientRect();
+    this.line ??= v.layer('tsl-insert', this.surf.container);
+    const c = this.surf.container.getBoundingClientRect();
     const lr = at.list.getBoundingClientRect();
     const ref = at.before ?? at.last;
     const rr = ref?.getBoundingClientRect() ?? lr;

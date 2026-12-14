@@ -21,7 +21,7 @@ Paso 2 del TODO de `state.md`, a partir de `docs/prd.md`. Secciones: 1 modelo de
 - Lista de raíces en la misma tabla (mykl):
   - Principal
   - Cada ventana flotante, con su posición y tamaño
-  - Cada ventana aparte
+  - Cada ventana aparte, con su sitio en la pantalla, su pantalla, si está siempre encima y dónde estaba como flotante (`diseno-presentaciones.md`, 6, A)
   - Cada borde, con lados lógicos
   - Cada dock anidado, colgado de un nodo del árbol de fuera
 - Cada raíz declara su presentación (mykl)
@@ -198,6 +198,9 @@ Versión más nueva que la conocida, migración que lanza un error o comprobacio
 - Se guarda la raíz de cada ventana aparte con su árbol (mykl)
 - Al recargar, cada una vuelve a la principal como ventana flotante, con su árbol (mykl; `prd.md`, Ventana aparte)
 - «Reabrir N ventanas» las convierte de nuevo en ventanas aparte, una por gesto (`prd.md`, Ventana aparte)
+- Lo mismo al activar otra disposición y al volver desde la caché del navegador (`diseno-presentaciones.md`, 6, huecos 1 y 12)
+- La flotante que fue ventana aparte guarda su sitio en la pantalla, su pantalla y si estaba encima, para reabrirla igual; solo se ofrece reabrir la que era ventana al cerrarse la página, no la que volvió con «Back to main window» o «Close window» (`diseno-presentaciones.md`, 6, A)
+- Mover o redimensionar una ventana aparte se guarda, pero no entra en el historial (`diseno-presentaciones.md`, 6, B)
 
 ### Qué no se guarda
 

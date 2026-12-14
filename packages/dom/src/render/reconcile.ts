@@ -40,8 +40,10 @@ export class Reconciler {
   place(parent: Element, el: Element, before: Element | null): boolean {
     if (el.parentNode === parent && el.nextSibling === before) return true;
     const wasConnected = el.isConnected;
+    // Into a parent not attached yet, the move waits for it, with or without moveBefore():
+    // one move, told once, and to the right document (a new separate window's tree).
+    if (wasConnected && !parent.isConnected && this.pass) return false;
     if (wasConnected && this.moveBefore && el.ownerDocument === parent.ownerDocument) {
-      if (!parent.isConnected && this.pass) return false;
       try {
         (parent as Element & { moveBefore(n: Node, b: Node | null): void }).moveBefore(el, before);
         return true;
@@ -49,11 +51,14 @@ export class Reconciler {
         // Fall through to insertBefore.
       }
     }
-    const hadFocus = wasConnected && el.contains(this.doc.activeElement);
-    const active = hadFocus ? (this.doc.activeElement as HTMLElement) : null;
-    if (wasConnected) this.moves.notifyMove(el, 'before', { toWindow: false });
+    const from = el.ownerDocument;
+    const hadFocus = wasConnected && el.contains(from.activeElement);
+    const active = hadFocus ? (from.activeElement as HTMLElement) : null;
+    // Into another document the node is adopted: iframes reload there too (`pruebas.md`, 6).
+    const toWindow = from !== parent.ownerDocument;
+    if (wasConnected) this.moves.notifyMove(el, 'before', { toWindow });
     parent.insertBefore(el, before);
-    if (wasConnected) this.moves.notifyMove(el, 'after', { toWindow: false });
+    if (wasConnected) this.moves.notifyMove(el, 'after', { toWindow });
     if (active?.isConnected) focusEl(active);
     return true;
   }

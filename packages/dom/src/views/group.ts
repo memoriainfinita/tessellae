@@ -44,7 +44,9 @@ export class GroupView {
   private emptyCleanup: (() => void) | void = undefined;
   private actionsCleanup: (() => void) | void = undefined;
   private overflowCheck = 0;
-  private readonly ro: ResizeObserver;
+  private ro: ResizeObserver;
+  /** The window whose observer watches the tab list: the one it is painted in (`diseno-presentaciones.md`, 6, 5). */
+  private roWin: Window;
   private readonly dragCleanup: () => void;
 
   private readonly v: DockView;
@@ -134,9 +136,25 @@ export class GroupView {
       if (!v.floats.titledBy(id) || (e.target as Element).closest('[role="tab"], button, input, .tsl-winslot')) return;
       v.floats.toggleMaximize(id);
     });
+    this.roWin = v.win;
     this.ro = new v.win.ResizeObserver(() => this.scheduleOverflow());
     this.ro.observe(this.list);
     this.actionsCleanup = v.options.headerActions?.(id, this.actions);
+  }
+
+  /**
+   * Moved to another window: its observer and frames come from that window,
+   * or they would wait on a window that may be minimized (`diseno-presentaciones.md`, 6, 5).
+   */
+  rewatch(): void {
+    const win = this.v.winOf(this.el);
+    if (win === this.roWin) return;
+    this.ro.disconnect();
+    this.roWin = win;
+    this.ro = new (win as Window & typeof globalThis).ResizeObserver(() => this.scheduleOverflow());
+    this.ro.observe(this.list);
+    this.overflowCheck = 0;
+    this.scheduleOverflow();
   }
 
   update(node: TabsNode, l: Layout, s: DockState, covered: boolean, isMax: boolean, placed: Set<Id>): void {
@@ -599,7 +617,7 @@ export class GroupView {
 
   private scheduleOverflow(): void {
     if (this.overflowCheck) return;
-    this.overflowCheck = this.v.win.requestAnimationFrame(() => {
+    this.overflowCheck = this.v.winOf(this.el).requestAnimationFrame(() => {
       this.overflowCheck = 0;
       this.checkOverflow();
     });
@@ -643,7 +661,7 @@ export class GroupView {
   dispose(): void {
     this.dragCleanup();
     this.ro.disconnect();
-    if (this.overflowCheck) this.v.win.cancelAnimationFrame(this.overflowCheck);
+    if (this.overflowCheck) this.v.winOf(this.el).cancelAnimationFrame(this.overflowCheck);
     this.emptyCleanup?.();
     this.actionsCleanup?.();
     this.renaming?.remove();

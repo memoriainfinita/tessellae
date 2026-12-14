@@ -41,6 +41,12 @@ export interface MountOptions {
   readonly onError?: (error: unknown) => void;
   /** Bringing something from outside: a native drop, or `openIn` (`prd.md`, Arrastre). Without it the dock takes nothing. */
   readonly entry?: Entry;
+  /**
+   * Each separate window, once its document is ready and before panels go in
+   * (`diseno-presentaciones.md`, 6, 2): define custom elements there, add CSS
+   * that depends on ancestors outside the dock. May return a cleanup.
+   */
+  readonly windowSetup?: (win: Window) => (() => void) | void;
 }
 
 /**
@@ -77,6 +83,11 @@ export interface MountedDock {
    * `entry.open` with the item. False, and announced, when refused.
    */
   openIn(anchor: HTMLElement, item: unknown): boolean;
+  /**
+   * Copy the page's style sheets to the separate windows again: rules added
+   * with `insertRule` are not seen otherwise (`diseno-presentaciones.md`, 6, 2).
+   */
+  syncWindowStyles(): void;
   /** Render now if a change is pending (tests). */
   flush(): void;
   /** Unmount: panels get `dispose`, the container is emptied. */
@@ -90,6 +101,7 @@ export function mountDock(dock: Dock, container: HTMLElement, options: MountOpti
     setLanguage: (lang, messages) => view.setLanguage(lang, messages),
     setMessages: (messages) => view.setMessages(messages),
     openIn: (anchor, item) => view.menuBuilders.openHere(anchor, item),
+    syncWindowStyles: () => view.separate.syncStyles(),
     flush: () => view.flush(),
     dispose: () => view.dispose(),
   };

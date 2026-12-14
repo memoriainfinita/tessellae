@@ -5,6 +5,7 @@ import type { CommandType } from './commands/types.ts';
 import type { Env } from './env.ts';
 import { Draft } from './model/nodes.ts';
 import type { DockState, Id, Layout, LayoutNode, RootNode } from './model/types.ts';
+import { floatingFromWindow, nextFloatZ, spotOf } from './model/windows.ts';
 import { activeLayout } from './queries/targets.ts';
 
 /** What a history step keeps: the shape of a layout, without names, lock, active tabs or peek. */
@@ -110,25 +111,54 @@ export function rebase(state: DockState, env: Env, snap: Snapshot, gesture: bool
       d.remove(n.id);
     }
   }
-  let windowKept = !gesture;
-  let z = 0;
-  for (const r of d.roots) {
-    const n = d.get(r);
-    if (n?.kind === 'root' && n.place.type === 'floating') z = Math.max(z, n.place.z + 1);
-  }
+  const opening = newWindow(cur, snap, gesture);
+  let z = nextFloatZ(base);
   for (const r of [...d.roots]) {
     const n = d.get(r);
     if (n?.kind !== 'root' || n.place.type !== 'window') continue;
-    if (!windowKept) {
-      windowKept = true;
+    const now = cur.nodes[r];
+    if (now?.kind === 'root' && now.place.type === 'window') {
+      // Open now, and staying open: where it is on the screen is not history (`diseno-presentaciones.md`, 6, B).
+      const { rect: _r, screen: _s, onTop: _o, ...base } = n.place;
+      d.set({ ...n, place: { ...base, ...spotOf(now.place) } });
       continue;
     }
-    const rect = n.place.rect ?? { x: 32, y: 32, width: 480, height: 320 };
-    const next: RootNode = { ...n, place: { type: 'floating', rect, z: z++, wasWindow: true } };
+    if (r === opening) continue;
+    const next: RootNode = { ...n, place: floatingFromWindow(n.place, z++, true) };
     d.set(next as LayoutNode);
   }
   const restored = cleanup(d.finish(), env);
   return reconcile(withLayout(state, restored), env);
+}
+
+/**
+ * The separate window a snapshot would open, or undefined: the first window of
+ * the snapshot that is not open now, and only within a gesture (one gesture
+ * opens one window). Windows open now stay open.
+ */
+function newWindow(cur: Layout, snap: Snapshot, gesture: boolean): Id | undefined {
+  if (!gesture) return undefined;
+  for (const r of snap.roots) {
+    const n = snap.nodes[r];
+    if (n?.kind !== 'root' || n.place.type !== 'window') continue;
+    const now = cur.nodes[r];
+    if (now?.kind === 'root' && now.place.type === 'window') continue;
+    return r;
+  }
+  return undefined;
+}
+
+/**
+ * The root an undo (or redo) within a gesture would turn into a separate
+ * window, or null: the DOM layer opens that window before dispatching
+ * (`diseno-presentaciones.md`, 6, D).
+ */
+export function pendingWindow(h: History, state: DockState, dir: 'undo' | 'redo'): Id | null {
+  const cur = activeLayout(state);
+  const st = stacksOf(h, cur.id);
+  const entry = dir === 'undo' ? st.past[st.past.length - 1] : st.future[st.future.length - 1];
+  if (!entry) return null;
+  return newWindow(cur, entry.snap, true) ?? null;
 }
 
 /** Undo one step of the active layout. */

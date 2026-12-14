@@ -393,3 +393,359 @@ Aceptadas por mykl el 2026-12-14, todas con su recomendación.
 14. Hueco 17 pedía un cambio del núcleo: el filtro de zonas solo dejaba «al lado de» una pila con zona, así que dentro de una flotante no se podía dividir. Ahora deja pasar «al lado de» todo lo que está en una flotante. Recomendación: así
 15. Cerrar un panel se permite con la disposición bloqueada (`panel.close`), pero «Close window» no, como pide el hueco 2: lo comprueba la capa DOM con el bloqueo de la disposición. Recomendación: así
 16. Modo enfoque con el grupo activo en una flotante: la ventana llena el dock y tapa las demás raíces, como al maximizar (punto 9). Recomendación: así
+
+## 6. Tercera ronda: ventana aparte
+
+Diseño propuesto el 2026-12-14, revisado dos veces contra el PRD y aprobado entero por mykl ese día. Cada decisión lleva su recomendación.
+
+### Lo que ya fijan PRD, spec, lienzo, pruebas y núcleo
+
+- PRD (Ventana aparte):
+  - Base `window.open`
+  - Donde exista, otra pantalla (Window Management API) y siempre encima (Document Picture-in-Picture)
+  - En una ventana aparte los iframes se recargan siempre y el panel recibe el aviso
+  - Al recargar la app, sus paneles vuelven a la principal y se ofrece «Reabrir N ventanas», una por clic
+- `spec.md`:
+  - Cada ventana aparte es una raíz con su árbol (1)
+  - Avisos de antes y después de cambiar de ventana (2)
+  - Se guarda la raíz; al recargar vuelve como flotante, y «Reopen N windows» la reabre (3)
+  - En el catálogo: pasar a ventana aparte, traer de vuelta, reabrir, otra pantalla y siempre encima (4)
+- `spec-dom.md`:
+  - Al traer de vuelta una ventana, el foco va a la pestaña de su panel (4)
+  - Barra «Reopen N windows», un clic por ventana (9)
+  - Teclas y menús se escuchan en cada ventana; los elementos se comparan por `tagName` (9)
+- `diseno-nucleo.md`, 5:
+  - Deshacer dentro de un gesto reabre como ventana aparte una sola ventana; las demás, flotantes
+  - El permiso `float` del tipo cubre también la ventana aparte
+- Lienzo, tabla «Ventanas aparte y docks anidados»:
+  - Cabecera con las pestañas del grupo, el botón «Back to main window» y el menú de la ventana
+  - Menú de la ventana: «Back to main window», «Move to screen ▸» con una opción por pantalla, «Always on top» como casilla y «Close window»
+  - «Back to main window» la devuelve flotante a donde estaba
+  - «Move to screen» pide el permiso de gestión de ventanas; sin él, sale desactivada con el motivo
+  - «Always on top» usa la ventana flotante del navegador: una sola a la vez, y solo donde exista
+- Lienzo, tabla «Flotantes y móvil»: «Separate window» en el menú de mover; «Open in new window» en el menú de la flotante
+- `pruebas.md`, 6:
+  - `moveBefore()` a otro documento lanza `HierarchyRequestError`: entre ventanas solo queda adoptar el nodo
+  - Los iframes se recargan al ir y al volver
+  - El vídeo sigue sin pausa
+  - Los seis marcos siguen respondiendo con su estado
+- `pruebas.md`, 16, hecha para este diseño en Chrome y Firefox:
+  - `window.open` gasta la activación de la principal
+  - Un clic en la ventana aparte activa también la principal, y con él la principal abre la ventana encima
+  - Esa ventana encima sobrevive a cerrar la ventana aparte, y un clic dentro de ella deja a la principal abrir una ventana normal
+  - Solo en el contexto de nivel superior: no desde un iframe
+- `investigacion.md`:
+  - `window.open` necesita y consume la activación del usuario: un gesto abre una ventana (Restaurar ventanas aparte)
+  - Document Picture-in-Picture (Ventana aparte, MDN):
+    - Una por pestaña, que la web no coloca y que se cierra con la principal
+    - Solo HTTPS
+    - Chrome y Edge 116, Firefox 151; Safari no
+  - Window Management: solo Chrome y Edge 100, con permiso del usuario
+  - Comprobado el 2026-12-14, sin cambios: Safari sigue sin Document Picture-in-Picture y Firefox sin Window Management (https://developer.chrome.com/docs/web-platform/document-picture-in-picture, https://caniuse.com/mdn-api_window_getscreendetails)
+- Ya en el núcleo:
+  - Las órdenes `window.detach`, `window.attach`, `window.reopen`, `window.screen` y `window.onTop`, con gesto obligatorio en `detach` y `reopen`
+  - El destino `window`
+  - La raíz `window` con `rect`, `screen` y `onTop`
+  - Al cargar, las ventanas aparte pasan a flotantes con `wasWindow`, y `dock.reopenable()` las lista
+  - Al deshacer en un gesto, una se queda ventana
+  - Solo la presentación libre tiene `windows: true`
+- Capa DOM: `beforeMove` y `afterMove` con `toWindow`; los menús, tooltips y gestos ya usan el `ownerDocument` de su elemento
+
+### Decisiones que cambian algo ya aceptado
+
+A. Dos rectángulos en la raíz de ventana aparte:
+   - Hoy `window.attach` usa el `rect` de la ventana aparte como rectángulo de flotante, y `window.reopen` hace lo contrario. Pero uno está en coordenadas de la pantalla y el otro en las del dock
+   - Propuesta: la raíz `window` guarda `rect` (en la pantalla, para reabrirla igual) y `floating` (donde estaba como flotante, para volver), además de `origin`, que pasa de la flotante a la ventana y vuelve con ella. Así «Dock» sigue sabiendo adónde volver
+   - Sin `floating` (pasó a ventana aparte desde un grupo de la principal), la capa DOM le da sitio como a una flotante nueva (sección 5, punto 11)
+   - Y lo contrario: toda flotante que fue ventana aparte guarda en `window` el `rect` de la pantalla, `screen` y `onTop`, vuelva por `window.attach`, al recargar o al deshacer. Así «Reopen» y «Open in new window» la reabren en su sitio y en su pantalla. Hoy la carga y el deshacer los pierden, y `window.reopen` usa el rectángulo del dock como si fuera de la pantalla
+   - `wasWindow` sigue marcando solo las que eran ventana cuando se cerró la página o el paso: las que lista `dock.reopenable()` para la barra del punto 12. Las que volvieron por «Back to main window» o «Close window» guardan `window` sin `wasWindow`
+   - Campos opcionales: no cambian la versión del formato
+
+   Recomendación: así
+B. El sitio de la ventana en la pantalla, fuera del historial:
+   - El usuario la mueve y la redimensiona con el sistema, que no avisa de cada paso
+   - `window.setRect` sobre una ventana aparte se guarda, pero no entra en el historial: deshacer no la movería
+
+   Recomendación: así
+C. Volver, también con la disposición bloqueada:
+   - Cerrar la ventana con el sistema (×, Alt+F4) no se puede impedir. Si `window.attach` se rechazara, sus paneles se perderían de la vista
+   - Propuesta: `window.attach` se permite con la disposición bloqueada, como subir al frente. Nada se pierde: vuelve flotante a su sitio
+
+   Recomendación: así
+D. Saber antes de deshacer si saldrá una ventana:
+   - El navegador solo abre la ventana dentro del clic o de la tecla, antes de que el núcleo aplique el deshacer
+   - Consulta nueva del núcleo, `dock.historyWindow('undo' | 'redo')`: la raíz que quedaría como ventana aparte, o `null`. La capa DOM abre la ventana antes de despachar
+
+   Recomendación: así
+
+### Decisiones
+
+1. Abrir:
+   - Primero `dock.check` de la orden: si se rechazaría, dice por qué y no abre nada
+   - Después, `window.open` dentro del mismo clic o la misma tecla, antes de despachar, con `popup`, tamaño y posición
+   - Si el navegador la bloquea (`null`), dice «The browser blocked the new window» y nada cambia
+   - Si aun así la orden se rechaza (la app la intercepta), la ventana abierta se cierra
+   - Tamaño: el del grupo o la flotante que se va, más su cabecera, sin bajar del mínimo del contenido (`dock.minSpace`)
+   - Posición: sobre el sitio que ocupaba en la pantalla
+
+   Recomendación: así
+2. Documento de la ventana:
+   - `about:blank` del mismo origen, con `lang` y `dir` del dock
+   - Copia de las hojas de la principal, y de `class`, `style` y `data-*` de `<html>`, donde las apps suelen poner el tema:
+     - Las del mismo origen (`<style>`, `<link>` y `adoptedStyleSheets`) se rehacen en la ventana como `CSSStyleSheet` a partir de sus `cssRules`, con los `@import` desplegados. Así llegan también las reglas que las bibliotecas de CSS en JS meten con `insertRule`, que no están en el texto del `<style>`, y no se crea ningún `<style>` que una CSP sin `unsafe-inline` bloquearía
+     - Cada hoja rehecha lleva como `baseURL` la dirección de la hoja de origen (la de la hoja importada, en los `@import` desplegados). Si no, los `url()` relativos de fuentes e imágenes se resolverían contra `about:blank` y faltarían. Donde no se admita `baseURL`, los `url()` se pasan a absolutos al copiar
+     - Las de otro origen, cuyas reglas no se pueden leer, se copian como `<link>` con su `nonce`
+     - Comprobado en la prueba 17 (`pruebas.md`), en Chrome, Firefox y WebKit: con `style-src 'self'` las hojas construidas dan estilo a la ventana sin ninguna violación, y un `<style>` de control sí queda bloqueado; la fuente con `url()` relativo de una hoja enlazada carga en la ventana
+   - Tema puesto por encima del dock: las apps suelen poner las variables `--tsl-*`, la tipografía, `color` y `color-scheme` en el contenedor del dock o en `<body>`, que no existen en la ventana. El dock copia en la raíz de la ventana los valores calculados en su contenedor de esas variables, de las propiedades de texto que se heredan y de `color-scheme`, y los pone al día con el `MutationObserver` del punto siguiente. Otro CSS de la app que dependa de antepasados de fuera del dock lo añade la app en `windowSetup`
+   - Mientras está abierta, los sigue con un `MutationObserver`: un cambio de tema o una hoja nueva llegan también a la ventana. Como `insertRule` no se ve, las hojas se vuelven a copiar cada vez que un panel pasa a la ventana, y la app puede pedirlo con `dock.syncWindowStyles()`
+   - Opción `windowSetup(win)` de `mountDock`, con la ventana entera, para lo que la app quiera añadir: entre otras cosas, definir sus elementos personalizados (hueco 14)
+   - Título del documento: el nombre de la ventana y el de la página («Meters, Scope — Test app»), al día con sus pestañas
+
+   Recomendación: así
+3. Pintado:
+   - Cada raíz `window` se pinta en el `<body>` de su ventana, con la presentación de la principal, como una flotante (sección 5, punto 17)
+   - Región con nombre, «Separate window: Meters, Scope», con las mismas piezas que la flotante (sección 5, hueco 6)
+   - Cabecera como en la flotante (sección 5, punto 2): con un grupo, su cabecera hace de barra, con el botón «Back to main window» y el menú de la ventana unido al del grupo; con varios grupos, barra propia con el nombre, el botón y el menú
+   - Sin asa, asas de tamaño ni «Maximize»: los pone el sistema
+
+   Recomendación: así
+4. Contenido:
+   - Los anfitriones se adoptan en el otro documento, porque `moveBefore()` no cruza documentos (`pruebas.md`, 6). Cada panel recibe `beforeMove` y `afterMove` con `toWindow: true`, al ir y al volver
+   - Los paneles ocultos de la ventana se quedan montados en un aparcamiento de esa ventana, no en el de la principal: no se recargan dos veces
+
+   Recomendación: así
+5. Teclado, menús y anuncios en cada ventana:
+   - Los atajos, F6, Mayús F10 y la tecla de menú se escuchan también en el documento de la ventana
+   - Cada documento tiene su región viva; se anuncia en el de la ventana con el foco
+   - F6 recorre los grupos de la ventana con el foco y no salta a otra: entre ventanas se pasa con el sistema. F6 en la principal no entra en las ventanas aparte
+   - Fotogramas, temporizadores, `ResizeObserver` y `matchMedia` salen siempre de la ventana del elemento (`ownerDocument.defaultView`), nunca de la principal. Con la principal minimizada, sus `requestAnimationFrame` se paran, y el foco, el pintado y el arrastre dentro de la ventana aparte se quedarían esperando
+   - Lo mismo para la espera que junta los guardados (`spec.md`, 3) y cualquier otro retardo: con la principal oculta más de 5 minutos, Chrome deja sus temporizadores encadenados en uno por minuto (https://developer.chrome.com/blog/timer-throttling-in-chrome-88). Además, se guarda sin esperar en el `pagehide` de cualquier ventana
+   - Arreglo de paso: `tooltip.ts` compara con `instanceof Node` de la principal, que falla con nodos de otra ventana (`spec-dom.md`, 9)
+
+   Recomendación: así
+6. Arrastre:
+   - Dentro de la ventana, como en la principal: brújula y destinos de esa ventana
+   - Entre ventanas, por «Move…»: los eventos de puntero no cruzan ventanas
+   - Soltar archivos de fuera dentro de la ventana, como en la principal
+
+   Recomendación: así
+7. Llegar a una ventana aparte, sin arrastrar:
+   - «Separate window» en «Move…» de la pestaña y del grupo, con el destino `window` del núcleo
+   - «Open in new window» en el menú de la flotante, que pasa la ventana entera
+   - En «Move…», los grupos de una ventana aparte salen con su ventana («Into Scope, in a separate window»), como los de la flotante (sección 5, hueco 7)
+   - `window.detach` entra en el mapa de atajos sin combinación de serie, como `window.dock` (sección 5, hueco 16)
+
+   Recomendación: así
+8. Al abrir, el foco pasa a la ventana nueva, a la pestaña activa de su primer grupo, y se anuncia allí «Meters in a separate window». Recomendación: así
+9. Volver:
+   - «Back to main window», en la cabecera y en el menú: `window.attach`. Vuelve flotante a donde estaba (punto A) y la ventana se cierra
+   - Cerrar la ventana con el sistema, o recargarla, hace lo mismo (`pagehide`). Ahí, sin esperar, sus anfitriones y los de su aparcamiento vuelven a la principal antes de que el documento desaparezca
+   - El foco va a la pestaña de su panel en la principal (`spec-dom.md`, 4). Antes, la principal se pide al frente con `focus()`; si no sale, vale el hueco 16
+
+   Recomendación: así
+10. «Close window» del menú:
+   - Como en la flotante, oculta los paneles y cierra los documentos, con la confirmación de la app
+   - Después vuelve a la principal como flotante, toda oculta, y la ventana se cierra. Esa flotante no se pinta (sección 5, hueco 4): al mostrar un panel desde «Open panel» vuelve en su sitio, y «Open in new window» la reabre en su pantalla (punto A)
+   - Sin `wasWindow` (punto A): la barra del punto 12 no ofrece reabrir una ventana que el usuario cerró
+   - Así nunca queda una raíz de ventana aparte sin su ventana. Si se quedara, mostrar un panel desde la API, sin gesto, no podría abrirla
+   - El foco va al grupo de la principal que lo tenía antes, como al cerrar una flotante (`spec-dom.md`, 4)
+   - No choca con el hueco 3: ese es el de una ventana abierta cuyos paneles se ocultan uno a uno
+
+   Recomendación: así
+11. Al cerrar o recargar la principal:
+   - Las ventanas de `window.open` no se cierran solas con la principal (solo la ventana encima lo hace): el dock las cierra en el `pagehide` de la principal
+   - Ese cierre no despacha `window.attach`: lo guardado las conserva como ventanas, y al cargar vuelven como flotantes reabribles con la barra del punto 12 (`spec.md`, 3). El `pagehide` de cada ventana mira si la principal se está cerrando
+
+   Recomendación: así
+12. Barra «Reopen N windows»:
+   - Arriba del dock, con el botón «Reopen 2 windows» y «Dismiss»
+   - Cada clic reabre la primera con `window.reopen`, en su sitio de la pantalla; el número baja. Con la última, la barra se va
+   - Se anuncia una vez al aparecer, sin robar el foco, como el aviso de fallo al cargar
+   - «Dismiss» la quita hasta la próxima carga; esas flotantes siguen pudiendo pasar a ventana con «Open in new window»
+   - Con la disposición bloqueada, el botón queda con `aria-disabled` y su motivo
+
+   Recomendación: así
+13. Deshacer y rehacer:
+   - Si el paso deja una raíz como ventana aparte, la capa DOM abre antes su ventana (punto D)
+   - Si el navegador la bloquea, el paso se aplica sin gesto: todas quedan flotantes reabribles, y la barra del punto 12 lo ofrece
+
+   Recomendación: así
+14. «Move to screen ▸»:
+   - Al abrir el submenú, que ya es un gesto, se llama a `getScreenDetails()`, que pide el permiso la primera vez. Se llama en la ventana del menú, no en la principal, para que la pregunta del navegador salga donde está el usuario. `[PENDIENTE: comprobar a mano, con dos pantallas, que la pregunta sale en la ventana aparte. En la prueba 17, con una sola pantalla, isExtended es falso y la opción sale desactivada antes de preguntar]`
+   - Una opción por pantalla, con su `label`; sin `label`, «Screen 1», «Screen 2»; la principal, con «(main)»
+   - Elegir una la mueve con `moveTo` al mismo sitio relativo de esa pantalla y guarda su `label` con `window.screen`
+   - Al reabrir, si el permiso ya está concedido y la pantalla sigue, vuelve a ella; si no, a la de la principal
+   - Desactivada con su motivo: sin la API, «Not available in this browser»; sin permiso, «Not allowed by the browser»; con una sola pantalla, «Only one screen»
+
+   Recomendación: así
+15. «Always on top»:
+   - Activarla: con el clic en la ventana aparte, la principal pide la ventana encima (`documentPictureInPicture.requestWindow()` de la principal), del mismo tamaño; el contenido pasa a ella y la ventana normal se cierra. La ventana encima es de la principal, así que sobrevive a ese cierre (`pruebas.md`, 16)
+   - Desactivarla: con el clic dentro de la ventana encima, la principal abre una ventana normal con `window.open`, el contenido pasa a ella y la ventana encima se cierra (`pruebas.md`, 16)
+   - Guarda `onTop` con `window.onTop`
+   - Una sola por página: en las demás ventanas, desactivada con «Another window is always on top»
+   - Mientras está encima, «Move to screen» queda desactivada con «Not possible while always on top», porque esa ventana no se coloca
+   - Sin la API (Safari) o con el dock dentro de un iframe (solo funciona en el nivel superior), desactivada con «Not available in this browser»
+   - Cerrarla con el sistema es «Back to main window», como en el punto 9; se cierra sola con la principal
+   - Al reabrirla desde la barra del punto 12, el mismo clic pide la ventana encima. Si ya hay otra encima, o falta la API, se abre como ventana normal, se guarda `onTop` en falso y se anuncia
+
+   Recomendación: así
+16. Dónde existe:
+   - Solo donde la presentación tiene `windows: true`: de serie, la libre
+   - La capa DOM añade `window` a sus sitios si existe `window.open`
+   - En la vista de móvil (por debajo de 600 px), con la ronda 4
+
+   Recomendación: así
+17. Impresión: cada ventana imprime lo suyo, con los mismos estilos de impresión; la principal no imprime los paneles de sus ventanas aparte. Recomendación: así
+18. Ensayo: sin ventana aparte de fábrica, porque al cargar no hay gesto para abrirla. Se prueba con «Open in new window» en la flotante del vídeo y el iframe. Recomendación: así
+19. Pruebas, en los tres navegadores con axe-core, inyectado también en el documento de cada ventana y pasado allí:
+   - Abrir desde «Move…» y desde «Open in new window», con región, título, idioma y estilos
+   - Ventana bloqueada: aviso y nada cambia
+   - `beforeMove` y `afterMove` con `toWindow`; el vídeo sigue sin pausa
+   - Atajos, F6 dentro de la ventana y menús en su documento
+   - Volver con el botón y cerrando la ventana, con el foco en la pestaña de su panel
+   - «Close window»
+   - Recarga: flotantes reabribles y la barra
+   - Deshacer en un gesto: una ventana
+   - Disposición bloqueada
+   - «Move to screen» y «Always on top»: los motivos de desactivado donde falta la API
+   - Paneles creados por primera vez dentro de la ventana, con los seis marcos, y un elemento personalizado definido en `windowSetup` (huecos 13 y 14)
+   - Cada caso de la regla del hueco 11: deshacer la salida, restablecer, importar, sacar su último panel con «Move…», cerrar su último documento y cambiar de disposición
+   - Vuelta desde la caché del navegador (hueco 12)
+   - Estilos metidos con `insertRule` y página con CSP sin `unsafe-inline` (punto 2)
+   - «Always on top» de verdad no se prueba en la batería: las pruebas de Vitest corren dentro de un iframe, donde la API no funciona. Se comprueba aparte, como la prueba 16, con el ensayo y Playwright con ventana visible en Chrome y Firefox
+   - «Move to screen» de verdad pide dos pantallas: a mano, si hay una
+   - Comprobado a mano en el ensayo, con el vídeo y el iframe
+
+   Recomendación: así
+
+### Huecos cerrados al revisar contra el PRD
+
+Revisión del diseño contra el PRD entero, `spec.md` y `spec-dom.md`, hecha el 2026-12-14 al escribirlo.
+
+1. Cambiar de disposición, a mano o por la anchura (`prd.md`, Disposiciones), con ventanas aparte abiertas:
+   - La raíz de ventana es de la disposición que se deja: sus ventanas se cierran sin `window.attach` y en esa disposición quedan como flotantes reabribles, como al recargar
+   - Las ventanas aparte guardadas en la disposición que llega también entran como flotantes reabribles, con la barra del punto 12, porque el cambio no siempre viene de un gesto
+   - Cambio del núcleo: activar una disposición pasa sus raíces `window` a flotantes con `wasWindow`, como la carga
+
+   Recomendación: así
+2. Maximizar y modo enfoque (`prd.md`, Grupos):
+   - En la principal no tapan las ventanas aparte, que son otras ventanas del sistema
+   - En una ventana aparte, el grupo llena esa ventana y no tapa la principal
+   - En el núcleo, `coveredBy` no cruza entre la principal y una ventana aparte
+
+   Recomendación: así
+3. Ventana aparte con todos sus paneles ocultos: sigue abierta y muestra el estado vacío del dock con su orden de abrir paneles (`prd.md`, Grupos: estado vacío). No se cierra sola, porque reabrirla pediría otro gesto y perdería su sitio en la pantalla. Es distinto de la flotante (sección 5, hueco 4), que se recupera sin gesto. Recomendación: así
+4. Permisos y afinidades del tipo (`prd.md`, Modelo): el permiso `float` y las etiquetas `tags.window` ya se aplican a las raíces de ventana aparte en el núcleo (`queries/targets.ts`). «Separate window» solo sale donde se permiten. Recomendación: así
+5. Ventanas propias del dock (guardar como, preferencias, editor de atajos) pedidas desde una ventana aparte: se abren en esa ventana y el foco vuelve allí al cerrarlas (`spec-dom.md`, 4). Recomendación: así
+6. Idioma (`prd.md`, Anuncios e idiomas): si la app cambia el idioma con ventanas abiertas, cada ventana pone al día `lang`, `dir`, título y textos. «Reopen 2 windows» lleva el plural con `Intl.PluralRules`. Recomendación: así
+7. Atenuar los grupos sin foco (`prd.md`, Grupos): el grupo activo es uno para todas las ventanas, así que en las demás todos se atenúan. Recomendación: así
+8. Atajos (`prd.md`, Teclado): `window.attach`, como `window.detach`, entra en el mapa sin combinación de serie, para que el usuario le ponga una. Recomendación: así
+9. Atributo estable para pruebas (`prd.md`, Para la app): la raíz pintada en la ventana lleva `data-tsl="window"` y el id de su raíz. Recomendación: así
+10. Mover y cambiar el tamaño de la ventana aparte: los hace el sistema, también con teclado (en Windows, Alt+Espacio). El dock no añade órdenes propias de posición ni de tamaño, salvo «Move to screen ▸». Recomendación: así
+
+Segunda revisión, pedida por mykl el 2026-12-14 antes de aprobar:
+
+11. Una sola regla entre las raíces de ventana del estado y las ventanas abiertas, en la capa DOM, tras cada cambio:
+   - Una raíz `window` que desaparece con su ventana abierta: sus anfitriones van adonde los pone el estado y la ventana se cierra. Pasa al deshacer la salida, al restablecer, al importar, al restaurar algunos paneles, y cuando la limpieza quita la raíz porque su último panel se fue con «Move…» o se cerró su último documento. El foco sigue al panel movido; si no, va a la principal (hueco 16)
+   - Una raíz `window` que aparece sin gesto: flotante con `wasWindow` y la barra del punto 12. Pasa al cambiar de disposición, al restablecer y al importar
+   - El hueco 1 y los puntos 11 y 13 son casos de esta regla: no hay caminos aparte
+
+   Recomendación: así
+12. Vuelta desde la caché del navegador (`pageshow` con `persisted`): la principal cerró sus ventanas en el `pagehide` (punto 11), pero su estado sigue en memoria con las raíces `window`. Se tratan como al recargar: flotantes reabribles y la barra. Recomendación: así
+13. Paneles que se crean por primera vez dentro de una ventana aparte: un panel oculto que se muestra allí, o uno nuevo que va al grupo activo cuando está en la ventana (sección 5, hueco 14):
+   - `create` recibe un anfitrión que ya está en el documento de la ventana
+   - La app monta con el documento del anfitrión (`host.ownerDocument`), no con el `document` global
+   - Va en la documentación de `create` y en las pruebas, con los seis marcos (punto 19); `pruebas.md`, 6, solo probó paneles creados en la principal y movidos después
+
+   Recomendación: así
+14. Elementos personalizados: cada ventana tiene su propio registro (`customElements`). Los que la app crea con el documento de la ventana no se actualizan si su clase no está definida allí. Los ya creados en la principal sí siguen funcionando al pasar. La app los define en la ventana desde `windowSetup(win)` (punto 2). Recomendación: así
+15. Sitio en la pantalla al día:
+   - El navegador no avisa cuando se mueve una ventana
+   - El dock lee `screenX`, `screenY`, `innerWidth` e `innerHeight` en su `resize` (corregido al construir, decisión 2), al perder el foco y antes de cerrarla, y lo guarda con `window.setRect` (punto B)
+   - En el `pagehide` de la principal, los lee antes de cerrar cada ventana (punto 11)
+
+   Recomendación: así
+16. Foco entre ventanas: los navegadores limitan que `focus()` traiga al frente otra ventana.
+   - En los puntos 8 y 9, y al mover con «Move…» a otra ventana, el foco se pone en el documento de destino y se anuncia allí
+   - Si esa ventana no sale al frente, se anuncia también en la de origen («Meters moved to the main window»)
+   - `[PENDIENTE: comprobar a mano opener.focus() desde la ventana aparte y focus() de la ventana aparte desde la principal, en Chrome y Firefox. En la prueba 17 no se puede medir: con Playwright, document.hasFocus() es verdadero en las dos ventanas a la vez, antes y después de cada focus()]`
+
+   Recomendación: así
+17. Ventana aparte estrecha:
+   - Su disposición no cambia con su anchura: la disposición activa la elige la anchura del dock principal (`spec.md`, 3)
+   - Por debajo del mínimo de sus grupos (`dock.minSpace`), los grupos conservan el mínimo y la ventana se desplaza
+   - La vista de móvil dentro de una ventana aparte se revisa en la ronda 4
+
+   Recomendación: así
+18. Flotar y bordes desde una ventana aparte:
+   - Las flotantes y los bordes son de la principal. «Float» sobre un panel de una ventana aparte lo lleva a una flotante de la principal y lo anuncia («Meters floating in the main window»). Los bordes funcionarán igual, en la ronda 4
+   - «Separate window» sobre un panel que ya está en una le da una ventana propia
+
+   Recomendación: así
+19. Tableta y móvil: Chrome de Android y Safari de iPad abren `window.open` como pestaña, no como ventana. Se ofrece igual: sigue siendo aparte, y «Back to main window» funciona. `[PENDIENTE: comprobar en el Xiaomi en la ronda 4, con la vista de móvil]` Recomendación: así
+20. Nombre de cada ventana en `window.open`: `tsl-` y el id de su raíz. Si queda abierta una de antes (la principal se cerró sin `pagehide`), «Reopen» la reutiliza y rehace su documento, sin duplicarla. Recomendación: así
+21. Docks anidados (ronda 6): un panel con un dock dentro lo lleva consigo a la ventana aparte. Esa ronda hereda la escucha por documento y los temporizadores de la ventana del punto 5. Recomendación: así
+
+### Archivos
+
+- Núcleo:
+  - Activar una disposición pasa sus ventanas aparte a flotantes reabribles (hueco 1); `coveredBy` sin cruzar a las ventanas aparte (hueco 2)
+  - `floating` y `origin` en la raíz `window`, y `window` en toda flotante que fue ventana aparte, con `wasWindow` o sin él (`model/types.ts`, comprobaciones del documento)
+  - «Close window» de la ventana aparte: vuelve como flotante oculta, sin `wasWindow` (punto 10); los usan `window.attach`, `window.reopen`, la carga y el deshacer (`commands/window.ts`, `document/load.ts`, `history.ts`)
+  - `window.setRect` sobre una ventana aparte, fuera del historial; `window.attach` con la disposición bloqueada
+  - `dock.historyWindow`
+- Capa DOM:
+  - `views/separate.ts`: abrir, documento, estilos, título, volver, pantalla, siempre encima, sitio en la pantalla y la regla del hueco 11, también tras `pageshow`
+  - `dock.syncWindowStyles()` y `windowSetup(win)` en `mount.ts`
+  - Raíces `window` en `view.ts` (`places`, pintado, escucha por documento, F6) y en `render/tree.ts`
+  - Aparcamiento por ventana en `views/hosts.ts`
+  - Fotogramas y temporizadores de la ventana del elemento; `instanceof` en `tooltip.ts`
+  - Barra «Reopen N windows»
+  - «Separate window» y «Open in new window» en `views/menus.ts` y `views/float.ts`
+  - Textos en `messages.ts`; estilos en `styles.css`
+- Docs: lo que cambie de `spec.md`, 1 y 3, y de `spec-dom.md`, 4 y 9
+
+### Construido
+
+Tercera ronda del paso 4, construida el 2026-12-14.
+
+- Núcleo (`packages/core`):
+  - `model/windows.ts`: paso de flotante a ventana aparte y vuelta, sitio de una ventana nueva y `windowsToFloating`, que usan la carga, el deshacer y activar una disposición (punto A, hueco 1)
+  - `WindowSpot` (`rect`, `screen`, `onTop`) en la raíz `window` y en `floating.window`, con `floating` y `origin` en la raíz `window` (`model/types.ts`)
+  - `window.detach`, `window.attach` y `window.reopen` en `commands/window.ts`; `window.attach` con la disposición bloqueada (punto C); `window.setRect` sobre una ventana aparte, fuera del historial (punto B, `commands/apply.ts`)
+  - `dock.historyWindow` (punto D, `history.ts`), `dock.closeWindows` y `dock.reopenable` (`dock.ts`)
+  - `coveredBy` sin cruzar a las ventanas aparte (hueco 2)
+  - `window.detach` y `window.attach` en el mapa de atajos, sin combinación (`shortcuts.ts`)
+  - 114 pruebas, con `test/windows.test.ts`
+- Capa DOM (`packages/dom`):
+  - `views/separate.ts`: abrir, documento de la ventana, copia de hojas y tema, título, volver, «Close window», pantalla, siempre encima, sitio en la pantalla, barra «Reopen N windows», la regla del hueco 11, `pagehide` y `pageshow`
+  - Superficies en `view.ts`: cada ventana con su contenedor, aparcamiento y región de anuncios; escucha por documento, F6 dentro de la ventana, foco tras el pintado por ventana
+  - Fotogramas, `ResizeObserver` y capas de la ventana del elemento (`views/group.ts`, `drag/move.ts`, `views/separator-drag.ts`, `views/float.ts`); `isNode` en `tooltip.ts` en lugar de `instanceof`
+  - Menús creados en el documento de su botón (`menu/menu.ts`), con submenú que puede esperar una promesa
+  - «Separate window» en «Move…», «Open in new window» en el menú de la flotante, menú de la ventana unido al del grupo (`views/menus.ts`, `views/float.ts`)
+  - `windowSetup(win)` y `syncWindowStyles()` en `mount.ts`; impresión por ventana (`print.ts`)
+  - Textos en `messages.separate`; estilos en `styles.css`
+  - 28 pruebas nuevas por navegador en `test/separate.test.ts`, con axe-core dentro de cada ventana. La batería entera: 459 en verde y 6 saltadas
+- Prueba aislada 17 (`pruebas.md`), para lo que la batería no alcanza: CSP, fuente, los seis marcos creados dentro de la ventana, siempre encima de verdad en Chrome y Firefox, y el ensayo con «Open in new window»
+
+### Decisiones al construir
+
+Aceptadas por mykl el 2026-12-14, todas con su recomendación.
+
+1. Distinto de lo aprobado en el punto 5, que dice «se guarda sin esperar en el `pagehide` de cualquier ventana»:
+   - No hay orden de guardar ya en el núcleo
+   - El guardado ya va en una microtarea, no en un temporizador (`dock.ts`). En el `pagehide`, la lectura del sitio (`window.setRect`) lo pone en marcha antes de que la página se vaya
+   - No guarda con un gesto abierto, y un adaptador asíncrono puede no terminar antes de que se cierre la página
+
+   Recomendación: así. Un guardado forzoso con un gesto abierto guardaría un estado a medias
+2. El hueco 15 dice `outerWidth` y `outerHeight`. Se guardan `innerWidth` e `innerHeight`, porque `window.open` toma el tamaño interior: con el exterior, la ventana crecería en cada reapertura. Recomendación: así, y corregir el hueco 15
+3. Las hojas de otro origen copiadas como `<link>` quedan en la cascada antes que todas las hojas construidas, que el navegador aplica después de las del documento. Si la app mezcla hojas de otro origen con propias que se pisan, en la ventana puede ganar otra regla. Recomendación: así; la app lo corrige en `windowSetup`
+4. `render/reconcile.ts`: todo movimiento a un padre aún sin conectar espera al final del pintado, exista o no `moveBefore()`. Antes solo con `moveBefore()`. En WebKit el panel se adoptaba desconectado en la ventana y no llegaban los avisos. Ahora también dentro de la principal, en los navegadores sin `moveBefore()`, esos movimientos esperan al final del pintado. Recomendación: así
+5. `MenuItem.submenu` puede devolver una promesa, con `aria-busy` mientras espera: «Move to screen ▸» llama a `getScreenDetails()` al abrirse. Recomendación: así
+6. El botón «Back to main window» se nombra por su texto visible, sin `aria-label`: con él, axe daba `label-content-name-mismatch`. Recomendación: así
+7. «Open in…» con algo de fuera (`openIn`) no ofrece «Separate window»: abrirlo puede esperar a la app (`entry.open`), más allá del clic que abriría la ventana. Recomendación: así
+8. `dock.closeWindows(raíces?)`, nuevo en la API pública del núcleo: pasa las ventanas aparte a flotantes reabribles, fuera del historial, con el cambio `{ type: 'system', reason: 'windows' }`. Lo usa la capa DOM en el `pagehide` y el `pageshow` de la principal y cuando una raíz se queda sin ventana. Recomendación: así
+9. «Close window» espera las respuestas de la app sobre documentos modificados antes de volver. Si alguno sigue a la vista, la ventana se queda abierta. Recomendación: así
+10. Un panel que se crea por primera vez dentro de una ventana aparte espera una microtarea, para que su anfitrión ya esté en el documento de la ventana (hueco 13). Recomendación: así
+11. Ventana en la que se anuncia y a la que van los atajos: la del menú abierto; si no hay, la que tiene el foco; si no, la última en la que se actuó. Recomendación: así
+12. De la regla del hueco 11, importar no tiene prueba propia en la capa DOM: va por el mismo camino que restablecer y cambiar de disposición, que sí la tienen, y el núcleo la prueba. Recomendación: así

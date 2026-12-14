@@ -46,6 +46,18 @@ export type FloatOrigin =
   | { readonly kind: 'root'; readonly root: Id }
   | { readonly kind: 'stack'; readonly stack: Id; readonly index: number };
 
+/**
+ * Where a separate window was on the screen: position in screen px, size of
+ * its content in CSS px, as `window.open` takes them.
+ */
+export interface WindowSpot {
+  readonly rect?: Rect;
+  /** Screen label from the Window Management API, where available. */
+  readonly screen?: string;
+  /** Always on top (Document Picture-in-Picture), where available. */
+  readonly onTop?: boolean;
+}
+
 /** Placement of a root. */
 export type Place =
   | { readonly type: 'main' }
@@ -54,19 +66,20 @@ export type Place =
       readonly rect: Rect;
       /** Stacking order among floating roots; higher is in front. */
       readonly z: number;
-      /** True when it was a separate window before a reload or an undo: «Reopen» applies. */
+      /** True when it was a separate window before a reload, an undo or a layout switch: «Reopen» applies. */
       readonly wasWindow?: boolean;
       /** Where its content came from. */
       readonly origin?: FloatOrigin;
+      /** Where it was as a separate window, to open it there again (`diseno-presentaciones.md`, 6, A). */
+      readonly window?: WindowSpot;
     }
-  | {
+  | ({
       readonly type: 'window';
-      readonly rect?: Rect;
-      /** Screen id from the Window Management API, where available. */
-      readonly screen?: string;
-      /** Always on top (Document Picture-in-Picture), where available. */
-      readonly onTop?: boolean;
-    }
+      /** Its floating rect in the dock, to come back to (`diseno-presentaciones.md`, 6, A). */
+      readonly floating?: Rect;
+      /** Where its content came from, kept for «Dock» once it is floating again. */
+      readonly origin?: FloatOrigin;
+    } & WindowSpot)
   | { readonly type: 'edge'; readonly side: EdgeSide }
   | {
       readonly type: 'nested';

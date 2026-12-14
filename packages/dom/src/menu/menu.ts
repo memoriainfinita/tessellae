@@ -19,8 +19,8 @@ export interface MenuItem {
   readonly keys?: string | null;
   /** The same shortcut as shown, in the user's keyboard layout. */
   readonly keysText?: string | null;
-  /** Opens a submenu, built when opened. */
-  readonly submenu?: () => readonly MenuItem[];
+  /** Opens a submenu, built when opened; a promise opens it once it resolves, if the menu is still open. */
+  readonly submenu?: () => readonly MenuItem[] | Promise<readonly MenuItem[]>;
   readonly run?: () => void;
   /** While the item has focus (preview of a move target); called with `false` when it loses it. */
   readonly highlight?: (on: boolean) => void;
@@ -48,24 +48,40 @@ export class MenuHost {
     if (!this.stack.some((o) => o.el.contains(e.target as Node))) this.close(false);
   };
 
-  private readonly container: HTMLElement;
+  /** Where the open menu lives: the dock's container in the opener's document. */
+  private container: HTMLElement | null;
+  private readonly containerFor: (doc: Document) => HTMLElement;
   private readonly isRtl: () => boolean;
   private readonly lang: () => string;
   private button: HTMLElement | null = null;
 
-  constructor(container: HTMLElement, isRtl: () => boolean, lang: () => string) {
-    this.container = container;
+  /** `container`: the dock's, or, with several windows, the dock's container in a given document. */
+  constructor(container: HTMLElement | ((doc: Document) => HTMLElement), isRtl: () => boolean, lang: () => string) {
+    this.containerFor = typeof container === 'function' ? container : () => container;
+    this.container = typeof container === 'function' ? null : container;
     this.isRtl = isRtl;
     this.lang = lang;
+  }
+
+  /** The container of the menu open now, or of the first one. */
+  private box(): HTMLElement {
+    this.container ??= this.containerFor(document);
+    return this.container;
   }
 
   get isOpen(): boolean {
     return this.stack.length > 0;
   }
 
+  /** The document of the open menu, if one is open: what it says goes there. */
+  get openDoc(): Document | null {
+    return this.stack.length > 0 ? this.box().ownerDocument : null;
+  }
+
   /** Open a menu next to `anchor`; focus goes to the first item (or the last with `last`). */
   open(anchor: HTMLElement, items: readonly MenuItem[], options: { label: string; last?: boolean; at?: { x: number; y: number } } = { label: '' }): void {
     this.close(false);
+    this.container = this.containerFor(anchor.ownerDocument);
     this.returnTo = anchor;
     // A menu button (APG) says it is open; other openers (a tab, a separator) do not.
     if (anchor.getAttribute('aria-haspopup') === 'menu') {
@@ -86,7 +102,7 @@ export class MenuHost {
     this.stack = [];
     const button = this.button;
     this.button = null;
-    this.container.ownerDocument.removeEventListener('pointerdown', this.onDocPointer, true);
+    this.box().ownerDocument.removeEventListener('pointerdown', this.onDocPointer, true);
     const back = this.returnTo;
     this.returnTo = null;
     // The button says closed only once focus is back: a button shown only while
@@ -107,7 +123,7 @@ export class MenuHost {
   }
 
   private push(opener: HTMLElement, items: readonly MenuItem[], label: string, parent: Open | null, last: boolean, at?: { x: number; y: number }): void {
-    const doc = this.container.ownerDocument;
+    const doc = this.box().ownerDocument;
     const el = doc.createElement('div');
     el.className = 'tsl-menu';
     el.setAttribute('role', 'menu');
@@ -162,7 +178,7 @@ export class MenuHost {
     });
     const open: Open = { el, items, buttons, parent, opener, current: -1 };
     el.addEventListener('keydown', (e) => this.onKey(e, open));
-    this.container.append(el);
+    this.box().append(el);
     try {
       el.showPopover();
     } catch {
@@ -231,7 +247,7 @@ export class MenuHost {
     this.close(false);
     item.run?.();
     // A command that moved focus wins; otherwise focus goes back to the opener, never to body.
-    const doc = this.container.ownerDocument;
+    const doc = this.box().ownerDocument;
     const win = doc.defaultView;
     const settle = (): void => {
       const a = doc.activeElement;
@@ -249,7 +265,23 @@ export class MenuHost {
     while (this.stack[this.stack.length - 1] !== o) this.popOne();
     const b = o.buttons[i] as HTMLElement;
     b.setAttribute('aria-expanded', 'true');
-    this.push(b, item.submenu(), item.label, o, false);
+    const items = item.submenu();
+    if (!(items instanceof Promise)) {
+      this.push(b, items, item.label, o, false);
+      return;
+    }
+    // Built after a browser question (screens: `diseno-presentaciones.md`, 6, 14): opened if the menu is still there.
+    b.setAttribute('aria-busy', 'true');
+    void items.then(
+      (list) => {
+        b.removeAttribute('aria-busy');
+        if (this.stack[this.stack.length - 1] === o && b.isConnected) this.push(b, list, item.label, o, false);
+      },
+      () => {
+        b.removeAttribute('aria-busy');
+        b.setAttribute('aria-expanded', 'false');
+      },
+    );
   }
 
   private popOne(): void {

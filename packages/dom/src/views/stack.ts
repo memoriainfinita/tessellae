@@ -95,7 +95,7 @@ export class StackView {
       rec.panel.setAttribute('role', 'group');
       rec.panel.setAttribute('aria-labelledby', (fixed ? e.title : e.toggle).id);
       // Focus inside a panel that folds goes to its header (WCAG 2.4.11).
-      if (!open && rec.panel.contains(v.doc.activeElement)) focusEl(e.toggle);
+      if (!open && rec.panel.contains(rec.panel.ownerDocument.activeElement)) focusEl(e.toggle);
       rec.panel.classList.toggle('tsl-inactive', !open);
       rec.panel.toggleAttribute('inert', !open);
       v.hosts.setShown(rec, open && !covered);

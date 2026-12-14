@@ -10,8 +10,7 @@
 import type { Id } from '@tessellae/core';
 import type { DockView } from '../view.ts';
 
-export function nativeEntry(v: DockView): () => void {
-  const el = v.container;
+export function nativeEntry(v: DockView, el: HTMLElement): () => void {
   /** Enter and leave pair up over the dock's elements; at zero the drag has left. */
   let depth = 0;
   let type: Id | null = null;

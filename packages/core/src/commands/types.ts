@@ -43,9 +43,10 @@ export type Command =
   | { readonly type: 'window.raise'; readonly root: Id }
   /** Put a floating window's content back where it came from, or where new panels go. */
   | { readonly type: 'window.dock'; readonly root: Id }
-  | { readonly type: 'window.detach'; readonly what: Movable | { readonly root: Id } }
+  /** `rect`: where the DOM layer opened the window on the screen, if it knows. */
+  | { readonly type: 'window.detach'; readonly what: Movable | { readonly root: Id }; readonly rect?: Rect }
   | { readonly type: 'window.attach'; readonly root: Id }
-  | { readonly type: 'window.reopen'; readonly root: Id }
+  | { readonly type: 'window.reopen'; readonly root: Id; readonly rect?: Rect }
   | { readonly type: 'window.screen'; readonly root: Id; readonly screen: string | null }
   | { readonly type: 'window.onTop'; readonly root: Id; readonly onTop: boolean }
   // Edges and sheet
@@ -130,7 +131,8 @@ export const COMMANDS: Readonly<Record<CommandType, CommandMeta>> = {
   'window.raise': m(false, false, true),
   'window.dock': m(true, true, false),
   'window.detach': m(true, true, false, true),
-  'window.attach': m(true, true, false),
+  // Allowed while locked: closing a window from the system cannot be refused (`diseno-presentaciones.md`, 6, C).
+  'window.attach': m(true, true, true),
   'window.reopen': m(true, true, false, true),
   'window.screen': m(true, true, false),
   'window.onTop': m(true, true, false),

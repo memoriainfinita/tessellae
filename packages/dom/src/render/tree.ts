@@ -96,7 +96,8 @@ function builtin(p: Pass, id: Id): HTMLElement {
       const kids = n.children.map((c) => renderNode(p, c));
       // Nothing left on screen (every panel hidden): the dock's own empty state,
       // with the command to open panels. The children stay painted, out of sight.
-      const nothing = mainRoot(l)?.id === n.id && !n.children.some((c) => shownNode(v, l, c));
+      // A separate window with every panel hidden stays open and shows it too (`diseno-presentaciones.md`, 6, hueco 3).
+      const nothing = (mainRoot(l)?.id === n.id || n.place.type === 'window') && !n.children.some((c) => shownNode(v, l, c));
       el.toggleAttribute('data-tsl-empty', nothing);
       const key = `${id}:empty`;
       if (nothing) kids.push(dockEmpty(p, key, id));

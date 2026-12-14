@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- 17: the dock's separate window (`docs/diseno-presentaciones.md`, 6), the PENDIENTE items.
+     style-src without 'unsafe-inline': constructed sheets must still style the window (point 2).
+     The font sheet is linked from another folder with a relative url(): it must load there too. -->
+<meta http-equiv="Content-Security-Policy" content="style-src 'self'">
+<title>17 ventana aparte</title>
+<link rel="stylesheet" href="/packages/dom/src/styles.css">
+<link rel="stylesheet" href="/pruebas/17-ventana-dock/pagina.css">
+<link rel="stylesheet" href="/pruebas/resultados/tmp/17/fuente.css">
+</head>
+<body>
+<div id="dock"></div>
+<script type="module" src="/pruebas/17-ventana-dock/main.ts"></script>
+</body>
+</html>

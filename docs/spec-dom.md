@@ -111,6 +111,8 @@ Paso 3 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/
   - Panel asomado u hoja: a su botón o su pestaña
   - Ventana flotante: al grupo que tenía el foco antes; si no queda, al primero
   - Ventana aparte traída de vuelta: a la pestaña de su panel
+  - Ventana aparte cerrada con «Close window»: al grupo de la principal que tenía el foco antes (`diseno-presentaciones.md`, 6, 10)
+  - Al abrir una ventana aparte o mover a otra ventana: al documento de destino, con el anuncio allí; si a los 200 ms ese documento no tiene el foco, se anuncia también en el de origen (`diseno-presentaciones.md`, 6, 8 y hueco 16)
   - Ventanas de la capa (guardar como, preferencias): al botón que las abrió
 - Anillo de foco propio que cumple WCAG 2.4.13, con variables `--tsl-focus-*` (mykl, 2026-12-12; `prd.md`, Principios)
 - La vista de móvil y la reorganización mantienen visible el elemento con foco (`prd.md`, Principios; WCAG 2.4.11 y 1.4.10)
@@ -164,6 +166,9 @@ Paso 3 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/
 - Mientras la app decide si cierra un documento modificado: nada visible cambia, la pestaña se queda y otro «cerrar» se ignora hasta la respuesta (mykl; `spec.md`, 4)
 - Al recargar, barra «Reopen N windows»: cada clic abre una ventana (`prd.md`, Ventana aparte)
 - Ventanas aparte: teclas y menús se escuchan en cada ventana; los elementos se comparan por `tagName`, porque `instanceof` falla con los de otra ventana (`investigacion.md`, Simulacrum)
+- Fotogramas, temporizadores y `ResizeObserver` salen de la ventana del elemento, nunca de la principal (`diseno-presentaciones.md`, 6, 5)
+- Documento de la ventana: hojas de la principal rehechas como hojas construidas, y tema copiado del contenedor del dock; `syncWindowStyles()` las vuelve a copiar y `windowSetup(win)` deja a la app añadir lo suyo, como sus elementos personalizados (`diseno-presentaciones.md`, 6, 2 y hueco 14)
+- `create` de un panel que se crea dentro de una ventana aparte recibe un anfitrión que ya está en el documento de esa ventana; la app monta con `host.ownerDocument` (`diseno-presentaciones.md`, 6, hueco 13)
 
 ## 10. Adaptadores y elemento personalizado
 
