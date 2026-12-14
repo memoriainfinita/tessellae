@@ -886,7 +886,12 @@ Buscado el 2026-12-12, para los atajos de serie (`docs/spec-dom.md`, 11). Sobre 
 
 ### Navegadores
 
-- Chrome: `IsReservedCommandOrKey` en `browser_command_controller.cc` reserva nueva pestaña, nueva ventana, ventana privada, cerrar pestaña, cerrar ventana, reabrir la pestaña cerrada, pestaña siguiente y anterior, y salir. Copia antigua del archivo; [PENDIENTE] cotejar con el código actual
+- Chrome: `IsReservedCommandOrKey` en `browser_command_controller.cc` llama a `IsReservedCommand`, que ahora está en `accelerator_table.cc` (lista `kReservedCommandIds`). Cotejado el 2026-12-14 con la rama `main` de Chromium. Reserva:
+  - cerrar pestaña, cerrar ventana, nueva pestaña, nueva ventana, ventana privada y ventana aislada (`IDC_NEW_ISOLATED_WINDOW`, nueva frente a la copia antigua)
+  - reabrir la pestaña cerrada, pestaña siguiente y anterior, recorrer pestañas adelante y atrás (`IDC_CYCLE_TO_NEXT_TAB` y `IDC_CYCLE_TO_PREV_TAB`, nuevas frente a la copia antigua), y salir
+  - Nada reservado en las ventanas de app (`TYPE_APP` y `TYPE_APP_POPUP`). A pantalla completa, solo pantalla completa y salir. En Linux, tampoco lo que el usuario tenga como atajo de edición de texto
+  - En la tabla de aceleradores, F6, Mayús+F6 y Ctrl+F6 son de Chrome (paneles siguiente y anterior, y foco en la página), pero no están reservados: la página puede quedárselos, como midió la prueba 14. Ctrl+Mayús+F6 no está en la tabla
+  - Fuentes, espejo de GitHub: https://github.com/chromium/chromium/blob/main/chrome/browser/ui/browser_command_controller.cc, https://github.com/chromium/chromium/blob/main/chrome/browser/ui/accelerator_table.cc
 - Chrome a pantalla completa: todo llega a la página salvo pantalla completa y salir (revisión de 2017). Keyboard Lock captura también las reservadas, pero solo en pantalla completa iniciada por script y solo en Chromium
 - Firefox: hay teclas marcadas como reservadas y una preferencia, `permissions.default.shortcuts`, para las demás. No hay documento de Mozilla con la lista (bug 1052569)
 - Safari: Cmd+N, Cmd+T, Cmd+W y Cmd+Q fuera del alcance de la página, según hilos de WebKit y Mozilla; sin documento de Apple
@@ -908,7 +913,12 @@ Buscado el 2026-12-12, para los atajos de serie (`docs/spec-dom.md`, 11). Sobre 
 - Modificador: Insert o Bloq Mayús en NVDA, JAWS, Narrador (las dos por defecto) y Orca (Insert en el modo de escritorio, Bloq Mayús en el de portátil). VoiceOver en Mac: Ctrl+Option
 - En modo exploración, NVDA usa las letras solas para moverse; la app recibe las teclas en modo foco (AFB, 2024)
 - Si chocan, gana el lector. Cada lector tiene una orden para pasar la siguiente tecla a la página (JAWS: Insert+3), pero no todos los usuarios la conocen (Adrian Roselli, enero de 2026)
-- APG: evitar atajos que usen la tecnología de apoyo, el navegador o el sistema. [PENDIENTE] texto literal de la página «Developing a Keyboard Interface»; la búsqueda solo dio hilos que la citan
+- APG, «Developing a Keyboard Interface», sección «Assigning Keyboard Shortcuts» (leída el 2026-12-14; https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/):
+  - Sistema operativo: evitar cualquier modificador con Tab, Intro, Espacio o Escape; la tecla meta (Windows o Cmd) con cualquier otra tecla; Alt con una tecla de función
+  - Tecnología de apoyo: evitar Bloq Mayús, Insert o Bloq Despl con cualquier otra tecla, y en macOS Ctrl+Option con cualquier otra
+  - Navegador: sobre todo no chocar con la barra de direcciones, la barra de notificaciones, recargar, marcadores e historial, y buscar
+  - Choque intencionado aceptable si la función de la app es frecuente y parecida a una del navegador, el usuario rara vez usa la del navegador y esta tiene otro camino eficiente
+  - Dos partes de la sección están sin terminar en la propia página («... to be continued ...»)
 - MDN, `aria-keyshortcuts`: evitar letras solas y las combinaciones habituales de los lectores
 
 ### WCAG

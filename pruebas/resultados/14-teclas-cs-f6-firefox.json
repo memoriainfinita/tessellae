@@ -1,0 +1,72 @@
+{
+  "id": "14-teclas-cs-f6-firefox",
+  "date": "2026-12-14T02:36:08.033Z",
+  "motor": "firefox",
+  "tanda": "cs-f6",
+  "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:162.0) Gecko/20100101 Firefox/162.0",
+  "valida": true,
+  "resultados": [
+    {
+      "id": "ctl-pasa",
+      "texto": "Mayús+Flecha derecha",
+      "grupo": "ctl",
+      "llega": true,
+      "retenida": true,
+      "perdioFoco": false,
+      "oculta": false,
+      "contextmenu": "",
+      "key": "ArrowRight",
+      "altGraph": false,
+      "distribucion": null
+    },
+    {
+      "id": "cs-f6",
+      "texto": "Ctrl+Mayús+F6",
+      "grupo": "cand",
+      "llega": true,
+      "retenida": true,
+      "perdioFoco": false,
+      "oculta": false,
+      "contextmenu": "",
+      "key": "F6",
+      "altGraph": false,
+      "distribucion": null
+    },
+    {
+      "id": "ctl-falla",
+      "texto": "Ctrl+T (abre una pestaña: ciérrala y vuelve aquí)",
+      "grupo": "ctl",
+      "llega": false,
+      "retenida": "",
+      "contextmenu": ""
+    }
+  ],
+  "eventos": [
+    {
+      "t": 6818,
+      "paso": "ctl-pasa",
+      "key": "ArrowRight",
+      "code": "ArrowRight",
+      "ctrl": false,
+      "alt": false,
+      "shift": true,
+      "meta": false,
+      "altGraph": false,
+      "repeat": false,
+      "target": "BODY"
+    },
+    {
+      "t": 14097,
+      "paso": "cs-f6",
+      "key": "F6",
+      "code": "F6",
+      "ctrl": true,
+      "alt": false,
+      "shift": true,
+      "meta": false,
+      "altGraph": false,
+      "repeat": false,
+      "target": "BODY"
+    }
+  ]
+}

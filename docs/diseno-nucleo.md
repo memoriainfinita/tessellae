@@ -159,7 +159,7 @@ Surgidas al construir `packages/core` y aceptadas por mykl el 2026-12-12.
 - `dock.measure(raíz, espacio)`: la capa DOM mide las raíces de borde y las anidadas; `setViewport` solo da la principal. El paso a px se hace en un solo sitio, al cambiar el estado, y también escala los tamaños guardados al plegar (mykl, 2026-12-12)
 - Órdenes añadidas al catálogo: `focus.group`, que la capa DOM da cuando el foco entra en un grupo, y `window.raise`, traer una flotante al frente (mykl, 2026-12-12; `spec.md`, 4)
 - Ctrl+Mayús+RePág y AvPág, reservadas, porque Chrome mueve la pestaña con ellas. Las combinaciones de serie de Mac para pestaña siguiente y anterior quedan marcadas como reservadas hasta probar en Mac (mykl, 2026-12-12; `spec-dom.md`, 11)
-- Ctrl+Mayús+F6 como segunda combinación de grupo anterior, pareja de Ctrl+F6 (mykl, 2026-12-12; `spec-dom.md`, 11). `[PENDIENTE: probarla en los navegadores]`
+- Ctrl+Mayús+F6 como segunda combinación de grupo anterior, pareja de Ctrl+F6 (mykl, 2026-12-12; `spec-dom.md`, 11). Llega y se queda en la página en Chrome, Edge y Firefox en Windows (`pruebas.md`, 14, tanda del 2026-12-14); en Mac, sin probar
 - «Guardar como propia» deja activa la disposición nueva (mykl, 2026-12-12)
 - Un tipo con reparto «entrar oculta» deja el panel oculto en su sitio desde el principio (mykl, 2026-12-12)
 - Tablero: al mover o agrandar un widget, los que se solapan bajan (mykl, 2026-12-12)

@@ -63,6 +63,16 @@ const PASOS = [
   P('ctl-falla', 'Ctrl+T (abre una pestaña: ciérrala y vuelve aquí)', 'KeyT', { ctrl: true }, 'ctl', { debe: 'no-retenida' }),
   P('fin-n', 'Ñ otra vez (comprueba que la distribución no cambió)', 'Semicolon', {}, 'ctl', { leerKey: true }),
 ];
+// Later rounds (?tanda=<id>): only their steps between the two controls.
+// cs-f6, 2026-12-14: Ctrl+Shift+F6, the second "previous group" (spec-dom.md, 11).
+const TANDAS = {
+  'cs-f6': [P('cs-f6', 'Ctrl+Mayús+F6', 'F6', { ctrl: true, shift: true }, 'cand')],
+};
+const tanda = new URLSearchParams(location.search).get('tanda');
+if (tanda && TANDAS[tanda]) {
+  const ctl = (id) => PASOS.find((p) => p.id === id);
+  PASOS.splice(0, PASOS.length, ctl('ctl-pasa'), ...TANDAS[tanda], ctl('ctl-falla'));
+}
 const ESPERA = 1200;
 const MODIFICADORES = new Set(['Shift', 'Control', 'Alt', 'Meta', 'AltGraph', 'OS']);
 
@@ -107,7 +117,7 @@ function fila(r) {
 }
 
 function guardarLocal() {
-  localStorage.setItem(`prueba14-${motor}`, JSON.stringify({ resultados, eventos }));
+  localStorage.setItem(`prueba14-${motor}${tanda ? `-${tanda}` : ''}`, JSON.stringify({ resultados, eventos }));
 }
 
 function cerrarPaso(r) {
@@ -182,7 +192,7 @@ async function terminar() {
   const ctlFalla = resultados.find((r) => r.id === 'ctl-falla');
   const valida = ctlPasa?.llega === true && ctlPasa.retenida === true && ctlFalla?.retenida !== true;
   $estado.textContent = valida ? '' : 'Los controles no salieron como deben: esta pasada no cuenta.';
-  const cuerpo = { motor, ua, valida, resultados, eventos };
+  const cuerpo = { motor, tanda: TANDAS[tanda] ? tanda : null, ua, valida, resultados, eventos };
   try {
     const r = await fetch('/guardar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(cuerpo) });
     document.getElementById('final').textContent = r.ok ? `Guardado en ${await r.text()}` : `No se guardó (${r.status}); queda en localStorage.`;

@@ -332,6 +332,12 @@ Controles:
 - `getModifierState('AltGraph')` dio falso en todas
 - Sin medir: el cambio de idioma con Alt+Mayús (un solo teclado instalado), la tecla de menú, Mac, Linux y con lector de pantalla
 
+Tanda `cs-f6`, 2026-12-14: Ctrl+Mayús+F6, entre los dos controles. La página con `?tanda=cs-f6` y los resultados en `14-teclas-cs-f6-chrome.json`, `14-teclas-cs-f6-edge.json` y `14-teclas-cs-f6-firefox.json`. Chrome 158, Edge 159 y Firefox 162.0, con perfil limpio. Pulsó mykl, una pasada en cada uno, las tres válidas.
+
+- Mayús+flecha derecha llega y queda retenida en los tres; Ctrl+T no llega en ninguno (mykl marcó «No llega»; en los datos no hay ningún `KeyT`)
+- **Ctrl+Mayús+F6 llega y queda retenida** en los tres: `code` F6 con `ctrlKey` y `shiftKey`, sin perder el foco ni ocultarse la página
+- En el código actual de Chromium, Ctrl+Mayús+F6 no es atajo del navegador (`investigacion.md`, Atajos de teclado)
+
 ### 15. Xiaomi: umbrales del arrastre y de la pulsación larga
 
 2026-12-12. Xiaomi 24094RAD4G (Android 15), `long_press_timeout` del sistema 400 ms (leído, sin cambiar). Chrome 158 y Firefox 161 de Android. Tres repeticiones de cada gesto (`15-umbral-chrome.json`, `15-umbral-firefox-swipe.json`).
