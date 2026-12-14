@@ -71,4 +71,9 @@ Surgidas al construir el paso 3 el 2026-12-12 y aceptadas todas por mykl el 2026
 - Pruebas (Claude):
   - Ratón real de Playwright y toques por CDP, con un comando propio de Vitest (`test/commands.ts`); ventana de prueba de 1280 × 800
   - Soltar desde fuera, real en Chromium y Firefox. El WebKit que Playwright usa en Windows cambia los tipos de datos y nunca suelta: ahí los eventos se fabrican a mano
-- `[PENDIENTE: arrastre nativo que entra en el dock por encima de un iframe: el iframe se queda el primer dragenter y el dock no lo ve hasta pasar por otra parte]`
+- Arrastre nativo que entra en el dock por encima de un iframe: el iframe se quedaba el arrastre y el dock no lo veía hasta pasar por otra parte. Arreglado el 2026-12-14, con el diseño aprobado por mykl ese día (`drag/entry.ts`):
+  - Un arrastre que la app aceptaría y que entra en la página fuera del dock lo arma: los paneles dejan pasar el puntero, como durante un arrastre del dock
+  - Uno que empieza o entra dentro del dock no lo arma: es del dock, o texto movido dentro de un panel
+  - Se desarma al salir de la página, al soltar, al acabar el arrastre, o con el primer evento de puntero, que no llega durante un arrastre
+  - No cubre el arrastre que entra en la ventana del navegador justo por encima del iframe: la página no recibe nada
+  - Prueba con ratón real que entra desde el lado del dock directamente al iframe, en Chromium y Firefox; sin la regla de CSS, falla en los dos. Otra prueba, con eventos hechos a mano, en los tres navegadores

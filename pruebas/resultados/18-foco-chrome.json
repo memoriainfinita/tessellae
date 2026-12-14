@@ -1,0 +1,153 @@
+{
+  "id": "18-foco-chrome",
+  "date": "2026-12-14T12:05:34.893Z",
+  "motor": "chrome",
+  "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "valida": true,
+  "controles": {
+    "nadaValido": true,
+    "alPulsar": true
+  },
+  "resultados": [
+    {
+      "id": "abrir",
+      "llama": null,
+      "retardo": 0,
+      "antes": {
+        "principal": true,
+        "aparte": false
+      },
+      "despues": {
+        "principal": false,
+        "aparte": true
+      },
+      "delante": "aparte"
+    },
+    {
+      "id": "ctl-nada",
+      "llama": null,
+      "retardo": 0,
+      "antes": {
+        "principal": false,
+        "aparte": true
+      },
+      "despues": {
+        "principal": false,
+        "aparte": true
+      },
+      "delante": "aparte"
+    },
+    {
+      "id": "traer-principal",
+      "llama": "opener",
+      "retardo": 0,
+      "antes": {
+        "principal": false,
+        "aparte": true
+      },
+      "despues": {
+        "principal": false,
+        "aparte": true
+      },
+      "delante": "aparte"
+    },
+    {
+      "id": "traer-aparte",
+      "llama": "popup",
+      "retardo": 0,
+      "antes": {
+        "principal": true,
+        "aparte": false
+      },
+      "despues": {
+        "principal": false,
+        "aparte": true
+      },
+      "delante": "aparte"
+    },
+    {
+      "id": "traer-principal-3s",
+      "llama": "opener",
+      "retardo": 3000,
+      "antes": {
+        "principal": false,
+        "aparte": true
+      },
+      "despues": {
+        "principal": false,
+        "aparte": true
+      },
+      "delante": "aparte"
+    },
+    {
+      "id": "traer-aparte-3s",
+      "llama": "popup",
+      "retardo": 3000,
+      "antes": {
+        "principal": true,
+        "aparte": false
+      },
+      "despues": {
+        "principal": false,
+        "aparte": true
+      },
+      "delante": "aparte"
+    }
+  ],
+  "eventos": [
+    {
+      "t": 1983,
+      "paso": "abrir",
+      "ventana": "principal",
+      "tipo": "blur"
+    },
+    {
+      "t": 37867,
+      "paso": "traer-aparte",
+      "ventana": "aparte",
+      "tipo": "blur"
+    },
+    {
+      "t": 37888,
+      "paso": "traer-aparte",
+      "ventana": "principal",
+      "tipo": "focus"
+    },
+    {
+      "t": 40539,
+      "paso": "traer-aparte",
+      "ventana": "principal",
+      "tipo": "blur"
+    },
+    {
+      "t": 40541,
+      "paso": "traer-aparte",
+      "ventana": "aparte",
+      "tipo": "focus"
+    },
+    {
+      "t": 58319,
+      "paso": "traer-aparte-3s",
+      "ventana": "aparte",
+      "tipo": "blur"
+    },
+    {
+      "t": 58323,
+      "paso": "traer-aparte-3s",
+      "ventana": "principal",
+      "tipo": "focus"
+    },
+    {
+      "t": 62131,
+      "paso": "traer-aparte-3s",
+      "ventana": "principal",
+      "tipo": "blur"
+    },
+    {
+      "t": 62135,
+      "paso": "traer-aparte-3s",
+      "ventana": "aparte",
+      "tipo": "focus"
+    }
+  ]
+}

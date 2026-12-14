@@ -896,7 +896,8 @@ Buscado el 2026-12-12, para los atajos de serie (`docs/spec-dom.md`, 11). Sobre 
 - Firefox: hay teclas marcadas como reservadas y una preferencia, `permissions.default.shortcuts`, para las demás. No hay documento de Mozilla con la lista (bug 1052569)
 - Safari: Cmd+N, Cmd+T, Cmd+W y Cmd+Q fuera del alcance de la página, según hilos de WebKit y Mozilla; sin documento de Apple
 - F6: en Windows, Chrome, Firefox y Edge lo usan para recorrer sus propias partes. Matt King, en la lista de la APG (2020): F6 sin modificador no es buena elección por ese choque; se habló de Ctrl+F6 o Cmd+F6. Sin resolución en lo encontrado
-- `accesskey`: Alt+Mayús+tecla en Firefox para Windows y Linux; Alt en Chrome; Ctrl+Option en Mac (tabla de W3Schools; MDN no la sirvió en la búsqueda). [PENDIENTE] cotejar con MDN
+- `accesskey`: Alt+Mayús+tecla en Firefox para Windows y Linux; Alt en Chrome; Ctrl+Option en Mac (tabla de W3Schools)
+  - Cotejado con MDN el 2026-12-14 (página modificada el 2026-04-17; https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/accesskey): Firefox en Windows, Alt+Mayús+tecla; Edge en Windows, Alt+tecla; en Mac, Ctrl+Option+tecla (Firefox también Ctrl+Alt+tecla). La tabla leída llegó aplanada: la columna de Linux y la fila de Chrome no se pudieron asignar con certeza
 
 ### Sistemas y distribuciones de teclado
 

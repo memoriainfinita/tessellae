@@ -65,12 +65,58 @@ export function nativeEntry(v: DockView, el: HTMLElement): () => void {
     if (t) void v.openEntry(e.dataTransfer, panelType, t);
   };
 
+  /*
+   * Arming: an iframe in a panel would keep a drag that reaches it, and the dock
+   * would not see it until it passed over another part. So a drag the entry would
+   * take that comes into the page outside the dock (the app's header, say) makes the
+   * panels let the pointer through before it gets there. A drag that starts or comes
+   * in inside the dock is left alone: it is the dock's own, or text moved in a panel.
+   * Enter and leave pair up over the whole document; at zero the drag has left the page.
+   */
+  const doc = el.ownerDocument;
+  let pageDepth = 0;
+  const arm = (on: boolean): void => {
+    if (el.hasAttribute('data-tsl-armed') !== on) el.toggleAttribute('data-tsl-armed', on);
+  };
+  const onPageEnter = (e: DragEvent): void => {
+    pageDepth++;
+    if (pageDepth === 1 || !el.hasAttribute('data-tsl-armed')) {
+      // By nodeType, not instanceof: the dock may be in another window (`spec-dom.md`, 9).
+      const t = e.target as Node | null;
+      const outside = !t || typeof t.nodeType !== 'number' || !el.contains(t);
+      if (outside && own(e) && v.options.entry?.typeOf(e.dataTransfer) != null) arm(true);
+    }
+  };
+  const onPageLeave = (): void => {
+    pageDepth = Math.max(0, pageDepth - 1);
+    if (pageDepth === 0) arm(false);
+  };
+  const onPageEnd = (): void => {
+    pageDepth = 0;
+    arm(false);
+  };
+  // Mouse events do not come during a drag: one that comes means it ended without telling.
+  const onPagePointer = (): void => {
+    if (el.hasAttribute('data-tsl-armed')) onPageEnd();
+  };
+
   el.addEventListener('dragenter', onEnter);
   el.addEventListener('dragover', onOver);
   el.addEventListener('dragleave', onLeave);
   el.addEventListener('drop', onDrop);
+  doc.addEventListener('dragenter', onPageEnter, true);
+  doc.addEventListener('dragleave', onPageLeave, true);
+  doc.addEventListener('drop', onPageEnd, true);
+  doc.addEventListener('dragend', onPageEnd, true);
+  doc.addEventListener('pointermove', onPagePointer, true);
   return () => {
     stop();
+    onPageEnd();
+    doc.removeEventListener('dragenter', onPageEnter, true);
+    doc.removeEventListener('dragleave', onPageLeave, true);
+    doc.removeEventListener('drop', onPageEnd, true);
+    doc.removeEventListener('dragend', onPageEnd, true);
+    doc.removeEventListener('pointermove', onPagePointer, true);
     el.removeEventListener('dragenter', onEnter);
     el.removeEventListener('dragover', onOver);
     el.removeEventListener('dragleave', onLeave);

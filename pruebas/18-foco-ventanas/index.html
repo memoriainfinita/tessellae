@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>18 foco entre ventanas</title>
+<style>
+  body { font: 18px/1.5 system-ui, sans-serif; margin: 24px; }
+  button { font: inherit; padding: 8px 16px; margin: 4px 8px 4px 0; }
+  #paso { font-weight: 600; min-height: 3em; }
+  table { border-collapse: collapse; margin-top: 16px; font-size: 15px; }
+  td, th { border: 1px solid #999; padding: 2px 8px; text-align: start; }
+</style>
+</head>
+<body>
+<!-- 18: can a window bring the other to the front? For the separate window of the dock
+     (`docs/diseno-presentaciones.md`, 6, hueco 16): opener.focus() from the separate window
+     and popup.focus() from the main page, inside the click and 3 s after it (no activation).
+     Measured with document.hasFocus() in both windows 600 ms after the call, plus what
+     mykl sees in front. Playwright cannot measure this: it makes every page think it has focus.
+     Controls: a click that does nothing must leave the focus where it is (ctl-nada), and
+     at every click the clicked window must have the focus (the detector sees it). -->
+<h1 id="titulo">Prueba 18: foco entre ventanas</h1>
+<p id="paso"></p>
+<p><button type="button" id="accion" hidden></button></p>
+<p id="pregunta" hidden>¿Qué ventana ves delante ahora?
+  <button type="button" data-delante="principal">La principal</button>
+  <button type="button" data-delante="aparte">La aparte</button>
+  <button type="button" data-delante="no-se">No lo sé</button>
+</p>
+<p id="final"></p>
+<table id="tabla" hidden><thead><tr><th>Paso</th><th>Foco al pulsar</th><th>Foco después</th><th>Delante</th></tr></thead><tbody></tbody></table>
+<script>
+const APARTE = new URLSearchParams(location.search).has('aparte');
+const $ = (id) => document.getElementById(id);
+
+// Both windows show the step the main page is on.
+function pintar(e) {
+  const paso = e.paso;
+  $('paso').textContent =
+    e.fase === 'fin' ? 'Terminado. Puedes cerrar las dos ventanas.'
+    : e.fase === 'esperar' ? 'Espera…'
+    : e.fase === 'preguntar' ? 'Responde en cualquiera de las dos ventanas.'
+    : paso.texto;
+  const aqui = paso && e.fase === 'pulsar' && paso.donde === (APARTE ? 'aparte' : 'principal');
+  $('accion').hidden = !aqui;
+  if (aqui) $('accion').textContent = paso.boton;
+  $('pregunta').hidden = e.fase !== 'preguntar';
+}
+
+if (APARTE) {
+  // The separate window only shows what the main page tells it, and reports back.
+  document.title = '18 ventana aparte';
+  $('titulo').textContent = 'Ventana aparte';
+  const p = () => window.opener.prueba;
+  window.addEventListener('focus', () => p().evento('aparte', 'focus'));
+  window.addEventListener('blur', () => p().evento('aparte', 'blur'));
+  window.prueba = { mostrar: (estado) => pintar(estado) };
+  $('accion').addEventListener('click', () => {
+    const paso = p().pasoActual();
+    if (!paso || paso.donde !== 'aparte') return;
+    const antes = { principal: window.opener.document.hasFocus(), aparte: document.hasFocus() };
+    const llamar = () => { if (paso.llama === 'opener') window.opener.focus(); };
+    if (paso.retardo) setTimeout(llamar, paso.retardo); else llamar();
+    p().pulsado(antes);
+  });
+  for (const b of document.querySelectorAll('[data-delante]')) b.addEventListener('click', () => p().delante(b.dataset.delante));
+  pintar(p().estado());
+} else {
+  const ua = navigator.userAgent;
+  const motor = /Firefox\//.test(ua) ? 'firefox' : /Edg\//.test(ua) ? 'edge' : /Chrome\//.test(ua) ? 'chrome' : 'otro';
+  const PASOS = [
+    { id: 'abrir', donde: 'principal', boton: 'Abrir ventana aparte', texto: 'En esta ventana, pulsa «Abrir ventana aparte».' },
+    { id: 'ctl-nada', donde: 'aparte', boton: 'Control: no hacer nada', texto: 'En la ventana aparte, pulsa «Control: no hacer nada».' },
+    { id: 'traer-principal', donde: 'aparte', llama: 'opener', boton: 'Traer la principal', texto: 'En la ventana aparte, pulsa «Traer la principal».' },
+    { id: 'traer-aparte', donde: 'principal', llama: 'popup', boton: 'Traer la aparte', texto: 'En la principal (si no la ves delante, haz clic antes en su fondo), pulsa «Traer la aparte».' },
+    { id: 'traer-principal-3s', donde: 'aparte', llama: 'opener', retardo: 3000, boton: 'Traer la principal dentro de 3 s', texto: 'En la ventana aparte (si no la ves delante, haz clic antes en su fondo), pulsa «Traer la principal dentro de 3 s» y no toques nada hasta que pregunte.' },
+    { id: 'traer-aparte-3s', donde: 'principal', llama: 'popup', retardo: 3000, boton: 'Traer la aparte dentro de 3 s', texto: 'En la principal (si no la ves delante, haz clic antes en su fondo), pulsa «Traer la aparte dentro de 3 s» y no toques nada hasta que pregunte.' },
+  ];
+  let i = 0;
+  let fase = 'pulsar'; // pulsar | esperar | preguntar | fin
+  let popup = null;
+  let actual = null;
+  const resultados = [];
+  const eventos = [];
+  const t0 = Date.now();
+  const focos = () => ({ principal: document.hasFocus(), aparte: !!popup && !popup.closed && popup.document.hasFocus() });
+  const estado = () => ({ paso: PASOS[i] ?? null, fase });
+
+  function pintarTodo() {
+    pintar(estado());
+    if (popup && !popup.closed) popup.prueba?.mostrar(estado());
+  }
+
+  window.addEventListener('focus', () => evento('principal', 'focus'));
+  window.addEventListener('blur', () => evento('principal', 'blur'));
+  function evento(ventana, tipo) { eventos.push({ t: Date.now() - t0, paso: PASOS[i]?.id ?? null, ventana, tipo }); }
+
+  function pulsado(antes) {
+    const paso = PASOS[i];
+    actual = { id: paso.id, llama: paso.llama ?? null, retardo: paso.retardo ?? 0, antes };
+    fase = 'esperar';
+    pintarTodo();
+    setTimeout(() => {
+      actual.despues = focos();
+      fase = 'preguntar';
+      pintarTodo();
+    }, (paso.retardo ?? 0) + 600);
+  }
+
+  function delante(quien) {
+    if (fase !== 'preguntar') return;
+    actual.delante = quien;
+    resultados.push(actual);
+    const fila = document.createElement('tr');
+    const f = (o) => (o ? `principal ${o.principal ? 'sí' : 'no'}, aparte ${o.aparte ? 'sí' : 'no'}` : '');
+    for (const x of [actual.id, f(actual.antes), f(actual.despues), quien]) fila.append(Object.assign(document.createElement('td'), { textContent: x }));
+    $('tabla').tBodies[0].append(fila);
+    $('tabla').hidden = false;
+    i++;
+    fase = i < PASOS.length ? 'pulsar' : 'fin';
+    pintarTodo();
+    if (fase === 'fin') terminar();
+  }
+
+  $('accion').addEventListener('click', () => {
+    const paso = PASOS[i];
+    if (fase !== 'pulsar' || paso.donde !== 'principal') return;
+    const antes = focos();
+    if (paso.id === 'abrir') {
+      popup = window.open('?aparte', 'prueba18', `popup,width=560,height=420,left=${screenX + 120},top=${screenY + 160}`);
+      if (!popup) { $('final').textContent = 'El navegador bloqueó la ventana aparte: permite las ventanas emergentes de esta página y recarga.'; return; }
+    } else {
+      const llamar = () => popup.focus();
+      if (paso.retardo) setTimeout(llamar, paso.retardo); else llamar();
+    }
+    pulsado(antes);
+  });
+  for (const b of document.querySelectorAll('[data-delante]')) b.addEventListener('click', () => delante(b.dataset.delante));
+
+  window.prueba = { estado, pasoActual: () => (fase === 'pulsar' ? PASOS[i] : null), pulsado, delante, evento };
+
+  async function terminar() {
+    const r = Object.fromEntries(resultados.map((x) => [x.id, x]));
+    // Controls: nothing moves on a click that does nothing; the clicked window has focus when clicked.
+    const ctl = r['ctl-nada'];
+    const nadaValido = ctl?.despues.aparte === true && ctl.despues.principal === false;
+    const alPulsar = resultados.filter((x) => x.id !== 'abrir').every((x) => x.antes[PASOS.find((p) => p.id === x.id).donde] === true);
+    const valida = nadaValido && alPulsar;
+    $('final').textContent = valida ? '' : 'Los controles no salieron como deben: esta pasada no cuenta.';
+    const cuerpo = { motor, ua, valida, controles: { nadaValido, alPulsar }, resultados, eventos };
+    try {
+      const res = await fetch('/guardar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(cuerpo) });
+      $('final').textContent += res.ok ? ` Guardado en ${await res.text()}` : ` No se guardó (${res.status}).`;
+    } catch {
+      $('final').textContent += ' No se guardó.';
+    }
+  }
+
+  pintarTodo();
+}
+</script>
+</body>
+</html>

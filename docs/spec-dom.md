@@ -203,6 +203,7 @@ Investigación en `investigacion.md`, Atajos de teclado.
 | Ir a la pestaña 1 a 9 del grupo | Alt+Mayús+1 a 9 | Ctrl+Mayús+1 a 9 |
 | Pestaña siguiente y anterior del grupo | Alt+Mayús+AvPág y RePág | Ctrl+Mayús+AvPág y RePág |
 
+- Maximizar grupo con Intro contradice la APG, que pide no usar ningún modificador con Intro por el sistema operativo (`investigacion.md`, Teclado). Se mantiene porque en Windows llega a la página y queda retenida en Chrome, Edge y Firefox (`pruebas.md`, 14); se cambia si falla en Mac o Linux (mykl, 2026-12-14)
 - Sin modificador, sobre su control: Supr cierra u oculta la pestaña (`investigacion.md`, Patrones accesibles); F2 renombra (`prd.md`, Pestañas); en el separador, Intro, Inicio, Fin y Mayús con las flechas (sección 3)
 - Deshacer la disposición con su propia combinación, no con Ctrl+Z: quien acaba de escribir en un panel y pulsa F6 espera el deshacer de la app (mykl, 2026-12-12)
 - Teclas: letras por `key`, sin distinguir mayúsculas, y, si no es una letra latina, por `code`; dígitos por `code`, porque con Mayús cambian de carácter (mykl, 2026-12-12; `pruebas.md`, 14)

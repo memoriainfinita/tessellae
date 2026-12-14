@@ -668,7 +668,7 @@ Segunda revisión, pedida por mykl el 2026-12-14 antes de aprobar:
 16. Foco entre ventanas: los navegadores limitan que `focus()` traiga al frente otra ventana.
    - En los puntos 8 y 9, y al mover con «Move…» a otra ventana, el foco se pone en el documento de destino y se anuncia allí
    - Si esa ventana no sale al frente, se anuncia también en la de origen («Meters moved to the main window»)
-   - `[PENDIENTE: comprobar a mano opener.focus() desde la ventana aparte y focus() de la ventana aparte desde la principal, en Chrome y Firefox. En la prueba 17 no se puede medir: con Playwright, document.hasFocus() es verdadero en las dos ventanas a la vez, antes y después de cada focus()]`
+   - Comprobado a mano en la prueba 18 (`pruebas.md`), en Chrome y Firefox: `focus()` de la ventana aparte desde la principal la trae al frente, dentro del clic y 3 s después; `opener.focus()` desde la ventana aparte no trae la principal en ningún caso. Al volver con «Back to main window» o «Close window» la ventana aparte se cierra; al mover con «Move…» de una ventana aparte a la principal, vale el anuncio en la de origen
 
    Recomendación: así
 17. Ventana aparte estrecha:

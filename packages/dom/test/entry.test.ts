@@ -2,7 +2,7 @@
 // Bringing something from outside: native drop and «Open here» (`docs/diseno-arrastre.md`).
 import { cmd } from '@tessellae/core';
 import { describe, expect, it } from 'vitest';
-import { page, server, userEvent } from 'vitest/browser';
+import { commands, page, server, userEvent } from 'vitest/browser';
 import type { Entry } from '../src/index.ts';
 import { frames, group, q, setup, tab, until } from './helpers.ts';
 
@@ -106,6 +106,76 @@ describe('native drop from outside', () => {
     await dragTo(source('refuse'), group('bottom'));
     await until(() => notes.includes('Cannot open that here'));
     expect(Object.keys(dock.state.doc.instances).length).toBe(before);
+  });
+
+  /** An iframe filling the visible panel of a group, as an app's embedded page would. */
+  const iframeIn = (g: string): HTMLIFrameElement => {
+    const host = group(g).querySelector<HTMLElement>('.tsl-tabpanel:not(.tsl-inactive) .tsl-host') as HTMLElement;
+    const f = document.createElement('iframe');
+    f.title = 'Embedded';
+    f.srcdoc = '<!doctype html><title>x</title><body style="margin:0;height:100vh"></body>';
+    f.style.cssText = 'display:block;border:0;width:100%;height:100px';
+    host.replaceChildren(f);
+    return f;
+  };
+
+  it.skipIf(server.browser === 'webkit')('a drag that comes over the page onto an iframe in a panel still reaches the dock', async () => {
+    const opened: unknown[] = [];
+    const { dock } = setup({}, { entry: entry(opened) });
+    await frames(2);
+    const f = iframeIn('bottom');
+    await until(() => f.contentDocument?.readyState === 'complete');
+    const s = source('Over the frame');
+    // A hand passes over the page on its way: real mouse, in steps, from the source to the frame.
+    const a = s.getBoundingClientRect();
+    const b = f.getBoundingClientRect();
+    // Control (2026-12-14): without the armed rule in styles.css this fails in Chromium and Firefox.
+    await commands.mouse(
+      [
+        { type: 'down', x: a.left + 10, y: a.top + 10 },
+        // Down the page beside the dock, then straight in from its edge onto the frame.
+        { type: 'move', x: a.left + 10, y: b.top + b.height / 2, n: 10 },
+        { type: 'move', x: b.left + b.width / 2, y: b.top + b.height / 2, n: 20 },
+        { type: 'wait', n: 100 },
+        { type: 'up', x: b.left + b.width / 2, y: b.top + b.height / 2 },
+      ],
+      window.innerWidth,
+    );
+    await until(() => !!titled(dock, 'Over the frame'));
+    expect(opened).toEqual([{ kind: 'group', group: 'bottom' }]);
+    expect(document.querySelector('[data-tsl-armed]')).toBeNull();
+  });
+
+  it('arms only for a drag the entry takes that comes in outside the dock, and disarms when it leaves', async () => {
+    const { container } = setup({}, { entry: entry() });
+    await frames(2);
+    const dt = (mime: string): DataTransfer => {
+      const d = new DataTransfer();
+      d.setData(mime, 'x');
+      return d;
+    };
+    const fire = (type: string, el: Element, d: DataTransfer): void => void el.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: d }));
+    const panel = group('bottom').querySelector('.tsl-panels') as HTMLElement;
+    const outside = source('x');
+    // Inside the dock (text moved in a panel, say): left alone.
+    fire('dragenter', panel, dt(MIME));
+    expect(container.hasAttribute('data-tsl-armed')).toBe(false);
+    fire('dragleave', panel, dt(MIME));
+    // Refused by the entry: left alone.
+    fire('dragenter', outside, dt('text/x-other'));
+    expect(container.hasAttribute('data-tsl-armed')).toBe(false);
+    fire('dragleave', outside, dt('text/x-other'));
+    // Taken, from outside: panels let the pointer through until it leaves the page.
+    const d = dt(MIME);
+    fire('dragenter', outside, d);
+    expect(container.hasAttribute('data-tsl-armed')).toBe(true);
+    expect(getComputedStyle(panel).pointerEvents).toBe('none');
+    fire('dragleave', outside, d);
+    expect(container.hasAttribute('data-tsl-armed')).toBe(false);
+    // A pointer event means the drag ended without telling.
+    fire('dragenter', outside, d);
+    document.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
+    expect(container.hasAttribute('data-tsl-armed')).toBe(false);
   });
 });
 

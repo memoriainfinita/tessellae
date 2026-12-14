@@ -58,6 +58,10 @@ Paso 1 del TODO de `state.md`. Diseño aprobado por mykl el 2026-11-27. Banco en
    - «Always on top» de verdad, con ventana visible
    - El ensayo: «Open in new window» en la flotante del vídeo y el iframe
    - Controles: un `<style>` metido en la ventana tiene que quedar bloqueado por la CSP; la principal tiene que cargar la fuente desde su propia hoja
+18. Foco entre ventanas: si `opener.focus()` desde la ventana aparte y `focus()` de la ventana aparte desde la principal traen esa ventana al frente, dentro del clic y 3 s después. Para el hueco 16 de la ronda 3 (`diseno-presentaciones.md`, 6), que la prueba 17 no pudo medir
+   - Clics reales de mykl en Chrome y Firefox instalados (`18-foco-ventanas/servir.mjs`); con Playwright no se mide, porque hace creer a cada página que tiene el foco
+   - Mide `document.hasFocus()` en las dos ventanas 600 ms después de la llamada, y mykl dice cuál ve delante
+   - Controles: un clic que no hace nada tiene que dejar el foco en la ventana aparte; al pulsar, la ventana pulsada tiene que tener el foco
 
 ## Resultados
 
@@ -398,5 +402,15 @@ Pasadas que no cuentan, guardadas:
   - Avisos: en cada viaje, `beforeMove` del vídeo, y `beforeMove` y `afterMove` del iframe
   - En WebKit el panel de vídeo del ensayo no se crea, porque falta `canvas.captureStream`; el resto del ensayo no se probó allí
 - «Move to screen»: en Chrome existe `getScreenDetails`, `screen.isExtended` es falso (una pantalla) y el permiso está en `prompt`; Firefox y WebKit no tienen la API ni el permiso `window-management`
-- Foco entre ventanas, sin resultado: con Playwright, `document.hasFocus()` es verdadero en las dos ventanas a la vez, antes y después de `opener.focus()` y de `focus()` de la ventana aparte
+- Foco entre ventanas, sin resultado (lo mide la prueba 18): con Playwright, `document.hasFocus()` es verdadero en las dos ventanas a la vez, antes y después de `opener.focus()` y de `focus()` de la ventana aparte
 - Método: con ventana visible, a veces un clic de Playwright no termina («waiting for element to be visible, enabled and stable»), sobre todo en una ventana que no está delante. La prueba llama antes a `bringToFront()` y, si aun así no termina en 5 s, reintenta una vez con el ratón en el sitio del elemento sin esa espera. Cada reintento se cuenta: en la pasada guardada, 12 en Chrome y ninguno en Firefox ni WebKit. En otra pasada, sin los reintentos, fallaron así cuatro pasos en Chrome y Firefox
+
+### 18. Foco entre ventanas
+
+2026-12-14, Windows 10. Chrome 158 y Firefox 162.0 instalados. Pulsó mykl, una pasada en cada uno, las dos válidas (`18-foco-chrome.json`, `18-foco-firefox.json`).
+
+- Controles válidos en los dos: el clic que no hace nada deja el foco en la ventana aparte; en cada clic, la ventana pulsada tenía el foco
+- Al abrirse, la ventana aparte toma el foco y queda delante, en los dos
+- **`focus()` de la ventana aparte desde la principal la trae delante** en los dos, dentro del clic y 3 s después: `hasFocus()` pasa a la aparte y mykl la ve delante
+- **`opener.focus()` desde la ventana aparte no trae la principal** en los dos, ni dentro del clic ni 3 s después: el foco sigue en la aparte y mykl ve delante la aparte
+- Los mismos resultados en Chrome y en Firefox

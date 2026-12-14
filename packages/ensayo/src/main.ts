@@ -87,6 +87,13 @@ function video(ctx: PanelContext) {
     raf = requestAnimationFrame(draw);
   };
   draw();
+  // WebKit has no captureStream on a canvas: the animation itself stands in, with a note.
+  if (typeof canvas.captureStream !== 'function') {
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', 'Moving ball (the canvas, not a video)');
+    ctx.host.append(el('div', { className: 'panel' }, el('p', { textContent: 'This browser cannot make a video from a canvas, so the animation is shown instead.' }), canvas));
+    return { dispose: () => cancelAnimationFrame(raf) };
+  }
   const v = el('video', { muted: true, autoplay: true, controls: true, playsInline: true });
   v.setAttribute('aria-label', 'Moving ball, playing');
   v.srcObject = canvas.captureStream(30);

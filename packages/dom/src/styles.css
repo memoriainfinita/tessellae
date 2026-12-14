@@ -346,8 +346,10 @@
     position: absolute;
     inset: 0;
   }
-  /* While dragging, panels take no pointer events: an iframe would swallow the drag. */
-  .tsl-dock[data-tsl-dragging] .tsl-panels {
+  /* While dragging, panels take no pointer events: an iframe would swallow the drag.
+     Armed: a drag from outside the dock is on its way (`drag/entry.ts`). */
+  .tsl-dock[data-tsl-dragging] .tsl-panels,
+  .tsl-dock[data-tsl-armed] .tsl-panels {
     pointer-events: none;
   }
   .tsl-dock[data-tsl-dragging] {
