@@ -131,6 +131,28 @@ export const mobilePresentation: PresentationRules = {
   filterTargets: (_state, _what, ts) => ts.filter((t) => t.kind !== 'beside'),
 };
 
+/**
+ * Board: widgets on a grid, one panel each, no tabs (`diseno-presentaciones.md`,
+ * 8, 1). Targets on the board are its cells; a widget takes no tabs. Floating
+ * windows, edges and separate windows, as in the free tree.
+ */
+export const boardPresentation: PresentationRules = {
+  id: 'board',
+  containers: ['grid', 'tabs'],
+  floating: true,
+  edges: true,
+  windows: true,
+  filterTargets: (state, _what, ts) => {
+    const layout = state.doc.layouts[state.view.layout];
+    const inGrid = (id: Id): boolean => {
+      const n = layout?.nodes[id];
+      const p = n?.parent ? layout?.nodes[n.parent] : undefined;
+      return p?.kind === 'grid';
+    };
+    return ts.filter((t) => !(t.kind === 'group' && inGrid(t.group)));
+  },
+};
+
 /** Free tree of splits with tab stacks; allows floating windows, edges and separate windows. */
 export const freePresentation: PresentationRules = {
   id: 'free',

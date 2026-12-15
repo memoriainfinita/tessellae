@@ -3,6 +3,7 @@ import { checkDocument } from '../checks.ts';
 import { defaultLayoutFor, ensureInstances } from '../commands/layout.ts';
 import type { Env } from '../env.ts';
 import { buildLayout } from '../model/build.ts';
+import { settleGrids } from '../model/board.ts';
 import type { DockDocument, Id, Layout } from '../model/types.ts';
 import { windowsToFloating as layoutWindowsToFloating } from '../model/windows.ts';
 
@@ -44,7 +45,7 @@ export function factoryDocument(app: AppVersioning, env: Env): DockDocument {
   for (const def of env.factories.values()) {
     const built = buildLayout(def);
     doc = ensureInstances(doc, built, env);
-    doc = { ...doc, layouts: { ...doc.layouts, [def.id]: built.layout }, order: [...doc.order, def.id] };
+    doc = { ...doc, layouts: { ...doc.layouts, [def.id]: settleGrids(built.layout) }, order: [...doc.order, def.id] };
   }
   return fillWidths(doc, env);
 }
@@ -88,7 +89,7 @@ function syncFactories(doc: DockDocument, env: Env): DockDocument {
     if (cur && (cur.touched || (cur.origin?.version ?? version) >= version)) continue;
     const built = buildLayout(def);
     d = ensureInstances(d, built, env);
-    const fresh: Layout = cur?.locked ? { ...built.layout, locked: true } : built.layout;
+    const fresh: Layout = settleGrids(cur?.locked ? { ...built.layout, locked: true } : built.layout);
     d = {
       ...d,
       layouts: { ...d.layouts, [def.id]: fresh },
@@ -140,6 +141,9 @@ export function loadDocument(raw: unknown, app: AppVersioning, env: Env): LoadRe
   }
   let problems: string[];
   try {
+    // Board cells that overlap or leave the columns are settled, not refused (`diseno-presentaciones.md`, 8, hueco 23).
+    const settledDoc: DockDocument = { ...doc, layouts: Object.fromEntries(Object.entries(doc.layouts).map(([k, l]) => [k, isRecord(l) && isRecord(l.nodes) ? settleGrids(l as Layout) : l])) };
+    doc = settledDoc;
     problems = checkDocument(doc);
   } catch (error) {
     return { ok: false, reason: 'checks', error };

@@ -231,6 +231,39 @@ export interface Messages {
     /** Name of the layout the dock makes for mobile widths (hueco 41). */
     readonly layoutName: () => string;
   };
+  /** The board (`diseno-presentaciones.md`, 8). */
+  readonly board: {
+    /** The handle's name. */
+    readonly handle: (name: string) => string;
+    /** Where a widget is and its size, counted from 1. */
+    readonly position: (col: number, row: number, cols: number, rows: number, lang: string) => string;
+    /** Said after each step: the name and the position. */
+    readonly placed: (name: string, position: string) => string;
+    /** Others that went down to make room. */
+    readonly movedDown: (names: readonly string[], lang: string) => string;
+    /** Said when the handle is pressed. */
+    readonly moving: (name: string) => string;
+    /** Escape put it back. */
+    readonly back: (name: string) => string;
+    readonly atEdge: (name: string, dir: Direction) => string;
+    readonly atLimit: (name: string) => string;
+    readonly moveTo: (dir: Direction) => string;
+    readonly wider: () => string;
+    readonly narrower: () => string;
+    readonly taller: () => string;
+    readonly shorter: () => string;
+    readonly remove: () => string;
+    readonly openPanel: () => string;
+    readonly target: () => string;
+    readonly inBoard: (name: string) => string;
+    /** A tab shortcut inside a widget. */
+    readonly noTabs: () => string;
+    /** The «Board» group of the shortcut help (hueco 21). */
+    readonly helpTitle: () => string;
+    readonly helpMove: () => string;
+    readonly helpResize: () => string;
+    readonly helpBack: () => string;
+  };
   readonly unknownPanel: () => string;
   /** Number in the dock's language. */
   readonly percent: (value: number, lang: string) => string;
@@ -274,6 +307,9 @@ const ANNOUNCE: Partial<Record<MessageKey, (p: NamedParams) => string>> = {
   'edge.size': (p) => `Edge ${p.value} pixels`,
   // Said by the sheet view, which knows whether it opened, changed or closed (`views/sheet.ts`; decision 5).
   'sheet.height': () => '',
+  // Said by the board view, with the position and what went down (`views/board.ts`; `diseno-presentaciones.md`, 8, 8).
+  'grid.move': () => '',
+  'grid.resize': () => '',
   'size.equalize': () => 'Sizes equalized',
   'size.collapse': () => 'Collapsed',
   'size.expand': () => 'Expanded',
@@ -548,6 +584,33 @@ export const en: Messages = {
     inSheet: () => 'In a sheet',
     layoutName: () => 'Mobile',
   },
+  board: {
+    handle: (name) => `Move ${name}`,
+    position: (col, row, cols, rows, lang) => {
+      const n = new Intl.NumberFormat(lang);
+      return `column ${n.format(col)}, row ${n.format(row)}, ${n.format(cols)} by ${n.format(rows)}`;
+    },
+    placed: (name, position) => `${name}, ${position}`,
+    movedDown: (names, lang) => `${new Intl.ListFormat(lang, { type: 'conjunction' }).format(names)} moved down`,
+    moving: (name) => `Moving ${name}: arrow keys move it, Shift and arrow keys change its size, Escape puts it back`,
+    back: (name) => `${name} back where it was`,
+    atEdge: (name, dir) => `${name} is at the ${EDGE_WORD[dir].toLowerCase()} edge`,
+    atLimit: (name) => `${name} cannot change size that way`,
+    moveTo: (dir) => `Move ${sideWord[dir] === 'above' ? 'up' : sideWord[dir] === 'below' ? 'down' : sideWord[dir]}`,
+    wider: () => 'Wider',
+    narrower: () => 'Narrower',
+    taller: () => 'Taller',
+    shorter: () => 'Shorter',
+    remove: () => 'Remove from board',
+    openPanel: () => 'Open panel on the board…',
+    target: () => 'To the board',
+    inBoard: (name) => `${name}, on the board`,
+    noTabs: () => 'A widget has no tabs',
+    helpTitle: () => 'Board',
+    helpMove: () => 'Move a widget: press its handle, then arrow keys',
+    helpResize: () => 'Change its size: Shift and arrow keys',
+    helpBack: () => 'Put it back: Escape',
+  },
   unknownPanel: () => 'Unknown panel',
   percent: (value, lang) => new Intl.NumberFormat(lang, { style: 'percent', maximumFractionDigits: 0 }).format(value),
   keyNames: {
@@ -571,6 +634,7 @@ export function withMessages(base: Messages, over: DeepPartial<Messages> | undef
     edge: { ...base.edge, ...over.edge },
     sheet: { ...base.sheet, ...over.sheet },
     mobile: { ...base.mobile, ...over.mobile },
+    board: { ...base.board, ...over.board },
     keyNames: { ...base.keyNames, ...over.keyNames },
   } as Messages;
 }

@@ -2,6 +2,7 @@
 import { cleanup } from '../cleanup.ts';
 import type { Env } from '../env.ts';
 import { Draft, groupOf, panelNode } from '../model/nodes.ts';
+import { hiddenWidgets, settle } from '../model/board.ts';
 import type { DockState, Id, Instance, Layout, PanelNode, TabsNode } from '../model/types.ts';
 import { activeLayout, checkTarget, type Target } from '../queries/targets.ts';
 import { isKnown } from '../queries/view.ts';
@@ -26,7 +27,7 @@ function placeNew(state: DockState, env: Env, instance: Id, at: Target | undefin
   const d = new Draft(layout);
   const node: PanelNode = { kind: 'panel', id: env.ids(), parent: '', instance };
   d.set(node);
-  const group = attach(d, env, node, target, type?.insert);
+  const group = attach(d, env, node, target, type?.insert, type?.board);
   if (type?.insert === 'hidden') d.set({ ...(d.need(node.id) as PanelNode), hidden: true });
   if (type?.hostsDock && !d.all().some((n) => n.kind === 'root' && n.place.type === 'nested' && n.place.host === instance)) {
     const rid = env.ids();
@@ -75,6 +76,9 @@ export function show(state: DockState, env: Env, c: CommandOf<'panel.show'>, at?
   }
   const g = d.need(p.parent);
   if (g.kind === 'tabs') d.setActive(g.id, c.instance);
+  // A board widget back in its remembered cell; what is there goes down (`diseno-presentaciones.md`, 8, 6).
+  const board = g.parent ? d.get(g.parent) : undefined;
+  if (p.hidden && board?.kind === 'grid') d.set({ ...board, cells: settle(board, board.children.indexOf(g.id), hiddenWidgets(board, (k) => d.get(k))) });
   // In a closed sheet or an auto-hidden edge group, it comes into view (`diseno-presentaciones.md`, 7, hueco 26).
   const s = reveal(commit(state, env, d), env, p.parent);
   const changed = s !== state || p.hidden;
@@ -185,7 +189,8 @@ export function move(state: DockState, env: Env, c: CommandOf<'panel.move'>): Ou
   d.detach(p.id);
   const { hidden: _h, ...shown } = d.need(p.id) as PanelNode;
   d.set(shown);
-  const group = attach(d, env, shown, c.to, typeOfInstance(state, env, c.instance)?.insert);
+  const moved = typeOfInstance(state, env, c.instance);
+  const group = attach(d, env, shown, c.to, moved?.insert, moved?.board);
   const s = commit(state, env, d);
   const zone = (s.doc.layouts[s.view.layout]?.nodes[group] as TabsNode | undefined)?.zone;
   return done({ ...s, view: { ...s.view, activeGroup: group } }, 'panel.move', {

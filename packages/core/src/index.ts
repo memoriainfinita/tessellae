@@ -41,8 +41,10 @@ export { coveredBy, coveringGroup, isKnown, neighbor, readingOrder, visiblePanel
 export type { OrderedGroup } from './queries/view.ts';
 
 export { allows, migrateState, tagsShare, textOf, typeVersion } from './registry.ts';
-export type { InsertSizing, PanelType, SizeHints, Text, Where } from './registry.ts';
-export { admits, baseAdmits, fixedPresentation, freePresentation, mobilePresentation, zonesPresentation } from './presentation.ts';
+export type { BoardHints, InsertSizing, PanelType, SizeHints, Text, Where } from './registry.ts';
+export { widgetSize } from './commands/window.ts';
+export { DEFAULT_ROW_HEIGHT, boardSize, firstFree, overlaps, readingIndices, type BoardSize } from './model/board.ts';
+export { admits, baseAdmits, boardPresentation, fixedPresentation, freePresentation, mobilePresentation, zonesPresentation } from './presentation.ts';
 export type { PresentationRules } from './presentation.ts';
 
 export { canRedo, canUndo, emptyHistory, rebase, record, redo, seal, snapshotOf, undo } from './history.ts';

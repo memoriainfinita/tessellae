@@ -6,6 +6,7 @@ import type {
   Axis,
   DockState,
   EdgeSide,
+  GridNode,
   Id,
   Layout,
   LayoutNode,
@@ -19,7 +20,8 @@ import type {
 } from '../model/types.ts';
 import { activeLayout, checkTarget, type Movable, type Target } from '../queries/targets.ts';
 import { readingOrder } from '../queries/view.ts';
-import type { PanelType } from '../registry.ts';
+import type { BoardHints, PanelType } from '../registry.ts';
+import { boardSize, clampCell, firstFree, hiddenWidgets, settle } from '../model/board.ts';
 import { DEFAULT_FLOAT } from '../model/windows.ts';
 
 /** Type of an instance, if registered. */
@@ -91,9 +93,29 @@ function addRoot(d: Draft, env: Env, place: RootNode['place'], child: LayoutNode
  * Attach a detached panel or tab group at a target. Returns the tab group it
  * landed in. The target must have been checked.
  */
-export function attach(d: Draft, env: Env, node: PanelNode | TabsNode, t: Target, sizing?: PanelType['insert']): Id {
+export function attach(
+  d: Draft,
+  env: Env,
+  node: PanelNode | TabsNode,
+  t: Target,
+  sizing?: PanelType['insert'],
+  /** Widget size on a board, from the type of what lands (`diseno-presentaciones.md`, 8, 3). */
+  board?: BoardHints,
+): Id {
   const asGroup = (): TabsNode => (node.kind === 'tabs' ? node : makeGroup(d, env, node));
   switch (t.kind) {
+    case 'cell': {
+      const grp = asGroup();
+      const g = d.need(t.grid) as GridNode;
+      const size = boardSize(board, g.columns);
+      const cell = clampCell(t.cell ?? firstFree(g, size.cols, size.rows), g.columns);
+      d.insert(g.id, grp, g.children.length);
+      const after = d.need(g.id) as GridNode;
+      const cells = [...after.cells];
+      cells[cells.length - 1] = cell;
+      d.set({ ...after, cells: settle({ ...after, cells }, cells.length - 1, hiddenWidgets(after, (k) => d.get(k))) });
+      return grp.id;
+    }
     case 'zone': {
       const g = d.all().find((n): n is TabsNode => n.kind === 'tabs' && n.zone === t.zone);
       if (!g) throw new Error(`tessellae: no zone ${t.zone}`);
@@ -266,6 +288,10 @@ export function defaultTarget(state: DockState, env: Env, instance: Id): Target 
     const docs = groups.find((g) => g.role === 'documents');
     if (usable(docs)) cands.push({ kind: 'group', group: docs.id });
   }
+  // A board takes a new widget in its first free spot, before any group outside it (`diseno-presentaciones.md`, 8, 2).
+  const mainNow = mainRoot(layout);
+  const board = mainNow ? layout.nodes[mainNow.children[0] ?? ''] : undefined;
+  if (board?.kind === 'grid') cands.push({ kind: 'cell', grid: board.id });
   const active = state.view.activeGroup ? layout.nodes[state.view.activeGroup] : undefined;
   if (active?.kind === 'tabs' && usable(active)) cands.push({ kind: 'group', group: active.id });
   for (const o of readingOrder(state, env)) {
@@ -297,7 +323,7 @@ export function reconcile(state: DockState, env: Env): DockState {
     const d = new Draft(activeLayout(s));
     const node: PanelNode = { kind: 'panel', id: env.ids(), parent: '', instance: id };
     d.set(node);
-    attach(d, env, node, t, type.insert);
+    attach(d, env, node, t, type.insert, type.board);
     s = commit(s, env, d);
   }
   return s;
@@ -313,4 +339,12 @@ export function edgeRootOf(layout: Layout, group: Id): RootNode | undefined {
     if (n?.id === r.id) return r;
   }
   return undefined;
+}
+
+/** Board size hints of what moves: its type's, or those of the first panel of a group (`diseno-presentaciones.md`, 8, 3). */
+export function boardHintsOf(state: DockState, env: Env, layout: Layout, what: Movable): BoardHints | undefined {
+  if ('instance' in what) return typeOfInstance(state, env, what.instance)?.board;
+  const g = layout.nodes[what.group];
+  const first = g?.kind === 'tabs' ? layout.nodes[g.children[0] ?? ''] : undefined;
+  return first?.kind === 'panel' ? typeOfInstance(state, env, first.instance)?.board : undefined;
 }

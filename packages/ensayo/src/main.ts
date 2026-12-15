@@ -228,6 +228,20 @@ const dock = createDock({
         corners: { bottomEnd: 'bottom' },
       }),
     },
+    {
+      // A board: widgets in a 12-column grid, one panel each (`diseno-presentaciones.md`, 8, 17).
+      id: 'board',
+      name: 'Board',
+      presentation: 'board',
+      main: build.board(
+        { columns: 12 },
+        [{ col: 0, row: 0, cols: 4, rows: 2 }, 'counter'],
+        [{ col: 4, row: 0, cols: 4, rows: 3 }, 'video'],
+        [{ col: 8, row: 0, cols: 4, rows: 2 }, 'widget'],
+        [{ col: 0, row: 2, cols: 4, rows: 2 }, 'terminal'],
+        [{ col: 8, row: 2, cols: 4, rows: 2 }, 'explorer'],
+      ),
+    },
   ],
 });
 

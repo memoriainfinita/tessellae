@@ -80,7 +80,7 @@ export function restorePanels(
     const d = new Draft(activeLayout(s));
     const node: PanelNode = { kind: 'panel', id: env.ids(), parent: '', instance: id };
     d.set(node);
-    const group = attach(d, env, node, t, env.types.get(rec.type)?.insert);
+    const group = attach(d, env, node, t, env.types.get(rec.type)?.insert, env.types.get(rec.type)?.board);
     s = commit(s, env, d);
     placed.push({ instance: id, group });
   }

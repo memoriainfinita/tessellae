@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { childrenOf } from './model/nodes.ts';
+import { hiddenWidgets, overlaps } from './model/board.ts';
 import type { DockDocument, Id, Layout } from './model/types.ts';
 import { baseAdmits } from './presentation.ts';
 
@@ -40,6 +41,15 @@ export function checkLayout(layout: Layout): string[] {
       if (n.sizes.some((s) => !Number.isFinite(s) || s < 0)) problems.push(`split ${id} has an invalid size`);
     }
     if (n.kind === 'grid' && n.cells.length !== n.children.length) problems.push(`grid ${id} cells do not match children`);
+    if (n.kind === 'grid') {
+      // Overlapping or out of the columns: the cleanup would move them (`diseno-presentaciones.md`, 8, hueco 23).
+      const hidden = hiddenWidgets(n, (k) => layout.nodes[k]);
+      n.cells.forEach((a, i) => {
+        if (a.col < 0 || a.row < 0 || a.cols < 1 || a.rows < 1 || a.col + a.cols > n.columns) problems.push(`grid ${id} cell ${i} is out of the board`);
+        // A hidden widget's remembered cell may lie under another (`diseno-presentaciones.md`, 8, 6).
+        n.cells.slice(i + 1).forEach((b, k) => !hidden.has(i) && !hidden.has(i + k + 1) && overlaps(a, b) && problems.push(`grid ${id} cells ${i} and ${i + k + 1} overlap`));
+      });
+    }
     if (n.kind === 'stack' && n.expanded.length !== n.children.length) problems.push(`stack ${id} flags do not match children`);
     const next = new Set(path).add(id);
     for (const c of childrenOf(n)) {

@@ -89,3 +89,29 @@ describe('edges and sheets under the media preferences', () => {
     expect(border(q('[data-tsl="edge-button"]'))).toBe(true);
   });
 });
+
+const BOARD: FactoryLayout = { id: 'board', presentation: 'board', main: build.board({}, [{ col: 0, row: 0, cols: 4, rows: 1 }, 'explorer'], [{ col: 4, row: 0, cols: 4, rows: 1 }, 'outline']) };
+
+describe('the board under the media preferences', () => {
+  it.runIf(forced)('widgets, the pressed handle and the drop spot keep a border or outline', async () => {
+    const { container } = setup({ layouts: [BOARD] });
+    await frames(3);
+    const marked = (el: Element): boolean => {
+      const s = getComputedStyle(el);
+      return (s.borderTopStyle !== 'none' && parseFloat(s.borderTopWidth) > 0) || (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0);
+    };
+    expect(marked(q('[data-tsl-widget]'))).toBe(true);
+    const h = q<HTMLButtonElement>('[data-tsl="widget-handle"]');
+    h.focus();
+    h.click();
+    await frames();
+    expect(h.getAttribute('aria-pressed')).toBe('true');
+    expect(marked(h)).toBe(true);
+    const drop = q('[data-tsl="board-drop"]');
+    drop.hidden = false;
+    expect(marked(drop)).toBe(true);
+    drop.hidden = true;
+    const r = await axe.run(container, { rules: { region: { enabled: false } } });
+    expect(r.violations.map((v) => v.id)).toEqual([]);
+  });
+});

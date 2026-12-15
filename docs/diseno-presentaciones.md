@@ -1078,3 +1078,184 @@ Aceptadas por mykl el 2026-12-14, todas con su recomendación.
 15. Las hojas de fábrica nacen cerradas si no dicen altura (el constructor `build.sheet` sigue con `peek` por omisión). Recomendación: así
 16. «Open in…» con algo de fuera ofrece solo «Dock to …» en «Edge»: esconder necesita el grupo, que no existe hasta que se abre. Recomendación: así
 17. La pulsación larga en la barra de abajo usa el `contextmenu` del navegador, como las demás pestañas. Recomendación: así; el Xiaomi lo confirma (punto 15)
+
+## 8. Quinta ronda: tablero
+
+Aprobado entero por mykl el 2026-12-14, con sus recomendaciones.
+
+### Lo que ya fijan PRD, spec, lienzo y núcleo
+
+- PRD (Presentaciones): tablero libre, widgets en una rejilla con imán, sin pestañas (gridstack); mover y cambiar el tamaño también por menú y teclado
+- PRD (Principios): alternativa a todo arrastre; cambiar el tamaño con un solo puntero sin arrastrar (WCAG 2.5.7); arrastre por teclado con anuncios; foco visible al reorganizar (WCAG 2.4.11); toda acción de puntero con orden con nombre
+- Spec (`spec.md`, 4, catálogo): tablero y rejilla, mover y cambiar el tamaño de un widget
+- Lienzo, tabla «Tablero libre»:
+  - Rejilla de 12 columnas con guías de columna
+  - Cada widget, `role="group"` con su nombre; cabecera con asa «Move Meters» (`aria-pressed`, modo mover), nombre y botón de menú «Meters menu»
+  - Menú del widget: Move left, Move right, Move up, Move down; Wider, Narrower, Taller, Shorter; Remove from board
+  - Con el asa pulsada, las flechas mueven; Escape devuelve el widget a su sitio; cada paso se anuncia con posición y tamaño («Meters, column 5, row 2, 4 by 1»)
+  - Hueco de destino con borde discontinuo y trama
+- `state.md`: widgets del tablero como `group`, no como región (lienzo, 2026-12-11)
+- `diseno-nucleo.md`, 5: al mover o agrandar un widget, los que se solapan bajan (mykl, 2026-12-12)
+- Núcleo, ya construido:
+  - Nodo `grid` con `columns` y una celda por hijo (`col`, `row`, `cols`, `rows`); admite grupos de pestañas (`presentation.ts`)
+  - `grid.move` y `grid.resize` sobre el grupo, con el recorte a las columnas y el empuje hacia abajo (`commands/window.ts`, `placeCell`)
+  - `build.grid(columns, ...cells)` en el constructor de fábrica; `grid` como sitio (`Where`) en los destinos
+  - `tsl:mobile` ya recoge los widgets de un tablero como pestañas (`model/mobile.ts`)
+- Capa DOM: no pinta el nodo `grid`; solo tiene los nombres de orden «move widget» y «resize widget» (`messages.ts`)
+
+### Decisiones que cambian algo ya aceptado
+
+A. Lienzo: «Move down» lleva al «hueco libre más cercano en esa dirección». Propuesta: cada paso, de menú o de flecha, mueve una celda, y lo que se solapa baja, como decidió mykl el 2026-12-12 para el núcleo. Un mismo paso da siempre el mismo resultado y se anuncia; saltar al hueco libre puede llevar el widget lejos sin aviso. Recomendación: así, y corregir la nota del lienzo
+B. `grid.move` se permite hoy con la disposición bloqueada (`commands/types.ts`). Propuesta: bloqueada, el tablero no deja mover widgets, ni abrir uno nuevo en una celda, como no deja mover paneles; sí cambiar su tamaño, como los separadores. Recomendación: así (corregido al construir, decisión 1: tampoco cambia el tamaño)
+C. La limpieza quita un `grid` sin hijos (`cleanup.ts`) y, al quitar un hijo, no quita su celda, que deja `cells` descuadrado (`checks.ts` lo da como fallo). Propuesta: quitar un widget quita su celda, y el `grid` que es la raíz de un tablero no se quita aunque se vacíe: enseña el estado vacío y recibe los paneles nuevos. Recomendación: así
+
+### Decisiones
+
+1. Presentación `board`, del núcleo y de la capa DOM con el mismo id (`spec.md`, 1):
+   - Contenedores: `grid` y `tabs`. La raíz principal, un `grid`; cada widget, un grupo de pestañas con un solo panel
+   - Destinos: los de dentro de un widget (`group`) y `beside` no se ofrecen dentro del tablero; sí las celdas (punto 2), y flotantes, bordes y ventanas aparte según sus banderas, como en las demás
+   - Órdenes que rechaza, con su motivo en el menú (sección 7, `refused`): `group.header` y `group.singleTab`, porque la cabecera del widget es fija; fijar pestañas y grupos de pestañas, porque no hay pestañas
+   - Maximizar y modo enfoque sí: el widget llena el tablero
+2. Destino nuevo `{ kind: 'cell', grid, cell? }`: un widget nuevo en el tablero, en la celda dada o en el primer hueco donde quepa con el tamaño del tipo, de arriba abajo y del inicio al fin; si no cabe, debajo de todo. Pasa por `canMove`, `containers` (sitio `grid`) y las reglas entre paneles, como cualquier destino. Es el destino de serie de los paneles nuevos en un tablero, y el de «Move…» como «To the board» desde fuera de él
+3. Tamaño del widget, en el tipo: `board: { cols, rows, minCols, minRows, maxCols, maxRows }`, todo opcional. De serie: 4 × 2, mínimo 1 × 1, máximo el ancho del tablero. `grid.move` y `grid.resize` recortan a esos límites
+4. Nodo `grid`, campos nuevos, guardados con la disposición:
+   - `rowHeight`: alto mínimo de fila en px CSS, 80 de serie
+   - `compact`: si es `true`, tras cada cambio los widgets suben mientras haya hueco (como gridstack sin `float`). De serie `false`: un widget no se mueve si nadie lo mueve, salvo para dejar sitio. La app elige
+   - Constructor `build.board({ columns, rowHeight, compact }, ...celdas)`; `build.grid` sigue
+5. Orden de lectura y vecinos en el tablero, desde el modelo (`queries/view.ts`):
+   - `readingOrder` recorre los widgets por fila y, en la misma fila, del inicio al fin, no en el orden de `children`. F6 sigue ese orden
+   - `neighbor` dentro de un tablero, por las celdas: el widget más cercano en esa dirección que se solape en el otro eje
+6. Ocultar un widget: no se pinta, y su celda se recuerda como el sitio de un panel oculto (`prd.md`, Modelo). Los demás no la ocupan solos; al mostrarlo vuelve a su celda y lo que se solape baja. Cerrar un documento quita el widget y su celda
+7. Renderizador `board` (capa DOM, `views/board.ts`):
+   - El tablero, rejilla CSS con `grid-template-columns: repeat(N, minmax(0, 1fr))`, `grid-auto-rows: minmax(rowHeight, auto)` y 8 px de separación, con desplazamiento en bloque. Las filas crecen con el texto ampliado (WCAG 1.4.4) y la rejilla se espeja sola en derecha a izquierda (`pruebas.md`, 10)
+   - Guías de columna de fondo, decorativas; sin ellas con colores forzados
+   - Cada widget, `role="group"` con `aria-labelledby` a su nombre, colocado con `grid-column` y `grid-row`
+   - Cabecera del widget: asa, nombre en `<span dir="auto" lang>`, hueco de acciones de la app (`placeActions`) y botón de menú. Sin tira de pestañas; el contenido, el del panel, como en cualquier grupo
+8. Asa «Move Meters», botón con `aria-pressed` (modo mover) y tooltip (WCAG 1.4.13):
+   - Clic, Intro o Espacio la pulsan o la sueltan. Pulsada, las flechas mueven una celda y Mayús con flechas cambian el tamaño por el lado del fin (Mayús+→ más ancho, Mayús+↓ más alto), con las flechas espejadas en derecha a izquierda como los separadores
+   - Cada paso, una orden `grid.move` o `grid.resize`; todos los de una vez, un solo paso del historial (misma clave de unión, como el arrastre)
+   - Escape: devuelve el widget y los que bajaron a donde estaban (deshace la tanda) y suelta el asa. Tab, clic fuera o perder el foco: suelta el asa y deja lo hecho
+   - Anuncio por paso: «Meters, column 5, row 2, 4 by 1», con números de `Intl.NumberFormat` y desde 1; si baja otro, «, Notes moved down» (con plural si son varios)
+   - F6 llega al widget por su asa; Tab entra en el contenido
+9. Menú del widget, desde su botón, Mayús F10 o tecla de menú sobre el asa o el nombre, clic derecho y pulsación larga sobre la cabecera:
+   - Move left, Move right, Move up, Move down; Wider, Narrower, Taller, Shorter: un paso cada uno, con el mismo anuncio. Apagados con su motivo en el borde del tablero o en el límite del tipo. Son la alternativa de un solo puntero sin arrastrar (WCAG 2.5.7)
+   - Lo del menú de la pestaña que tenga sentido: Rename, Move… (flotar, borde, ventana aparte), Maximize, Focus mode
+   - «Remove from board»: oculta el panel, o lo cierra si es documento («Close», como en la pestaña)
+10. Puntero:
+    - Arrastrar el asa o la cabecera mueve el widget dentro del tablero: el hueco de destino (borde discontinuo y trama, como el lienzo) salta de celda en celda y se suelta con un solo paso del historial. Umbral de 4 px con ratón y 8 con dedo, y el de arrastre táctil fijado en la prueba 15 (`spec-dom.md`, 6)
+    - Esquina de cambiar el tamaño en el fin de los dos ejes (16 px; 44 con puntero grueso), solo para el puntero (`aria-hidden`): su alternativa es el menú
+    - Escape durante el arrastre lo cancela
+    - Arrastrar una pestaña de fuera (un borde, una flotante) sobre el tablero enseña el mismo hueco y suelta en `{ kind: 'cell' }`; fuera del tablero, ver hueco 9
+11. Tablero estrecho: si una columna queda por debajo de 40 px CSS, los widgets se pintan uno debajo de otro, en orden de lectura y a todo lo ancho, sin tocar el modelo (WCAG 1.4.10). Mover y cambiar el tamaño siguen en el menú, apagados con su motivo. En la anchura de móvil sigue `tsl:mobile` (sección 7, D)
+12. Foco al reorganizar: el widget con el foco se mantiene a la vista con `scrollIntoView({ block: 'nearest' })` tras cada paso (WCAG 2.4.11)
+13. Textos nuevos en `messages.board`: nombres del asa, del menú y sus entradas, el anuncio de posición, el de los que bajan y los motivos de apagado. Iconos `move` y `resize` en `dockIcons`
+14. Estilos: borde del widget y del asa pulsada que no dependan del color con colores forzados; sin transición con movimiento reducido; impresión, los widgets visibles uno tras otro (`prd.md`, Impresión)
+15. Atributos estables: `data-tsl="board"`, `widget`, `widget-handle`, `widget-menu`, `widget-resize` y `board-drop`
+16. Atajos: ninguno nuevo de serie. `grid.move` y `grid.resize` ya están en el mapa sin combinación; el modo mover va por el asa, siempre activa como las flechas de los separadores
+17. Ensayo: disposición «Board» con contador, vídeo, notas, terminal y el widget de terceros, y la opción en el selector
+18. Pruebas (`test/board.test.ts`, en los tres navegadores, con axe-core): pintado y nombres; modo mover con flechas y Mayús, anuncios, empuje, Escape que devuelve todo, un paso del historial; menú con sus apagados; disposición bloqueada; arrastre del asa y de la esquina con ratón y dedo; pestaña de fuera soltada en una celda; ocultar y volver a su celda; F6 por orden de lectura; derecha a izquierda; 320 px y texto al 200 %; colores forzados y movimiento reducido. Núcleo: destino `cell`, primer hueco, límites del tipo, `compact`, orden de lectura y vecinos, limpieza de celdas
+
+### Huecos cerrados al revisar contra el PRD
+
+Dos pasadas contra el PRD entero, la spec, la spec de la capa DOM y el lienzo, el 2026-12-14 (la segunda, pedida por mykl); aceptados por mykl con lo demás.
+
+1. Posición sin anuncio (`prd.md`, Principios, lector de pantalla): quien llega al widget no oye dónde está. El asa lleva `aria-description` con la posición y el tamaño («column 5, row 2, 4 by 1»), al día tras cada paso. Recomendación: así
+2. Preferencia «Resizing: live / on release» (`prd.md`, Preferencias; lienzo, Preferencias): vale también para la esquina del widget. En vivo, el widget cambia y los demás bajan mientras se arrastra; al soltar, solo se mueve el hueco de destino. Mover con el asa va siempre con el hueco de destino. Recomendación: así
+3. Panel que no se pudo crear o desconocido (`prd.md`, Modelo): dentro del widget, su panel de fallo con «reintentar» y «cerrar», y la marca de aviso en la cabecera del widget. El contenido se crea la primera vez que el widget se ve, y los avisos de visible u oculto llegan como en cualquier grupo. Recomendación: así
+4. Grupos (`prd.md`, Grupos): atenuar los grupos sin foco vale para los widgets; bloquear un widget no cambia nada, porque ya no admite más paneles, y no sale en su menú. Recomendación: así
+5. Dedo (`prd.md`, Principios; `spec-dom.md`, 6): en la cabecera, la pulsación larga abre el menú y el arrastre empieza al moverse tras estar quieto el tiempo fijado en la prueba 15, como en las pestañas. El asa arrastra sin esperar, porque no tiene menú propio. Recomendación: así; el Xiaomi lo confirma con lo de la ronda 4
+6. Un panel anfitrión de un dock anidado puede ser widget: F6 entra en sus grupos tras el widget (`prd.md`, Modelo). Recomendación: así, construido en la ronda 6
+7. Orden del DOM (WCAG 1.3.2 y 2.4.3): con `grid-row` y `grid-column` el orden visual puede no ser el del DOM, y el lector y Tab seguirían el de `children`. Los widgets se colocan en el DOM en orden de lectura (punto 5), movidos con `moveBefore()` como cualquier nodo (`spec-dom.md`, 2). Sin `moveBefore()` (Safari), mover un widget que cambia de orden recarga sus iframes, como ya pasa al mover paneles; el panel recibe el aviso. Recomendación: así
+8. Volver de una flotante o de una ventana aparte (`spec.md`, 4: acoplar de vuelta a su sitio de origen): el sitio de origen de un widget es su celda en el tablero. «Dock» lo devuelve a esa celda, y lo que se solape baja; si el tablero ya no existe, adonde van los paneles nuevos. Lo mismo al salir de un borde con «Move…» y volver. Recomendación: así
+9. Arrastrar un widget fuera del tablero (`prd.md`, Arrastre, mover un grupo entero): dentro del tablero, el hueco de celda; al salir de él, los destinos de siempre (franjas de los bordes, flotar), con la copia que sigue al puntero (nombre del widget, con borde). Corrige el punto 10, que lo dejaba solo en «Move…». Recomendación: así
+10. Copia al arrastrar (`prd.md`, Arrastre): dentro del tablero, el widget se queda en su sitio hasta soltar, el hueco marca adónde va y una copia con su nombre y borde sigue al puntero, como al mover un grupo. Recomendación: así
+11. Sobre un widget no hay brújula (`spec-dom.md`, 6): no admite pestañas ni división; sobre el tablero, solo el hueco de celda. Recomendación: así
+12. Traer algo de fuera (`prd.md`, Arrastre): soltar un archivo o un elemento de la app sobre el tablero abre el panel en esa celda; «Open in…» (`openIn`) ofrece «To the board», que va al primer hueco. Recomendación: así
+13. Volver a sacar un panel oculto (`prd.md`, Cerrar y ocultar, «vuelve desde un menú de paneles»): no hay «More» ni tira de pestañas. El menú de cada widget lleva «Open panel on the board…», con el buscador de paneles de siempre, que lo abre en su celda recordada o en el primer hueco; el estado vacío del tablero lleva la misma orden. Recomendación: así
+14. Cabecera del widget como la de una pestaña (`prd.md`, Pestañas):
+    - Decoraciones del panel (icono, modificado, aviso) en la cabecera y en su descripción accesible
+    - Nombre largo recortado con puntos suspensivos según la dirección del texto, y entero en el nombre accesible y el tooltip
+    - F2 sobre el asa o el nombre renombra, si el panel lo permite
+    - Botón central del ratón sobre la cabecera: «Remove from board»
+    Recomendación: así
+15. Permisos por panel (`prd.md`, Modelo): «Remove from board» sale solo si el panel se puede cerrar u ocultar; un documento modificado espera la respuesta de la app sin que cambie nada (`spec-dom.md`, 9). Flotar, borde y ventana aparte en «Move…» según los permisos del tipo. Mover y cambiar el tamaño dentro del tablero no tienen permiso propio. Recomendación: así
+16. Foco al quitar y al abrir (`spec-dom.md`, 4): al quitar un widget, el foco va al asa del siguiente en orden de lectura, o del anterior; si no queda ninguno, al estado vacío. Al abrir un panel en el tablero, a su asa, a la vista. Recomendación: así
+17. Disposición bloqueada (`spec-dom.md`, Grupos): las entradas de mover siguen en el menú con `aria-disabled` y su motivo; pulsar el asa no entra en modo mover y anuncia que está bloqueada; arrastrar no empieza. Cambiar el tamaño tampoco (decisión al construir 1). Recomendación: así
+18. Un paso que no se puede dar (en el borde, en el límite del tipo, o cancelado por la app desde `beforeCommand`): no cambia nada y se anuncia por qué («Meters is at the left edge»). Recomendación: así
+19. Escape en modo mover con el tooltip del asa a la vista: el primer Escape quita el tooltip (WCAG 1.4.13), el segundo devuelve el widget. Deshacer la disposición en modo mover suelta antes el asa. Recomendación: así
+20. Atajos de pestaña sin pestañas (ir a la pestaña N, siguiente y anterior): dentro de un widget no hacen nada y se anuncia que no hay pestañas, como las órdenes que la presentación no permite (sección 2). Recomendación: así
+21. Lista de ayuda de atajos (lienzo, «Atajos»): grupo nuevo «Board» con el modo mover: asa, flechas, Mayús con flechas, Escape. Se pinta en el paso 5 con el editor; el texto va ya en el catálogo. Recomendación: así
+22. Guardado (`spec.md`, 3): `rowHeight`, `compact` y las celdas son campos del documento; los nuevos son opcionales con valor de serie, así que el formato sigue en su versión y el documento de referencia del formato los incluye. Recomendación: así
+23. Celdas que no encajan al cargar, importar o guardar en parte (`prd.md`, Guardado; Disposiciones): fuera de las columnas, se recortan; solapadas, las de después bajan. Lo hace la limpieza, y una disposición de fábrica con celdas solapadas falla en `checkLayout`. Restaurar solo algunos paneles los pone en su celda, empujando lo que haya. Recomendación: así
+24. Panel desconocido (`prd.md`, Disposiciones): se conserva en su celda con su panel de desconocido y «Remove», como en un grupo. Recomendación: así
+25. Durante un arrastre del tablero, los paneles sin eventos de puntero, para que un iframe no se quede el arrastre; asa y cabecera con `touch-action: none` y `user-select: none` (`spec-dom.md`, 6). Recomendación: así
+26. Movimiento reducido (`spec-dom.md`, 8): sin transición ni en el widget ni en el hueco de destino ni en la vuelta de Escape. Recomendación: así
+
+### Huecos abiertos
+
+1. Rejilla (`prd.md`, Contenedores): el nodo `grid` dice «o una rejilla en mosaico, con las celdas puestas por la presentación», pero ninguna ronda la tiene y su patrón está sin investigar (`state.md`, Aparte; `investigacion.md`: «división anidada en dos ejes»). Recomendación: investigarla (egui_tiles y la APG) y diseñarla como ronda propia tras esta, antes de los anidados; si sale que es una división en dos ejes, se queda en el árbol libre sin nodo propio
+
+### Archivos
+
+- Núcleo (`packages/core`):
+  - `presentation.ts`: `boardPresentation`
+  - `queries/targets.ts`: destino `cell` y primer hueco; `commands/ops.ts`: `attach` a una celda, destino de serie en un tablero
+  - `commands/window.ts`: límites del tipo y `compact` en `grid.move` y `grid.resize`; `commands/types.ts`: `grid.move` rechazado con la disposición bloqueada
+  - `model/types.ts`: `rowHeight` y `compact` en el nodo `grid`; `board` en el tamaño del tipo (`registry.ts`)
+  - `cleanup.ts` y `model/nodes.ts`: celdas al quitar un hijo; el `grid` raíz de un tablero no se quita
+  - `queries/view.ts`: orden de lectura y vecinos por celdas
+  - `model/build.ts`: `build.board`
+  - `test/board.test.ts`
+- Capa DOM (`packages/dom`):
+  - `views/board.ts`: tablero, widget, asa, modo mover, menú, arrastre y esquina
+  - `render/tree.ts` y `view.ts`: el renderizador `board` y su parada en F6
+  - `drag/move.ts`: hueco de celda al arrastrar una pestaña de fuera
+  - `views/menus.ts`: «To the board» en «Move…»
+  - Textos en `messages.ts`; iconos en `mount.ts`; estilos en `styles.css`
+  - `test/board.test.ts` y el tablero en `test/media/media.test.ts`
+- Ensayo: disposición «Board»
+- Docs: `spec.md`, 1 y 4; `spec-dom.md`, sección nueva «Tablero»; nota del lienzo (punto A)
+
+### Construido
+
+Quinta ronda del paso 4, construida el 2026-12-15.
+
+- Núcleo (`packages/core`):
+  - `model/board.ts`, nuevo: `DEFAULT_ROW_HEIGHT`, `boardSize`, `overlaps`, `readingIndices`, `clampCell`, `settle` (el que se pide primero, los demás en orden de lectura bajan o, con `compact`, suben), `settled`, `settleGrids`, `firstFree` y `hiddenWidgets`
+  - `boardPresentation` (`presentation.ts`, `dock.ts`); `board` en el tipo (`BoardHints`, `registry.ts`); `rowHeight` y `compact` en el nodo `grid` y origen `{ kind: 'cell' }` de una flotante (`model/types.ts`)
+  - Destino `{ kind: 'cell', grid, cell? }` en `queries/targets.ts` y `attach` (`commands/ops.ts`), destino de serie de un tablero en `defaultTarget`; `boardHintsOf` para el tamaño del tipo al llegar
+  - `grid.move` y `grid.resize` con los límites del tipo (`widgetSize`) y rechazos `edge` y `limit` (`commands/window.ts`); órdenes de pestaña rechazadas en un widget con `reject('presentation', 'widget')` (`commands/apply.ts`)
+  - Limpieza: el `grid` raíz de un tablero se queda vacío; celdas recolocadas si se solapan (`cleanup.ts`); tableros recolocados al cargar, importar, restablecer y en las disposiciones de fábrica (`document/load.ts`, `commands/layout.ts`)
+  - Widget oculto con su celda guardada, sin ocupar sitio: nadie sube ni baja a ella solo, y el usuario sí puede poner otro encima; `panel.show` lo vuelve a poner primero y lo de encima baja (`commands/panel.ts`); `checks.ts` da por fallo las celdas fuera del tablero y las solapadas que no son de un widget oculto
+  - `readingOrder` y `neighbor` por celdas (`queries/view.ts`); `build.board` (`model/build.ts`); `dock.boardLimits(widget)`, nuevo (decisión al construir 8)
+  - 145 pruebas, con `test/board.test.ts` (17)
+- Capa DOM (`packages/dom`):
+  - `views/board.ts`, nuevo: rejilla CSS con guías, widgets en el DOM en orden de lectura, estrecho apilado con `ResizeObserver`, modo mover con flechas y Mayús, pasos con clave de unión y Escape que deshace la tanda, anuncios de posición y de los que bajan, `aria-description` del asa, arrastre del asa y de la cabecera con hueco de destino y copia, paso a los destinos de siempre al salir del tablero, esquina en vivo o al soltar, hueco de destino para lo que llega de fuera, foco al siguiente al quitar
+  - `views/group.ts`: modo widget (asa, nombre con decoraciones en la descripción, menú, esquina, `role="group"`, sin tira), F2, Mayús F10, clic derecho, botón central; `render/tree.ts`: caso `grid`
+  - `views/menus.ts`: `openWidget` con sus pasos apagados con motivo, «Open panel on the board…», «To the board» en «Move…»; `drag/move.ts`: hueco de celda; `drag/gesture.ts`: opción `noHold`
+  - `view.ts`: F6 por orden de lectura, anuncio «no tabs» de las órdenes de pestaña; `views/separate.ts`: deshacer suelta antes el asa
+  - Textos en `messages.board`; estilos con colores forzados, puntero grueso e impresión
+  - Pruebas nuevas por navegador: `test/board.test.ts` (17 y 1 táctil en Chromium) y 1 en `test/media/media.test.ts`, con axe-core. La batería entera: 606 en verde y 9 saltadas; en una pasada anterior, una de `separate.test.ts` agotó el tiempo (18,8 s) y pasó sola dos veces
+- Ensayo: disposición «Board» con contador, vídeo, widget, terminal y explorador, y la opción en el selector
+- Docs: `spec.md`, 1 y 4; `spec-dom.md`, «Tablero»; nota del lienzo de «Tablero» (punto A)
+- Sin hacer aquí: las pruebas del dedo en el Xiaomi con lo de la ronda 4 (hueco 5)
+
+### Decisiones al construir
+
+Aceptadas por mykl el 2026-12-15, todas con su recomendación.
+
+1. Bloqueada, el tablero tampoco cambia el tamaño: `grid.resize` ya se rechazaba con la disposición bloqueada, como `size.*`, y los separadores tampoco cambian con ella, así que el punto B y el hueco 17 partían de un dato mal leído. Wider, Narrower, Taller y Shorter salen apagados con el motivo de bloqueo. Recomendación: así, y corregir B y el hueco 17
+2. Salir de un borde y volver (hueco 8, segunda frase): los bordes no guardan origen, así que un widget que pasó a un borde vuelve con «Move…» al primer hueco, no a su celda. Recomendación: así ahora; el origen de los bordes, si se quiere, es un cambio de todas las presentaciones
+3. Las órdenes que rechaza un widget (decisión 1) se rechazan solo para un grupo dentro de un `grid`: un panel del tablero que flota recupera sus pestañas, su cabecera y sus grupos. Recomendación: así
+4. Una disposición de fábrica con celdas solapadas: `checkLayout` sobre `buildLayout` lo da como fallo, para las pruebas de la app, pero el dock la recoloca al cargarla en lugar de negarse (hueco 23). Recomendación: así
+5. `boardPresentation` con flotantes, bordes y ventanas aparte encendidos. Recomendación: así
+6. Asa con la opción nueva `noHold` del gesto: con el dedo arrastra pasado el umbral, sin la espera (hueco 5); la esquina, con `immediate`, como los separadores. Recomendación: así
+7. Atributos (decisión 15): el widget sigue siendo `.tsl-group` con `data-tsl-widget`, y su botón de menú sigue con `data-tsl="group-menu"`; son nuevos `board`, `board-drop`, `widget-handle` y `widget-resize`. Así valen los selectores de grupo que ya use la app. Recomendación: así
+8. `dock.boardLimits(widget)`, nuevo en la API pública del núcleo: la capa DOM lo usa para apagar Wider y Narrower en el límite del tipo. Recomendación: así
+9. Filas con `align-content: start`: sin ella, la rejilla estiraba las filas para llenar el tablero (288 px en vez de 80 en la batería) y el sitio bajo el último widget no existía para soltar. Recomendación: así
+10. Los pasos del menú del widget lo dejan abierto, para dar varios seguidos con el mismo anuncio por paso. Recomendación: así
+11. Arrastre del asa o de la cabecera: pasados 24 px fuera del tablero toma los destinos de siempre (hueco 9) y ya no vuelve al hueco de celda en ese arrastre. Recomendación: así
+12. Estrecho (decisión 11): pulsar el asa o empezar a arrastrar se niega con el motivo general de la presentación; los pasos del menú salen apagados con ese mismo motivo. Recomendación: así; un texto propio («Board too narrow to move widgets») si mykl lo prefiere
+13. Escape con el tooltip del asa a la vista: como dice el hueco 19, el primero quita el tooltip y el segundo devuelve el widget. Recomendación: así
+14. Estado vacío del tablero (hueco 13): es el del dock, que ya sale cuando la raíz no tiene nada a la vista y lleva la orden de abrir paneles, que van al primer hueco. Recomendación: así
+15. Pruebas no hechas del punto 18: la esquina con el dedo, 320 px (a esa anchura sale `tsl:mobile`, así que el apilado se prueba con 24 columnas a 700 px) y el texto al 200 %. Recomendación: la esquina con el dedo y el texto al 200 % en el Xiaomi con lo de la ronda 4

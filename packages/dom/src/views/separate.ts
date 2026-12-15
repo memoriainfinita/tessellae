@@ -348,6 +348,8 @@ export class SeparateWindows {
    */
   history(dir: 'undo' | 'redo'): { opened: boolean } {
     const v = this.v;
+    // Undo or redo with a board handle pressed: the handle goes first (`diseno-presentaciones.md`, 8, hueco 19).
+    v.board.release();
     const type = dir === 'undo' ? 'history.undo' : 'history.redo';
     const root = v.places.has('window') ? v.dock.historyWindow(dir) : null;
     if (!root) {

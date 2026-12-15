@@ -52,11 +52,13 @@ Paso 2 del TODO de `state.md`, a partir de `docs/prd.md`. Secciones: 1 modelo de
 
 - El panel oculto queda en el árbol, en su sitio, marcado, con su tamaño (mykl)
 - Un grupo con solo paneles ocultos sigue en el árbol y no se pinta (mykl)
+- Un widget oculto del tablero guarda su celda sin ocupar sitio; al volver, lo que esté en ella baja (`diseno-presentaciones.md`, 8, 6)
 
 ### Vecinos y orden de lectura
 
 - Calculados desde el modelo, sin medir el DOM (`prd.md`, Modelo)
 - Saltan lo oculto (mykl)
+- En un tablero, el orden va por filas y, en cada fila, del inicio al fin; el vecino es el widget más cercano en esa dirección que se solapa en el otro eje (`diseno-presentaciones.md`, 8, 5)
 
 ### Docks anidados
 
@@ -83,6 +85,7 @@ Siempre, en cualquier presentación (mykl):
 - Tipos de contenedor admitidos, cómo se anidan, reglas de limpieza, órdenes y destinos permitidos (mykl)
 - El renderizador va a la spec de la capa DOM (`spec-dom.md`), después del lienzo (mykl)
 - Zonas: cada esquina es de una de sus dos zonas vecinas, a elección de la app, como `QMainWindow::setCorner` de Qt; «inferior a todo lo ancho» y «laterales a toda la altura» son dos combinaciones (mykl, 2026-12-11)
+- Tablero: un `grid` raíz con `columns`, `rowHeight` (80 px de serie) y `compact`, y un grupo de un panel por celda; lo que se solapa baja en orden de lectura y, con `compact`, sube mientras haya hueco; el `grid` raíz se queda aunque se vacíe; tamaño del widget en el tipo (`board`), 4 × 2 de serie (`diseno-presentaciones.md`, 8, 1 a 4 y C)
 
 ### Fuera de esta sección
 
@@ -242,6 +245,7 @@ Versión más nueva que la conocida, migración que lanza un error o comprobacio
 - Una función pura `destinos(estado, qué se mueve)` (mykl)
 - Combina la presentación, los datos del tipo, `canMove` y los bloqueos (mykl; sección 2)
 - La usan el menú de mover, el arrastre por teclado y la brújula; el arrastre con puntero solo acepta lo que devuelve (mykl; `prd.md`, Modelo; Arrastre)
+- Destino `cell` en un tablero: la celda dada o el primer hueco donde quepa el tamaño del tipo; es el de serie de los paneles nuevos en un tablero (`diseno-presentaciones.md`, 8, 2)
 
 ### Interceptar
 
@@ -300,4 +304,4 @@ Sale de `prd.md`, Funciones; (R), recomendado y aceptado por mykl sin estar en e
 - Disposición: cambiar, guardar como propia, restablecer, bloquear y desbloquear, exportar, importar, renombrar propia (R), quitar propia (R)
 - Historial: deshacer, rehacer
 - Navegación (mykl, 2026-12-12; `diseno-nucleo.md`, 3): grupo siguiente y anterior (F6, siempre activas), ir a la pestaña N, pestaña siguiente y anterior; entrar en un grupo, que la capa DOM da cuando el foco llega a él (mykl, 2026-12-12; `diseno-nucleo.md`, 5)
-- Tablero y rejilla (mykl, 2026-12-12; `diseno-nucleo.md`, 3): mover y cambiar el tamaño de un widget
+- Tablero y rejilla (mykl, 2026-12-12; `diseno-nucleo.md`, 3): mover y cambiar el tamaño de un widget, una celda por paso, dentro de los límites del tipo; con la disposición bloqueada no se dan (mykl, 2026-12-15; `diseno-presentaciones.md`, 8, decisiones al construir 1)

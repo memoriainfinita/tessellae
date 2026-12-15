@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import type { Env } from '../env.ts';
 import { ancestors, groupOf, mainRoot, panelNode, rootOf, rootsOf, tabGroups } from '../model/nodes.ts';
-import type { Axis, DockState, EdgeSide, Id, Layout, PanelNode, Rect, Side, TabsNode } from '../model/types.ts';
+import type { Axis, Cell, DockState, EdgeSide, Id, Layout, PanelNode, Rect, Side, TabsNode } from '../model/types.ts';
 import { admits, type PresentationRules } from '../presentation.ts';
 import { allows, tagsShare, type PanelType, type Where } from '../registry.ts';
 
@@ -15,7 +15,9 @@ export type Target =
   | { readonly kind: 'window' }
   | { readonly kind: 'root'; readonly root: Id }
   /** A new mobile sheet (`diseno-presentaciones.md`, 7, A). */
-  | { readonly kind: 'sheet' };
+  | { readonly kind: 'sheet' }
+  /** A new widget on a board, at `cell` or in the first spot it fits (`diseno-presentaciones.md`, 8, 2). */
+  | { readonly kind: 'cell'; readonly grid: Id; readonly cell?: Cell };
 
 /** What is being moved: one panel instance or a whole tab group. */
 export type Movable = { readonly instance: Id } | { readonly group: Id };
@@ -83,6 +85,8 @@ function landing(layout: Layout, t: Target): { root: Id | undefined; place: Wher
       return landingOfNode(layout, t.node);
     case 'root':
       return landingOfNode(layout, t.root);
+    case 'cell':
+      return landingOfNode(layout, t.grid);
   }
 }
 
@@ -100,7 +104,7 @@ function wheres(layout: Layout, t: Target): Where[] {
   const out: Where[] = [];
   const l = landing(layout, t);
   if (l.place !== 'main') out.push(l.place);
-  const nodeId = t.kind === 'group' ? t.group : t.kind === 'beside' ? t.node : t.kind === 'root' ? t.root : undefined;
+  const nodeId = t.kind === 'group' ? t.group : t.kind === 'beside' ? t.node : t.kind === 'root' ? t.root : t.kind === 'cell' ? t.grid : undefined;
   const zoneGroup = t.kind === 'zone' ? tabGroups(layout).find((x) => x.zone === t.zone) : undefined;
   const g = nodeId ? layout.nodes[nodeId] : zoneGroup;
   out.push('tabs');
@@ -214,6 +218,16 @@ export function checkTarget(
       if (r?.kind !== 'root' || r.children.length > 0) return false;
       break;
     }
+    case 'cell': {
+      const g = layout.nodes[t.grid];
+      if (g?.kind !== 'grid' || !admits(presentationOfRoot(layout, env, rootOf(layout, t.grid)), 'grid', 'tabs')) return false;
+      // A widget of this board moves with `grid.move`, not as a new widget.
+      if (sourceGroup !== undefined && g.children.includes(sourceGroup)) {
+        const own = layout.nodes[sourceGroup];
+        if ('group' in what || (own?.kind === 'tabs' && own.children.length <= 1)) return false;
+      }
+      break;
+    }
     default:
       break;
   }
@@ -308,6 +322,8 @@ export function targets(state: DockState, env: Env, what: Placeable): Target[] {
       for (const axis of AXES) for (const side of SIDES) out.push({ kind: 'beside', node: top, axis, side });
     }
   }
+  // Each board, as a new widget in its first free spot (`diseno-presentaciones.md`, 8, 2).
+  for (const n of Object.values(layout.nodes)) if (n.kind === 'grid') out.push({ kind: 'cell', grid: n.id });
   out.push({ kind: 'float' });
   for (const side of EDGE_SIDES) out.push({ kind: 'edge', side });
   out.push({ kind: 'window' });

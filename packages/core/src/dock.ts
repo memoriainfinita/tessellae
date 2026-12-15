@@ -14,9 +14,11 @@ import type { FactoryLayout } from './model/build.ts';
 import { mainRoot, rootsOf } from './model/nodes.ts';
 import { mobileFactory } from './model/mobile.ts';
 import { windowsToFloating } from './model/windows.ts';
+import { widgetSize } from './commands/window.ts';
+import type { BoardSize } from './model/board.ts';
 import type { Axis, DockDocument, DockState, Id, Instance, Layout, Prefs, Side } from './model/types.ts';
 import { LIBRARY_PREFS } from './prefs.ts';
-import { fixedPresentation, freePresentation, mobilePresentation, zonesPresentation, type PresentationRules } from './presentation.ts';
+import { boardPresentation, fixedPresentation, freePresentation, mobilePresentation, zonesPresentation, type PresentationRules } from './presentation.ts';
 import { activeLayout, checkTarget, targets, type Movable, type Placeable, type Target } from './queries/targets.ts';
 import { neighbor, readingOrder, visiblePanels, type OrderedGroup } from './queries/view.ts';
 import { migrateState, textOf, typeVersion, type PanelType } from './registry.ts';
@@ -128,6 +130,8 @@ export interface Dock {
   visiblePanels(): Id[];
   readingOrder(): OrderedGroup[];
   neighbor(group: Id, axis: Axis, side: Side): Id | null;
+  /** Size limits of a board widget, from its panel's type (`diseno-presentaciones.md`, 8, 3); null if not on a board. */
+  boardLimits(widget: Id): BoardSize | null;
   /** Px sizes of every split under a root of the active layout for a space; a query. */
   sizes(root: Id, space: Space): Map<Id, number[]>;
   /** The least space a node's visible panels ask for, in both axes (their types' `size.min`); a query. */
@@ -174,7 +178,7 @@ export function createDock(options: DockOptions): Dock {
     if (types.has(t.id)) throw new Error(`tessellae: type ${t.id} registered twice`);
     types.set(t.id, t);
   }
-  const presentations = new Map<string, PresentationRules>([freePresentation, fixedPresentation, zonesPresentation, mobilePresentation].map((p) => [p.id, p]));
+  const presentations = new Map<string, PresentationRules>([freePresentation, fixedPresentation, zonesPresentation, mobilePresentation, boardPresentation].map((p) => [p.id, p]));
   for (const p of options.presentations ?? []) presentations.set(p.id, p);
   const factories = new Map<Id, FactoryLayout>();
   for (const f of options.layouts) {
@@ -527,6 +531,12 @@ export function createDock(options: DockOptions): Dock {
     visiblePanels: () => visiblePanels(state, env),
     readingOrder: () => readingOrder(state, env),
     neighbor: (group, axis, side) => neighbor(state, env, group, axis, side),
+    boardLimits: (widget) => {
+      const l = activeLayout(state);
+      const n = l.nodes[widget];
+      const g = n?.parent ? l.nodes[n.parent] : undefined;
+      return g?.kind === 'grid' ? widgetSize(state, env, l, widget, g.columns) : null;
+    },
     sizes: (root, space) => resolveSizes(activeLayout(state), state.doc, env, root, space),
     minSpace: (node) => {
       const l = activeLayout(state);

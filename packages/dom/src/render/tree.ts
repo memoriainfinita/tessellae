@@ -143,6 +143,8 @@ function builtin(p: Pass, id: Id): HTMLElement {
       st.update(n as StackNode, l, s, coveredBy(l, coveringGroup(s), id), p.placed);
       return st.el;
     }
+    case 'grid':
+      return v.board.paint(p, n);
     default:
       // No built-in view: a named placeholder, so nothing is silently lost.
       return r.el(id, () => r.make('div', 'tsl-unsupported', id));

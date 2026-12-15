@@ -165,6 +165,7 @@ export class MoveDrag {
     this.edgeRoot = null;
     v.preview(null);
     v.dragging(false);
+    v.board.hideDrops();
   }
 
   /** The copy that follows the pointer: the tab, or the group with its name and tabs; marked with a border. */
@@ -309,6 +310,9 @@ export class MoveDrag {
     const strip = cell ? undefined : all.find((s) => s.strip && inRect(s.rect));
     let spot: Spot | null = cell ?? null;
     if (strip?.target.kind === 'group') spot = this.insertion(strip.target.group, strip.el as HTMLElement, x, y);
+    // Over a board: a new widget in the cell under the pointer (`diseno-presentaciones.md`, 8, 10).
+    if (!spot) spot = this.boardSpot(x, y);
+    else v.board.hideDrops();
     for (const s of all) s.cell?.toggleAttribute('data-on', s === spot);
     this.chosen = spot;
     if (!spot) {
@@ -322,6 +326,24 @@ export class MoveDrag {
     }
     this.showLine(null);
     v.preview(spot.side ? { el: spot.el, side: spot.side } : { el: spot.el });
+  }
+
+  /** A board under the pointer that takes a new widget: its cell there, shown as the drop spot. */
+  private boardSpot(x: number, y: number): Spot | null {
+    const v = this.v;
+    const what = this.what;
+    if (!what) return null;
+    for (const t of this.targets) {
+      if (t.kind !== 'cell') continue;
+      const board = v.board.el(t.grid);
+      if (!board || board.ownerDocument !== this.surf.doc) continue;
+      const cell = v.board.dropCell(t.grid, what, { clientX: x, clientY: y });
+      if (!cell) continue;
+      this.showLine(null);
+      return { rect: board.getBoundingClientRect(), target: { kind: 'cell', grid: t.grid, cell }, el: board, strip: true };
+    }
+    v.board.hideDrops();
+    return null;
   }
 
   /**

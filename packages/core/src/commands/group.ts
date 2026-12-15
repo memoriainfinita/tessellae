@@ -5,7 +5,7 @@ import type { DockState, Id, Layout, PanelNode, TabGroup, TabsNode } from '../mo
 import { activeLayout, checkTarget } from '../queries/targets.ts';
 import { isKnown } from '../queries/view.ts';
 import { lastOfZone } from '../cleanup.ts';
-import { attach, commit } from './ops.ts';
+import { attach, boardHintsOf, commit } from './ops.ts';
 import { reject, type Applied, type CommandOf, type Outcome } from './types.ts';
 
 function done(state: DockState, key: Applied['announce']['key'], params: Record<string, unknown>): Applied {
@@ -51,7 +51,7 @@ export function moveGroup(state: DockState, env: Env, c: CommandOf<'group.move'>
   if (!checkTarget(state, env, { group: c.group }, c.to)) return reject('invalid-target');
   const d = new Draft(layout);
   detachGroup(d, env, g);
-  const landed = attach(d, env, d.need(g.id) as TabsNode, c.to);
+  const landed = attach(d, env, d.need(g.id) as TabsNode, c.to, undefined, boardHintsOf(state, env, layout, { group: g.id }));
   const s = commit(state, env, d);
   const zone = c.to.kind === 'zone' ? c.to.zone : (s.doc.layouts[s.view.layout]?.nodes[landed] as TabsNode | undefined)?.zone;
   return done({ ...s, view: { ...s.view, activeGroup: landed } }, 'group.move', { group: landed, target: c.to.kind, ...(zone !== undefined ? { zone } : {}) });

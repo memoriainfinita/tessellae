@@ -12,6 +12,7 @@ import {
   mainRoot,
   MOBILE_LAYOUT,
   panelNode,
+  readingIndices,
   rootOf,
   rootsOf,
   textOf,
@@ -50,6 +51,7 @@ import { Floats } from './views/float.ts';
 import { Edges } from './views/edge.ts';
 import { MobileView } from './views/mobile.ts';
 import { Sheets } from './views/sheet.ts';
+import { Board } from './views/board.ts';
 import { SeparateWindows } from './views/separate.ts';
 
 /**
@@ -146,6 +148,7 @@ export class DockView implements ViewCtx {
   readonly floats: Floats;
   readonly edges: Edges;
   readonly sheets: Sheets;
+  readonly board: Board;
   readonly mobile: MobileView;
   readonly separate: SeparateWindows;
   /** The main window's surface. */
@@ -212,6 +215,7 @@ export class DockView implements ViewCtx {
     this.floats = new Floats(this);
     this.edges = new Edges(this);
     this.sheets = new Sheets(this);
+    this.board = new Board(this);
     this.mobile = new MobileView(this);
     this.windowDrag = new WindowDrag(this);
     this.mainAnnouncer = new Announcer(container);
@@ -404,7 +408,8 @@ export class DockView implements ViewCtx {
 
   act(c: Command, opts?: DispatchOptions): DispatchResult {
     const r = this.dock.dispatch(c, opts);
-    if (r.status === 'rejected' && r.reason !== 'no-change') this.announcer.say(this.messages.rejected(r.reason));
+    // A tab command on a board widget: it has no tabs (`diseno-presentaciones.md`, 8, hueco 20).
+    if (r.status === 'rejected' && r.reason !== 'no-change') this.announcer.say(r.detail === 'widget' ? this.messages.board.noTabs() : this.messages.rejected(r.reason));
     return r;
   }
 
@@ -480,9 +485,17 @@ export class DockView implements ViewCtx {
   closePanel(instance: Id, fromUser: boolean): void {
     const group = this.groupOfInstance(instance);
     const stack = this.stackOfInstance(instance);
+    // A board widget that goes: the next in reading order, or the one before (`diseno-presentaciones.md`, 8, hueco 16).
+    const nextWidgets = group ? this.board.neighbours(group) : [];
     const r = fromUser ? this.act({ type: 'panel.close', instance }) : this.dock.dispatch({ type: 'panel.close', instance });
     const after = (): void => {
       if (this.focusDockEmpty()) return;
+      const l = this.layout();
+      if (group && nextWidgets.length && !this.groups.get(group)?.visibleInstances().length) {
+        this.flush();
+        const next = nextWidgets.find((w) => l.nodes[w] && this.groups.get(w)?.visibleInstances().length);
+        if (next) return this.focusGroup(next);
+      }
       if (group && this.layout().nodes[group]) this.focusGroup(group);
       else if (stack && this.layout().nodes[stack.id]) this.focusNode(stack.id);
       else if (stack) this.focusFirst();
@@ -696,7 +709,9 @@ export class DockView implements ViewCtx {
         for (const instance of open.length ? open : first ? [first] : []) out.push({ stack: id, instance });
         return;
       }
-      if ('children' in n) for (const c of n.children) visit(c);
+      // A board in reading order (`diseno-presentaciones.md`, 8, 5).
+      if (n.kind === 'grid') for (const k of readingIndices(n.cells)) visit(n.children[k] as Id);
+      else if ('children' in n) for (const c of n.children) visit(c);
     };
     // F6 stays in the window it is pressed in; between windows, the system moves (`diseno-presentaciones.md`, 6, 5).
     if (surface.root !== null) {
@@ -1102,6 +1117,7 @@ export class DockView implements ViewCtx {
     this.floats.dispose();
     this.edges.dispose();
     this.sheets.dispose();
+    this.board.dispose();
     this.mobile.dispose();
     this.separate.dispose();
     this.hosts.dispose();

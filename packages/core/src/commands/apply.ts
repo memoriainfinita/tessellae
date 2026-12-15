@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import type { Env } from '../env.ts';
-import { mainRoot } from '../model/nodes.ts';
+import { groupOf, mainRoot } from '../model/nodes.ts';
 import type { DockState, Layout } from '../model/types.ts';
 import { activeLayout } from '../queries/targets.ts';
 import * as group from './group.ts';
@@ -82,6 +82,32 @@ export interface ApplyOptions {
   readonly gesture?: boolean;
 }
 
+/**
+ * Commands a board widget refuses: its header is fixed and it has no tabs
+ * (`diseno-presentaciones.md`, 8, 1 and hueco 20). Only for a group in a grid,
+ * so a floating window off a board keeps them.
+ */
+const WIDGET_REFUSED: ReadonlySet<CommandType> = new Set([
+  'group.header',
+  'group.singleTab',
+  'group.lock',
+  'group.tab',
+  'group.nextTab',
+  'group.prevTab',
+  'panel.pin',
+  'tabGroup.create',
+  'tabGroup.update',
+  'tabGroup.collapse',
+  'tabGroup.ungroup',
+]);
+
+function widgetRefuses(layout: Layout, c: Command): boolean {
+  if (!WIDGET_REFUSED.has(c.type)) return false;
+  const g = 'group' in c && typeof c.group === 'string' ? layout.nodes[c.group] : 'instance' in c && typeof c.instance === 'string' ? groupOf(layout, c.instance) : undefined;
+  const parent = g?.kind === 'tabs' && g.parent ? layout.nodes[g.parent] : undefined;
+  return parent?.kind === 'grid';
+}
+
 /** True if the presentation of the main root allows a command type. */
 export function presentationAllows(state: DockState, env: Env, type: CommandType): boolean {
   const main = mainRoot(activeLayout(state));
@@ -115,6 +141,7 @@ export function applyCommand(state: DockState, env: Env, c: Command, options: Ap
   if (before.locked && meta.layout && !meta.whenLocked && !screen) return reject('locked');
   if (meta.gesture && !options.gesture) return reject('gesture');
   if (!presentationAllows(state, env, c.type)) return reject('presentation');
+  if (widgetRefuses(before, c)) return reject('presentation', 'widget');
   const reducer = REDUCERS[c.type] as Reducer<typeof c.type>;
   const out = reducer(state, env, c as never);
   if (!out.ok || !meta.layout || UNTOUCHING.has(c.type) || screen) return out;

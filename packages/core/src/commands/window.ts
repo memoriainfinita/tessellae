@@ -7,8 +7,9 @@ import { readingOrder } from '../queries/view.ts';
 import { detachGroup } from './group.ts';
 import { floatingFromWindow, newWindowPlace, windowFromFloating } from '../model/windows.ts';
 import { allows } from '../registry.ts';
-import { attach, commit, edgeAxis, edgeRootOf, floatRect, openSheet, typeOfInstance } from './ops.ts';
+import { attach, boardHintsOf, commit, edgeAxis, edgeRootOf, floatRect, openSheet, typeOfInstance } from './ops.ts';
 import { constraintOf } from '../sizing.ts';
+import { boardSize, hiddenWidgets, settle, type BoardSize } from '../model/board.ts';
 import { reject, type Applied, type CommandOf, type Outcome } from './types.ts';
 
 function done(state: DockState, key: Applied['announce']['key'], params: Record<string, unknown>): Applied {
@@ -36,6 +37,7 @@ function moveTo(state: DockState, env: Env, what: Movable, t: Target, key: Appli
   const d = new Draft(layout);
   let node: PanelNode | TabsNode;
   let insert: import("../registry.ts").InsertSizing | undefined;
+  const board = boardHintsOf(state, env, layout, what);
   if ('instance' in what) {
     const p = panelNode(layout, what.instance);
     if (!p) return reject('missing');
@@ -51,7 +53,7 @@ function moveTo(state: DockState, env: Env, what: Movable, t: Target, key: Appli
     detachGroup(d, env, g);
     node = d.need(g.id) as TabsNode;
   }
-  const group = attach(d, env, node, t, insert);
+  const group = attach(d, env, node, t, insert, board);
   const s = commit(state, env, d);
   return done({ ...s, view: { ...s.view, activeGroup: group } }, key, { group, target: t.kind });
 }
@@ -78,6 +80,7 @@ function originOf(layout: Layout, what: Movable): FloatOrigin | undefined {
     if (next !== undefined) return { kind: 'beside', node: next, axis: parent.axis, side: 'start' };
     if (prev !== undefined) return { kind: 'beside', node: prev, axis: parent.axis, side: 'end' };
   }
+  if (parent?.kind === 'grid') return { kind: 'cell', grid: parent.id, cell: parent.cells[parent.children.indexOf(g.id)] as Cell };
   if (parent?.kind === 'root') return { kind: 'root', root: parent.id };
   return undefined;
 }
@@ -171,7 +174,7 @@ export function dockBack(state: DockState, env: Env, c: CommandOf<'window.dock'>
     const l = activeLayout(s);
     const d = new Draft(l);
     d.detach(g.id);
-    const at = attach(d, env, d.need(g.id) as TabsNode, t);
+    const at = attach(d, env, d.need(g.id) as TabsNode, t, undefined, boardHintsOf(s, env, l, { group: g.id }));
     s = commit(s, env, d);
     landed ??= at;
     kind ??= t.kind;
@@ -353,39 +356,27 @@ export function sheetHeight(state: DockState, env: Env, c: CommandOf<'sheet.heig
   return done(commit(state, env, d), 'sheet.height', { value: c.height, ...(group !== undefined ? { group } : {}) });
 }
 
-function overlaps(a: Cell, b: Cell): boolean {
-  return a.col < b.col + b.cols && b.col < a.col + a.cols && a.row < b.row + b.rows && b.row < a.row + a.rows;
-}
-
-/** Put one cell in place and push overlapping cells down, like a board with gravity off. */
-function placeCell(grid: GridNode, index: number, cell: Cell): Cell[] {
-  const cells = [...grid.cells];
-  cells[index] = cell;
-  const settled = new Set([index]);
-  let guard = 0;
-  let moved = true;
-  while (moved && guard++ < 1000) {
-    moved = false;
-    for (let i = 0; i < cells.length; i++) {
-      if (settled.has(i)) continue;
-      for (const j of settled) {
-        const a = cells[i] as Cell;
-        const b = cells[j] as Cell;
-        if (overlaps(a, b)) {
-          cells[i] = { ...a, row: b.row + b.rows };
-          moved = true;
-        }
-      }
-      settled.add(i);
-    }
-  }
-  return cells;
-}
-
 function gridSlot(layout: Layout, node: Id): { grid: GridNode; index: number } | undefined {
   const n = layout.nodes[node];
   const g = n?.parent ? layout.nodes[n.parent] : undefined;
   return g?.kind === 'grid' ? { grid: g, index: g.children.indexOf(node) } : undefined;
+}
+
+/** Size limits of a widget: those of the type of its panel (`diseno-presentaciones.md`, 8, 3). */
+export function widgetSize(state: DockState, env: Env, layout: Layout, widget: Id, columns: number): BoardSize {
+  const g = layout.nodes[widget];
+  const first = g?.kind === 'tabs' ? layout.nodes[g.children[0] ?? ''] : undefined;
+  const type = first?.kind === 'panel' ? typeOfInstance(state, env, first.instance) : undefined;
+  return boardSize(type?.board, columns);
+}
+
+/** Put one widget's cell where asked; what it overlaps goes down (mykl, 2026-12-12). */
+function placed(state: DockState, env: Env, layout: Layout, slot: { grid: GridNode; index: number }, cell: Cell): DockState {
+  const cells = [...slot.grid.cells];
+  cells[slot.index] = cell;
+  const d = new Draft(layout);
+  d.set({ ...slot.grid, cells: settle({ ...slot.grid, cells }, slot.index, hiddenWidgets(slot.grid, (k) => layout.nodes[k])) });
+  return commit(state, env, d);
 }
 
 export function gridMove(state: DockState, env: Env, c: CommandOf<'grid.move'>): Outcome {
@@ -395,10 +386,10 @@ export function gridMove(state: DockState, env: Env, c: CommandOf<'grid.move'>):
   const cur = slot.grid.cells[slot.index] as Cell;
   const col = Math.max(0, Math.min(Math.round(c.col), slot.grid.columns - cur.cols));
   const row = Math.max(0, Math.round(c.row));
-  if (col === cur.col && row === cur.row) return reject('no-change');
-  const d = new Draft(layout);
-  d.set({ ...slot.grid, cells: placeCell(slot.grid, slot.index, { ...cur, col, row }) });
-  return done(commit(state, env, d), 'grid.move', { group: c.node, value: `${col},${row}` });
+  // `edge`: it is already against the board's edge on that side (`diseno-presentaciones.md`, 8, hueco 18).
+  if (col === cur.col && row === cur.row) return reject('no-change', 'edge');
+  const s = placed(state, env, layout, slot, { ...cur, col, row });
+  return done(s, 'grid.move', { group: c.node, value: `${col},${row}` });
 }
 
 export function gridResize(state: DockState, env: Env, c: CommandOf<'grid.resize'>): Outcome {
@@ -406,12 +397,13 @@ export function gridResize(state: DockState, env: Env, c: CommandOf<'grid.resize
   const slot = gridSlot(layout, c.node);
   if (!slot) return reject('missing');
   const cur = slot.grid.cells[slot.index] as Cell;
-  const cols = Math.max(1, Math.min(Math.round(c.cols), slot.grid.columns - cur.col));
-  const rows = Math.max(1, Math.round(c.rows));
-  if (cols === cur.cols && rows === cur.rows) return reject('no-change');
-  const d = new Draft(layout);
-  d.set({ ...slot.grid, cells: placeCell(slot.grid, slot.index, { ...cur, cols, rows }) });
-  return done(commit(state, env, d), 'grid.resize', { group: c.node, value: `${cols}x${rows}` });
+  const lim = widgetSize(state, env, layout, c.node, slot.grid.columns);
+  const cols = Math.max(lim.minCols, Math.min(Math.round(c.cols), lim.maxCols, slot.grid.columns - cur.col));
+  const rows = Math.max(lim.minRows, Math.min(Math.round(c.rows), lim.maxRows));
+  // `limit`: the type's limit or the board's edge (`diseno-presentaciones.md`, 8, hueco 18).
+  if (cols === cur.cols && rows === cur.rows) return reject('no-change', 'limit');
+  const s = placed(state, env, layout, slot, { ...cur, cols, rows });
+  return done(s, 'grid.resize', { group: c.node, value: `${cols}x${rows}` });
 }
 
 

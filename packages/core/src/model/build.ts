@@ -38,6 +38,8 @@ export type BuildNode =
   | {
       readonly grid: readonly (readonly [cell: Cell, node: BuildNode])[];
       readonly columns: number;
+      readonly rowHeight?: number;
+      readonly compact?: boolean;
     }
   | { readonly sheet: BuildNode; readonly height?: SheetHeight };
 
@@ -71,6 +73,13 @@ export const build = {
   stack: (panels: readonly PanelRef[], expanded?: readonly boolean[]): BuildNode =>
     expanded ? { stack: panels, expanded } : { stack: panels },
   grid: (columns: number, ...cells: (readonly [Cell, BuildNode])[]): BuildNode => ({ grid: cells, columns }),
+  /** A board: widgets in cells, one panel each (`diseno-presentaciones.md`, 8, 4). 12 columns when omitted. */
+  board: (options: { readonly columns?: number; readonly rowHeight?: number; readonly compact?: boolean }, ...widgets: (readonly [Cell, PanelRef])[]): BuildNode => ({
+    grid: widgets.map(([cell, ref]) => [cell, { tabs: [ref] }] as const),
+    columns: options.columns ?? 12,
+    ...(options.rowHeight !== undefined ? { rowHeight: options.rowHeight } : {}),
+    ...(options.compact !== undefined ? { compact: options.compact } : {}),
+  }),
   sheet: (node: BuildNode, height?: SheetHeight): BuildNode => (height ? { sheet: node, height } : { sheet: node }),
   /** Side zones around the documents zone, by corners (`diseno-presentaciones.md`, 2). */
   zones: (options: ZonesOptions): BuildNode => zones(options),
@@ -156,7 +165,16 @@ export function buildLayout(def: FactoryLayout): Built {
     if ('grid' in b) {
       const id = `x:${path}`;
       const children = b.grid.map(([, c], i) => node(c, id, `${path}.${i}`));
-      add({ kind: 'grid', id, parent, children, columns: b.columns, cells: b.grid.map(([cell]) => cell) });
+      add({
+        kind: 'grid',
+        id,
+        parent,
+        children,
+        columns: b.columns,
+        cells: b.grid.map(([cell]) => cell),
+        ...(b.rowHeight !== undefined ? { rowHeight: b.rowHeight } : {}),
+        ...(b.compact !== undefined ? { compact: b.compact } : {}),
+      });
       return id;
     }
     const id = `h:${path}`;

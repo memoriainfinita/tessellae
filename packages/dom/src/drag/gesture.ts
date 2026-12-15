@@ -26,6 +26,8 @@ export interface GestureOptions {
   readonly immediate?: boolean;
   /** Elements inside that never start a drag (a close button, an input). */
   readonly ignore?: string;
+  /** Touch starts after the slop, without the hold: a handle that only drags (`diseno-presentaciones.md`, 8, hueco 5). */
+  readonly noHold?: boolean;
 }
 
 export function gesture(el: HTMLElement, h: DragHandlers, opts: GestureOptions = {}): () => void {
@@ -111,7 +113,7 @@ export function gesture(el: HTMLElement, h: DragHandlers, opts: GestureOptions =
       return;
     }
     const dist = Math.hypot(e.clientX - a.x, e.clientY - a.y);
-    if (a.type === 'touch') {
+    if (a.type === 'touch' && !opts.noHold) {
       const held = e.timeStamp - a.t >= TOUCH_HOLD;
       if (!held || a.panning) {
         if (dist >= TOUCH_SLOP || a.panning) {
@@ -119,7 +121,7 @@ export function gesture(el: HTMLElement, h: DragHandlers, opts: GestureOptions =
           h.pan?.(e.clientX - a.lastX, e.clientY - a.lastY);
         }
       } else if (dist >= TOUCH_SLOP) begin(e);
-    } else if (dist >= MOUSE_SLOP) begin(e);
+    } else if (dist >= (a.type === 'touch' ? TOUCH_SLOP : MOUSE_SLOP)) begin(e);
     a.lastX = e.clientX;
     a.lastY = e.clientY;
   };

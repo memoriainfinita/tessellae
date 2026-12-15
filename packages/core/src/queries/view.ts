@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import type { Env } from '../env.ts';
 import { childrenOf, levelOf, panelNode, rootOf, rootsOf } from '../model/nodes.ts';
-import type { Axis, DockState, Id, Layout, LayoutNode, RootNode, Side, TabsNode } from '../model/types.ts';
+import type { Axis, DockState, GridNode, Id, Layout, LayoutNode, RootNode, Side, TabsNode } from '../model/types.ts';
 import { activeLayout } from './targets.ts';
+import { readingIndices } from '../model/board.ts';
 
 /** True if an instance's type is registered and its state migrated. */
 export function isKnown(state: DockState, env: Env, instance: Id): boolean {
@@ -162,7 +163,9 @@ export function readingOrder(state: DockState, env: Env): OrderedGroup[] {
       }
       return;
     }
-    for (const c of childrenOf(n)) visit(c);
+    // A board in reading order: by row, then from start to end (`diseno-presentaciones.md`, 8, 5).
+    if (n.kind === 'grid') for (const k of readingIndices(n.cells)) visit(n.children[k] as Id);
+    else for (const c of childrenOf(n)) visit(c);
   };
 
   const outer = roots.filter((r) => r.place.type !== 'nested');
@@ -192,6 +195,10 @@ export function neighbor(state: DockState, env: Env, group: Id, axis: Axis, side
   while (cur && cur.parent !== null && guard++ < 1000) {
     const parent: LayoutNode | undefined = layout.nodes[cur.parent];
     if (!parent) return null;
+    if (parent.kind === 'grid') {
+      const near = gridNeighbor(state, env, layout, parent, cur.id, axis, side);
+      if (near) return descend(state, env, layout, near, axis, side);
+    }
     if (parent.kind === 'split' && parent.axis === axis) {
       const i = parent.children.indexOf(cur.id);
       const step = side === 'end' ? 1 : -1;
@@ -203,6 +210,31 @@ export function neighbor(state: DockState, env: Env, group: Id, axis: Axis, side
     cur = parent;
   }
   return null;
+}
+
+/**
+ * On a board, by the cells: the closest shown widget on that side that
+ * overlaps it on the other axis; ties go to the one nearest the start
+ * (`diseno-presentaciones.md`, 8, 5).
+ */
+function gridNeighbor(state: DockState, env: Env, layout: Layout, grid: GridNode, from: Id, axis: Axis, side: Side): Id | undefined {
+  const i = grid.children.indexOf(from);
+  const a = grid.cells[i];
+  if (!a) return undefined;
+  let best: { id: Id; gap: number; off: number } | undefined;
+  grid.children.forEach((id, k) => {
+    const b = grid.cells[k];
+    if (k === i || !b || !hasShown(state, env, layout, id)) return;
+    const inline = axis === 'inline';
+    const [aStart, aLen, bStart, bLen] = inline ? [a.col, a.cols, b.col, b.cols] : [a.row, a.rows, b.row, b.rows];
+    const [aCross, aCrossLen, bCross, bCrossLen] = inline ? [a.row, a.rows, b.row, b.rows] : [a.col, a.cols, b.col, b.cols];
+    if (!(aCross < bCross + bCrossLen && bCross < aCross + aCrossLen)) return;
+    const gap = side === 'end' ? bStart - (aStart + aLen) : aStart - (bStart + bLen);
+    if (gap < 0) return;
+    const off = bCross;
+    if (!best || gap < best.gap || (gap === best.gap && off < best.off)) best = { id, gap, off };
+  });
+  return best?.id;
 }
 
 function descend(state: DockState, env: Env, layout: Layout, id: Id, axis: Axis, side: Side): Id | null {

@@ -33,6 +33,16 @@ export type InsertSizing = 'distribute' | 'take' | 'auto' | 'hidden';
  * Panel type descriptor, core part. The DOM layer extends it with `create`;
  * the core stores the whole object and never reads what it does not know.
  */
+/** Widget size on a board, in cells. Defaults: 4 × 2, at least 1 × 1, at most the board's width. */
+export interface BoardHints {
+  readonly cols?: number;
+  readonly rows?: number;
+  readonly minCols?: number;
+  readonly minRows?: number;
+  readonly maxCols?: number;
+  readonly maxRows?: number;
+}
+
 export interface PanelType {
   readonly id: Id;
   /** Default name of its instances. */
@@ -65,6 +75,8 @@ export interface PanelType {
     readonly float?: boolean;
   };
   readonly size?: SizeHints;
+  /** Size of its widget on a board, in grid cells (`diseno-presentaciones.md`, 8, 3). */
+  readonly board?: BoardHints;
   readonly insert?: InsertSizing;
   /** Optional pure check to restrict moves further at a given moment. */
   readonly canMove?: (ctx: MoveContext) => boolean;

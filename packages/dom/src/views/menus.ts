@@ -11,6 +11,7 @@ import type { MenuItem } from '../menu/menu.ts';
 import { directionOf, edgeDirection, TAB_GROUP_COLORS } from '../messages.ts';
 import type { DockView } from '../view.ts';
 import { separatorStep } from './separator.ts';
+import type { BoardStep } from './board.ts';
 
 let uid = 0;
 
@@ -146,6 +147,86 @@ export class Menus {
     items.push(...own);
     const label = fv ? v.messages.window.menu(fv.name()) : sep ? v.messages.window.menu(v.floats.windowName(sep)) : v.messages.groupMenu();
     v.menus.open(anchor, items, { label, last });
+  }
+
+  /**
+   * Menu of a board widget (`diseno-presentaciones.md`, 8, 9): a step each way
+   * and each size, off with the reason where it cannot; what a tab's menu has
+   * that makes sense here; «Remove from board».
+   */
+  openWidget(anchor: HTMLElement, group: Id, at?: { x: number; y: number }, last = false): void {
+    const v = this.v;
+    const m = v.messages.menu;
+    const b = v.messages.board;
+    const l = v.layout();
+    const instance = v.groups.get(group)?.activeInstance();
+    const inst = instance ? v.dock.state.doc.instances[instance] : undefined;
+    const type = inst ? v.dock.type(inst.type) : undefined;
+    const name = instance ? v.panelName(instance).text : v.groupName(group);
+    const step = (s: BoardStep, label: string, separatorBefore = false): MenuItem => {
+      const why = v.board.why(group, s);
+      return {
+        label,
+        keepOpen: true,
+        separatorBefore,
+        ...(why ? { disabled: true, whyDisabled: () => v.announcer.say(why) } : {}),
+        run: () => v.board.step(group, s),
+      };
+    };
+    const items: MenuItem[] = [
+      step('left', b.moveTo('left')),
+      step('right', b.moveTo('right')),
+      step('above', b.moveTo('above')),
+      step('below', b.moveTo('below')),
+      step('wider', b.wider(), true),
+      step('narrower', b.narrower()),
+      step('taller', b.taller()),
+      step('shorter', b.shorter()),
+    ];
+    const refused = (t: Command['type']): Pick<MenuItem, 'disabled' | 'whyDisabled'> =>
+      !v.dock.permits(t) ? { disabled: true, whyDisabled: this.refused } : v.lockedOut(t) ? { disabled: true, whyDisabled: this.locked } : {};
+    if (type?.rename && instance)
+      items.push({ label: m.rename(), separatorBefore: true, ...refused('panel.rename'), ...this.keysOf('panel.rename'), run: () => v.groups.get(group)?.startRename(instance) });
+    const moves = this.moveItem({ group });
+    if (moves[0]) moves[0] = { ...moves[0], separatorBefore: !type?.rename };
+    items.push(...moves);
+    const isMax = l.maximized === group;
+    items.push({
+      label: isMax ? m.restore() : m.maximize(),
+      ...this.keysOf('group.maximize'),
+      ...refused('group.maximize'),
+      run: () => (v.act({ type: 'group.maximize', group: isMax ? null : group }), afterPaint(v.activeWin(), () => v.focusGroup(group))),
+    });
+    items.push({ label: m.focusMode(), checked: !!l.focusMode, toggle: true, ...refused('group.focusMode'), run: () => v.act({ type: 'group.focusMode', on: !l.focusMode }) });
+    items.push({ label: b.openPanel(), separatorBefore: true, submenu: () => this.boardPanelItems() });
+    if (instance && allows(type, 'close'))
+      items.push({ label: type?.document ? m.close() : b.remove(), ...this.keysOf('panel.close'), separatorBefore: true, run: () => v.closePanel(instance, true) });
+    v.menus.open(anchor, items, at ? { label: v.messages.tabMenu(name), at, last } : { label: v.messages.tabMenu(name), last });
+  }
+
+  /** «Open panel on the board…»: hidden ones come back in their cell, the rest in the first free spot (`diseno-presentaciones.md`, 8, hueco 13). */
+  private boardPanelItems(): MenuItem[] {
+    const v = this.v;
+    const m = v.messages.menu;
+    const l = v.layout();
+    const items: MenuItem[] = [];
+    for (const [id, inst] of Object.entries(v.dock.state.doc.instances)) {
+      const p = panelNode(l, id);
+      const name = v.panelName(id).text;
+      if (!v.isKnown(id)) {
+        items.push({ label: m.unavailable(name), submenu: () => [{ label: m.removeUnknown(name), run: () => v.act({ type: 'panel.removeUnknown', instance: id }) }] });
+        continue;
+      }
+      if (p && !p.hidden) continue;
+      items.push({
+        label: name,
+        run: () => {
+          const r = p ? v.act({ type: 'panel.show', instance: id }) : v.act({ type: 'panel.open', panelType: inst.type, instance: id });
+          if (r.status === 'applied') afterPaint(v.activeWin(), () => v.focusTab(id));
+        },
+      });
+    }
+    return items;
   }
 
   openSeparator(anchor: HTMLElement, split: Id, index: number, at?: { x: number; y: number }): void {
@@ -485,6 +566,9 @@ export class Menus {
           ...(hide ? edges.map((t, i) => ({ label: v.messages.edge.hideIn(edgeDirection(t.side, v.rtl())), separatorBefore: i === 0, run: hide(t) })) : []),
         ],
       });
+    // A new widget on the board, in its first free spot (`diseno-presentaciones.md`, 8, 2).
+    const cell = all.find((t) => t.kind === 'cell');
+    if (cell) items.push({ label: v.messages.board.target(), run: run(cell) });
     const sheet = all.find((t) => t.kind === 'sheet');
     if (sheet) items.push({ label: v.messages.sheet.target(), run: run(sheet) });
     const float = all.find((t) => t.kind === 'float');
@@ -551,6 +635,7 @@ export class Menus {
     if (t.kind === 'edge') return v.places.has('edge');
     if (t.kind === 'sheet') return v.places.has('sheet');
     if (t.kind === 'window') return v.places.has('window');
+    if (t.kind === 'cell') return !!v.board.el(t.grid);
     return false;
   }
 

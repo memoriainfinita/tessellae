@@ -96,6 +96,16 @@ Paso 3 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/
 - Un `<dialog>` mostrado como popover se enfoca a sí mismo; el dock lo muestra con `inert` puesto y deja el foco donde estaba (`views/edge.ts`, `showWithoutFocus`; `diseno-presentaciones.md`, 7, decisiones al construir)
 - Solo un `<dialog>` o un `CloseWatcher` pueden impedir el cierre, y solo si se abrieron con un gesto del usuario (`pruebas.md`, 11)
 
+### Tablero
+
+- Rejilla CSS de N columnas, filas de `rowHeight` que crecen con el texto (WCAG 1.4.4), guías de columna decorativas; los widgets en el DOM en orden de lectura, movidos con `moveBefore()` (`diseno-presentaciones.md`, 8, 7 y hueco 7)
+- Cada widget, `role="group"` con el nombre de su panel; cabecera con asa, nombre, acciones de la app y botón de menú, sin tira de pestañas (`diseno-presentaciones.md`, 8, 7)
+- Asa «Move X», botón con `aria-pressed` y la posición en `aria-description`: pulsada, las flechas mueven una celda y Mayús con flechas cambian el tamaño por el fin, espejadas en derecha a izquierda; cada paso se anuncia con posición, tamaño y quién bajó; Escape deshace la tanda; perder el foco o deshacer sueltan el asa (`diseno-presentaciones.md`, 8, 8 y huecos 1 y 19)
+- Menú del widget: un paso por entrada, apagado con su motivo en el borde, en el límite del tipo o con la disposición bloqueada (tamaño incluido; mykl, 2026-12-15); «Open panel on the board…» y «Remove from board» (`diseno-presentaciones.md`, 8, 9 y huecos 13 y 18)
+- Puntero: asa y cabecera arrastran con hueco de destino y copia, y fuera del tablero toman los destinos de siempre; esquina de tamaño solo para el puntero (`aria-hidden`), en vivo o al soltar según la preferencia (`diseno-presentaciones.md`, 8, 10 y huecos 2 y 9)
+- Estrecho, con columnas por debajo de 40 px CSS: los widgets uno debajo de otro, sin tocar el modelo (WCAG 1.4.10; `diseno-presentaciones.md`, 8, 11)
+- Al quitar un widget, el foco va al asa del siguiente en orden de lectura, o del anterior (`diseno-presentaciones.md`, 8, hueco 16)
+
 ### Grupos
 
 - Maximizar y modo enfoque: los demás grupos con `inert`; F6 recorre solo lo visible (mykl, 2026-12-12)

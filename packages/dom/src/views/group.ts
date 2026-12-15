@@ -36,8 +36,14 @@ export class GroupView {
   private readonly winLead: HTMLElement;
   private readonly winEnd: HTMLElement;
   private readonly winLast: HTMLElement;
-  /** What the press in the header is dragging: a tab or the group, or its window. */
-  private dragKind: 'move' | 'window' = 'move';
+  /** What the press in the header is dragging: a tab or the group, its window, or a board widget. */
+  private dragKind: 'move' | 'window' | 'board' = 'move';
+  /** A board widget's header: handle, name and corner (`diseno-presentaciones.md`, 8, 7 and 8). */
+  private wHandle: HTMLButtonElement | null = null;
+  private wName: HTMLElement | null = null;
+  private wExtra: HTMLElement | null = null;
+  private wResize: HTMLElement | null = null;
+  private wCleanups: (() => void)[] = [];
   private readonly tabs = new Map<Id, HTMLElement>();
   private readonly chipEls = new Map<Id, HTMLButtonElement>();
   private renaming: HTMLInputElement | null = null;
@@ -102,12 +108,26 @@ export class GroupView {
     this.el.append(this.header, this.panels);
 
     for (const l of [this.pinned, this.list]) l.addEventListener('keydown', (e) => this.onListKey(e, l));
-    this.menuBtn.addEventListener('click', () => this.v.menuBuilders.openGroup(this.menuBtn, id));
+    this.menuBtn.addEventListener('click', () => (this.wHandle?.isConnected ? this.v.menuBuilders.openWidget(this.menuBtn, id) : this.v.menuBuilders.openGroup(this.menuBtn, id)));
     this.menuBtn.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
-        this.v.menuBuilders.openGroup(this.menuBtn, id, e.key === 'ArrowUp');
+        if (this.wHandle?.isConnected) this.v.menuBuilders.openWidget(this.menuBtn, id, undefined, e.key === 'ArrowUp');
+        else this.v.menuBuilders.openGroup(this.menuBtn, id, e.key === 'ArrowUp');
       }
+    });
+    // A widget's header: its menu with a right click or a long press, and the middle button removes it (hueco 14).
+    this.header.addEventListener('contextmenu', (e) => {
+      if (!this.wHandle?.isConnected || (e.target as Element).closest('input')) return;
+      e.preventDefault();
+      if (v.menus.isOpen) return;
+      v.menuBuilders.openWidget(this.wHandle, id, e.button === 2 || e.clientX || e.clientY ? { x: e.clientX, y: e.clientY } : undefined);
+    });
+    this.header.addEventListener('auxclick', (e) => {
+      if (e.button !== 1 || !this.wHandle?.isConnected) return;
+      e.preventDefault();
+      const act = this.activeInstance();
+      if (act) v.closePanel(act, true);
     });
     // In the mobile bar, «More (N)» opens the «All panels» sheet (`diseno-presentaciones.md`, 7, decision 3).
     this.more.addEventListener('click', () => (this.el.hasAttribute('data-tsl-bar') ? this.v.mobile.openAll(this.more) : this.v.menuBuilders.openPicker(this.more, id)));
@@ -115,6 +135,12 @@ export class GroupView {
       this.header,
       {
         start: (e, pressed) => {
+          // A widget moves on its board (`diseno-presentaciones.md`, 8, 10).
+          if (this.wHandle?.isConnected) {
+            if (pressed.closest('button, [role="button"], input')) return false;
+            this.dragKind = 'board';
+            return v.board.start(id, 'move', e);
+          }
           // The empty part of a window's title bar moves the window (exception B of `diseno-presentaciones.md`, 5).
           const win = v.floats.titledBy(id);
           if (win && !pressed.closest('[role="tab"], button, [role="button"], input')) {
@@ -125,15 +151,15 @@ export class GroupView {
           const what = this.dragSource(pressed);
           return what ? v.moveDrag.start(what, e) : false;
         },
-        move: (e) => (this.dragKind === 'window' ? v.windowDrag.move(e) : v.moveDrag.move(e)),
-        end: (e, cancelled) => (this.dragKind === 'window' ? v.windowDrag.end(e, cancelled) : v.moveDrag.end(cancelled, e)),
+        move: (e) => (this.dragKind === 'board' ? v.board.move(e) : this.dragKind === 'window' ? v.windowDrag.move(e) : v.moveDrag.move(e)),
+        end: (e, cancelled) => (this.dragKind === 'board' ? v.board.end(e, cancelled) : this.dragKind === 'window' ? v.windowDrag.end(e, cancelled) : v.moveDrag.end(cancelled, e)),
         // A finger moving before the hold scrolls the tab strip (`spec-dom.md`, 6).
         pan: (dx, dy) => {
           if (this.list.getAttribute('aria-orientation') === 'vertical') this.list.scrollTop -= dy;
           else this.list.scrollLeft -= dx;
         },
       },
-      { ignore: '.tsl-close, input, .tsl-more, .tsl-chip, .tsl-actions, .tsl-winslot' },
+      { ignore: '.tsl-close, input, .tsl-more, .tsl-chip, .tsl-actions, .tsl-winslot, .tsl-widget-handle' },
     );
     // Double click on a window's title bar maximizes and restores it, as system windows do (gap 12).
     this.header.addEventListener('dblclick', (e) => {
@@ -166,7 +192,8 @@ export class GroupView {
     const v = this.v;
     const m = v.messages;
     // The mobile view sets it: the bar below for the main root, on top in a sheet (hueco 38).
-    const header = v.mobile.forcedHeader(node.id) ?? node.header ?? 'block-start';
+    // A board widget's header is fixed on top (`diseno-presentaciones.md`, 8, 1).
+    const header = v.board.isWidget(node.id) ? 'block-start' : (v.mobile.forcedHeader(node.id) ?? node.header ?? 'block-start');
     const bar = v.mobile.isBar(node.id);
     this.el.toggleAttribute('data-tsl-bar', bar);
     this.el.dataset.header = header;
@@ -251,7 +278,131 @@ export class GroupView {
     this.menuBtn.setAttribute('aria-label', m.groupMenu());
     this.menuBtn.dataset.tslTip = m.groupMenu();
     this.menuBtn.setAttribute('aria-disabled', 'false');
+    if (v.board.isWidget(node.id)) this.paintWidget(shownActive);
+    else this.unpaintWidget();
     this.scheduleOverflow();
+  }
+
+  /** The instance shown in the group, if any. */
+  activeInstance(): Id | undefined {
+    const active = this.node ? this.v.layout().active[this.node.id] : undefined;
+    return this.visible.some((p) => p.instance === active) ? active : this.visible[0]?.instance;
+  }
+
+  /** The handle of a board widget, when this group is one. */
+  get widgetHandle(): HTMLButtonElement | null {
+    return this.wHandle?.isConnected ? this.wHandle : null;
+  }
+
+  /**
+   * A board widget: no tabs; its header is the handle, the name, the app's
+   * actions and the menu; the group is named by the name (`diseno-presentaciones.md`, 8, 7).
+   */
+  private paintWidget(active: Id | undefined): void {
+    const v = this.v;
+    const m = v.messages;
+    if (!this.wHandle) this.makeWidget();
+    const handle = this.wHandle as HTMLButtonElement;
+    const nameEl = this.wName as HTMLElement;
+    const extra = this.wExtra as HTMLElement;
+    const resize = this.wResize as HTMLElement;
+    if (handle.parentElement !== this.header) this.header.insertBefore(handle, this.pinned);
+    const wrap = nameEl.parentElement as HTMLElement;
+    if (wrap.parentElement !== this.header) this.header.insertBefore(wrap, this.pinned);
+    if (resize.parentElement !== this.el) this.el.append(resize);
+    for (const x of [this.pinned, this.list, this.chips, this.more]) x.hidden = true;
+    const name = active ? v.panelName(active) : { text: v.groupName(this.id), lang: null };
+    setText(nameEl, name.text);
+    if (name.lang) nameEl.lang = name.lang;
+    else nameEl.removeAttribute('lang');
+    // Decorations in the description, as on a tab (hueco 14).
+    const rec = active ? v.hosts.recs.get(active) : undefined;
+    const notes: string[] = [];
+    if (rec?.deco.modified) notes.push(m.modified());
+    if (rec?.deco.warning) notes.push(rec.deco.warning);
+    setText(extra, notes.length ? `, ${notes.join(', ')}` : '');
+    wrap.toggleAttribute('data-tsl-modified', !!rec?.deco.modified);
+    wrap.toggleAttribute('data-tsl-warning', !!rec?.deco.warning);
+    wrap.dataset.tslTip = name.text;
+    wrap.dataset.tslTipCut = '';
+    handle.setAttribute('aria-label', m.board.handle(name.text));
+    handle.dataset.tslTip = m.board.handle(name.text);
+    handle.setAttribute('aria-pressed', String(v.board.isMoving(this.id)));
+    // Where it is, for whoever reaches it (hueco 1).
+    handle.setAttribute('aria-description', v.board.position(this.id));
+    if (active) handle.dataset.tslInstance = active;
+    this.el.setAttribute('role', 'group');
+    this.el.setAttribute('aria-labelledby', wrap.id);
+    this.el.dataset.tslWidget = '';
+    this.menuBtn.setAttribute('aria-label', m.tabMenu(name.text));
+    this.menuBtn.dataset.tslTip = m.tabMenu(name.text);
+    // Its panel is the widget's content, not a tab panel.
+    for (const p of this.visible) {
+      const pr = v.hosts.recs.get(p.instance);
+      pr?.panel.removeAttribute('role');
+      pr?.panel.removeAttribute('aria-labelledby');
+    }
+  }
+
+  private unpaintWidget(): void {
+    if (!this.wHandle?.isConnected) return;
+    this.wHandle.remove();
+    this.wName?.parentElement?.remove();
+    this.wResize?.remove();
+    this.el.removeAttribute('role');
+    this.el.removeAttribute('aria-labelledby');
+    delete this.el.dataset.tslWidget;
+  }
+
+  private makeWidget(): void {
+    const v = this.v;
+    const doc = v.doc;
+    const id = this.id;
+    const handle = doc.createElement('button');
+    handle.type = 'button';
+    handle.className = 'tsl-widget-handle';
+    handle.dataset.tsl = 'widget-handle';
+    handle.dataset.tslControl = '';
+    v.icon(handle, 'move', '⠿');
+    handle.addEventListener('click', () => v.board.toggle(id));
+    handle.addEventListener('keydown', (e) => {
+      const act = this.activeInstance();
+      if (e.key === 'F2' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && act) {
+        if (this.startRename(act)) e.preventDefault();
+        return;
+      }
+      if ((e.key === 'F10' && e.shiftKey) || e.key === 'ContextMenu') {
+        e.preventDefault();
+        v.menuBuilders.openWidget(handle, id);
+        return;
+      }
+      v.board.onHandleKey(e, id);
+    });
+    handle.addEventListener('focusout', () => v.board.onHandleBlur(id));
+    // The handle only drags: on touch it starts without the hold (hueco 5).
+    this.wCleanups.push(
+      gesture(handle, { start: (e) => v.board.start(id, 'move', e), move: (e) => v.board.move(e), end: (e, c) => v.board.end(e, c) }, { noHold: true }),
+    );
+    const wrap = doc.createElement('span');
+    wrap.className = 'tsl-widget-title';
+    wrap.id = `tsl-widget-${++uid}`;
+    const name = doc.createElement('span');
+    name.className = 'tsl-widget-name';
+    name.dir = 'auto';
+    const extra = doc.createElement('span');
+    extra.className = 'tsl-extra tsl-visually-hidden';
+    wrap.append(name, extra);
+    // The corner, for the pointer only; its alternative is the menu (WCAG 2.5.7).
+    const resize = doc.createElement('div');
+    resize.className = 'tsl-widget-resize';
+    resize.dataset.tsl = 'widget-resize';
+    resize.setAttribute('aria-hidden', 'true');
+    v.icon(resize, 'resize', '');
+    this.wCleanups.push(gesture(resize, { start: (e) => v.board.start(id, 'resize', e), move: (e) => v.board.move(e), end: (e, c) => v.board.end(e, c) }, { immediate: true }));
+    this.wHandle = handle;
+    this.wName = name;
+    this.wExtra = extra;
+    this.wResize = resize;
   }
 
   private syncTabs(list: HTMLElement, items: PanelNode[], active: Id | undefined, kind: ListKind, groups: Map<Id, TabGroup>): void {
@@ -493,6 +644,7 @@ export class GroupView {
 
   /** Where focus lands when entering the group: its active tab, or the empty state, or the group menu. */
   focusEntry(): void {
+    if (this.widgetHandle && focusEl(this.widgetHandle)) return;
     const sel = this.el.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
     if (sel && !this.el.hasAttribute('data-tsl-noheader') && focusEl(sel)) return;
     if (!this.visible.length && focusEl(this.empty)) return;
@@ -505,6 +657,10 @@ export class GroupView {
   }
 
   focusTab(instance: Id): void {
+    if (this.widgetHandle) {
+      focusEl(this.widgetHandle);
+      return;
+    }
     const t = this.tabs.get(instance);
     if (!t) return;
     const list = t.parentElement;
@@ -519,7 +675,8 @@ export class GroupView {
     const inst = v.dock.state.doc.instances[instance];
     const type = inst ? v.dock.type(inst.type) : undefined;
     const tab = this.tabs.get(instance);
-    if (!type?.rename || !tab) return false;
+    const widget = this.widgetHandle ? (this.wName?.parentElement ?? null) : null;
+    if (!type?.rename || (!tab && !widget)) return false;
     if (v.lockedOut('panel.rename')) {
       v.announcer.say(v.messages.rejected('locked'));
       return true;
@@ -534,7 +691,7 @@ export class GroupView {
     input.value = name;
     input.setAttribute('aria-label', v.messages.renameField(name));
     const hr = this.header.getBoundingClientRect();
-    const tr = tab.getBoundingClientRect();
+    const tr = ((widget ?? tab) as HTMLElement).getBoundingClientRect();
     Object.assign(input.style, {
       position: 'absolute',
       left: `${tr.left - hr.left}px`,
@@ -747,6 +904,7 @@ export class GroupView {
     if (this.overflowCheck) this.v.winOf(this.el).cancelAnimationFrame(this.overflowCheck);
     this.emptyCleanup?.();
     this.actionsCleanup?.();
+    for (const c of this.wCleanups) c();
     this.renaming?.remove();
   }
 }

@@ -44,7 +44,9 @@ export type FloatOrigin =
   | { readonly kind: 'beside'; readonly node: Id; readonly axis: Axis; readonly side: Side }
   | { readonly kind: 'zone'; readonly zone: string }
   | { readonly kind: 'root'; readonly root: Id }
-  | { readonly kind: 'stack'; readonly stack: Id; readonly index: number };
+  | { readonly kind: 'stack'; readonly stack: Id; readonly index: number }
+  /** Its cell on a board (`diseno-presentaciones.md`, 8, hueco 8). */
+  | { readonly kind: 'cell'; readonly grid: Id; readonly cell: Cell };
 
 /**
  * Where a separate window was on the screen: position in screen px, size of
@@ -181,6 +183,10 @@ export interface GridNode extends NodeBase {
   readonly columns: number;
   /** One cell per child. */
   readonly cells: readonly Cell[];
+  /** Least row height in CSS px; rows grow with their content. 80 when absent (`diseno-presentaciones.md`, 8, 4). */
+  readonly rowHeight?: number;
+  /** Widgets rise while there is room after every change, like gridstack without `float`. */
+  readonly compact?: boolean;
 }
 
 /** Stacked collapsible panels (APG accordion). */

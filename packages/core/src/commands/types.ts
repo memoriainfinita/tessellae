@@ -142,6 +142,7 @@ export const COMMANDS: Readonly<Record<CommandType, CommandMeta>> = {
   'edge.size': m(true, true, false),
   'edge.peek': m(false, false, true),
   'sheet.height': m(false, false, true),
+  // Locked, a board keeps its widgets as they are, like the separators (`diseno-presentaciones.md`, 8, decisiones al construir).
   'grid.move': m(true, true, false),
   'grid.resize': m(true, true, false),
   'focus.group': m(false, false, true),

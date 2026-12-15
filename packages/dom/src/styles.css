@@ -1422,7 +1422,9 @@
     .tsl-float-grip,
     .tsl-reopen,
     .tsl-float-corner,
-    .tsl-guide {
+    .tsl-guide,
+    .tsl-widget-resize,
+    .tsl-board-drop {
       display: none !important;
     }
     /* Hidden groups and closed sheets do not print, like hidden panels (hueco 6). */
@@ -1444,6 +1446,7 @@
     .tsl-edge-root,
     .tsl-root,
     .tsl-split,
+    .tsl-board,
     .tsl-group,
     .tsl-stack,
     .tsl-entry,
@@ -1466,6 +1469,161 @@
       content-visibility: visible !important;
       visibility: visible !important;
       break-inside: auto;
+    }
+  }
+}
+
+/* The board (`diseno-presentaciones.md`, 8). */
+@layer tessellae {
+  .tsl-board {
+    --tsl-board-gap: 8px;
+    position: relative;
+    flex: 1 1 auto;
+    display: grid;
+    grid-template-columns: repeat(var(--tsl-columns, 12), minmax(0, 1fr));
+    /* Rows grow with their content: text at 200 % still fits (WCAG 1.4.4). */
+    grid-auto-rows: minmax(var(--tsl-row-height, 80px), auto);
+    /* Rows keep their height; the space below is where widgets go down to. */
+    align-content: start;
+    gap: var(--tsl-board-gap);
+    padding: var(--tsl-board-gap);
+    min-inline-size: 0;
+    min-block-size: 0;
+    overflow: auto;
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: 100%;
+    /* Column guides behind the widgets: decoration only. */
+    background-image: repeating-linear-gradient(
+      to right,
+      transparent 0,
+      transparent calc((100% + var(--tsl-board-gap)) / var(--tsl-columns, 12) - var(--tsl-board-gap)),
+      color-mix(in srgb, var(--tsl-border) 50%, transparent) calc((100% + var(--tsl-board-gap)) / var(--tsl-columns, 12) - var(--tsl-board-gap)),
+      color-mix(in srgb, var(--tsl-border) 50%, transparent) calc((100% + var(--tsl-board-gap)) / var(--tsl-columns, 12))
+    );
+    background-origin: content-box;
+    background-clip: content-box;
+  }
+  .tsl-board > .tsl-group,
+  .tsl-board > .tsl-board-drop {
+    grid-column: var(--tsl-col, 1) / span var(--tsl-cols, 4);
+    grid-row: var(--tsl-row, 1) / span var(--tsl-rows, 2);
+  }
+  .tsl-board > .tsl-group {
+    border: 1px solid var(--tsl-border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .tsl-board > .tsl-group[data-tsl-gone] {
+    display: none;
+  }
+  /* Narrow: one under another, in reading order (hueco 11; WCAG 1.4.10). */
+  .tsl-board[data-tsl-stacked] {
+    grid-template-columns: minmax(0, 1fr);
+    background-image: none;
+  }
+  .tsl-board[data-tsl-stacked] > .tsl-group,
+  .tsl-board[data-tsl-stacked] > .tsl-board-drop {
+    grid-column: 1 / -1;
+    grid-row: auto / span var(--tsl-rows, 2);
+  }
+  .tsl-board[data-tsl-stacked] .tsl-widget-resize {
+    display: none;
+  }
+  /* Where it lands: a dashed border and a hatch, not only a fill (`prd.md`, Principios). */
+  .tsl-board-drop {
+    z-index: 3;
+    pointer-events: none;
+    border: 2px dashed var(--tsl-accent);
+    border-radius: 6px;
+    background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--tsl-accent) 14%, transparent) 0 8px, transparent 8px 16px);
+  }
+  .tsl-board-drop[hidden] {
+    display: none;
+  }
+  .tsl-group[data-tsl-widget] > .tsl-header {
+    align-items: center;
+  }
+  .tsl-widget-handle {
+    flex: 0 0 auto;
+    min-inline-size: var(--tsl-target);
+    min-block-size: var(--tsl-target);
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+  .tsl-widget-handle[aria-pressed='true'] {
+    background: var(--tsl-hover, color-mix(in srgb, var(--tsl-fg) 12%, transparent));
+    box-shadow: inset 0 0 0 2px var(--tsl-accent);
+  }
+  .tsl-widget-title {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-weight: 600;
+    padding-inline: 4px;
+    cursor: grab;
+  }
+  .tsl-group[data-tsl-widget] > .tsl-header {
+    touch-action: none;
+    user-select: none;
+  }
+  .tsl-widget-title[data-tsl-modified]::after {
+    content: ' •';
+  }
+  /* The corner that changes the size: pointer only; its alternative is the menu (WCAG 2.5.7). */
+  .tsl-widget-resize {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-end: 0;
+    z-index: 2;
+    inline-size: 16px;
+    block-size: 16px;
+    cursor: nwse-resize;
+    touch-action: none;
+    background: linear-gradient(135deg, transparent 0 50%, var(--tsl-border) 50% 60%, transparent 60% 70%, var(--tsl-border) 70% 80%, transparent 80%);
+  }
+  .tsl-widget-resize:dir(rtl) {
+    cursor: nesw-resize;
+    transform: scaleX(-1);
+  }
+  @media (pointer: coarse) {
+    .tsl-widget-resize {
+      inline-size: 44px;
+      block-size: 44px;
+    }
+  }
+  @media (forced-colors: active) {
+    .tsl-board {
+      background-image: none;
+    }
+    .tsl-board > .tsl-group {
+      border: 1px solid CanvasText;
+    }
+    .tsl-board-drop {
+      background: none;
+      border: 2px dashed Highlight;
+    }
+    .tsl-widget-handle[aria-pressed='true'] {
+      box-shadow: none;
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+    .tsl-widget-resize {
+      forced-color-adjust: none;
+      background: linear-gradient(135deg, transparent 0 50%, CanvasText 50% 60%, transparent 60% 70%, CanvasText 70% 80%, transparent 80%);
+    }
+  }
+  @media print {
+    .tsl-board {
+      background: none !important;
     }
   }
 }

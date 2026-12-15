@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import type { Env } from './env.ts';
 import { Draft, childrenOf } from './model/nodes.ts';
+import { hiddenWidgets, settle, settled } from './model/board.ts';
 import type { Id, Layout, LayoutNode, SplitNode, TabsNode } from './model/types.ts';
 
 /**
@@ -59,8 +60,20 @@ function cleanupPass(d: Draft): boolean {
           changed = true;
         }
         break;
+      case 'grid': {
+        // A board stays when it empties: it shows its empty state and takes new widgets (`diseno-presentaciones.md`, 8, C).
+        const parent = n.parent !== null ? d.get(n.parent) : undefined;
+        if (n.children.length === 0 && parent?.kind !== 'root') {
+          removeFromParent(d, id);
+          changed = true;
+        } else if (!settled(n, hiddenWidgets(n, (k) => d.get(k)))) {
+          // Cells inside the columns and not overlapping; risen when compact (hueco 23).
+          d.set({ ...n, cells: settle(n, undefined, hiddenWidgets(n, (k) => d.get(k))) });
+          changed = true;
+        }
+        break;
+      }
       case 'stack':
-      case 'grid':
       case 'sheet':
         if (n.children.length === 0) {
           removeFromParent(d, id);
