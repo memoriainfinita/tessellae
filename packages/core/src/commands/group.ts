@@ -5,7 +5,7 @@ import type { DockState, Id, Layout, PanelNode, TabGroup, TabsNode } from '../mo
 import { activeLayout, checkTarget } from '../queries/targets.ts';
 import { isKnown } from '../queries/view.ts';
 import { lastOfZone } from '../cleanup.ts';
-import { attach, boardHintsOf, commit } from './ops.ts';
+import { attach, boardHintsOf, commit, unfold } from './ops.ts';
 import { reject, type Applied, type CommandOf, type Outcome } from './types.ts';
 
 function done(state: DockState, key: Applied['announce']['key'], params: Record<string, unknown>): Applied {
@@ -52,7 +52,7 @@ export function moveGroup(state: DockState, env: Env, c: CommandOf<'group.move'>
   const d = new Draft(layout);
   detachGroup(d, env, g);
   const landed = attach(d, env, d.need(g.id) as TabsNode, c.to, undefined, boardHintsOf(state, env, layout, { group: g.id }));
-  const s = commit(state, env, d);
+  const s = unfold(commit(state, env, d), env, landed);
   const zone = c.to.kind === 'zone' ? c.to.zone : (s.doc.layouts[s.view.layout]?.nodes[landed] as TabsNode | undefined)?.zone;
   return done({ ...s, view: { ...s.view, activeGroup: landed } }, 'group.move', { group: landed, target: c.to.kind, ...(zone !== undefined ? { zone } : {}) });
 }
@@ -65,13 +65,17 @@ export function maximize(state: DockState, env: Env, c: CommandOf<'group.maximiz
     const { maximized: _m, ...rest } = layout;
     return done(commit(state, env, new Draft(rest)), 'group.maximize', { value: false });
   }
-  return done(commit(state, env, new Draft(layout), { maximized: c.group }), 'group.maximize', { group: c.group, value: true });
+  const max = commit(state, env, new Draft(layout), { maximized: c.group });
+  return done(unfold(max, env, c.group), 'group.maximize', { group: c.group, value: true });
 }
 
 export function focusMode(state: DockState, env: Env, c: CommandOf<'group.focusMode'>): Outcome {
   const layout = activeLayout(state);
   if (!!layout.focusMode === c.on) return reject('no-change');
-  return done(commit(state, env, new Draft(layout), { focusMode: c.on }), 'group.focusMode', { value: c.on });
+  const s = commit(state, env, new Draft(layout), { focusMode: c.on });
+  // The active group fills the root: it cannot stay collapsed.
+  const active = state.view.activeGroup;
+  return done(c.on && active ? unfold(s, env, active) : s, 'group.focusMode', { value: c.on });
 }
 
 function editGroup(state: DockState, env: Env, id: Id, edit: (g: TabsNode) => TabsNode | null): DockState | null {

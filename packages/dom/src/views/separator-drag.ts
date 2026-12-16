@@ -7,7 +7,7 @@
  * Sizes go through `size.grow` and `size.shrink`, as with the keyboard, so the
  * core's limits apply; each move aims at the size measured after the last one.
  */
-import type { Id } from '@tessellae/core';
+import { foldedChild, type Id } from '@tessellae/core';
 import { gesture } from '../drag/gesture.ts';
 import type { DockView } from '../view.ts';
 
@@ -23,6 +23,8 @@ interface Drag {
   readonly sign: number;
   readonly origin: number;
   readonly from: number;
+  /** It was collapsed when the drag began. */
+  readonly folded: boolean;
   readonly live: boolean;
   readonly key: string;
   readonly line: HTMLElement | null;
@@ -47,6 +49,8 @@ export function separatorDrag(v: DockView, el: HTMLElement, where: () => SepWher
     if (!d) return;
     const diff = Math.round(want - sizeOf(d.start, d.axis));
     if (!diff) return;
+    // Collapsed, it opens once the pointer passes half its minimum: the same point at which a type with `snap` collapses.
+    if (foldedChild(v.layout(), d.start) && want <= v.dock.minSpace(d.start)[d.axis] / 2) return;
     const c = diff > 0 ? { type: 'size.grow' as const, node: d.start, by: diff } : { type: 'size.shrink' as const, node: d.start, by: -diff };
     v.dock.dispatch(c, merge ? { merge, gesture: true } : { gesture: true });
   };
@@ -95,6 +99,7 @@ export function separatorDrag(v: DockView, el: HTMLElement, where: () => SepWher
           sign: axis === 'inline' && v.rtl() ? -1 : 1,
           origin: pos(e, axis),
           from: sizeOf(start, axis),
+          folded: foldedChild(v.layout(), start),
           live,
           key: `sep-drag:${split.id}:${w.index}:${++n}`,
           line,
@@ -128,7 +133,8 @@ export function separatorDrag(v: DockView, el: HTMLElement, where: () => SepWher
         v.dragging(false);
         const want = x.from + (x.last - x.origin) * x.sign;
         if (x.live) {
-          resizeTo(cancelled ? x.from : want, x.key);
+          if (cancelled && x.folded) v.dock.dispatch({ type: 'size.collapse', node: x.start }, { merge: x.key, gesture: true });
+          else resizeTo(cancelled ? x.from : want, x.key);
           d = null;
           v.dock.history.seal();
         } else {

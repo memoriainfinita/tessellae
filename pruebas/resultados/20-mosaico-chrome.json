@@ -1,0 +1,1587 @@
+{
+  "id": "20-mosaico-chrome",
+  "date": "2026-12-15T18:35:35.570Z",
+  "motor": "chrome",
+  "navegador": "158.0.8127.109",
+  "nvda": "2026.3.1",
+  "rondas": 2,
+  "veredicto": {
+    "siempreDelante": true,
+    "focoEsperado": true,
+    "controlBoton": true,
+    "controlRango": true,
+    "controlMarca": true,
+    "nvdaVeLasTeclas": true,
+    "flechasQueLlegan": "0 de 16",
+    "flechasConValorDicho": "0 de 16"
+  },
+  "pasos": [
+    {
+      "ronda": 1,
+      "nombres": "numero",
+      "controles": "varios",
+      "paso": "control-boton",
+      "tecla": null,
+      "t0": 70346925,
+      "t1": 70348978,
+      "delante": true,
+      "esperado": "b-plano",
+      "foco": "b-plano",
+      "valor": null,
+      "nombre": null,
+      "controls": null,
+      "teclas": [],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), '20 mosaico nvda', 'document', CancellableSpeech (still valid)]\r",
+        "Speaking [LangChangeCommand ('en'), 'Plain button', 'button']\r",
+        "Speaking [LangChangeCommand ('en'), '20 mosaico nvda', CancellableSpeech (still valid)]\r",
+        "Speaking [CallbackCommand(name=say-all:lineReached), LangChangeCommand ('en'), 'button', 'Plain button', CallbackCommand(name=say-all:lineReached), 'tab', 'selected', 'Meters', CallbackCommand(name=say-all:lineReached)]\r",
+        "Speaking [LangChangeCommand ('en'), 'Meters content', CallbackCommand(name=say-all:lineReached)]\r",
+        "Speaking [LangChangeCommand ('en'), 'Resize column 1, Meters and 1 more, and column 2, Scope and 1 more', 'separator', 'Column 1 40%', CallbackCommand(name=say-all:lineReached)]\r",
+        "Speaking [LangChangeCommand ('en'), 'menu button', 'collapsed', 'subMenu', 'Size options for column 1, Meters and 1 more, and column 2, Scope and 1 more', CallbackCommand(name=say-all:lineReached)]\r",
+        "Speaking [LangChangeCommand ('en'), 'tab', 'selected', 'Scope', CallbackCommand(name=say-all:lineReached)]\r",
+        "Speaking [LangChangeCommand ('en'), 'Scope content', CallbackCommand(name=say-all:lineReached)]\r",
+        "Speaking [LangChangeCommand ('en'), 'Resize column 2, Scope and 1 more, and column 3, Mixer and 1 more', 'separator', 'Column 2 30%', CallbackCommand(name=say-all:lineReached)]\r",
+        "Speaking [LangChangeCommand ('en'), 'menu button', 'collapsed', 'subMenu', 'Size options for column 2, Scope and 1 more, and column 3, Mixer and 1 more', CallbackCommand(name=say-all:lineReached)]\r",
+        "Speaking [LangChangeCommand ('en'), 'tab', 'selected', 'Mixer']\r"
+      ]
+    },
+    {
+      "ronda": 1,
+      "nombres": "numero",
+      "controles": "varios",
+      "paso": "pestana-1",
+      "tecla": "tab",
+      "t0": 70348978,
+      "t1": 70351001,
+      "delante": true,
+      "esperado": "tab-1",
+      "foco": "tab-1",
+      "valor": null,
+      "nombre": null,
+      "controls": "panel-1",
+      "teclas": [
+        "Tab"
+      ],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Meters', 'tab control', CancellableSpeech (still valid)]\r",
+        "Speaking [LangChangeCommand ('en'), 'Meters', 'tab', 'selected', '1 of 1', CancellableSpeech (still valid)]\r",
+        "Speaking [LangChangeCommand ('en'), 'Focus mode']\r"
+      ]
+    },
+    {
+      "ronda": 1,
+      "nombres": "numero",
+      "controles": "varios",
+      "paso": "columna-1",
+      "tecla": "tab",
+      "t0": 70351001,
+      "t1": 70353006,
+      "delante": true,
+      "esperado": "sep-column-1",
+      "foco": "sep-column-1",
+      "valor": "Column 1 40%",
+      "nombre": "Resize column 1, Meters and 1 more, and column 2, Scope and 1 more",
+      "controls": "grupo-1 grupo-4",
+      "teclas": [
+        "Tab"
+      ],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Column 1 40%', 'Resize column 1, Meters and 1 more, and column 2, Scope and 1 more', 'separator']\r",
+        "Speaking [LangChangeCommand ('en'), 'Browse mode']\r"
+      ]
+    },
+    {
+      "ronda": 1,
+      "nombres": "numero",
+      "controles": "varios",
+      "paso": "columna-1-flecha",
+      "tecla": "right",
+      "t0": 70353006,
+      "t1": 70355012,
+      "delante": true,
+      "esperado": "sep-column-1",
+      "foco": "sep-column-1",
+      "valor": "Column 1 40%",
+      "nombre": "Resize column 1, Meters and 1 more, and column 2, Scope and 1 more",
+      "controls": "grupo-1 grupo-4",
+      "teclas": [],
+      "habla": [
+        "Speaking [CharacterModeCommand(True), LangChangeCommand ('en'), 'o', EndUtteranceCommand(), CharacterModeCommand(False)]\r"
+      ]
+    },
+    {
+      "ronda": 1,
+      "nombres": "numero",
+      "controles": "varios",
+      "paso": "columna-1-flecha-2",
+      "tecla": "right",
+      "t0": 70355012,
+      "t1": 70357017,
+      "delante": true,
+      "esperado": "sep-column-1",
+      "foco": "sep-column-1",
+      "valor": "Column 1 40%",
+      "nombre": "Resize column 1, Meters and 1 more, and column 2, Scope and 1 more",
+      "controls": "grupo-1 grupo-4",
+      "teclas": [],
+      "habla": [
+        "Speaking [CharacterModeCommand(True), LangChangeCommand ('en'), 'l', EndUtteranceCommand(), CharacterModeCommand(False)]\r"
+      ]
+    },
+    {
+      "ronda": 1,
+      "nombres": "numero",
+      "controles": "varios",
+      "paso": "columna-1-menu",
+      "tecla": "tab",
+      "t0": 70357017,
+      "t1": 70359023,
+      "delante": true,
+      "esperado": "menu-column-1",
+      "foco": "menu-column-1",
+      "valor": null,
+      "nombre": "Size options for column 1, Meters and 1 more, and column 2, Scope and 1 more",
+      "controls": null,
+      "teclas": [
+        "Tab"
+      ],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Size options for column 1, Meters and 1 more, and column 2, Scope and 1 more', 'menu button', 'collapsed', 'subMenu']\r"
+      ]
+    },
+    {
+      "ronda": 1,
+      "nombres": "numero",
+      "controles": "varios",
+      "paso": "pestana-2",
+      "tecla": "tab",
+      "t0": 70359023,
+      "t1": 70361034,
+      "delante": true,
+      "esperado": "tab-2",
+      "foco": "tab-2",
+      "valor": null,
+      "nombre": null,
+      "controls": "panel-2",
+      "teclas": [
+        "Tab"
+      ],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Scope', 'tab control', CancellableSpeech (still valid)]\r",
+        "Speaking [LangChangeCommand ('en'), 'Scope', 'tab', 'selected', '1 of 1', CancellableSpeech (still valid)]\r",
+        "Speaking [LangChangeCommand ('en'), 'Focus mode']\r"
+      ]
+    },
+    {
+      "ronda": 1,
+      "nombres": "numero",
+      "controles": "varios",
+      "paso": "columna-2",
+      "tecla": "tab",
+      "t0": 70361034,
+      "t1": 70363042,
+      "delante": true,
+      "esperado": "sep-column-2",
+      "foco": "sep-column-2",
+      "valor": "Column 2 30%",
+      "nombre": "Resize column 2, Scope and 1 more, and column 3, Mixer and 1 more",
+      "controls": "grupo-2 grupo-5",
+      "teclas": [
+        "Tab"
+      ],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Column 2 30%', 'Resize column 2, Scope and 1 more, and column 3, Mixer and 1 more', 'separator']\r",
+        "Speaking [LangChangeCommand ('en'), 'Browse mode']\r"
+      ]
+    },
+    {
+      "ronda": 1,
+      "nombres": "numero",
+      "controles": "varios",
+      "paso": "columna-2-flecha",
+      "tecla": "right",
+      "t0": 70363042,
+      "t1": 70365048,
+      "delante": true,
+      "esperado": "sep-column-2",
+      "foco": "sep-column-2",
+      "valor": "Column 2 30%",
+      "nombre": "Resize column 2, Scope and 1 more, and column 3, Mixer and 1 more",
+      "controls": "grupo-2 grupo-5",
+      "teclas": [],
+      "habla": [
+        "Speaking [CharacterModeCommand(True), LangChangeCommand ('en'), 'o', EndUtteranceCommand(), CharacterModeCommand(False)]\r"
+      ]
+    },
+    {
+      "ronda": 1,
+      "nombres": "numero",
+      "controles": "varios",
+      "paso": "columna-2-menu",
+      "tecla": "tab",
+      "t0": 70365048,
+      "t1": 70367056,
+      "delante": true,
+      "esperado": "menu-column-2",
+      "foco": "menu-column-2",
+      "valor": null,
+      "nombre": "Size options for column 2, Scope and 1 more, and column 3, Mixer and 1 more",
+      "controls": null,
+      "teclas": [
+        "Tab"
+      ],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Size options for column 2, Scope and 1 more, and column 3, Mixer and 1 more', 'menu button', 'collapsed', 'subMenu']\r"
+      ]
+    },
+    {
+      "ronda": 1,
+      "nombres": "numero",
+      "controles": "varios",
+      "paso": "pestana-3",
+      "tecla": "tab",
+      "t0": 70367056,
+      "t1": 70369064,
+      "delante": true,
+      "esperado": "tab-3",
+      "foco": "tab-3",
+      "valor": null,
+      "nombre": null,
+      "controls": "panel-3",
+      "teclas": [
+        "Tab"
+      ],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Mixer', 'tab control', CancellableSpeech (still valid)]\r",
+        "Speaking [LangChangeCommand ('en'), 'Mixer', 'tab', 'selected', '1 of 1', CancellableSpeech (still valid)]\r",
+        "Speaking [LangChangeCommand ('en'), 'Focus mode']\r"
+      ]
+    },
+    {
+      "ronda": 1,
+      "nombres": "numero",
+      "controles": "varios",
+      "paso": "fila-1",
+      "tecla": "tab",
+      "t0": 70369064,
+      "t1": 70371070,
+      "delante": true,
+      "esperado": "sep-row-1",
+      "foco": "sep-row-1",
+      "valor": "Row 1 50%",
+      "nombre": "Resize row 1, Meters and 2 more, and row 2, Notes and 2 more",
+      "controls": "grupo-1 grupo-2 grupo-3",
+      "teclas": [
+        "Tab"
+      ],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Row 1 50%', 'Resize row 1, Meters and 2 more, and row 2, Notes and 2 more', 'separator']\r",
+        "Speaking [LangChangeCommand ('en'), 'Browse mode']\r"
+      ]
+    },
+    {
+      "ronda": 1,
+      "nombres": "numero",
+      "controles": "varios",
+      "paso": "fila-1-flecha",
+      "tecla": "down",
+      "t0": 70371070,
+      "t1": 70373076,
+      "delante": true,
+      "esperado": "sep-row-1",
+      "foco": "sep-row-1",
+      "valor": "Row 1 50%",
+      "nombre": "Resize row 1, Meters and 2 more, and row 2, Notes and 2 more",
+      "controls": "grupo-1 grupo-2 grupo-3",
+      "teclas": [],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'menu button', 'collapsed', 'subMenu', 'Size options for row 1, Meters and 2 more, and row 2, Notes and 2 more']\r"
+      ]
+    },
+    {
+      "ronda": 1,
+      "nombres": "numero",
+      "controles": "varios",
+      "paso": "control-rango",
+      "tecla": null,
+      "t0": 70373076,
+      "t1": 70375092,
+      "delante": true,
+      "esperado": "rango",
+      "foco": "rango",
+      "valor": "40",
+      "nombre": null,
+      "controls": null,
+      "teclas": [],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Control slider', 'slider', '40', CancellableSpeech (still valid)]\r",
+        "Speaking [LangChangeCommand ('en'), 'Focus mode']\r"
+      ]
+    },
+    {
+      "ronda": 1,
+      "nombres": "numero",
+      "controles": "varios",
+      "paso": "control-rango-flecha",
+      "tecla": "right",
+      "t0": 70375092,
+      "t1": 70377099,
+      "delante": true,
+      "esperado": "rango",
+      "foco": "rango",
+      "valor": "41",
+      "nombre": null,
+      "controls": null,
+      "teclas": [
+        "ArrowRight"
+      ],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), '41']\r"
+      ]
+    },
+    {
+      "ronda": 1,
+      "nombres": "paneles",
+      "controles": "varios",
+      "paso": "control-boton",
+      "tecla": null,
+      "t0": 70380159,
+      "t1": 70382193,
+      "delante": true,
+      "esperado": "b-plano",
+      "foco": "b-plano",
+      "valor": null,
+      "nombre": null,
+      "controls": null,
+      "teclas": [],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Plain button', 'button']\r"
+      ]
+    },
+    {
+      "ronda": 1,
+      "nombres": "paneles",
+      "controles": "varios",
+      "paso": "pestana-1",
+      "tecla": "tab",
+      "t0": 70382193,
+      "t1": 70384199,
+      "delante": true,
+      "esperado": "tab-1",
+      "foco": "tab-1",
+      "valor": null,
+      "nombre": null,
+      "controls": "panel-1",
+      "teclas": [
+        "Tab"
+      ],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Meters', 'tab control', CancellableSpeech (still valid)]\r",
+        "Speaking [LangChangeCommand ('en'), 'Meters', 'tab', 'selected', '1 of 1', CancellableSpeech (still valid)]\r",
+        "Speaking [LangChangeCommand ('en'), 'Focus mode']\r"
+      ]
+    },
+    {
+      "ronda": 1,
+      "nombres": "paneles",
+      "controles": "varios",
+      "paso": "columna-1",
+      "tecla": "tab",
+      "t0": 70384199,
+      "t1": 70386207,
+      "delante": true,
+      "esperado": "sep-column-1",
+      "foco": "sep-column-1",
+      "valor": "Meters and 1 more 40%",
+      "nombre": "Resize Meters and 1 more, and Scope and 1 more",
+      "controls": "grupo-1 grupo-4",
+      "teclas": [
+        "Tab"
+      ],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Meters and 1 more 40%', 'Resize Meters and 1 more, and Scope and 1 more', 'separator']\r",
+        "Speaking [LangChangeCommand ('en'), 'Browse mode']\r"
+      ]
+    },
+    {
+      "ronda": 1,
+      "nombres": "paneles",
+      "controles": "varios",
+      "paso": "columna-1-flecha",
+      "tecla": "right",
+      "t0": 70386207,
+      "t1": 70388212,
+      "delante": true,
+      "esperado": "sep-column-1",
+      "foco": "sep-column-1",
+      "valor": "Meters and 1 more 40%",
+      "nombre": "Resize Meters and 1 more, and Scope and 1 more",
+      "controls": "grupo-1 grupo-4",
+      "teclas": [],
+      "habla": [
+        "Speaking [CharacterModeCommand(True), LangChangeCommand ('en'), 'e', EndUtteranceCommand(), CharacterModeCommand(False)]\r"
+      ]
+    },
+    {
+      "ronda": 1,
+      "nombres": "paneles",
+      "controles": "varios",
+      "paso": "columna-1-flecha-2",
+      "tecla": "right",
+      "t0": 70388212,
+      "t1": 70390217,
+      "delante": true,
+      "esperado": "sep-column-1",
+      "foco": "sep-column-1",
+      "valor": "Meters and 1 more 40%",
+      "nombre": "Resize Meters and 1 more, and Scope and 1 more",
+      "controls": "grupo-1 grupo-4",
+      "teclas": [],
+      "habla": [
+        "Speaking [CharacterModeCommand(True), LangChangeCommand ('en'), 't', EndUtteranceCommand(), CharacterModeCommand(False)]\r"
+      ]
+    },
+    {
+      "ronda": 1,
+      "nombres": "paneles",
+      "controles": "varios",
+      "paso": "columna-1-menu",
+      "tecla": "tab",
+      "t0": 70390217,
+      "t1": 70392223,
+      "delante": true,
+      "esperado": "menu-column-1",
+      "foco": "menu-column-1",
+      "valor": null,
+      "nombre": "Size options for Meters and 1 more, and Scope and 1 more",
+      "controls": null,
+      "teclas": [
+        "Tab"
+      ],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Size options for Meters and 1 more, and Scope and 1 more', 'menu button', 'collapsed', 'subMenu']\r"
+      ]
+    },
+    {
+      "ronda": 1,
+      "nombres": "paneles",
+      "controles": "varios",
+      "paso": "pestana-2",
+      "tecla": "tab",
+      "t0": 70392223,
+      "t1": 70394232,
+      "delante": true,
+      "esperado": "tab-2",
+      "foco": "tab-2",
+      "valor": null,
+      "nombre": null,
+      "controls": "panel-2",
+      "teclas": [
+        "Tab"
+      ],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Scope', 'tab control', CancellableSpeech (still valid)]\r",
+        "Speaking [LangChangeCommand ('en'), 'Scope', 'tab', 'selected', '1 of 1', CancellableSpeech (still valid)]\r",
+        "Speaking [LangChangeCommand ('en'), 'Focus mode']\r"
+      ]
+    },
+    {
+      "ronda": 1,
+      "nombres": "paneles",
+      "controles": "varios",
+      "paso": "columna-2",
+      "tecla": "tab",
+      "t0": 70394232,
+      "t1": 70396239,
+      "delante": true,
+      "esperado": "sep-column-2",
+      "foco": "sep-column-2",
+      "valor": "Scope and 1 more 30%",
+      "nombre": "Resize Scope and 1 more, and Mixer and 1 more",
+      "controls": "grupo-2 grupo-5",
+      "teclas": [
+        "Tab"
+      ],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Scope and 1 more 30%', 'Resize Scope and 1 more, and Mixer and 1 more', 'separator']\r",
+        "Speaking [LangChangeCommand ('en'), 'Browse mode']\r"
+      ]
+    },
+    {
+      "ronda": 1,
+      "nombres": "paneles",
+      "controles": "varios",
+      "paso": "columna-2-flecha",
+      "tecla": "right",
+      "t0": 70396239,
+      "t1": 70398245,
+      "delante": true,
+      "esperado": "sep-column-2",
+      "foco": "sep-column-2",
+      "valor": "Scope and 1 more 30%",
+      "nombre": "Resize Scope and 1 more, and Mixer and 1 more",
+      "controls": "grupo-2 grupo-5",
+      "teclas": [],
+      "habla": [
+        "Speaking [CharacterModeCommand(True), LangChangeCommand ('en'), 'c', EndUtteranceCommand(), CharacterModeCommand(False)]\r"
+      ]
+    },
+    {
+      "ronda": 1,
+      "nombres": "paneles",
+      "controles": "varios",
+      "paso": "columna-2-menu",
+      "tecla": "tab",
+      "t0": 70398245,
+      "t1": 70400253,
+      "delante": true,
+      "esperado": "menu-column-2",
+      "foco": "menu-column-2",
+      "valor": null,
+      "nombre": "Size options for Scope and 1 more, and Mixer and 1 more",
+      "controls": null,
+      "teclas": [
+        "Tab"
+      ],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Size options for Scope and 1 more, and Mixer and 1 more', 'menu button', 'collapsed', 'subMenu']\r"
+      ]
+    },
+    {
+      "ronda": 1,
+      "nombres": "paneles",
+      "controles": "varios",
+      "paso": "pestana-3",
+      "tecla": "tab",
+      "t0": 70400253,
+      "t1": 70402261,
+      "delante": true,
+      "esperado": "tab-3",
+      "foco": "tab-3",
+      "valor": null,
+      "nombre": null,
+      "controls": "panel-3",
+      "teclas": [
+        "Tab"
+      ],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Mixer', 'tab control', CancellableSpeech (still valid)]\r",
+        "Speaking [LangChangeCommand ('en'), 'Mixer', 'tab', 'selected', '1 of 1', CancellableSpeech (still valid)]\r",
+        "Speaking [LangChangeCommand ('en'), 'Focus mode']\r"
+      ]
+    },
+    {
+      "ronda": 1,
+      "nombres": "paneles",
+      "controles": "varios",
+      "paso": "fila-1",
+      "tecla": "tab",
+      "t0": 70402261,
+      "t1": 70404268,
+      "delante": true,
+      "esperado": "sep-row-1",
+      "foco": "sep-row-1",
+      "valor": "Meters and 2 more 50%",
+      "nombre": "Resize Meters and 2 more, and Notes and 2 more",
+      "controls": "grupo-1 grupo-2 grupo-3",
+      "teclas": [
+        "Tab"
+      ],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Meters and 2 more 50%', 'Resize Meters and 2 more, and Notes and 2 more', 'separator']\r",
+        "Speaking [LangChangeCommand ('en'), 'Browse mode']\r"
+      ]
+    },
+    {
+      "ronda": 1,
+      "nombres": "paneles",
+      "controles": "varios",
+      "paso": "fila-1-flecha",
+      "tecla": "down",
+      "t0": 70404268,
+      "t1": 70406273,
+      "delante": true,
+      "esperado": "sep-row-1",
+      "foco": "sep-row-1",
+      "valor": "Meters and 2 more 50%",
+      "nombre": "Resize Meters and 2 more, and Notes and 2 more",
+      "controls": "grupo-1 grupo-2 grupo-3",
+      "teclas": [],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'menu button', 'collapsed', 'subMenu', 'Size options for Meters and 2 more, and Notes and 2 more']\r"
+      ]
+    },
+    {
+      "ronda": 1,
+      "nombres": "paneles",
+      "controles": "varios",
+      "paso": "control-rango",
+      "tecla": null,
+      "t0": 70406273,
+      "t1": 70408285,
+      "delante": true,
+      "esperado": "rango",
+      "foco": "rango",
+      "valor": "40",
+      "nombre": null,
+      "controls": null,
+      "teclas": [],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Control slider', 'slider', '40', CancellableSpeech (still valid)]\r",
+        "Speaking [LangChangeCommand ('en'), 'Focus mode']\r"
+      ]
+    },
+    {
+      "ronda": 1,
+      "nombres": "paneles",
+      "controles": "varios",
+      "paso": "control-rango-flecha",
+      "tecla": "right",
+      "t0": 70408285,
+      "t1": 70410293,
+      "delante": true,
+      "esperado": "rango",
+      "foco": "rango",
+      "valor": "41",
+      "nombre": null,
+      "controls": null,
+      "teclas": [
+        "ArrowRight"
+      ],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), '41']\r"
+      ]
+    },
+    {
+      "ronda": 1,
+      "nombres": "numero",
+      "controles": "ninguno",
+      "paso": "control-boton",
+      "tecla": null,
+      "t0": 70413338,
+      "t1": 70415371,
+      "delante": true,
+      "esperado": "b-plano",
+      "foco": "b-plano",
+      "valor": null,
+      "nombre": null,
+      "controls": null,
+      "teclas": [],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Plain button', 'button']\r"
+      ]
+    },
+    {
+      "ronda": 1,
+      "nombres": "numero",
+      "controles": "ninguno",
+      "paso": "solo-foco",
+      "tecla": null,
+      "t0": 70415371,
+      "t1": 70417381,
+      "delante": true,
+      "esperado": "sep-column-1",
+      "foco": "sep-column-1",
+      "valor": "Column 1 40%",
+      "nombre": "Resize column 1, Meters and 1 more, and column 2, Scope and 1 more",
+      "controls": null,
+      "teclas": [],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Column 1 40%', 'Resize column 1, Meters and 1 more, and column 2, Scope and 1 more', 'separator']\r"
+      ]
+    },
+    {
+      "ronda": 1,
+      "nombres": "numero",
+      "controles": "uno",
+      "paso": "control-boton",
+      "tecla": null,
+      "t0": 70420419,
+      "t1": 70422451,
+      "delante": true,
+      "esperado": "b-plano",
+      "foco": "b-plano",
+      "valor": null,
+      "nombre": null,
+      "controls": null,
+      "teclas": [],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Plain button', 'button']\r"
+      ]
+    },
+    {
+      "ronda": 1,
+      "nombres": "numero",
+      "controles": "uno",
+      "paso": "solo-foco",
+      "tecla": null,
+      "t0": 70422451,
+      "t1": 70424462,
+      "delante": true,
+      "esperado": "sep-column-1",
+      "foco": "sep-column-1",
+      "valor": "Column 1 40%",
+      "nombre": "Resize column 1, Meters and 1 more, and column 2, Scope and 1 more",
+      "controls": "grupo-1",
+      "teclas": [],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Column 1 40%', 'Resize column 1, Meters and 1 more, and column 2, Scope and 1 more', 'separator']\r"
+      ]
+    },
+    {
+      "ronda": 1,
+      "nombres": "numero",
+      "controles": "varios",
+      "paso": "control-boton",
+      "tecla": null,
+      "t0": 70427503,
+      "t1": 70429536,
+      "delante": true,
+      "esperado": "b-plano",
+      "foco": "b-plano",
+      "valor": null,
+      "nombre": null,
+      "controls": null,
+      "teclas": [],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Plain button', 'button']\r"
+      ]
+    },
+    {
+      "ronda": 1,
+      "nombres": "numero",
+      "controles": "varios",
+      "paso": "solo-foco",
+      "tecla": null,
+      "t0": 70429536,
+      "t1": 70431545,
+      "delante": true,
+      "esperado": "sep-column-1",
+      "foco": "sep-column-1",
+      "valor": "Column 1 40%",
+      "nombre": "Resize column 1, Meters and 1 more, and column 2, Scope and 1 more",
+      "controls": "grupo-1 grupo-4",
+      "teclas": [],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Column 1 40%', 'Resize column 1, Meters and 1 more, and column 2, Scope and 1 more', 'separator']\r"
+      ]
+    },
+    {
+      "ronda": 1,
+      "nombres": "numero",
+      "controles": "marca",
+      "paso": "control-boton",
+      "tecla": null,
+      "t0": 70434592,
+      "t1": 70436628,
+      "delante": true,
+      "esperado": "b-plano",
+      "foco": "b-plano",
+      "valor": null,
+      "nombre": null,
+      "controls": null,
+      "teclas": [],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Plain button', 'button']\r"
+      ]
+    },
+    {
+      "ronda": 1,
+      "nombres": "numero",
+      "controles": "marca",
+      "paso": "solo-foco",
+      "tecla": null,
+      "t0": 70436628,
+      "t1": 70438637,
+      "delante": true,
+      "esperado": "sep-column-1",
+      "foco": "sep-column-1",
+      "valor": "Column 1 40%",
+      "nombre": "Resize column 1, Meters and 1 more, and column 2, Scope and 1 more",
+      "controls": null,
+      "teclas": [],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Column 1 40%', 'Resize column 1, Meters and 1 more, and column 2, Scope and 1 more', 'separator', 'Described marker']\r"
+      ]
+    },
+    {
+      "ronda": 2,
+      "nombres": "numero",
+      "controles": "varios",
+      "paso": "control-boton",
+      "tecla": null,
+      "t0": 70441682,
+      "t1": 70443714,
+      "delante": true,
+      "esperado": "b-plano",
+      "foco": "b-plano",
+      "valor": null,
+      "nombre": null,
+      "controls": null,
+      "teclas": [],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Plain button', 'button']\r"
+      ]
+    },
+    {
+      "ronda": 2,
+      "nombres": "numero",
+      "controles": "varios",
+      "paso": "pestana-1",
+      "tecla": "tab",
+      "t0": 70443714,
+      "t1": 70445722,
+      "delante": true,
+      "esperado": "tab-1",
+      "foco": "tab-1",
+      "valor": null,
+      "nombre": null,
+      "controls": "panel-1",
+      "teclas": [
+        "Tab"
+      ],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Meters', 'tab control', CancellableSpeech (still valid)]\r",
+        "Speaking [LangChangeCommand ('en'), 'Meters', 'tab', 'selected', '1 of 1', CancellableSpeech (still valid)]\r",
+        "Speaking [LangChangeCommand ('en'), 'Focus mode']\r"
+      ]
+    },
+    {
+      "ronda": 2,
+      "nombres": "numero",
+      "controles": "varios",
+      "paso": "columna-1",
+      "tecla": "tab",
+      "t0": 70445722,
+      "t1": 70447728,
+      "delante": true,
+      "esperado": "sep-column-1",
+      "foco": "sep-column-1",
+      "valor": "Column 1 40%",
+      "nombre": "Resize column 1, Meters and 1 more, and column 2, Scope and 1 more",
+      "controls": "grupo-1 grupo-4",
+      "teclas": [
+        "Tab"
+      ],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Column 1 40%', 'Resize column 1, Meters and 1 more, and column 2, Scope and 1 more', 'separator']\r",
+        "Speaking [LangChangeCommand ('en'), 'Browse mode']\r"
+      ]
+    },
+    {
+      "ronda": 2,
+      "nombres": "numero",
+      "controles": "varios",
+      "paso": "columna-1-flecha",
+      "tecla": "right",
+      "t0": 70447728,
+      "t1": 70449734,
+      "delante": true,
+      "esperado": "sep-column-1",
+      "foco": "sep-column-1",
+      "valor": "Column 1 40%",
+      "nombre": "Resize column 1, Meters and 1 more, and column 2, Scope and 1 more",
+      "controls": "grupo-1 grupo-4",
+      "teclas": [],
+      "habla": [
+        "Speaking [CharacterModeCommand(True), LangChangeCommand ('en'), 'o', EndUtteranceCommand(), CharacterModeCommand(False)]\r"
+      ]
+    },
+    {
+      "ronda": 2,
+      "nombres": "numero",
+      "controles": "varios",
+      "paso": "columna-1-flecha-2",
+      "tecla": "right",
+      "t0": 70449734,
+      "t1": 70451741,
+      "delante": true,
+      "esperado": "sep-column-1",
+      "foco": "sep-column-1",
+      "valor": "Column 1 40%",
+      "nombre": "Resize column 1, Meters and 1 more, and column 2, Scope and 1 more",
+      "controls": "grupo-1 grupo-4",
+      "teclas": [],
+      "habla": [
+        "Speaking [CharacterModeCommand(True), LangChangeCommand ('en'), 'l', EndUtteranceCommand(), CharacterModeCommand(False)]\r"
+      ]
+    },
+    {
+      "ronda": 2,
+      "nombres": "numero",
+      "controles": "varios",
+      "paso": "columna-1-menu",
+      "tecla": "tab",
+      "t0": 70451741,
+      "t1": 70453745,
+      "delante": true,
+      "esperado": "menu-column-1",
+      "foco": "menu-column-1",
+      "valor": null,
+      "nombre": "Size options for column 1, Meters and 1 more, and column 2, Scope and 1 more",
+      "controls": null,
+      "teclas": [
+        "Tab"
+      ],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Size options for column 1, Meters and 1 more, and column 2, Scope and 1 more', 'menu button', 'collapsed', 'subMenu']\r"
+      ]
+    },
+    {
+      "ronda": 2,
+      "nombres": "numero",
+      "controles": "varios",
+      "paso": "pestana-2",
+      "tecla": "tab",
+      "t0": 70453745,
+      "t1": 70455752,
+      "delante": true,
+      "esperado": "tab-2",
+      "foco": "tab-2",
+      "valor": null,
+      "nombre": null,
+      "controls": "panel-2",
+      "teclas": [
+        "Tab"
+      ],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Scope', 'tab control', CancellableSpeech (still valid)]\r",
+        "Speaking [LangChangeCommand ('en'), 'Scope', 'tab', 'selected', '1 of 1', CancellableSpeech (still valid)]\r",
+        "Speaking [LangChangeCommand ('en'), 'Focus mode']\r"
+      ]
+    },
+    {
+      "ronda": 2,
+      "nombres": "numero",
+      "controles": "varios",
+      "paso": "columna-2",
+      "tecla": "tab",
+      "t0": 70455752,
+      "t1": 70457763,
+      "delante": true,
+      "esperado": "sep-column-2",
+      "foco": "sep-column-2",
+      "valor": "Column 2 30%",
+      "nombre": "Resize column 2, Scope and 1 more, and column 3, Mixer and 1 more",
+      "controls": "grupo-2 grupo-5",
+      "teclas": [
+        "Tab"
+      ],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Column 2 30%', 'Resize column 2, Scope and 1 more, and column 3, Mixer and 1 more', 'separator']\r",
+        "Speaking [LangChangeCommand ('en'), 'Browse mode']\r"
+      ]
+    },
+    {
+      "ronda": 2,
+      "nombres": "numero",
+      "controles": "varios",
+      "paso": "columna-2-flecha",
+      "tecla": "right",
+      "t0": 70457763,
+      "t1": 70459769,
+      "delante": true,
+      "esperado": "sep-column-2",
+      "foco": "sep-column-2",
+      "valor": "Column 2 30%",
+      "nombre": "Resize column 2, Scope and 1 more, and column 3, Mixer and 1 more",
+      "controls": "grupo-2 grupo-5",
+      "teclas": [],
+      "habla": [
+        "Speaking [CharacterModeCommand(True), LangChangeCommand ('en'), 'o', EndUtteranceCommand(), CharacterModeCommand(False)]\r"
+      ]
+    },
+    {
+      "ronda": 2,
+      "nombres": "numero",
+      "controles": "varios",
+      "paso": "columna-2-menu",
+      "tecla": "tab",
+      "t0": 70459769,
+      "t1": 70461775,
+      "delante": true,
+      "esperado": "menu-column-2",
+      "foco": "menu-column-2",
+      "valor": null,
+      "nombre": "Size options for column 2, Scope and 1 more, and column 3, Mixer and 1 more",
+      "controls": null,
+      "teclas": [
+        "Tab"
+      ],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Size options for column 2, Scope and 1 more, and column 3, Mixer and 1 more', 'menu button', 'collapsed', 'subMenu']\r"
+      ]
+    },
+    {
+      "ronda": 2,
+      "nombres": "numero",
+      "controles": "varios",
+      "paso": "pestana-3",
+      "tecla": "tab",
+      "t0": 70461775,
+      "t1": 70463781,
+      "delante": true,
+      "esperado": "tab-3",
+      "foco": "tab-3",
+      "valor": null,
+      "nombre": null,
+      "controls": "panel-3",
+      "teclas": [
+        "Tab"
+      ],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Mixer', 'tab control', CancellableSpeech (still valid)]\r",
+        "Speaking [LangChangeCommand ('en'), 'Mixer', 'tab', 'selected', '1 of 1', CancellableSpeech (still valid)]\r",
+        "Speaking [LangChangeCommand ('en'), 'Focus mode']\r"
+      ]
+    },
+    {
+      "ronda": 2,
+      "nombres": "numero",
+      "controles": "varios",
+      "paso": "fila-1",
+      "tecla": "tab",
+      "t0": 70463781,
+      "t1": 70465788,
+      "delante": true,
+      "esperado": "sep-row-1",
+      "foco": "sep-row-1",
+      "valor": "Row 1 50%",
+      "nombre": "Resize row 1, Meters and 2 more, and row 2, Notes and 2 more",
+      "controls": "grupo-1 grupo-2 grupo-3",
+      "teclas": [
+        "Tab"
+      ],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Row 1 50%', 'Resize row 1, Meters and 2 more, and row 2, Notes and 2 more', 'separator']\r",
+        "Speaking [LangChangeCommand ('en'), 'Browse mode']\r"
+      ]
+    },
+    {
+      "ronda": 2,
+      "nombres": "numero",
+      "controles": "varios",
+      "paso": "fila-1-flecha",
+      "tecla": "down",
+      "t0": 70465788,
+      "t1": 70467792,
+      "delante": true,
+      "esperado": "sep-row-1",
+      "foco": "sep-row-1",
+      "valor": "Row 1 50%",
+      "nombre": "Resize row 1, Meters and 2 more, and row 2, Notes and 2 more",
+      "controls": "grupo-1 grupo-2 grupo-3",
+      "teclas": [],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'menu button', 'collapsed', 'subMenu', 'Size options for row 1, Meters and 2 more, and row 2, Notes and 2 more']\r"
+      ]
+    },
+    {
+      "ronda": 2,
+      "nombres": "numero",
+      "controles": "varios",
+      "paso": "control-rango",
+      "tecla": null,
+      "t0": 70467792,
+      "t1": 70469804,
+      "delante": true,
+      "esperado": "rango",
+      "foco": "rango",
+      "valor": "40",
+      "nombre": null,
+      "controls": null,
+      "teclas": [],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Control slider', 'slider', '40', CancellableSpeech (still valid)]\r",
+        "Speaking [LangChangeCommand ('en'), 'Focus mode']\r"
+      ]
+    },
+    {
+      "ronda": 2,
+      "nombres": "numero",
+      "controles": "varios",
+      "paso": "control-rango-flecha",
+      "tecla": "right",
+      "t0": 70469804,
+      "t1": 70471815,
+      "delante": true,
+      "esperado": "rango",
+      "foco": "rango",
+      "valor": "41",
+      "nombre": null,
+      "controls": null,
+      "teclas": [
+        "ArrowRight"
+      ],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), '41']\r"
+      ]
+    },
+    {
+      "ronda": 2,
+      "nombres": "paneles",
+      "controles": "varios",
+      "paso": "control-boton",
+      "tecla": null,
+      "t0": 70474858,
+      "t1": 70476890,
+      "delante": true,
+      "esperado": "b-plano",
+      "foco": "b-plano",
+      "valor": null,
+      "nombre": null,
+      "controls": null,
+      "teclas": [],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Plain button', 'button']\r"
+      ]
+    },
+    {
+      "ronda": 2,
+      "nombres": "paneles",
+      "controles": "varios",
+      "paso": "pestana-1",
+      "tecla": "tab",
+      "t0": 70476890,
+      "t1": 70478897,
+      "delante": true,
+      "esperado": "tab-1",
+      "foco": "tab-1",
+      "valor": null,
+      "nombre": null,
+      "controls": "panel-1",
+      "teclas": [
+        "Tab"
+      ],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Meters', 'tab control', CancellableSpeech (still valid)]\r",
+        "Speaking [LangChangeCommand ('en'), 'Meters', 'tab', 'selected', '1 of 1', CancellableSpeech (still valid)]\r",
+        "Speaking [LangChangeCommand ('en'), 'Focus mode']\r"
+      ]
+    },
+    {
+      "ronda": 2,
+      "nombres": "paneles",
+      "controles": "varios",
+      "paso": "columna-1",
+      "tecla": "tab",
+      "t0": 70478897,
+      "t1": 70480904,
+      "delante": true,
+      "esperado": "sep-column-1",
+      "foco": "sep-column-1",
+      "valor": "Meters and 1 more 40%",
+      "nombre": "Resize Meters and 1 more, and Scope and 1 more",
+      "controls": "grupo-1 grupo-4",
+      "teclas": [
+        "Tab"
+      ],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Meters and 1 more 40%', 'Resize Meters and 1 more, and Scope and 1 more', 'separator']\r",
+        "Speaking [LangChangeCommand ('en'), 'Browse mode']\r"
+      ]
+    },
+    {
+      "ronda": 2,
+      "nombres": "paneles",
+      "controles": "varios",
+      "paso": "columna-1-flecha",
+      "tecla": "right",
+      "t0": 70480904,
+      "t1": 70482909,
+      "delante": true,
+      "esperado": "sep-column-1",
+      "foco": "sep-column-1",
+      "valor": "Meters and 1 more 40%",
+      "nombre": "Resize Meters and 1 more, and Scope and 1 more",
+      "controls": "grupo-1 grupo-4",
+      "teclas": [],
+      "habla": [
+        "Speaking [CharacterModeCommand(True), LangChangeCommand ('en'), 'e', EndUtteranceCommand(), CharacterModeCommand(False)]\r"
+      ]
+    },
+    {
+      "ronda": 2,
+      "nombres": "paneles",
+      "controles": "varios",
+      "paso": "columna-1-flecha-2",
+      "tecla": "right",
+      "t0": 70482909,
+      "t1": 70484915,
+      "delante": true,
+      "esperado": "sep-column-1",
+      "foco": "sep-column-1",
+      "valor": "Meters and 1 more 40%",
+      "nombre": "Resize Meters and 1 more, and Scope and 1 more",
+      "controls": "grupo-1 grupo-4",
+      "teclas": [],
+      "habla": [
+        "Speaking [CharacterModeCommand(True), LangChangeCommand ('en'), 't', EndUtteranceCommand(), CharacterModeCommand(False)]\r"
+      ]
+    },
+    {
+      "ronda": 2,
+      "nombres": "paneles",
+      "controles": "varios",
+      "paso": "columna-1-menu",
+      "tecla": "tab",
+      "t0": 70484915,
+      "t1": 70486920,
+      "delante": true,
+      "esperado": "menu-column-1",
+      "foco": "menu-column-1",
+      "valor": null,
+      "nombre": "Size options for Meters and 1 more, and Scope and 1 more",
+      "controls": null,
+      "teclas": [
+        "Tab"
+      ],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Size options for Meters and 1 more, and Scope and 1 more', 'menu button', 'collapsed', 'subMenu']\r"
+      ]
+    },
+    {
+      "ronda": 2,
+      "nombres": "paneles",
+      "controles": "varios",
+      "paso": "pestana-2",
+      "tecla": "tab",
+      "t0": 70486920,
+      "t1": 70488927,
+      "delante": true,
+      "esperado": "tab-2",
+      "foco": "tab-2",
+      "valor": null,
+      "nombre": null,
+      "controls": "panel-2",
+      "teclas": [
+        "Tab"
+      ],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Scope', 'tab control', CancellableSpeech (still valid)]\r",
+        "Speaking [LangChangeCommand ('en'), 'Scope', 'tab', 'selected', '1 of 1', CancellableSpeech (still valid)]\r",
+        "Speaking [LangChangeCommand ('en'), 'Focus mode']\r"
+      ]
+    },
+    {
+      "ronda": 2,
+      "nombres": "paneles",
+      "controles": "varios",
+      "paso": "columna-2",
+      "tecla": "tab",
+      "t0": 70488927,
+      "t1": 70490934,
+      "delante": true,
+      "esperado": "sep-column-2",
+      "foco": "sep-column-2",
+      "valor": "Scope and 1 more 30%",
+      "nombre": "Resize Scope and 1 more, and Mixer and 1 more",
+      "controls": "grupo-2 grupo-5",
+      "teclas": [
+        "Tab"
+      ],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Scope and 1 more 30%', 'Resize Scope and 1 more, and Mixer and 1 more', 'separator']\r",
+        "Speaking [LangChangeCommand ('en'), 'Browse mode']\r"
+      ]
+    },
+    {
+      "ronda": 2,
+      "nombres": "paneles",
+      "controles": "varios",
+      "paso": "columna-2-flecha",
+      "tecla": "right",
+      "t0": 70490934,
+      "t1": 70492939,
+      "delante": true,
+      "esperado": "sep-column-2",
+      "foco": "sep-column-2",
+      "valor": "Scope and 1 more 30%",
+      "nombre": "Resize Scope and 1 more, and Mixer and 1 more",
+      "controls": "grupo-2 grupo-5",
+      "teclas": [],
+      "habla": [
+        "Speaking [CharacterModeCommand(True), LangChangeCommand ('en'), 'c', EndUtteranceCommand(), CharacterModeCommand(False)]\r"
+      ]
+    },
+    {
+      "ronda": 2,
+      "nombres": "paneles",
+      "controles": "varios",
+      "paso": "columna-2-menu",
+      "tecla": "tab",
+      "t0": 70492939,
+      "t1": 70494945,
+      "delante": true,
+      "esperado": "menu-column-2",
+      "foco": "menu-column-2",
+      "valor": null,
+      "nombre": "Size options for Scope and 1 more, and Mixer and 1 more",
+      "controls": null,
+      "teclas": [
+        "Tab"
+      ],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Size options for Scope and 1 more, and Mixer and 1 more', 'menu button', 'collapsed', 'subMenu']\r"
+      ]
+    },
+    {
+      "ronda": 2,
+      "nombres": "paneles",
+      "controles": "varios",
+      "paso": "pestana-3",
+      "tecla": "tab",
+      "t0": 70494945,
+      "t1": 70496951,
+      "delante": true,
+      "esperado": "tab-3",
+      "foco": "tab-3",
+      "valor": null,
+      "nombre": null,
+      "controls": "panel-3",
+      "teclas": [
+        "Tab"
+      ],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Mixer', 'tab control', CancellableSpeech (still valid)]\r",
+        "Speaking [LangChangeCommand ('en'), 'Mixer', 'tab', 'selected', '1 of 1', CancellableSpeech (still valid)]\r",
+        "Speaking [LangChangeCommand ('en'), 'Focus mode']\r"
+      ]
+    },
+    {
+      "ronda": 2,
+      "nombres": "paneles",
+      "controles": "varios",
+      "paso": "fila-1",
+      "tecla": "tab",
+      "t0": 70496951,
+      "t1": 70498958,
+      "delante": true,
+      "esperado": "sep-row-1",
+      "foco": "sep-row-1",
+      "valor": "Meters and 2 more 50%",
+      "nombre": "Resize Meters and 2 more, and Notes and 2 more",
+      "controls": "grupo-1 grupo-2 grupo-3",
+      "teclas": [
+        "Tab"
+      ],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Meters and 2 more 50%', 'Resize Meters and 2 more, and Notes and 2 more', 'separator']\r",
+        "Speaking [LangChangeCommand ('en'), 'Browse mode']\r"
+      ]
+    },
+    {
+      "ronda": 2,
+      "nombres": "paneles",
+      "controles": "varios",
+      "paso": "fila-1-flecha",
+      "tecla": "down",
+      "t0": 70498958,
+      "t1": 70500963,
+      "delante": true,
+      "esperado": "sep-row-1",
+      "foco": "sep-row-1",
+      "valor": "Meters and 2 more 50%",
+      "nombre": "Resize Meters and 2 more, and Notes and 2 more",
+      "controls": "grupo-1 grupo-2 grupo-3",
+      "teclas": [],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'menu button', 'collapsed', 'subMenu', 'Size options for Meters and 2 more, and Notes and 2 more']\r"
+      ]
+    },
+    {
+      "ronda": 2,
+      "nombres": "paneles",
+      "controles": "varios",
+      "paso": "control-rango",
+      "tecla": null,
+      "t0": 70500963,
+      "t1": 70502975,
+      "delante": true,
+      "esperado": "rango",
+      "foco": "rango",
+      "valor": "40",
+      "nombre": null,
+      "controls": null,
+      "teclas": [],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Control slider', 'slider', '40', CancellableSpeech (still valid)]\r",
+        "Speaking [LangChangeCommand ('en'), 'Focus mode']\r"
+      ]
+    },
+    {
+      "ronda": 2,
+      "nombres": "paneles",
+      "controles": "varios",
+      "paso": "control-rango-flecha",
+      "tecla": "right",
+      "t0": 70502975,
+      "t1": 70504984,
+      "delante": true,
+      "esperado": "rango",
+      "foco": "rango",
+      "valor": "41",
+      "nombre": null,
+      "controls": null,
+      "teclas": [
+        "ArrowRight"
+      ],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), '41']\r"
+      ]
+    },
+    {
+      "ronda": 2,
+      "nombres": "numero",
+      "controles": "ninguno",
+      "paso": "control-boton",
+      "tecla": null,
+      "t0": 70508028,
+      "t1": 70510061,
+      "delante": true,
+      "esperado": "b-plano",
+      "foco": "b-plano",
+      "valor": null,
+      "nombre": null,
+      "controls": null,
+      "teclas": [],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Plain button', 'button']\r"
+      ]
+    },
+    {
+      "ronda": 2,
+      "nombres": "numero",
+      "controles": "ninguno",
+      "paso": "solo-foco",
+      "tecla": null,
+      "t0": 70510061,
+      "t1": 70512071,
+      "delante": true,
+      "esperado": "sep-column-1",
+      "foco": "sep-column-1",
+      "valor": "Column 1 40%",
+      "nombre": "Resize column 1, Meters and 1 more, and column 2, Scope and 1 more",
+      "controls": null,
+      "teclas": [],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Column 1 40%', 'Resize column 1, Meters and 1 more, and column 2, Scope and 1 more', 'separator']\r"
+      ]
+    },
+    {
+      "ronda": 2,
+      "nombres": "numero",
+      "controles": "uno",
+      "paso": "control-boton",
+      "tecla": null,
+      "t0": 70515109,
+      "t1": 70517143,
+      "delante": true,
+      "esperado": "b-plano",
+      "foco": "b-plano",
+      "valor": null,
+      "nombre": null,
+      "controls": null,
+      "teclas": [],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Plain button', 'button']\r"
+      ]
+    },
+    {
+      "ronda": 2,
+      "nombres": "numero",
+      "controles": "uno",
+      "paso": "solo-foco",
+      "tecla": null,
+      "t0": 70517143,
+      "t1": 70519152,
+      "delante": true,
+      "esperado": "sep-column-1",
+      "foco": "sep-column-1",
+      "valor": "Column 1 40%",
+      "nombre": "Resize column 1, Meters and 1 more, and column 2, Scope and 1 more",
+      "controls": "grupo-1",
+      "teclas": [],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Column 1 40%', 'Resize column 1, Meters and 1 more, and column 2, Scope and 1 more', 'separator']\r"
+      ]
+    },
+    {
+      "ronda": 2,
+      "nombres": "numero",
+      "controles": "varios",
+      "paso": "control-boton",
+      "tecla": null,
+      "t0": 70522200,
+      "t1": 70524235,
+      "delante": true,
+      "esperado": "b-plano",
+      "foco": "b-plano",
+      "valor": null,
+      "nombre": null,
+      "controls": null,
+      "teclas": [],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Plain button', 'button']\r"
+      ]
+    },
+    {
+      "ronda": 2,
+      "nombres": "numero",
+      "controles": "varios",
+      "paso": "solo-foco",
+      "tecla": null,
+      "t0": 70524235,
+      "t1": 70526247,
+      "delante": true,
+      "esperado": "sep-column-1",
+      "foco": "sep-column-1",
+      "valor": "Column 1 40%",
+      "nombre": "Resize column 1, Meters and 1 more, and column 2, Scope and 1 more",
+      "controls": "grupo-1 grupo-4",
+      "teclas": [],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Column 1 40%', 'Resize column 1, Meters and 1 more, and column 2, Scope and 1 more', 'separator']\r"
+      ]
+    },
+    {
+      "ronda": 2,
+      "nombres": "numero",
+      "controles": "marca",
+      "paso": "control-boton",
+      "tecla": null,
+      "t0": 70529287,
+      "t1": 70531318,
+      "delante": true,
+      "esperado": "b-plano",
+      "foco": "b-plano",
+      "valor": null,
+      "nombre": null,
+      "controls": null,
+      "teclas": [],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Plain button', 'button']\r"
+      ]
+    },
+    {
+      "ronda": 2,
+      "nombres": "numero",
+      "controles": "marca",
+      "paso": "solo-foco",
+      "tecla": null,
+      "t0": 70531318,
+      "t1": 70533330,
+      "delante": true,
+      "esperado": "sep-column-1",
+      "foco": "sep-column-1",
+      "valor": "Column 1 40%",
+      "nombre": "Resize column 1, Meters and 1 more, and column 2, Scope and 1 more",
+      "controls": null,
+      "teclas": [],
+      "habla": [
+        "Speaking [LangChangeCommand ('en'), 'Column 1 40%', 'Resize column 1, Meters and 1 more, and column 2, Scope and 1 more', 'separator', 'Described marker']\r"
+      ]
+    }
+  ]
+}

@@ -49,7 +49,7 @@ export class StackView {
     return (inst ? this.v.dock.type(inst.type) : undefined)?.size?.collapse === false;
   }
 
-  update(node: StackNode, l: Layout, _s: DockState, covered: boolean, placed: Set<Id>): void {
+  update(node: StackNode, l: Layout, _s: DockState, covered: boolean, placed: Set<Id>, concealed = false): void {
     const v = this.v;
     this.el.toggleAttribute('inert', covered);
     const els: HTMLElement[] = [];
@@ -98,7 +98,7 @@ export class StackView {
       if (!open && rec.panel.contains(rec.panel.ownerDocument.activeElement)) focusEl(e.toggle);
       rec.panel.classList.toggle('tsl-inactive', !open);
       rec.panel.toggleAttribute('inert', !open);
-      v.hosts.setShown(rec, open && !covered);
+      v.hosts.setShown(rec, open && !covered && !concealed);
       if (open) v.tabpanelFocusable(rec);
       v.setChildren(e.el, [e.head.parentElement as HTMLElement, rec.panel], true);
       els.push(e.el);

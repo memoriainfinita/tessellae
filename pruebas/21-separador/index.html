@@ -1,0 +1,101 @@
+<!doctype html>
+<!-- 21: the dock's separator copied, with another role or another container.
+     Query: variante=separator|slider|toolbar
+     separator: control, as built; the arrows must not arrive (test 20).
+     slider: role="slider". Its orientation is the one it moves along, so it is
+       the opposite of the separator's line.
+     toolbar: the separator as built, with its menu button, inside a toolbar. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>21 separador nvda</title>
+<style>
+  body { font: 16px/1.4 system-ui, sans-serif; margin: 16px; }
+  #division { display: flex; height: 300px; position: relative; }
+  .grupo { border: 1px solid #777; min-width: 0; overflow: hidden; flex: 1 1 0; }
+  [data-tsl='separator'] { background: #999; width: 8px; height: 100%; }
+  :focus { outline: 3px solid #05c; outline-offset: 1px; }
+  .menu { position: absolute; top: 45%; opacity: 0; }
+  .menu.visible { opacity: 1; z-index: 1; }
+</style>
+</head>
+<body>
+<div id="division"></div>
+<script type="module">
+import { prepararEstado } from './estado.js';
+const variante = new URLSearchParams(location.search).get('variante') ?? 'separator';
+const division = document.getElementById('division');
+let valor = 40;
+let antes = 40;
+
+const grupo = (nombre, id) => {
+  const g = document.createElement('div');
+  g.className = 'grupo';
+  g.id = `grupo-${id}`;
+  g.innerHTML = `<div role="tablist" aria-label="${nombre}"><button role="tab" id="tab-${id}" aria-selected="true" aria-controls="panel-${id}">${nombre}</button></div>
+    <div role="tabpanel" id="panel-${id}" aria-labelledby="tab-${id}">${nombre} content</div>`;
+  return g;
+};
+const a = grupo('Meters', 1);
+const b = grupo('Scope', 2);
+
+const sep = document.createElement('div');
+sep.dataset.tsl = 'separator';
+sep.tabIndex = 0;
+sep.lang = 'en';
+sep.setAttribute('role', variante === 'slider' ? 'slider' : 'separator');
+sep.setAttribute('aria-orientation', variante === 'slider' ? 'horizontal' : 'vertical');
+sep.setAttribute('aria-valuemin', '0');
+sep.setAttribute('aria-valuemax', '100');
+sep.setAttribute('aria-label', 'Resize Meters and Scope');
+sep.setAttribute('aria-controls', 'grupo-1');
+
+const menu = document.createElement('button');
+menu.type = 'button';
+menu.className = 'menu';
+menu.dataset.tsl = 'separator-menu';
+menu.textContent = '⋯';
+menu.setAttribute('aria-haspopup', 'menu');
+menu.setAttribute('aria-expanded', 'false');
+menu.setAttribute('aria-label', 'Size options for Meters and Scope');
+for (const x of [sep, menu]) {
+  x.addEventListener('focus', () => {
+    menu.style.left = `${sep.offsetLeft}px`;
+    menu.classList.add('visible');
+  });
+  x.addEventListener('focusout', (e) => {
+    if (e.relatedTarget !== sep && e.relatedTarget !== menu) menu.classList.remove('visible');
+  });
+}
+
+const pintar = () => {
+  a.style.flexGrow = String(valor);
+  b.style.flexGrow = String(100 - valor);
+  sep.setAttribute('aria-valuenow', String(valor));
+  sep.setAttribute('aria-valuetext', `Meters ${valor}%`);
+};
+sep.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight') valor = Math.min(90, valor + 2);
+  else if (e.key === 'ArrowLeft') valor = Math.max(10, valor - 2);
+  else if (e.key === 'Home') valor = 10;
+  else if (e.key === 'End') valor = 90;
+  else if (e.key === 'Enter') {
+    if (valor) antes = valor;
+    valor = valor ? 0 : antes;
+  } else return;
+  e.preventDefault();
+  pintar();
+});
+
+if (variante === 'toolbar') {
+  const barra = document.createElement('div');
+  barra.setAttribute('role', 'toolbar');
+  barra.setAttribute('aria-label', 'Size');
+  barra.append(sep, menu);
+  division.append(a, barra, b);
+} else division.append(a, sep, menu, b);
+pintar();
+prepararEstado();
+</script>
+</body>
+</html>

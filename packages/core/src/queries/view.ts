@@ -4,6 +4,7 @@ import { childrenOf, levelOf, panelNode, rootOf, rootsOf } from '../model/nodes.
 import type { Axis, DockState, GridNode, Id, Layout, LayoutNode, RootNode, Side, TabsNode } from '../model/types.ts';
 import { activeLayout } from './targets.ts';
 import { readingIndices } from '../model/board.ts';
+import { foldedChild } from './fold.ts';
 
 /** True if an instance's type is registered and its state migrated. */
 export function isKnown(state: DockState, env: Env, instance: Id): boolean {
@@ -58,8 +59,8 @@ export function coveredBy(layout: Layout, cover: Id | undefined, id: Id): boolea
 /**
  * Instances on screen now: placed, not hidden, known, the active tab of their
  * group (or an expanded stack entry, or a grid widget), in a shown root, not
- * behind a maximized group or one in focus mode, not in a closed sheet or an
- * unpeeked edge.
+ * behind a maximized group or one in focus mode, not in a closed sheet, an
+ * unpeeked edge or a collapsed part of a split.
  */
 export function visiblePanels(state: DockState, env: Env): Id[] {
   const layout = activeLayout(state);
@@ -93,7 +94,7 @@ export function visiblePanels(state: DockState, env: Env): Id[] {
       default:
         break;
     }
-    for (const c of childrenOf(n)) visit(c, root);
+    for (const c of childrenOf(n)) if (!foldedChild(layout, c)) visit(c, root);
   };
 
   const roots = rootsOf(layout);
@@ -165,7 +166,8 @@ export function readingOrder(state: DockState, env: Env): OrderedGroup[] {
     }
     // A board in reading order: by row, then from start to end (`diseno-presentaciones.md`, 8, 5).
     if (n.kind === 'grid') for (const k of readingIndices(n.cells)) visit(n.children[k] as Id);
-    else for (const c of childrenOf(n)) visit(c);
+    // A collapsed part is not on screen; its strip is a stop of the DOM layer.
+    else for (const c of childrenOf(n)) if (!foldedChild(layout, c)) visit(c);
   };
 
   const outer = roots.filter((r) => r.place.type !== 'nested');
@@ -179,7 +181,7 @@ export function readingOrder(state: DockState, env: Env): OrderedGroup[] {
 }
 
 function shownChild(state: DockState, env: Env, layout: Layout, n: LayoutNode, from: 'first' | 'last'): Id | undefined {
-  const kids = childrenOf(n).filter((c) => hasShown(state, env, layout, c));
+  const kids = childrenOf(n).filter((c) => hasShown(state, env, layout, c) && !foldedChild(layout, c));
   return from === 'first' ? kids[0] : kids[kids.length - 1];
 }
 
@@ -204,7 +206,7 @@ export function neighbor(state: DockState, env: Env, group: Id, axis: Axis, side
       const step = side === 'end' ? 1 : -1;
       for (let k = i + step; k >= 0 && k < parent.children.length; k += step) {
         const sib = parent.children[k] as Id;
-        if (hasShown(state, env, layout, sib)) return descend(state, env, layout, sib, axis, side);
+        if (hasShown(state, env, layout, sib) && !foldedChild(layout, sib)) return descend(state, env, layout, sib, axis, side);
       }
     }
     cur = parent;

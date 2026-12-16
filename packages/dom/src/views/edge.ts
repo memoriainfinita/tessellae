@@ -264,13 +264,14 @@ export class Edges {
       return r.make('div', 'tsl-separator tsl-edge-sep', key);
     });
     const t = this.thickness(l, root, side);
-    el.setAttribute('role', 'separator');
+    // A slider for the same reason as in `separator.ts`.
+    el.setAttribute('role', 'slider');
     el.tabIndex = 0;
     el.dataset.tsl = 'edge-separator';
     el.dataset.side = side;
     el.dataset.tslControl = '';
     el.lang = v.lang;
-    el.setAttribute('aria-orientation', thickness(side) === 'inline' ? 'vertical' : 'horizontal');
+    el.setAttribute('aria-orientation', thickness(side) === 'inline' ? 'horizontal' : 'vertical');
     el.setAttribute('aria-valuemin', String(Math.round(t.min)));
     el.setAttribute('aria-valuemax', String(Math.round(t.max)));
     el.setAttribute('aria-valuenow', String(Math.round(t.size)));

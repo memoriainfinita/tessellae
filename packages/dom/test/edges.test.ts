@@ -48,6 +48,8 @@ describe('docked edge', () => {
     await frames();
     const sep = q('[data-tsl="edge-separator"][data-side="block-end"]');
     expect(sep.getAttribute('aria-label')).toBe('Size of the bottom edge');
+    expect(sep.getAttribute('role')).toBe('slider');
+    expect(sep.getAttribute('aria-orientation')).toBe('vertical');
     const before = Number(sep.getAttribute('aria-valuenow'));
     sep.focus();
     await userEvent.keyboard('{ArrowUp}{ArrowUp}');

@@ -39,6 +39,7 @@ export { activeLayout, checkTarget, EDGE_SIDES, targets } from './queries/target
 export type { MoveContext, Movable, Placeable, Target } from './queries/targets.ts';
 export { coveredBy, coveringGroup, isKnown, neighbor, readingOrder, visiblePanels } from './queries/view.ts';
 export type { OrderedGroup } from './queries/view.ts';
+export { foldedAt, foldedChild, foldedIn } from './queries/fold.ts';
 
 export { allows, migrateState, tagsShare, textOf, typeVersion } from './registry.ts';
 export type { BoardHints, InsertSizing, PanelType, SizeHints, Text, Where } from './registry.ts';

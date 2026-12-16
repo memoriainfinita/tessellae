@@ -9,6 +9,8 @@ import {
   COMMANDS,
   coveredBy,
   coveringGroup,
+  foldedAt,
+  foldedChild,
   mainRoot,
   MOBILE_LAYOUT,
   panelNode,
@@ -52,6 +54,7 @@ import { Edges } from './views/edge.ts';
 import { MobileView } from './views/mobile.ts';
 import { Sheets } from './views/sheet.ts';
 import { Board } from './views/board.ts';
+import { keepFocusOut, type Fold, type NodeNames } from './views/strip.ts';
 import { SeparateWindows } from './views/separate.ts';
 
 /**
@@ -126,8 +129,8 @@ export interface ViewCtx {
 
 let regionUid = 0;
 
-/** An F6 stop: a group, an open panel of a stack, or the strip of an edge. */
-type Stop = { readonly group: Id } | { readonly stack: Id; readonly instance: Id } | { readonly strip: EdgeSide };
+/** An F6 stop: a group, an open panel of a stack, the strip of an edge, or the one of a collapsed part. */
+type Stop = { readonly group: Id } | { readonly stack: Id; readonly instance: Id } | { readonly strip: EdgeSide } | { readonly fold: string };
 
 /** Order of the roots, as the core's reading order (`queries/view.ts`). */
 const ROOT_ORDER = ['edge:block-start', 'edge:inline-start', 'main', 'sheet', 'edge:inline-end', 'edge:block-end', 'floating'];
@@ -160,6 +163,8 @@ export class DockView implements ViewCtx {
   readonly windowDrag: WindowDrag;
   readonly groups = new Map<Id, GroupView>();
   readonly stacks = new Map<Id, StackView>();
+  /** Strips of what is collapsed, as painted last, by key. */
+  readonly folds = new Map<string, Fold>();
   readonly recent = new Map<Id, Id[]>();
 
   private readonly renderers: ReadonlyMap<string, Renderer>;
@@ -445,36 +450,43 @@ export class DockView implements ViewCtx {
   }
 
   groupName(group: Id): string {
-    const l = this.layout();
-    const g = l.nodes[group];
-    if (g?.kind !== 'tabs') return '';
-    const names = g.children
-      .map((c) => l.nodes[c])
-      .filter((n): n is Extract<LayoutNode, { kind: 'panel' }> => n?.kind === 'panel' && !n.hidden && this.isKnown(n.instance))
-      .map((n) => this.panelName(n.instance).text);
-    if (!names.length) return this.messages.emptyGroupLabel(g.role === 'documents');
-    return this.messages.groupLabel(names.slice(0, 3), Math.max(0, names.length - 3));
+    return this.layout().nodes[group]?.kind === 'tabs' ? this.nodeName(group) : '';
   }
 
   /** Name of any node: a group's name, or the name of the first group inside it. */
   nodeName(node: Id): string {
+    const first = this.namedNode(node);
+    if (!first) return '';
+    const { names, more } = this.nodeNames(first.id);
+    if (!names.length) return this.messages.emptyGroupLabel(first.kind === 'tabs' && first.role === 'documents');
+    return this.messages.groupLabel(names.map((n) => n.text), more);
+  }
+
+  /** The panels that name a node, each with its language: three at most, and how many more. */
+  nodeNames(node: Id): NodeNames {
+    const first = this.namedNode(node);
+    const shown = first ? this.shownPanels(first) : [];
+    return { names: shown.slice(0, 3).map((p) => this.panelName(p)), more: Math.max(0, shown.length - 3) };
+  }
+
+  /** The first group in a node, or a stack with something shown: a stack is named by its panels, as a tab list is. */
+  private namedNode(node: Id): Extract<LayoutNode, { kind: 'tabs' | 'stack' }> | undefined {
     const l = this.layout();
     const queue: Id[] = [node];
     while (queue.length) {
-      const id = queue.shift() as Id;
-      const x = l.nodes[id];
-      if (x?.kind === 'tabs') return this.groupName(id);
-      if (x?.kind === 'stack') {
-        // A stack is named by its panels, as a tab list is.
-        const names = x.children
-          .map((c) => l.nodes[c])
-          .filter((p): p is Extract<LayoutNode, { kind: 'panel' }> => p?.kind === 'panel' && !p.hidden && this.isKnown(p.instance))
-          .map((p) => this.panelName(p.instance).text);
-        if (names.length) return this.messages.groupLabel(names.slice(0, 3), Math.max(0, names.length - 3));
-      }
+      const x = l.nodes[queue.shift() as Id];
+      if (x?.kind === 'tabs' || (x?.kind === 'stack' && this.shownPanels(x).length)) return x;
       if (x && 'children' in x) queue.push(...x.children);
     }
-    return '';
+    return undefined;
+  }
+
+  private shownPanels(n: Extract<LayoutNode, { kind: 'tabs' | 'stack' }>): Id[] {
+    const l = this.layout();
+    return n.children.flatMap((c) => {
+      const p = l.nodes[c];
+      return p?.kind === 'panel' && !p.hidden && this.isKnown(p.instance) ? [p.instance] : [];
+    });
   }
 
   isKnown(instance: Id): boolean {
@@ -711,7 +723,12 @@ export class DockView implements ViewCtx {
       }
       // A board in reading order (`diseno-presentaciones.md`, 8, 5).
       if (n.kind === 'grid') for (const k of readingIndices(n.cells)) visit(n.children[k] as Id);
-      else if ('children' in n) for (const c of n.children) visit(c);
+      else if ('children' in n) {
+        for (const c of n.children) {
+          if (!foldedChild(l, c)) visit(c);
+          else if (this.folds.has(`${c}|strip`) && !coveredBy(l, coveringGroup(this.dock.state), c)) out.push({ fold: `${c}|strip` });
+        }
+      }
     };
     // F6 stays in the window it is pressed in; between windows, the system moves (`diseno-presentaciones.md`, 6, 5).
     if (surface.root !== null) {
@@ -742,17 +759,21 @@ export class DockView implements ViewCtx {
   /** F6 when stacks or strips are shown; false when there are none and the core's order does it. */
   private hopStops(from: HTMLElement, forward: boolean): boolean {
     const windows = this.separate.surfaces().length > 0;
-    if (this.stacks.size === 0 && this.edges.strips.size === 0 && !windows) return false;
+    if (this.stacks.size === 0 && this.edges.strips.size === 0 && this.folds.size === 0 && !windows) return false;
     const stops = this.stops(this.surfaceOf(from));
-    if (!windows && !stops.some((s) => 'stack' in s || 'strip' in s)) return false;
+    if (!windows && !stops.some((s) => !('group' in s))) return false;
     const entry = from.closest<HTMLElement>('[data-tsl="entry"]');
     const group = from.closest<HTMLElement>('.tsl-group')?.dataset.tslNode;
     const strip = group ? undefined : from.closest<HTMLElement>('[data-tsl="edge-strip"]')?.dataset.side;
-    const at = stops.findIndex((s) => ('stack' in s ? entry?.dataset.tslInstance === s.instance : 'strip' in s ? strip === s.strip : s.group === group));
+    const fold = [...this.folds].find(([, f]) => f.el.contains(from))?.[0];
+    const at = stops.findIndex((s) =>
+      'stack' in s ? entry?.dataset.tslInstance === s.instance : 'strip' in s ? strip === s.strip : 'fold' in s ? fold === s.fold : s.group === group,
+    );
     const next = stops[at < 0 ? (forward ? 0 : stops.length - 1) : (at + (forward ? 1 : -1) + stops.length) % stops.length];
     if (!next) return true;
     if ('stack' in next) this.stacks.get(next.stack)?.focusHeader(next.instance);
     else if ('strip' in next) this.edges.focusStrip(next.strip);
+    else if ('fold' in next) focusEl(this.folds.get(next.fold)?.el);
     else {
       if (this.dock.state.view.activeGroup !== next.group) this.dock.dispatch({ type: 'focus.group', group: next.group });
       this.focusGroup(next.group);
@@ -780,7 +801,7 @@ export class DockView implements ViewCtx {
       if (a && a !== s.doc.body && s.container.contains(a)) continue;
       const g = this.dock.state.view.activeGroup;
       const el = g ? this.groups.get(g)?.el : undefined;
-      if (g && el?.isConnected && el.ownerDocument === s.doc) this.focusGroup(g);
+      if (g && el?.isConnected && el.ownerDocument === s.doc && foldedAt(this.layout(), g) === undefined) this.focusGroup(g);
       else this.focusFirst(s);
     }
   }
@@ -813,6 +834,7 @@ export class DockView implements ViewCtx {
       concealed: new Set<Id>(),
     };
     r.begin();
+    this.folds.clear();
     // The main root always inside the frame of the edges, so it never moves (`views/edge.ts`).
     const mobile = this.mobile.begin(l);
     const mainEl = main ? renderNode(pass, main.id) : null;
@@ -832,6 +854,7 @@ export class DockView implements ViewCtx {
     if (this.places.has('window')) this.separate.paint(pass, l);
     this.floats.finish();
     r.end();
+    keepFocusOut(this.folds);
     this.edges.finish();
     this.sheets.finish();
     for (const g of this.groups.values()) g.settleActions();
@@ -1085,7 +1108,7 @@ export class DockView implements ViewCtx {
   focusFirst(surface: Surface = this.main): void {
     if (this.focusDockEmpty(surface)) return;
     // Not a strip: focusing its button would peek a group the user did not ask for.
-    const stop = this.stacks.size || surface.root !== null ? this.stops(surface).find((x) => !('strip' in x)) : undefined;
+    const stop = this.stacks.size || surface.root !== null ? this.stops(surface).find((x) => 'stack' in x || 'group' in x) : undefined;
     if (stop && 'stack' in stop) {
       this.stacks.get(stop.stack)?.focusHeader(stop.instance);
       return;

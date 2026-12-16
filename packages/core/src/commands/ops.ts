@@ -23,6 +23,8 @@ import { readingOrder } from '../queries/view.ts';
 import type { BoardHints, PanelType } from '../registry.ts';
 import { boardSize, clampCell, firstFree, hiddenWidgets, settle } from '../model/board.ts';
 import { DEFAULT_FLOAT } from '../model/windows.ts';
+import { foldedAt } from '../queries/fold.ts';
+import { expandChild } from '../sizing.ts';
 
 /** Type of an instance, if registered. */
 export function typeOfInstance(state: DockState, env: Env, instance: Id): PanelType | undefined {
@@ -150,7 +152,8 @@ export function attach(
         const at = t.side === 'end' ? i + 1 : i;
         const sizes = [...parent.sizes];
         let size: number;
-        if (sizing === 'auto') {
+        // Beside a collapsed group there is nothing to halve: the largest gives.
+        if (sizing === 'auto' || (sizes[i] ?? 1) <= 0) {
           const big = sizes.indexOf(Math.max(...sizes));
           size = (sizes[big] ?? 1) / 2;
           sizes[big] = (sizes[big] ?? 1) - size;
@@ -242,15 +245,30 @@ export function sheetOf(layout: Layout, group: Id): SheetNode | undefined {
   return undefined;
 }
 
+/** Expand every collapsed part that hides a node, also in a locked layout: the user asked to see it. */
+export function unfold(state: DockState, env: Env, node: Id): DockState {
+  let layout = activeLayout(state);
+  let guard = 0;
+  for (let at = foldedAt(layout, node); at !== undefined && guard++ < 1000; at = foldedAt(layout, node)) {
+    const s = layout.nodes[layout.nodes[at]?.parent ?? ''];
+    if (s?.kind !== 'split') break;
+    const d = new Draft(layout);
+    d.set(expandChild(layout, state.doc, env, s, s.children.indexOf(at)));
+    layout = d.finish();
+  }
+  return layout === activeLayout(state) ? state : withLayout(state, layout);
+}
+
 /**
- * Bring a group into view: an auto-hidden edge group peeks; a closed sheet
- * opens at half height (`diseno-presentaciones.md`, 7, hueco 26).
+ * Bring a group into view: what hides it collapsed expands; an auto-hidden
+ * edge group peeks; a closed sheet opens at half height
+ * (`diseno-presentaciones.md`, 7, hueco 26).
  */
 export function reveal(state: DockState, env: Env, group: Id): DockState {
-  const layout = activeLayout(state);
+  let s = unfold(state, env, group);
+  const layout = activeLayout(s);
   const g = layout.nodes[group];
-  if (g?.kind !== 'tabs') return state;
-  let s = state;
+  if (g?.kind !== 'tabs') return s;
   const sh = sheetOf(layout, group);
   if (sh && sh.height === 'closed') {
     const d = new Draft(layout);

@@ -7,7 +7,7 @@ import type { DockState, Id, Instance, Layout, PanelNode, TabsNode } from '../mo
 import { activeLayout, checkTarget, type Target } from '../queries/targets.ts';
 import { isKnown } from '../queries/view.ts';
 import { allows, typeVersion } from '../registry.ts';
-import { attach, commit, defaultTarget, reveal, typeOfInstance, withInstance } from './ops.ts';
+import { attach, commit, defaultTarget, reveal, typeOfInstance, unfold, withInstance } from './ops.ts';
 import { reject, type Applied, type CommandOf, type Outcome } from './types.ts';
 
 function done(state: DockState, key: Applied['announce']['key'], params: Record<string, unknown>): Applied {
@@ -35,7 +35,8 @@ function placeNew(state: DockState, env: Env, instance: Id, at: Target | undefin
     d.set({ kind: 'root', id: rid, parent: null, children: [], place: { type: 'nested', host: instance }, presentation: main?.kind === 'root' ? main.presentation : 'free' });
     d.roots = [...d.roots, rid];
   }
-  const s = commit(state, env, d);
+  const placed = commit(state, env, d);
+  const s = type?.insert === 'hidden' ? placed : unfold(placed, env, group);
   return done({ ...s, view: { ...s.view, activeGroup: group } }, 'panel.open', { instance, group, target: target.kind });
 }
 
@@ -191,7 +192,7 @@ export function move(state: DockState, env: Env, c: CommandOf<'panel.move'>): Ou
   d.set(shown);
   const moved = typeOfInstance(state, env, c.instance);
   const group = attach(d, env, shown, c.to, moved?.insert, moved?.board);
-  const s = commit(state, env, d);
+  const s = unfold(commit(state, env, d), env, group);
   const zone = (s.doc.layouts[s.view.layout]?.nodes[group] as TabsNode | undefined)?.zone;
   return done({ ...s, view: { ...s.view, activeGroup: group } }, 'panel.move', {
     instance: c.instance,

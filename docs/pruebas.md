@@ -1,6 +1,6 @@
 ---
 created: 2026-11-27
-last_updated: 2026-12-12
+last_updated: 2026-12-16
 ---
 
 # tessellae — pruebas aisladas
@@ -65,6 +65,24 @@ Paso 1 del TODO de `state.md`. Diseño aprobado por mykl el 2026-11-27. Banco en
 19. Panel asomado y menú del dock: si un menú abierto desde dentro de un `<dialog popover>` cierra ese panel, según el modo de cada popover; y si Escape llega a un `CloseWatcher` propio. Para el diseño de la ronda 4 (`diseno-presentaciones.md`, 7), el 2026-12-14
    - El menú como los del dock: `popover="manual"`, fuera del panel (`dom/src/menu/menu.ts`)
    - Control: con `popover="auto"`, un clic fuera tiene que cerrar el panel
+20. Rejilla en mosaico con NVDA, en Firefox y Chrome: qué dice en los separadores de columna y de fila. Para el diseño de la ronda 6 (`diseno-presentaciones.md`, 9, puntos 11 y 18). Pedida por mykl el 2026-12-15; lanzamiento confirmado por mykl ese día
+   - 3 columnas por 2 filas, seis grupos de una pestaña, dos separadores de columna y uno de fila, con el marcado y el botón de menú de `views/separator.ts`
+   - Dos formas de nombre: por número y paneles («Resize column 1, Meters and 1 more, and column 2, Scope and 1 more», valor «Column 1 40%») y solo por paneles («Resize Meters and 1 more, and Scope and 1 more», valor «Meters and 1 more 40%»)
+   - `aria-controls` ausente, con un id y con los de toda la columna, con el mismo nombre
+   - Teclas del sistema (`lib/teclas.ps1`), no de Playwright, para que pasen por NVDA: se ve si las flechas llegan al separador o se las queda el modo exploración. Solo se envían con la ventana de la prueba delante
+   - Controles: el botón y un `range` nativo tienen que oírse; un texto puesto con `aria-describedby` tiene que oírse solo en su caso, o el detector de diferencias no vale
+   - Dos rondas por navegador. Si un nombre se entiende lo decide mykl, con las frases delante
+   - Comprobada sin lector el 2026-12-15 (`--seco`): recorrido de Tab, nombres, valores y `aria-controls` en Chrome 158, Firefox 155 y WebKit 26.6
+21. Teclas del separador con NVDA, en Firefox y Chrome: cómo hacer que lleguen, visto en la 20 que se quedan en el modo exploración. Pedida por mykl el 2026-12-15. Cerrada por mykl el 2026-12-16 sin resultado válido; con la 20 bastó para decidir el papel `slider` (`spec-dom.md`, 3)
+   - `dock.html` carga el dock del repositorio, que desde ese día ya lleva `slider`: si se repite, «tal como está» es la copia `separator`
+   - En el dock de verdad (`21-separador/dock.html`): flecha e Intro tal como está; su botón de menú, con «más grande»; y el modo foco puesto a mano con NVDA+Espacio
+   - En una copia (`21-separador/index.html`): `role="slider"`, y el separador con su botón dentro de un `role="toolbar"`
+   - Mide si llegan las flechas, Fin e Intro, si cambia el valor y qué se oye, también al salir hacia la pestaña siguiente
+   - Controles: la copia sin cambios tiene que perder las flechas, como en la 20; la pestaña tiene que oírse en cada página
+   - Teclas del sistema, dos rondas por navegador
+   - Primera pasada en Firefox, el 2026-12-16, no válida y borrada: tras un Intro que movió el foco, el guion siguió enviando teclas, estas llegaron a los botones de la ventana del navegador y la minimizaron; NVDA leyó otra ventana. Desde entonces el guion comprueba el foco antes de cada tecla y se para si la ventana deja de estar delante o la página no recibe un Tab. Chrome, sin lanzar
+   - Lo visto en esa pasada es solo un indicio: en el dock las flechas no llegaban al `separator`; llegaban con NVDA+Espacio, con `slider` y con `toolbar`, y el botón de menú cambiaba el tamaño
+   - Comprobada sin lector el 2026-12-15, y el 2026-12-16 con esos cambios (`--seco`): foco y valor en cada paso en Chrome 158, Firefox 155 y WebKit 26.6
 
 ## Resultados
 
@@ -439,3 +457,26 @@ Igual en los tres.
 - **Un `popover="auto"` sin `source` cierra el panel al abrirse**: también lo haría uno de la app colgado de `body`
 - **`manual` con `CloseWatcher` propio** aguanta el menú y se cierra con Escape
 - Falta en Android: atrás con esta combinación, el foco y TalkBack
+
+### 20. Rejilla en mosaico con NVDA
+
+2026-12-15, Windows 10. NVDA 2026.3.1 como en la 7, en inglés y con sus ajustes de serie de modo exploración. Firefox 155 de Playwright y Chrome 158 del sistema, visibles y delante en todos los pasos. Dos rondas por navegador (`20-mosaico/prueba.mjs`, `20-mosaico.json`, `20-mosaico-chrome.json`).
+
+- Controles válidos en los dos: el botón y el `range` se oyen, la flecha llega al `range`, y el texto de `aria-describedby` se oye solo en su caso
+- Las dos rondas dicen lo mismo en todos los pasos, salvo la lectura de la página al cargar por primera vez
+
+| Separador | Por número y paneles | Solo por paneles |
+|---|---|---|
+| Columna 1 | «Column 1 40%, Resize column 1, Meters and 1 more, and column 2, Scope and 1 more, separator» | «Meters and 1 more 40%, Resize Meters and 1 more, and Scope and 1 more, separator» |
+| Fila 1 | «Row 1 50%, Resize row 1, Meters and 2 more, and row 2, Notes and 2 more, separator» | «Meters and 2 more 50%, Resize Meters and 2 more, and Notes and 2 more, separator» |
+
+Igual en los dos navegadores.
+
+- **NVDA dice el valor antes que el nombre y no dice la orientación.** Solo por paneles, nada distingue una columna de una fila salvo los nombres de los paneles
+- **`aria-controls` no cambia lo que se oye**: lo mismo sin él, con un id y con dos
+- **Las flechas no llegan al separador**: 0 de 16 en cada navegador, y el valor no cambia:
+  - Al enfocarlo con Tab, NVDA pasa a «Browse mode» y cada flecha mueve su cursor: dice una letra del nombre, o salta al botón siguiente
+  - Causa, en el código de NVDA 2026.3.1 (`source/browseMode.py`, `shouldPassThrough`): el separador no está entre los papeles que activan solos el modo foco. Sí están `SLIDER` y `SPINBUTTON`, y lo que está dentro de un `TOOLBAR`
+  - El marcado es el de `packages/dom/src/views/separator.ts`, así que cabe esperar lo mismo en los separadores ya construidos. No probado en el dock
+- El botón de menú del separador se alcanza con Tab y se oye con su nombre. No se ha pulsado
+- Sin probar: las flechas tras pasar a mano al modo foco (NVDA+Espacio); Inicio, Fin e Intro; otros papeles para el separador; lo que NVDA dice al cambiar el valor del separador

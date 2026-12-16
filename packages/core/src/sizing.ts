@@ -2,6 +2,7 @@
 import type { Env } from './env.ts';
 import { Draft, childrenOf } from './model/nodes.ts';
 import type { Axis, DockDocument, Id, Layout, SplitNode } from './model/types.ts';
+import { foldedChild, foldedIn } from './queries/fold.ts';
 
 /** Size constraints of a node along an axis, in CSS px. */
 export interface Constraint {
@@ -34,9 +35,11 @@ export function constraintOf(layout: Layout, doc: DockDocument, env: Env, id: Id
       visible: true,
     };
   }
-  const kids = childrenOf(n).map((c) => constraintOf(layout, doc, env, c, axis)).filter((c) => c.visible);
+  const all = childrenOf(n).map((c) => ({ id: c, k: constraintOf(layout, doc, env, c, axis) })).filter((c) => c.k.visible);
+  // What is collapsed asks for nothing; its strip keeps the place.
+  const kids = all.filter((c) => !foldedChild(layout, c.id)).map((c) => c.k);
   // The documents zone keeps its space when empty: it shows its empty state.
-  if (kids.length === 0) return n.kind === 'tabs' && n.role === 'documents' ? { ...NONE, visible: true } : NONE;
+  if (kids.length === 0) return all.length > 0 || (n.kind === 'tabs' && n.role === 'documents') ? { ...NONE, visible: true } : NONE;
   const along = n.kind === 'split' && n.axis === axis;
   const min = along ? kids.reduce((a, c) => a + c.min, 0) : Math.max(...kids.map((c) => c.min));
   const maxRaw = along ? kids.reduce((a, c) => a + c.max, 0) : Math.min(...kids.map((c) => c.max));
@@ -49,6 +52,33 @@ export function constraintOf(layout: Layout, doc: DockDocument, env: Env, id: Id
     preferred: prefs.length ? (along ? prefs.reduce((a, b) => a + b, 0) : Math.max(...prefs)) : undefined,
     visible: true,
   };
+}
+
+/** Constraints of each child of a split along its axis. One collapsed by command neither gives nor takes space. */
+export function splitConstraints(layout: Layout, doc: DockDocument, env: Env, s: SplitNode): Constraint[] {
+  return s.children.map((c, i) => {
+    const k = constraintOf(layout, doc, env, c, s.axis);
+    return foldedIn(s, i) ? { ...k, visible: false } : k;
+  });
+}
+
+/** A split whose child `index` is no longer marked as collapsed; its sizes do not change. */
+export function unmarked(s: SplitNode, index: number): SplitNode {
+  const { saved, ...rest } = s;
+  if (saved?.[index] == null) return s;
+  const next = saved.map((x, i) => (i === index ? null : x));
+  return next.every((x) => x === null) ? rest : { ...rest, saved: next };
+}
+
+/** Open a collapsed child of a split at the size it had, as far as its siblings can give. */
+export function expandChild(layout: Layout, doc: DockDocument, env: Env, s: SplitNode, index: number): SplitNode {
+  const prev = s.saved?.[index];
+  if (prev == null) return s;
+  const open = unmarked(s, index);
+  const cons = splitConstraints(layout, doc, env, open);
+  // Not measured yet, the sizes are proportions: limits in px do not apply.
+  const limits = open.basis === null ? cons.map((c) => ({ ...c, min: 0, max: Infinity })) : cons;
+  return { ...open, sizes: resizeChild(open.sizes, limits, index, prev - (open.sizes[index] ?? 0)) };
 }
 
 function clamp(v: number, c: Constraint): number {
@@ -138,7 +168,7 @@ export function resolveSizes(layout: Layout, doc: DockDocument, env: Env, root: 
     if (!n) return;
     if (n.kind === 'split') {
       const avail = n.axis === 'inline' ? s.inline : s.block;
-      const cons = n.children.map((c) => constraintOf(layout, doc, env, c, n.axis));
+      const cons = splitConstraints(layout, doc, env, n);
       const px = sizesFor(n, cons, avail);
       out.set(id, px);
       n.children.forEach((c, i) => visit(c, n.axis === 'inline' ? { ...s, inline: px[i] ?? 0 } : { ...s, block: px[i] ?? 0 }));

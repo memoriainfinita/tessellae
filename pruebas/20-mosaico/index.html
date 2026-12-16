@@ -1,0 +1,149 @@
+<!doctype html>
+<!-- 20: mosaic grid, 3 columns by 2 rows, with one APG separator per cut. The
+     separator and its menu button copy packages/dom/src/views/separator.ts.
+     Query: nombres=numero|paneles, controles=ninguno|uno|varios|marca
+     (marca: control, an aria-describedby text that NVDA has to speak). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>20 mosaico nvda</title>
+<style>
+  body { font: 16px/1.4 system-ui, sans-serif; margin: 16px; }
+  #mosaico { display: grid; position: relative; height: 420px; margin: 16px 0; gap: 8px; }
+  .grupo { border: 1px solid #777; min-width: 0; overflow: hidden; }
+  [role='separator'] { background: #999; }
+  [role='separator']:focus, button:focus, input:focus { outline: 3px solid #05c; outline-offset: 1px; }
+  .menu { position: absolute; opacity: 0; }
+  .menu.visible { opacity: 1; z-index: 1; }
+</style>
+</head>
+<body>
+<button id="b-plano">Plain button</button>
+<div id="mosaico"></div>
+<label>Control slider <input id="rango" type="range" min="0" max="100" value="40"></label>
+<p id="marca" hidden>Described marker</p>
+<script type="module">
+const q = new URLSearchParams(location.search);
+const nombres = q.get('nombres') ?? 'numero';
+const controles = q.get('controles') ?? 'varios';
+const PANELES = ['Meters', 'Scope', 'Mixer', 'Notes', 'Library', 'Log'];
+const COLS = 3;
+const mosaico = document.getElementById('mosaico');
+const pesos = { column: [40, 30, 30], row: [50, 50] };
+const teclas = [];
+
+// Groups of a track, in reading order.
+const grupos = (eje, i) => PANELES.filter((_, n) => (eje === 'column' ? n % COLS === i : Math.floor(n / COLS) === i));
+const y = (eje, i) => {
+  const g = grupos(eje, i);
+  return g.length > 1 ? `${g[0]} and ${g.length - 1} more` : g[0];
+};
+const pista = (eje, i) => (nombres === 'numero' ? `${eje} ${i + 1}, ${y(eje, i)},` : y(eje, i));
+const par = (eje, i) =>
+  nombres === 'numero'
+    ? `${pista(eje, i)} and ${pista(eje, i + 1).replace(/,$/, '')}`
+    : `${y(eje, i)}, and ${y(eje, i + 1)}`;
+const valor = (eje, i) => {
+  const quien = nombres === 'numero' ? `${eje === 'column' ? 'Column' : 'Row'} ${i + 1}` : y(eje, i);
+  return `${quien} ${pesos[eje][i]}%`;
+};
+
+const celdas = PANELES.map((nombre, n) => {
+  const g = document.createElement('div');
+  g.className = 'grupo';
+  g.id = `grupo-${n + 1}`;
+  g.innerHTML = `<div role="tablist" aria-label="${nombre}"><button role="tab" id="tab-${n + 1}" aria-selected="true" aria-controls="panel-${n + 1}">${nombre}</button></div>
+    <div role="tabpanel" id="panel-${n + 1}" aria-labelledby="tab-${n + 1}">${nombre} content</div>`;
+  return g;
+});
+
+const separadores = [];
+function separador(eje, i) {
+  const el = document.createElement('div');
+  el.id = `sep-${eje}-${i + 1}`;
+  el.lang = 'en';
+  el.tabIndex = 0;
+  el.setAttribute('role', 'separator');
+  el.setAttribute('aria-orientation', eje === 'column' ? 'vertical' : 'horizontal');
+  el.setAttribute('aria-valuemin', '0');
+  el.setAttribute('aria-valuemax', '100');
+  el.setAttribute('aria-label', `Resize ${par(eje, i)}`);
+  const ids = grupos(eje, i).map((p) => `grupo-${PANELES.indexOf(p) + 1}`);
+  if (controles === 'uno') el.setAttribute('aria-controls', ids[0]);
+  if (controles === 'varios') el.setAttribute('aria-controls', ids.join(' '));
+  if (controles === 'marca') el.setAttribute('aria-describedby', 'marca');
+  const menu = document.createElement('button');
+  menu.type = 'button';
+  menu.className = 'menu';
+  menu.id = `menu-${eje}-${i + 1}`;
+  menu.textContent = '⋯';
+  menu.setAttribute('aria-haspopup', 'menu');
+  menu.setAttribute('aria-expanded', 'false');
+  menu.setAttribute('aria-label', `Size options for ${par(eje, i)}`);
+  const mostrar = () => {
+    menu.style.left = `${el.offsetLeft}px`;
+    menu.style.top = `${el.offsetTop + el.offsetHeight / 2}px`;
+    menu.classList.add('visible');
+  };
+  const salir = (e) => {
+    if (e.relatedTarget !== el && e.relatedTarget !== menu) menu.classList.remove('visible');
+  };
+  for (const x of [el, menu]) {
+    x.addEventListener('focus', mostrar);
+    x.addEventListener('focusout', salir);
+  }
+  const [crece, mengua] = eje === 'column' ? ['ArrowRight', 'ArrowLeft'] : ['ArrowDown', 'ArrowUp'];
+  el.addEventListener('keydown', (e) => {
+    const d = e.key === crece ? 2 : e.key === mengua ? -2 : 0;
+    if (!d) return;
+    e.preventDefault();
+    pesos[eje][i] += d;
+    pesos[eje][i + 1] -= d;
+    pintar();
+  });
+  const s = { el, menu, eje, i };
+  separadores.push(s);
+  return [el, menu];
+}
+
+function pintar() {
+  const tramo = (p) => p.map((w) => `minmax(0, ${w}fr)`).join(' 8px ');
+  mosaico.style.gridTemplateColumns = tramo(pesos.column);
+  mosaico.style.gridTemplateRows = tramo(pesos.row);
+  celdas.forEach((g, n) => {
+    g.style.gridArea = `${Math.floor(n / COLS) * 2 + 1} / ${(n % COLS) * 2 + 1}`;
+  });
+  for (const { el, eje, i } of separadores) {
+    el.style.gridArea = eje === 'column' ? `1 / ${i * 2 + 2} / -1 / auto` : `${i * 2 + 2} / 1 / auto / -1`;
+    el.setAttribute('aria-valuenow', String(pesos[eje][i]));
+    el.setAttribute('aria-valuetext', valor(eje, i));
+  }
+}
+
+// Decision 11: a column separator follows the first-row group before it; the
+// row separator goes between the two rows.
+mosaico.append(
+  celdas[0], ...separador('column', 0), celdas[1], ...separador('column', 1), celdas[2],
+  ...separador('row', 0), celdas[3], celdas[4], celdas[5],
+);
+pintar();
+
+addEventListener('keydown', (e) => teclas.push(e.key), true);
+
+window.prueba = {
+  tieneFoco: () => document.hasFocus(),
+  // What the page saw since the last call, and where focus is now.
+  estado: () => {
+    const a = document.activeElement;
+    return {
+      foco: a?.id ?? '',
+      valor: a?.getAttribute('aria-valuetext') ?? (a?.id === 'rango' ? a.value : null),
+      nombre: a?.getAttribute('aria-label') ?? null,
+      controls: a?.getAttribute('aria-controls') ?? null,
+      teclas: teclas.splice(0),
+    };
+  },
+};
+</script>
+</body>
+</html>

@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Separator with the APG window splitter pattern. The dock decides what each
- * arrow does, mirrored in right-to-left; arrows step 1/50 of the split (at
- * least 8 px), Shift 1/10. Presses in a row make one history step, sealed when
- * focus leaves the separator.
+ * Separator with the keys and values of the APG window splitter, but exposed as
+ * a slider: on a focused `separator` NVDA stays in browse mode and keeps the
+ * arrows for itself (`docs/pruebas.md`, 20). The dock decides what each arrow
+ * does, mirrored in right-to-left; arrows step 1/50 of the split (at least
+ * 8 px), Shift 1/10. Presses in a row make one history step, sealed when focus
+ * leaves the separator.
  */
 import type { Id, SplitNode } from '@tessellae/core';
 import type { DockView } from '../view.ts';
@@ -30,13 +32,13 @@ export function renderSeparator(v: DockView, el: HTMLElement, n: SplitNode, inde
   const a = px[index - 1] ?? 0;
   const pct = total > 0 ? a / total : 0;
   const startName = v.nodeName(start);
-  el.setAttribute('role', 'separator');
+  el.setAttribute('role', 'slider');
   el.tabIndex = 0;
   el.dataset.tsl = 'separator';
   el.lang = v.lang;
   el.dataset.tslControl = '';
-  // A split along the inline axis has a vertical separator line.
-  el.setAttribute('aria-orientation', n.axis === 'inline' ? 'vertical' : 'horizontal');
+  // A slider's orientation is the axis it moves along, not that of its line.
+  el.setAttribute('aria-orientation', n.axis === 'inline' ? 'horizontal' : 'vertical');
   el.setAttribute('aria-valuemin', '0');
   el.setAttribute('aria-valuemax', '100');
   el.setAttribute('aria-valuenow', String(Math.round(pct * 100)));

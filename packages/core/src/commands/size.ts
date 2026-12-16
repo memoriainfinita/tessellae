@@ -3,7 +3,8 @@ import type { Env } from '../env.ts';
 import { Draft } from '../model/nodes.ts';
 import type { DockState, Id, Layout, RootNode, SplitNode, StackNode } from '../model/types.ts';
 import { activeLayout } from '../queries/targets.ts';
-import { constraintOf, resizeChild } from '../sizing.ts';
+import { foldedIn } from '../queries/fold.ts';
+import { expandChild, resizeChild, splitConstraints, unmarked } from '../sizing.ts';
 import { commit } from './ops.ts';
 import * as win from './window.ts';
 import { reject, type Applied, type CommandOf, type Outcome } from './types.ts';
@@ -29,7 +30,8 @@ function sameSizes(a: readonly number[], b: readonly number[]): boolean {
 }
 
 function setSizes(state: DockState, env: Env, split: SplitNode, sizes: number[], key: Applied['announce']['key'], node: Id, extra: Partial<SplitNode> = {}): Outcome {
-  if (sameSizes(split.sizes, sizes) && !Object.keys(extra).length) return reject('no-change');
+  const now = activeLayout(state).nodes[split.id];
+  if (now?.kind === 'split' && now.saved === split.saved && sameSizes(now.sizes, sizes) && !Object.keys(extra).length) return reject('no-change');
   const d = new Draft(activeLayout(state));
   d.set({ ...split, ...extra, sizes });
   return done(commit(state, env, d), key, { value: Math.round(sizes[split.children.indexOf(node)] ?? 0) });
@@ -64,9 +66,19 @@ function grow(state: DockState, env: Env, node: Id, by: number, key: 'size.grow'
   }
   const slot = splitSlot(layout, node);
   if (!slot) return reject('invalid', 'not inside a split');
-  const cons = slot.split.children.map((c) => constraintOf(layout, state.doc, env, c, slot.split.axis));
-  const sizes = resizeChild(slot.split.sizes, cons, slot.index, by);
-  return setSizes(state, env, slot.split, sizes, key, slot.split.children[slot.index] as Id);
+  const { index } = slot;
+  const self = slot.split.children[index] as Id;
+  if (by <= 0 && foldedIn(slot.split, index)) return reject('no-change');
+  // Growing a collapsed child opens it, at its minimum at least.
+  const split = unmarked(slot.split, index);
+  const cons = splitConstraints(layout, state.doc, env, split);
+  const c = cons[index];
+  // A type with `snap` collapses on reaching half its minimum, as in VS Code (`prd.md`, Modelo).
+  if (by < 0 && split.basis !== null && c?.snap && c.min > 0 && (split.sizes[index] ?? 0) + by <= c.min / 2) {
+    const r = collapse(state, env, { type: 'size.collapse', node: self });
+    if (r.ok) return r;
+  }
+  return setSizes(state, env, split, resizeChild(split.sizes, cons, index, by), key, self);
 }
 
 export function growNode(state: DockState, env: Env, c: CommandOf<'size.grow'>): Outcome {
@@ -82,7 +94,8 @@ export function set(state: DockState, env: Env, c: CommandOf<'size.set'>): Outco
   if (s?.kind !== 'split') return reject('missing');
   if (c.sizes.length !== s.children.length || c.sizes.some((x) => !Number.isFinite(x) || x < 0)) return reject('invalid');
   const total = c.sizes.reduce((a, b) => a + b, 0);
-  return setSizes(state, env, s, [...c.sizes], 'size.set', s.children[0] as Id, { basis: total });
+  const open = c.sizes.reduce((x, size, i) => (size > 0 ? unmarked(x, i) : x), s);
+  return setSizes(state, env, open, [...c.sizes], 'size.set', s.children[0] as Id, { basis: total });
 }
 
 export function reset(state: DockState, env: Env, c: CommandOf<'size.reset'>): Outcome {
@@ -91,8 +104,9 @@ export function reset(state: DockState, env: Env, c: CommandOf<'size.reset'>): O
   if (er) return setEdge(state, env, er, undefined, 'size.reset');
   const slot = splitSlot(layout, c.node);
   if (!slot) return reject('invalid', 'not inside a split');
-  const { split, index } = slot;
-  const cons = split.children.map((ch) => constraintOf(layout, state.doc, env, ch, split.axis));
+  const { index } = slot;
+  const split = unmarked(slot.split, index);
+  const cons = splitConstraints(layout, state.doc, env, split);
   const total = split.sizes.reduce((a, b) => a + b, 0);
   const preferred = cons[index]?.preferred ?? total / split.sizes.length;
   const sizes = resizeChild(split.sizes, cons, index, preferred - (split.sizes[index] ?? 0));
@@ -103,7 +117,9 @@ export function equalize(state: DockState, env: Env, c: CommandOf<'size.equalize
   const s = activeLayout(state).nodes[c.split];
   if (s?.kind !== 'split') return reject('missing');
   const total = s.sizes.reduce((a, b) => a + b, 0);
-  return setSizes(state, env, s, s.sizes.map(() => total / s.sizes.length), 'size.equalize', s.children[0] as Id);
+  // What is collapsed stays so.
+  const open = s.sizes.filter((_, i) => !foldedIn(s, i)).length;
+  return setSizes(state, env, s, s.sizes.map((_, i) => (foldedIn(s, i) ? 0 : total / open)),'size.equalize', s.children[0] as Id);
 }
 
 function stackSlot(layout: Layout, id: Id): { stack: StackNode; index: number } | undefined {
@@ -143,12 +159,14 @@ export function collapse(state: DockState, env: Env, c: CommandOf<'size.collapse
   const slot = splitSlot(layout, c.node);
   if (!slot) return reject('invalid', 'not inside a split');
   const { split, index } = slot;
-  if (split.saved?.[index] != null) return reject('no-change');
+  if (foldedIn(split, index)) return reject('no-change');
   const cur = split.sizes[index] ?? 0;
   const sizes = [...split.sizes];
   sizes[index] = 0;
-  const neighbour = index + 1 < sizes.length ? index + 1 : index - 1;
-  if (neighbour < 0) return reject('invalid');
+  // Its space goes to the nearest one open, the following ones first; the last one open does not collapse.
+  const open = sizes.map((_, i) => i).filter((i) => i !== index && !foldedIn(split, i));
+  const neighbour = open.find((i) => i > index) ?? open[open.length - 1];
+  if (neighbour === undefined) return reject('invalid', 'the last one open');
   sizes[neighbour] = (sizes[neighbour] ?? 0) + cur;
   const saved = (split.saved ?? split.children.map(() => null)).map((x, i) => (i === index ? cur : x));
   return setSizes(state, env, split, sizes, 'size.collapse', split.children[index] as Id, { saved });
@@ -161,15 +179,7 @@ export function expand(state: DockState, env: Env, c: CommandOf<'size.expand'>):
   const slot = splitSlot(layout, c.node);
   if (!slot) return reject('invalid', 'not inside a split');
   const { split, index } = slot;
-  const prev = split.saved?.[index];
-  if (prev == null) return reject('no-change');
-  const cons = split.children.map((ch) => constraintOf(layout, state.doc, env, ch, split.axis));
-  const sizes = resizeChild(split.sizes, cons, index, prev - (split.sizes[index] ?? 0));
-  const saved = (split.saved ?? []).map((x, i) => (i === index ? null : x));
-  const extra: Partial<SplitNode> = saved.every((x) => x === null) ? {} : { saved };
-  if (!('saved' in extra)) {
-    const { saved: _s, ...rest } = split;
-    return setSizes(state, env, rest as SplitNode, sizes, 'size.expand', split.children[index] as Id, {});
-  }
-  return setSizes(state, env, split, sizes, 'size.expand', split.children[index] as Id, extra);
+  if (split.saved?.[index] == null) return reject('no-change');
+  const open = expandChild(layout, state.doc, env, split, index);
+  return setSizes(state, env, open, [...open.sizes], 'size.expand', split.children[index] as Id);
 }

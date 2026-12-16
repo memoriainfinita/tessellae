@@ -146,12 +146,13 @@ describe('focus between groups', () => {
 });
 
 describe('separator', () => {
-  it('follows the APG splitter: arrows resize, one history step, Enter collapses', async () => {
+  it('is a slider with the APG splitter keys: arrows resize, one history step, Enter collapses', async () => {
     const { dock } = setup();
     await frames(4);
     const sep = q('.tsl-split[data-tsl-node="s:main"] > .tsl-separator');
-    expect(sep.getAttribute('role')).toBe('separator');
-    expect(sep.getAttribute('aria-orientation')).toBe('vertical');
+    expect(sep.getAttribute('role')).toBe('slider');
+    // The axis it moves along, not the direction of its line.
+    expect(sep.getAttribute('aria-orientation')).toBe('horizontal');
     expect(sep.getAttribute('aria-valuenow')).toBe('25');
     const before = (activeLayout(dock.state).nodes['s:main'] as unknown as { sizes: number[] }).sizes[0] as number;
     sep.focus();

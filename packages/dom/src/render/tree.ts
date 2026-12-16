@@ -6,12 +6,13 @@
  * views here (`render/renderers.ts`). Nodes no view paints get a named
  * placeholder.
  */
-import { coveredBy, coveringGroup, mainRoot, rootOf, type DockState, type Id, type Layout, type LayoutNode, type SplitNode, type StackNode, type TabsNode } from '@tessellae/core';
+import { coveredBy, coveringGroup, foldedAt, foldedIn, mainRoot, rootOf, type DockState, type Id, type Layout, type LayoutNode, type SplitNode, type StackNode, type TabsNode } from '@tessellae/core';
 import type { DockView } from '../view.ts';
 import { paintEmpty } from '../views/empty.ts';
 import { GroupView } from '../views/group.ts';
 import { StackView } from '../views/stack.ts';
 import { renderSeparator, renderSeparatorButton } from '../views/separator.ts';
+import { renderStrip } from '../views/strip.ts';
 import type { Reconciler } from './reconcile.ts';
 import type { RenderCtx, Renderer } from './renderers.ts';
 
@@ -31,7 +32,7 @@ export interface Pass {
   /** Ids of other hidden texts in use (descriptions), kept like region names. */
   readonly labels: Set<string>;
   /**
-   * Groups painted out of sight: a hidden group not peeking, a closed sheet.
+   * Groups painted out of sight by their root: a hidden group not peeking, a closed sheet.
    * Their panels stay mounted and get the hidden notice (huecos 19 and 30).
    */
   readonly concealed: Set<Id>;
@@ -130,7 +131,7 @@ function builtin(p: Pass, id: Id): HTMLElement {
       }
       // A group maximized in a floating window covers every root (`diseno-presentaciones.md`, 5, 9).
       const cover = coveringGroup(s);
-      g.update(n as TabsNode, l, s, coveredBy(l, cover, id), cover === id, p.placed, p.concealed.has(id));
+      g.update(n as TabsNode, l, s, coveredBy(l, cover, id), cover === id, p.placed, p.concealed.has(id) || foldedAt(l, id) !== undefined);
       return g.el;
     }
     case 'stack': {
@@ -140,7 +141,7 @@ function builtin(p: Pass, id: Id): HTMLElement {
         v.stacks.set(id, st);
         r.set(id, st.el);
       }
-      st.update(n as StackNode, l, s, coveredBy(l, coveringGroup(s), id), p.placed);
+      st.update(n as StackNode, l, s, coveredBy(l, coveringGroup(s), id), p.placed, foldedAt(l, id) !== undefined);
       return st.el;
     }
     case 'grid':
@@ -189,50 +190,24 @@ function renderSplit(p: Pass, n: SplitNode): HTMLElement {
     }
     prev = i;
     const size = px[i] ?? 0;
-    const folded = n.saved?.[i] != null && size <= 0;
     child.style.flex = `${size} 1 0px`;
     child.toggleAttribute('data-tsl-collapsed', size <= 0);
-    if (folded) list.push(strip(p, n, c));
+    if (foldedIn(n, i)) {
+      list.push(
+        renderStrip(p, {
+          key: `${c}|strip`,
+          axis: n.axis,
+          label: v.nodeNames(c),
+          fallback: v.nodeName(c),
+          nodes: [c],
+          expand: () => {
+            if (v.act({ type: 'size.expand', node: c }).status === 'applied') v.focusNode(c);
+          },
+        }),
+      );
+    }
     list.push(child);
   });
   r.setChildren(el, list);
   return el;
-}
-
-function strip(p: Pass, n: SplitNode, child: Id): HTMLElement {
-  const { v, r } = p;
-  const key = `${child}|strip`;
-  p.seen.add(key);
-  const b = r.el(key, () => {
-    const btn = r.make('button', 'tsl-strip', key) as HTMLButtonElement;
-    btn.type = 'button';
-    btn.dataset.tsl = 'strip';
-    btn.dataset.tslControl = '';
-    const label = v.doc.createElement('span');
-    label.className = 'tsl-strip-name';
-    btn.append(label);
-    btn.addEventListener('click', () => {
-      const node = btn.dataset.tslFor;
-      if (!node) return;
-      const res = v.act({ type: 'size.expand', node });
-      if (res.status === 'applied') v.focusNode(node);
-    });
-    return btn;
-  }) as HTMLButtonElement;
-  const name = v.nodeName(child);
-  b.dataset.tslFor = child;
-  b.dataset.axis = n.axis;
-  b.lang = v.lang;
-  // Its name is the visible name, for voice control; cut when long, whole in the tooltip.
-  const label = b.querySelector<HTMLElement>('.tsl-strip-name') as HTMLElement;
-  if (label.textContent !== name) label.textContent = name;
-  b.dataset.tslTip = name;
-  b.dataset.tslTipCut = '';
-  b.setAttribute('aria-expanded', 'false');
-  const target = v.nodeEl(child);
-  if (target) {
-    if (!target.id) target.id = `tsl-node-${child.replace(/[^\w-]/g, '_')}`;
-    b.setAttribute('aria-controls', target.id);
-  }
-  return b;
 }
