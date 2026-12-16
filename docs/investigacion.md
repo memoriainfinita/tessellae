@@ -250,6 +250,7 @@ Consultado el 2026-11-26.
 - Valor = tamaño del panel principal (normalmente 0–100); nombre = nombre de ese panel
 - Teclas: flechas en su eje; Intro pliega el panel principal o lo devuelve a la posición anterior; Inicio y Fin (opcionales) al mínimo y al máximo; F6 (opcional) entre paneles
 - Atributos: `role="separator"` enfocable, `aria-valuenow`, `aria-valuemin`, `aria-valuemax`, `aria-labelledby` o `aria-label`, `aria-controls` al panel principal
+- El dock no usa ese papel desde el 2026-12-16, sino `slider`: con NVDA las flechas no llegaban (`spec-dom.md`, 3; `pruebas.md`, 20)
 
 ### Menú y botón de menú (APG, Menu y Menu Button)
 
@@ -768,7 +769,7 @@ Buscado el 2026-11-27. Documentación de dockview leída página a página; el r
 - Borde: grupo escondido como botón con `aria-expanded` en la tira del borde y panel en `<dialog popover>`. Sin pasar el ratón por encima, como dockview. Tecla propia por panel, como Alt+número en JetBrains, por la orden de mostrar
 - Hoja de móvil: botón de cerrar visible; atrás de Android y Escape por CloseWatcher con `<dialog>` o `popover`; las alturas de anclaje también como orden con nombre
 - Historial: deshacer de la disposición como orden más, con anuncio de qué se deshizo
-- Rejilla: no hay patrón propio; es división anidada en dos ejes con regiones con nombre. Sin investigar a fondo: solo egui_tiles como referencia
+- Rejilla: no hay patrón propio. Investigada el 2026-12-15 (sección «Rejilla en mosaico»); no es una división anidada en dos ejes, como se dijo aquí
 - Ventanas aparte: al recargar no pueden volver solas. Hace falta una orden «Reabrir ventanas» (un gesto por ventana) o volver a dejarlas en la principal
 - Guardado: en Safari, lo guardado puede borrarse a los 7 días sin uso. Exportar e importar la disposición como archivo es la copia que no depende del navegador
 - Idiomas: sin `Intl.MessageFormat`, los plurales salen de `Intl.PluralRules` y catálogos propios. Los nombres de panel que vienen de la app se aíslan con marcado (`<bdi>` o `dir="auto"`) en lo visible; en anuncios y `aria-label`, sin solución probada
@@ -932,6 +933,44 @@ Buscado el 2026-12-12, para los atajos de serie (`docs/spec-dom.md`, 11). Sobre 
 - Decidido por mykl el 2026-12-12 con esto: `docs/spec-dom.md`, 11
 
 Fuentes: https://chromium.googlesource.com/chromium/src/+/304e59b/chrome/browser/ui/browser_command_controller.cc, https://codereview.chromium.org/2636013002/patch/120001/130001, https://bugzilla.mozilla.org/show_bug.cgi?id=1052569, https://bugs.webkit.org/show_bug.cgi?id=13031, https://lists.w3.org/Archives/Public/public-aria-practices/2020Sep/0012.html, https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface, https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/accesskey, https://www.w3schools.com/tags/att_accesskey.asp, https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Attributes/aria-keyshortcuts, https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html, https://en.wikipedia.org/wiki/AltGr_key, https://github.com/microsoft/terminal/pull/2235, https://github.com/nattiini45/caotang/issues/189, https://github.com/anthropics/claude-code/issues/93354, https://kb.parallels.com/116171, https://bugzilla.mozilla.org/show_bug.cgi?id=1976320, https://code.visualstudio.com/docs/reference/default-keybindings, https://adrianroselli.com/2026/01/brief-note-on-application-keyboard-shortcuts.html, https://afb.org/aw/spring2024/getting-started-nvda-web-accessibility, https://lists.w3.org/Archives/Public/w3c-wai-ig/2020AprJun/0010.html, https://support.microsoft.com/en-US/accessibility/windows/narrator/welcome-to-the-new-standard-keyboard-layout-for-narrator, https://help.gnome.org/users/orca/stable/howto_the_orca_modifier.html
+
+## Rejilla en mosaico
+
+Leído el 2026-12-15 en el código y la documentación de cada proyecto, rama principal; egui_tiles 0.19.0.
+
+### Cómo lo hacen otros
+
+- egui_tiles (MIT o Apache-2.0; `src/container/grid.rs`, `src/behavior.rs`):
+  - Hijos en una sola lista, por filas; la columna y la fila de cada uno salen de su posición. Ninguno ocupa más de una celda
+  - Un reparto por columna y otro por fila (`col_shares`, `row_shares`): mover un separador cambia la columna o la fila entera
+  - Columnas fijas (`Columns(n)`) o automáticas (`Auto`), de serie. Las automáticas se calculan con el espacio y los paneles visibles, buscando celdas de 4:3 y pocas vacías; con 4 paneles o más, nunca una columna menos que paneles, para no dejar uno solo en la segunda fila
+  - Un panel oculto no ocupa celda: los siguientes se corren
+  - Quitar un panel deja un hueco; los huecos se cierran cuando son tantos como filas o columnas (el menor de los dos)
+  - Soltar sobre una celda ocupada: si el panel viene de la misma rejilla, se cambian de sitio; si viene de fuera, entra delante y los demás se corren. Sobre un hueco, lo llena (`src/tree.rs`)
+  - Doble clic en el separador: iguala las dos columnas o filas vecinas. Arrastrar más allá del mínimo encoge las siguientes
+  - El redimensionado que se lee en `grid.rs` es solo con puntero
+- Rerun, sobre egui_tiles: `Grid` con `grid_columns`, `column_shares` y `row_shares`; sin `grid_columns`, automática
+- VS Code (MIT; `gridview.ts`, `trySet2x2`): árbol de divisiones. Solo si son exactamente 2 × 2 hojas y los cortes están alineados, enlaza los dos separadores y se mueven juntos, con un asa en la esquina
+- Grafana, «Auto grid»: ancho mínimo de columna, máximo de columnas (hasta 10; 3 de serie en el esquema) y alto de fila; el usuario no cambia el tamaño de un panel suelto. Separada de «Custom», la rejilla con posiciones a mano
+- tmux, disposición `tiled`: reparte los paneles por igual en filas y columnas, con mínimo y máximo de columnas
+- split-grid: separadores sobre pistas de CSS Grid, por columna y por fila, con mínimo y máximo por pista; sin teclado ni ARIA en su código
+- WPF, `GridSplitter`: un separador por columna o fila de la rejilla, con paso de teclado (`KeyboardIncrement`)
+
+### Patrón accesible
+
+- APG, Grid: es un widget compuesto, con una sola parada de Tab y las flechas para pasar de celda en celda. La propia APG avisa de que es más fácil de hacer y de usar si lo de dentro no necesita las flechas
+- APG, Window Splitter: separador entre dos partes, con el valor y el nombre de la principal. No habla de separadores que afecten a más de dos paneles
+- ARIA 1.2: `aria-controls` admite una lista de ids; con varios separadores enfocables, cada uno debería llevar nombre
+- WCAG 2.5.7: cambiar el tamaño necesita una forma con un solo puntero sin arrastrar
+
+### Valoración
+
+- No es una división en dos ejes. Con divisiones anidadas cada fila tiene sus propios cortes; aquí las columnas son comunes a todas las filas, y su número puede cambiar con el ancho sin tocar el árbol. VS Code tiene que enlazar separadores aparte, y solo para 2 × 2
+- Tampoco es el tablero: en el tablero las celdas las pone el usuario, hay huecos y el alto crece; en el mosaico la celda sale del orden y todo el espacio se reparte
+- `role="grid"` no sirve: los paneles usan las flechas para sí. Encaja lo que ya hay: grupos con nombre, en el DOM en orden de lectura, y separadores de la APG
+- Un separador por cada corte entre columnas y entre filas, con nombre propio de la columna o la fila, y `aria-controls` a todos los grupos que cambia. Es una extensión nuestra del patrón; oído con NVDA el 2026-12-15: el nombre se entiende por el número, y las flechas no llegan al separador en modo exploración (`pruebas.md`, 20)
+
+Fuentes: https://github.com/rerun-io/egui_crates/tree/main/crates/egui_tiles, https://ref.rerun.io/docs/python/0.16.0/common/blueprint_apis/index.html, https://ref.rerun.io/docs/cpp/main/container__blueprint_8hpp_source.html, https://github.com/microsoft/vscode/blob/main/src/vs/base/browser/ui/grid/gridview.ts, https://grafana.com/docs/grafana/latest/visualizations/dashboards/build-dashboards/create-dashboard/, https://grafana.com/docs/grafana/v12.4/as-code/observability-as-code/schema-v2/layout-schema/, https://github.com/tmux/tmux/blob/master/tmux.1, https://github.com/nathancahill/split/tree/master/packages/split-grid, https://learn.microsoft.com/en-us/dotnet/api/system.windows.controls.gridsplitter, https://www.w3.org/WAI/ARIA/apg/patterns/grid/, https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/, https://www.w3.org/TR/wai-aria-1.2/, https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html
 
 ## Herramientas de compilación y pruebas
 

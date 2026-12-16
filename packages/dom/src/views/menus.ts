@@ -4,13 +4,14 @@
  * `aria-disabled`. «Move…» offers only the targets `targets()` returns and this
  * renderer can paint; going over one paints its drop preview.
  */
-import { allows, panelNode, rootOf, rootsOf, type Command, type EdgeSide, type Id, type Movable, type Target } from '@tessellae/core';
+import { allows, panelNode, rootOf, rootsOf, type Command, type EdgeSide, type Id, type Movable, type Placeable, type Target } from '@tessellae/core';
 import { afterPaint, focusEl } from '../focus.ts';
 import { Matcher } from '../keys.ts';
 import type { MenuItem } from '../menu/menu.ts';
 import { directionOf, edgeDirection, TAB_GROUP_COLORS } from '../messages.ts';
 import type { DockView } from '../view.ts';
-import { separatorStep } from './separator.ts';
+import { cutOf, separatorStep, type SepWhere } from './cut.ts';
+import { kindOf } from './mosaic.ts';
 import type { BoardStep } from './board.ts';
 
 let uid = 0;
@@ -134,6 +135,7 @@ export class Menus {
     });
     items.push({ label: node.locked ? m.unlockGroup() : m.lockGroup(), run: () => v.act({ type: 'group.lock', group, locked: !node.locked }) });
     items.push(...this.moveItem({ group }));
+    items.push(...this.gridItems(group));
     items.push({ label: m.openPanel(), separatorBefore: true, submenu: () => this.panelItems(group) });
     items.push({ label: m.undo(), separatorBefore: true, disabled: !v.dock.history.canUndo(), ...this.keysOf('history.undo'), run: () => v.separate.history('undo') });
     items.push({ label: m.redo(), disabled: !v.dock.history.canRedo(), ...this.keysOf('history.redo'), run: () => v.separate.history('redo') });
@@ -229,28 +231,146 @@ export class Menus {
     return items;
   }
 
-  openSeparator(anchor: HTMLElement, split: Id, index: number, at?: { x: number; y: number }): void {
+  /** Menu of a separator: of a split, or of a column or row of a grid, which says its number (`diseno-presentaciones.md`, 9, hueco 38). */
+  openSeparator(anchor: HTMLElement, where: SepWhere, at?: { x: number; y: number }): void {
     const v = this.v;
     const m = v.messages.menu;
-    const n = v.layout().nodes[split];
-    if (n?.kind !== 'split') return;
-    const start = n.children[index - 1] as Id;
-    const collapsed = (n.sizes[index - 1] ?? 0) <= 0;
-    const name = v.nodeName(start);
+    const g = v.messages.mosaic;
+    const c = cutOf(v, where);
+    if (!c) return;
+    const name = v.nodeName(c.node);
+    const track = 'mosaic' in where ? kindOf(where.axis) : null;
+    const n = where.index + 1;
     // The large keyboard step: a pointer resizes without dragging (WCAG 2.5.7; `prd.md`, Principios).
-    const step = separatorStep(n, true);
+    const step = separatorStep(c, true);
     const items: MenuItem[] = [
-      { label: m.grow(name), keepOpen: true, disabled: v.lockedOut('size.grow'), whyDisabled: this.locked, run: () => v.act({ type: 'size.grow', node: start, by: step }) },
-      { label: m.shrink(name), keepOpen: true, disabled: v.lockedOut('size.shrink'), whyDisabled: this.locked, run: () => v.act({ type: 'size.shrink', node: start, by: step }) },
-      { label: m.resetSize(), separatorBefore: true, disabled: v.lockedOut('size.reset'), whyDisabled: this.locked, run: () => v.act({ type: 'size.reset', node: start }) },
-      { label: m.equalize(), disabled: v.lockedOut('size.equalize'), whyDisabled: this.locked, run: () => v.act({ type: 'size.equalize', split }) },
+      { label: track ? g.grow(track, n, v.lang) : m.grow(name), keepOpen: true, disabled: v.lockedOut('size.grow'), whyDisabled: this.locked, run: () => v.act(c.command('size.grow', step)) },
+      { label: track ? g.shrink(track, n, v.lang) : m.shrink(name), keepOpen: true, disabled: v.lockedOut('size.shrink'), whyDisabled: this.locked, run: () => v.act(c.command('size.shrink', step)) },
+      { label: m.resetSize(), separatorBefore: true, disabled: v.lockedOut('size.reset'), whyDisabled: this.locked, run: () => v.act(c.command('size.reset')) },
+      { label: track ? g.equalize(track) : m.equalize(), disabled: v.lockedOut('size.equalize'), whyDisabled: this.locked, run: () => v.act(c.equalize) },
       {
-        label: collapsed ? m.expand() : m.collapse(),
+        label: c.folded ? m.expand() : m.collapse(),
         disabled: v.lockedOut('size.collapse'), whyDisabled: this.locked,
-        run: () => v.act({ type: collapsed ? 'size.expand' : 'size.collapse', node: start }),
+        run: () => v.act(c.command(c.folded ? 'size.expand' : 'size.collapse')),
       },
     ];
+    if ('split' in where && v.dock.arrangeable(where.split)) items.push({ ...this.arrangeItem(where.split, c.node), separatorBefore: true });
     v.menus.open(anchor, items, at ? { label: anchor.getAttribute('aria-label') ?? '', at } : { label: anchor.getAttribute('aria-label') ?? '' });
+  }
+
+  /** «Arrange as grid»: focus goes to the active tab of the group it was asked from, as its separator may be gone (hueco 51). */
+  private arrangeItem(node: Id, from: Id): MenuItem {
+    const v = this.v;
+    return {
+      label: v.messages.mosaic.arrange(),
+      disabled: v.lockedOut('mosaic.arrange'),
+      whyDisabled: this.locked,
+      ...this.keysOf('mosaic.arrange'),
+      run: () => this.arrange(node, from),
+    };
+  }
+
+  arrange(node: Id, from: Id): void {
+    const v = this.v;
+    if (v.act({ type: 'mosaic.arrange', node }).status === 'applied') afterPaint(v.activeWin(), () => v.focusFront(from));
+  }
+
+  /** What «Arrange as grid» takes from a group: all its root holds (`diseno-presentaciones.md`, 9, 15). Null where it does not fit. */
+  arrangeFrom(group: Id): Id | null {
+    const l = this.v.layout();
+    const r = l.nodes[rootOf(l, group) ?? ''];
+    const top = r?.kind === 'root' && r.children.length === 1 ? r.children[0] : undefined;
+    return top !== undefined && this.v.dock.arrangeable(top) ? top : null;
+  }
+
+  /** «Grid ▸» in the menu of a group of a grid, or «Arrange as grid» outside one; nothing where the presentation has none. */
+  private gridItems(group: Id): MenuItem[] {
+    const v = this.v;
+    const slot = v.mosaics.slot(group);
+    if (!slot) {
+      const top = this.arrangeFrom(group);
+      return top === null ? [] : [this.arrangeItem(top, group)];
+    }
+    if (!v.dock.permits('mosaic.columns')) return [];
+    const m = v.messages.mosaic;
+    const { mosaic } = slot.view;
+    const off = (type: Command['type']): Pick<MenuItem, 'disabled' | 'whyDisabled'> => (v.lockedOut(type) ? { disabled: true, whyDisabled: this.locked } : {});
+    return [
+      {
+        label: m.section(),
+        submenu: () => [
+          { label: m.columns(), ...off('mosaic.columns'), ...this.keysOf('mosaic.columns'), submenu: () => this.columnItems(mosaic, group) },
+          { label: v.messages.menu.equalize(), ...off('size.equalize'), run: () => v.act({ type: 'size.equalize', split: mosaic }) },
+          ...this.swapItems(group).map((x, i) => (i === 0 ? { ...x, separatorBefore: true } : x)),
+          {
+            label: m.split(),
+            separatorBefore: true,
+            ...off('mosaic.split'),
+            run: () => {
+              if (v.act({ type: 'mosaic.split', mosaic }).status === 'applied') afterPaint(v.activeWin(), () => v.focusGroup(group));
+            },
+          },
+        ],
+      },
+    ];
+  }
+
+  /** «Automatic», and each number up to the groups there are; the one chosen says how many fit when fewer (hueco 32). */
+  private columnItems(mosaic: Id, group: Id): MenuItem[] {
+    const v = this.v;
+    const m = v.messages.mosaic;
+    const n = v.layout().nodes[mosaic];
+    const view = v.dock.mosaic(mosaic);
+    if (n?.kind !== 'mosaic' || !view) return [];
+    const now = view.inline.sizes.length;
+    const set = (columns: number | 'auto') => (): void => {
+      v.act({ type: 'mosaic.columns', mosaic, columns });
+      afterPaint(v.activeWin(), () => v.focusGroup(group));
+    };
+    const most = Math.max(view.tiles.length, n.columns === 'auto' ? 1 : n.columns);
+    return [
+      { label: m.automatic(), checked: n.columns === 'auto', run: set('auto') },
+      ...Array.from({ length: most }, (_, i) => i + 1).map((k) => ({
+        label: m.count(k, n.columns === k ? now : k, v.lang),
+        checked: n.columns === k,
+        run: set(k),
+      })),
+    ];
+  }
+
+  /** «Move left», «right», «up» and «down»: change places with the group there; the menu stays to repeat (`diseno-presentaciones.md`, 9, 13). */
+  private swapItems(group: Id): MenuItem[] {
+    const v = this.v;
+    return (['left', 'right', 'above', 'below'] as const).map((dir) => {
+      const why = v.mosaics.why(group, dir);
+      return {
+        label: v.messages.mosaic.moveTo(dir),
+        keepOpen: true,
+        ...(why === null ? {} : { disabled: true, whyDisabled: () => v.mosaics.step(group, dir) }),
+        highlight: (on: boolean) => {
+          const to = on ? v.mosaics.toward(group, dir) : null;
+          const el = to ? v.nodeEl(to) : null;
+          v.preview(el ? { el } : null);
+        },
+        run: () => {
+          v.preview(null);
+          v.mosaics.step(group, dir);
+        },
+      };
+    });
+  }
+
+  /** The submenus of a grid on their own, for a shortcut (hueco 17). False outside a grid, or where it does not change. */
+  openGrid(anchor: HTMLElement, group: Id, which: 'columns' | 'move'): boolean {
+    const v = this.v;
+    const slot = v.mosaics.slot(group);
+    if (!slot) return false;
+    const type = which === 'columns' ? 'mosaic.columns' : 'mosaic.swap';
+    if (!v.dock.permits(type)) this.refused();
+    else if (v.lockedOut(type)) this.locked();
+    else if (which === 'columns') v.menus.open(anchor, this.columnItems(slot.view.mosaic, group), { label: v.messages.mosaic.columns() });
+    else v.menus.open(anchor, this.swapItems(group), { label: v.messages.mosaic.section() });
+    return true;
   }
 
   openPanels(anchor: HTMLElement, group: Id): void {
@@ -428,7 +548,7 @@ export class Menus {
       v.separate.followTo(what, from);
     };
     const within = 'instance' in what ? this.orderItems(what.instance, all, run) : [];
-    return this.targetItems(all, run, within, (t) => () => this.toEdge(what, t.side, true));
+    return this.targetItems(what, all, run, within, (t) => () => this.toEdge(what, t.side, true));
   }
 
   /**
@@ -494,7 +614,7 @@ export class Menus {
       v.announcer.say(v.messages.entryRefused());
       return false;
     }
-    const items = this.targetItems(all, (t) => () => {
+    const items = this.targetItems({ panelType }, all, (t) => () => {
       v.preview(null);
       void v.openEntry(item, panelType, t.kind === 'float' ? { kind: 'float', rect: v.floats.initialRect(null) } : t);
     });
@@ -503,7 +623,7 @@ export class Menus {
   }
 
   /** Targets as menu items: into a group, beside a node, a zone, a floating window. */
-  targetItems(all: readonly Target[], run: (t: Target) => () => void, within: MenuItem[] = [], hide?: (t: Extract<Target, { kind: 'edge' }>) => () => void): MenuItem[] {
+  targetItems(what: Placeable, all: readonly Target[], run: (t: Target) => () => void, within: MenuItem[] = [], hide?: (t: Extract<Target, { kind: 'edge' }>) => () => void): MenuItem[] {
     const v = this.v;
     const m = v.messages.menu;
     const l = v.layout();
@@ -550,6 +670,27 @@ export class Menus {
                 })),
           })),
       });
+    // A place of its own in a grid: before each group, and at the end (`diseno-presentaciones.md`, 9, 12).
+    const tiles = all.filter((t): t is Extract<Target, { kind: 'tile' }> => t.kind === 'tile');
+    const grids = [...new Set(tiles.map((t) => t.mosaic))];
+    for (const mosaic of grids) {
+      const mine = tiles.filter((t) => t.mosaic === mosaic);
+      const places = mine.map((t) => ({ t, at: v.mosaics.beside(mosaic, t.index, what) }));
+      const names = places.map(({ at }) => (at?.before ? v.groupName(at.group) || v.nodeName(at.group) : ''));
+      items.push({
+        label: v.messages.mosaic.target(grids.length > 1 ? named(mosaic, v.nodeName(mosaic)) : null),
+        submenu: () =>
+          places.map(({ t, at }, i) => ({
+            label: at?.before ? m.before(names[i] as string) : m.atEnd(),
+            highlight: (on: boolean) => {
+              const el = on && at ? v.nodeEl(at.group) : null;
+              v.mosaics.reveal(el);
+              v.preview(el && at ? { el, side: at.side } : null);
+            },
+            run: run(t),
+          })),
+      });
+    }
     for (const t of all)
       if (t.kind === 'zone') {
         // The preview shows over the zone's region; an empty zone has none painted.
@@ -636,6 +777,7 @@ export class Menus {
     if (t.kind === 'sheet') return v.places.has('sheet');
     if (t.kind === 'window') return v.places.has('window');
     if (t.kind === 'cell') return !!v.board.el(t.grid);
+    if (t.kind === 'tile') return !!v.mosaics.el(t.mosaic);
     return false;
   }
 

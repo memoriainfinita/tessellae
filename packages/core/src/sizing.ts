@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import type { Env } from './env.ts';
 import { Draft, childrenOf } from './model/nodes.ts';
-import type { Axis, DockDocument, Id, Layout, SplitNode } from './model/types.ts';
+import type { Axis, DockDocument, Id, Layout, LayoutNode, SplitNode } from './model/types.ts';
 import { foldedChild, foldedIn } from './queries/fold.ts';
 
 /** Size constraints of a node along an axis, in CSS px. */
@@ -42,13 +42,15 @@ export function constraintOf(layout: Layout, doc: DockDocument, env: Env, id: Id
   if (kids.length === 0) return all.length > 0 || (n.kind === 'tabs' && n.role === 'documents') ? { ...NONE, visible: true } : NONE;
   const along = n.kind === 'split' && n.axis === axis;
   const min = along ? kids.reduce((a, c) => a + c.min, 0) : Math.max(...kids.map((c) => c.min));
-  const maxRaw = along ? kids.reduce((a, c) => a + c.max, 0) : Math.min(...kids.map((c) => c.max));
+  // A mosaic has no largest size of its own, and collapses by columns and rows, not whole (`diseno-presentaciones.md`, 9, 7).
+  const mosaic = n.kind === 'mosaic';
+  const maxRaw = mosaic ? Infinity : along ? kids.reduce((a, c) => a + c.max, 0) : Math.min(...kids.map((c) => c.max));
   const prefs = kids.map((c) => c.preferred).filter((p): p is number => p !== undefined);
   return {
     min,
     max: Math.max(min, maxRaw),
     priority: Math.max(...kids.map((c) => c.priority)),
-    snap: kids.some((c) => c.snap),
+    snap: !mosaic && kids.some((c) => c.snap),
     preferred: prefs.length ? (along ? prefs.reduce((a, b) => a + b, 0) : Math.max(...prefs)) : undefined,
     visible: true,
   };
@@ -163,21 +165,28 @@ export interface Space {
  */
 export function resolveSizes(layout: Layout, doc: DockDocument, env: Env, root: Id, space: Space): Map<Id, number[]> {
   const out = new Map<Id, number[]>();
+  walkSpaces(layout, doc, env, root, space, (n, _s, px) => {
+    if (px) out.set(n.id, px);
+  });
+  return out;
+}
+
+/** Visit the nodes under a root with the space each one has; splits come with the px of their children. Groups of a mosaic are not told apart. */
+export function walkSpaces(layout: Layout, doc: DockDocument, env: Env, root: Id, space: Space, at: (n: LayoutNode, space: Space, px?: number[]) => void): void {
   const visit = (id: Id, s: Space): void => {
     const n = layout.nodes[id];
     if (!n) return;
     if (n.kind === 'split') {
       const avail = n.axis === 'inline' ? s.inline : s.block;
-      const cons = splitConstraints(layout, doc, env, n);
-      const px = sizesFor(n, cons, avail);
-      out.set(id, px);
+      const px = sizesFor(n, splitConstraints(layout, doc, env, n), avail);
+      at(n, s, px);
       n.children.forEach((c, i) => visit(c, n.axis === 'inline' ? { ...s, inline: px[i] ?? 0 } : { ...s, block: px[i] ?? 0 }));
       return;
     }
+    at(n, s);
     for (const c of childrenOf(n)) visit(c, s);
   };
   visit(root, space);
-  return out;
 }
 
 function sizesFor(n: SplitNode, cons: readonly Constraint[], avail: number): number[] {

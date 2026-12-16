@@ -25,6 +25,13 @@ export interface NamedParams {
   readonly window?: string;
   /** An edge, by the side it shows on. */
   readonly edge?: Direction;
+  /** In a grid: the place of a group, from 1. */
+  readonly row?: number;
+  readonly column?: number;
+  /** In a grid: whether `index` is a column or a row. */
+  readonly track?: 'column' | 'row';
+  /** Columns shown now, or groups that went into a grid or out of it. */
+  readonly count?: number;
 }
 
 /** Physical direction words for a logical side, already resolved for the text direction. */
@@ -264,6 +271,31 @@ export interface Messages {
     readonly helpResize: () => string;
     readonly helpBack: () => string;
   };
+  /** The grid, a mosaic of groups (`diseno-presentaciones.md`, 9). `n`: a column or row, counted from 1. */
+  readonly mosaic: {
+    /** Its name, from some of its panels and how many more. */
+    readonly name: (names: readonly string[], more: number) => string;
+    /** A separator, between track `n` and the next; `before` and `after`: their panels. */
+    readonly separator: (track: 'column' | 'row', n: number, before: string, after: string, lang: string) => string;
+    readonly separatorMenu: (track: 'column' | 'row', n: number, lang: string) => string;
+    readonly value: (track: 'column' | 'row', n: number, percent: string, lang: string) => string;
+    readonly grow: (track: 'column' | 'row', n: number, lang: string) => string;
+    readonly shrink: (track: 'column' | 'row', n: number, lang: string) => string;
+    readonly equalize: (track: 'column' | 'row') => string;
+    /** Its entries in the group's menu. */
+    readonly section: () => string;
+    readonly columns: () => string;
+    readonly automatic: () => string;
+    /** A number of columns; `now`: how many fit, when fewer. */
+    readonly count: (n: number, now: number, lang: string) => string;
+    readonly moveTo: (dir: Direction) => string;
+    readonly arrange: () => string;
+    readonly split: () => string;
+    /** Why a group cannot go that way. */
+    readonly atEdge: (name: string, dir: Direction) => string;
+    /** «Move…» into a grid; with several, each by its name. */
+    readonly target: (name: string | null) => string;
+  };
   readonly unknownPanel: () => string;
   /** Number in the dock's language. */
   readonly percent: (value: number, lang: string) => string;
@@ -275,17 +307,23 @@ const EDGE_WORD: Record<Direction, string> = { left: 'Left', right: 'Right', abo
 const SHEET_HEIGHT: Record<'peek' | 'half' | 'full', string> = { peek: 'Peek', half: 'Half', full: 'Full' };
 
 const sideWord: Record<Direction, string> ={ left: 'left', right: 'right', above: 'above', below: 'below' };
+const MOVE_WORD: Record<Direction, string> = { left: 'left', right: 'right', above: 'up', below: 'down' };
+
+/** «row 1, column 2», for what went to a place of a grid. */
+const place = (p: NamedParams): string => (p.row !== undefined && p.column !== undefined ? `row ${num(p.row)}, column ${num(p.column)}` : '');
+const TRACK: Record<'column' | 'row', string> = { column: 'Column', row: 'Row' };
+const tracked = (p: NamedParams, what: string, plain: string): string => (p.track && p.index !== undefined ? `${TRACK[p.track]} ${num(p.index)} ${what}` : plain);
 
 const ANNOUNCE: Partial<Record<MessageKey, (p: NamedParams) => string>> = {
-  'panel.open': (p) => `${p.panel} opened`,
+  'panel.open': (p) => (place(p) ? `${p.panel} opened, ${place(p)}` : `${p.panel} opened`),
   'panel.show': (p) => `${p.panel} shown`,
   'panel.hide': (p) => `${p.panel} hidden`,
   'panel.close': (p) => `${p.panel} closed`,
   'panel.rename': (p) => `Renamed to ${p.panel}`,
   'panel.pin': (p) => (p.value ? `${p.panel} pinned` : `${p.panel} unpinned`),
-  'panel.move': (p) => (p.zone ? `${p.panel} moved to ${p.zone}` : p.group ? `${p.panel} moved to ${p.group}` : `${p.panel} moved`),
+  'panel.move': (p) => (place(p) ? `${p.panel}, ${place(p)}` : p.zone ? `${p.panel} moved to ${p.zone}` : p.group ? `${p.panel} moved to ${p.group}` : `${p.panel} moved`),
   'panel.removeUnknown': (p) => `${p.panel} removed`,
-  'group.move': (p) => (p.zone ? `Group moved to ${p.zone}` : `Group moved`),
+  'group.move': (p) => (place(p) ? `${p.group}, ${place(p)}` : p.zone ? `Group moved to ${p.zone}` : `Group moved`),
   'group.maximize': (p) => (p.group ? `${p.group} maximized` : 'Restored'),
   'group.focusMode': (p) => (p.value ? 'Focus mode on' : 'Focus mode off'),
   'group.lock': (p) => (p.value ? 'Group locked' : 'Group unlocked'),
@@ -311,8 +349,17 @@ const ANNOUNCE: Partial<Record<MessageKey, (p: NamedParams) => string>> = {
   'grid.move': () => '',
   'grid.resize': () => '',
   'size.equalize': () => 'Sizes equalized',
-  'size.collapse': () => 'Collapsed',
-  'size.expand': () => 'Expanded',
+  'size.collapse': (p) => tracked(p, 'collapsed', 'Collapsed'),
+  'size.expand': (p) => tracked(p, 'expanded', 'Expanded'),
+  'mosaic.columns': (p) => {
+    const now = p.count ?? 1;
+    if (p.value === 'auto') return `Automatic columns, ${num(now)} now`;
+    if (typeof p.value === 'number' && p.value > now) return `${columnsText(p.value)}, ${num(now)} ${now === 1 ? 'fits' : 'fit'} now`;
+    return `Grid with ${columnsText(now)}`;
+  },
+  'mosaic.swap': (p) => `${p.group}, ${place(p)}`,
+  'mosaic.arrange': (p) => `${num(p.count ?? 0)} ${plural(p.count ?? 0) === 'one' ? 'group' : 'groups'} in a grid`,
+  'mosaic.split': () => 'Grid changed to splits',
   'focus.nextGroup': (p) => (p.level ? `Nested dock, level ${num(p.level)}` : ''),
   'focus.prevGroup': (p) => (p.level ? `Nested dock, level ${num(p.level)}` : ''),
   'layout.switch': (p) => `Layout ${p.layout}`,
@@ -373,6 +420,10 @@ const COMMAND_NAMES: Readonly<Record<CommandType, string>> = {
   'sheet.height': 'sheet height',
   'grid.move': 'move widget',
   'grid.resize': 'resize widget',
+  'mosaic.columns': 'grid columns',
+  'mosaic.swap': 'move in the grid',
+  'mosaic.arrange': 'arrange as grid',
+  'mosaic.split': 'change grid to splits',
   'focus.group': 'focus group',
   'focus.nextGroup': 'next group',
   'focus.prevGroup': 'previous group',
@@ -398,6 +449,7 @@ const REJECTED: Partial<Record<RejectReason, string>> = {
   'invalid-target': 'It cannot go there',
   'not-allowed': 'Not allowed for this panel',
   gesture: 'This needs a click or a key press',
+  intercepted: 'The app did not allow it',
   presentation: 'Not available in this layout',
 };
 
@@ -414,6 +466,7 @@ const enNumber = new Intl.NumberFormat('en');
 const enPlural = new Intl.PluralRules('en');
 const num = (n: number): string => enNumber.format(n);
 const plural = (n: number): Intl.LDMLPluralRule => enPlural.select(n);
+const columnsText = (n: number): string => `${num(n)} ${plural(n) === 'one' ? 'column' : 'columns'}`;
 
 /** English catalog, the default. */
 export const en: Messages = {
@@ -611,6 +664,30 @@ export const en: Messages = {
     helpResize: () => 'Change its size: Shift and arrow keys',
     helpBack: () => 'Put it back: Escape',
   },
+  mosaic: {
+    name: (names, more) => `Grid with ${more > 0 ? `${names.join(', ')} and ${num(more)} more` : new Intl.ListFormat('en', { type: 'conjunction' }).format(names)}`,
+    separator: (track, n, before, after, lang) => {
+      const f = new Intl.NumberFormat(lang);
+      return `Resize ${track} ${f.format(n)}, ${before}, and ${track} ${f.format(n + 1)}, ${after}`;
+    },
+    separatorMenu: (track, n, lang) => {
+      const f = new Intl.NumberFormat(lang);
+      return `Size options for ${track} ${f.format(n)} and ${track} ${f.format(n + 1)}`;
+    },
+    value: (track, n, percent, lang) => `${TRACK[track]} ${new Intl.NumberFormat(lang).format(n)} ${percent}`,
+    grow: (track, n, lang) => `Make ${track} ${new Intl.NumberFormat(lang).format(n)} larger`,
+    shrink: (track, n, lang) => `Make ${track} ${new Intl.NumberFormat(lang).format(n)} smaller`,
+    equalize: (track) => (track === 'column' ? 'Equal columns' : 'Equal rows'),
+    section: () => 'Grid',
+    columns: () => 'Columns',
+    automatic: () => 'Automatic',
+    count: (n, now, lang) => (now < n ? `${columnsText(n)}, ${new Intl.NumberFormat(lang).format(now)} ${now === 1 ? 'fits' : 'fit'} now` : columnsText(n)),
+    moveTo: (dir) => `Move ${MOVE_WORD[dir]}`,
+    arrange: () => 'Arrange as grid',
+    split: () => 'Change grid to splits',
+    atEdge: (name, dir) => `${name} has no group ${dir === 'left' || dir === 'right' ? `to its ${dir}` : dir}`,
+    target: (name) => (name === null ? 'In the grid' : `In: ${name}`),
+  },
   unknownPanel: () => 'Unknown panel',
   percent: (value, lang) => new Intl.NumberFormat(lang, { style: 'percent', maximumFractionDigits: 0 }).format(value),
   keyNames: {
@@ -635,6 +712,7 @@ export function withMessages(base: Messages, over: DeepPartial<Messages> | undef
     sheet: { ...base.sheet, ...over.sheet },
     mobile: { ...base.mobile, ...over.mobile },
     board: { ...base.board, ...over.board },
+    mosaic: { ...base.mosaic, ...over.mosaic },
     keyNames: { ...base.keyNames, ...over.keyNames },
   } as Messages;
 }

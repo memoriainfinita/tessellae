@@ -77,11 +77,14 @@ export class Reconciler {
     const p = this.pass;
     this.pass = null;
     if (!p) return;
-    for (const [parent, list, park] of p.waiting) this.setChildren(parent, list, park);
+    for (const [parent, list, park, still] of p.waiting) {
+      if (still) this.setStable(parent, list, still);
+      else this.setChildren(parent, list, park);
+    }
     for (const el of p.pending) if (!p.kept.has(el) && el.parentNode !== this.parking) this.place(this.parking, el, null);
   }
 
-  private pass: { pending: Set<Element>; kept: Set<Element>; waiting: [Element, readonly Element[], boolean][] } | null = null;
+  private pass: { pending: Set<Element>; kept: Set<Element>; waiting: [Element, readonly Element[], boolean, ((el: Element) => boolean)?][] } | null = null;
 
   /**
    * Make `parent`'s children exactly `list`, moving as little as possible.
@@ -108,6 +111,35 @@ export class Reconciler {
       const extra = parent.children[list.length] as Element;
       if (park) this.place(this.parking, extra, null);
       else extra.remove();
+    }
+  }
+
+  /**
+   * As `setChildren`, but the elements `still` names move only when their own
+   * order changed, and then the fewest of them: the rest move around them.
+   * Without `moveBefore()`, a moved group reloads its iframes
+   * (`diseno-presentaciones.md`, 9, huecos 1 and 30).
+   */
+  setStable(parent: Element, list: readonly Element[], still: (el: Element) => boolean): void {
+    const p = this.pass;
+    const wanted = new Set(list);
+    const fixed = unmoved(
+      [...parent.children].filter((e) => wanted.has(e) && still(e)),
+      list.filter((e) => e.parentNode === parent && still(e)),
+    );
+    let waits = false;
+    let next: Element | null = null;
+    for (let i = list.length - 1; i >= 0; i--) {
+      const el = list[i] as Element;
+      p?.kept.add(el);
+      if (!fixed.has(el) && !this.place(parent, el, waits ? null : next)) waits = true;
+      next = el;
+    }
+    if (waits) p?.waiting.push([parent, list, true, still]);
+    const extra = [...parent.children].filter((e) => !wanted.has(e));
+    for (const e of extra) {
+      if (p) p.pending.add(e);
+      else this.place(this.parking, e, null);
     }
   }
 
@@ -147,6 +179,29 @@ export class Reconciler {
       el.remove();
     }
   }
+}
+
+/**
+ * The elements that can stay while `now` becomes `next` (the same ones in
+ * another order): all but two that changed places, or else the longest run
+ * already in order.
+ */
+function unmoved(now: readonly Element[], next: readonly Element[]): Set<Element> {
+  const off = next.filter((e, i) => e !== now[i]);
+  if (off.length === 2) {
+    const [a, b] = off.map((e) => next.indexOf(e)) as [number, number];
+    // Side by side, moving one is enough.
+    return new Set(next.filter((e) => e !== off[0] && (b - a === 1 || e !== off[1])));
+  }
+  const at = next.map((e) => now.indexOf(e));
+  const best = at.map(() => 1);
+  const from = at.map(() => -1);
+  at.forEach((x, i) => {
+    for (let k = 0; k < i; k++) if ((at[k] as number) < x && (best[k] as number) + 1 > (best[i] as number)) [best[i], from[i]] = [(best[k] as number) + 1, k];
+  });
+  const out = new Set<Element>();
+  for (let i = best.indexOf(Math.max(...best, 0)); i >= 0; i = from[i] as number) out.add(next[i] as Element);
+  return out;
 }
 
 /**

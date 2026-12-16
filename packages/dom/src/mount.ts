@@ -5,7 +5,7 @@ import type { Renderer } from './render/renderers.ts';
 import { DockView } from './view.ts';
 
 /** The dock's own icons an app may replace (`prd.md`, «iconos cambiables»). */
-export type DockIcon = 'close' | 'groupMenu' | 'separatorMenu' | 'chevron' | 'move' | 'dock' | 'maximize' | 'restore' | 'resize' | 'keep' | 'hide' | 'sheetHandle' | 'more';
+export type DockIcon = 'close' | 'groupMenu' | 'separatorMenu' | 'chevron' | 'move' | 'dock' | 'maximize' | 'restore' | 'resize' | 'keep' | 'hide' | 'sheetHandle' | 'more' | 'cross';
 
 export interface MountOptions {
   /** Replacements for the English texts. */
@@ -16,7 +16,7 @@ export interface MountOptions {
   readonly icons?: Readonly<Record<string, () => Element>>;
   /**
    * The dock's own icons, replacing its characters: tab close (×), group and separator menus (⋯), and a floating
-   * window's handle (✥), Dock (⤓), Maximize (□), Restore (❐) and resize grip (◢). Decorative: names come from the dock.
+   * window's handle (✥), Dock (⤓), Maximize (□), Restore (❐) and resize grip (◢); and the mark where two separators of a grid cross (`cross`). Decorative: names come from the dock.
    */
   readonly dockIcons?: Readonly<Partial<Record<DockIcon, () => Element>>>;
   /** Mount the app's actions in the header of each group; may return a cleanup. */

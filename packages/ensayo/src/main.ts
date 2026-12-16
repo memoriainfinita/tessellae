@@ -242,6 +242,12 @@ const dock = createDock({
         [{ col: 8, row: 2, cols: 4, rows: 2 }, 'explorer'],
       ),
     },
+    {
+      // A grid of groups with common columns and rows, as many as fit (`diseno-presentaciones.md`, 9).
+      id: 'grid',
+      name: 'Grid',
+      main: build.mosaic({}, ...['explorer', 'frame', 'video', 'counter', 'widget', 'terminal'].map((t) => build.tabs([t], { id: `m-${t}` }))),
+    },
   ],
 });
 

@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import type { Env } from '../env.ts';
 import { ancestors, groupOf, mainRoot, panelNode, rootOf, rootsOf, tabGroups } from '../model/nodes.ts';
-import type { Axis, Cell, DockState, EdgeSide, Id, Layout, PanelNode, Rect, Side, TabsNode } from '../model/types.ts';
+import type { Axis, Cell, DockState, EdgeSide, Id, Layout, MosaicNode, PanelNode, Rect, Side, TabsNode } from '../model/types.ts';
 import { admits, type PresentationRules } from '../presentation.ts';
 import { allows, tagsShare, type PanelType, type Where } from '../registry.ts';
+import { shownGroups } from './mosaic.ts';
 
 /** Abstract destination of a move. */
 export type Target =
@@ -17,7 +18,12 @@ export type Target =
   /** A new mobile sheet (`diseno-presentaciones.md`, 7, A). */
   | { readonly kind: 'sheet' }
   /** A new widget on a board, at `cell` or in the first spot it fits (`diseno-presentaciones.md`, 8, 2). */
-  | { readonly kind: 'cell'; readonly grid: Id; readonly cell?: Cell };
+  | { readonly kind: 'cell'; readonly grid: Id; readonly cell?: Cell }
+  /**
+   * A place of its own in a mosaic: `index` counts its other groups, hidden
+   * ones too; at the end without it (`diseno-presentaciones.md`, 9, 12 and hueco 27).
+   */
+  | { readonly kind: 'tile'; readonly mosaic: Id; readonly index?: number };
 
 /** What is being moved: one panel instance or a whole tab group. */
 export type Movable = { readonly instance: Id } | { readonly group: Id };
@@ -87,6 +93,8 @@ function landing(layout: Layout, t: Target): { root: Id | undefined; place: Wher
       return landingOfNode(layout, t.root);
     case 'cell':
       return landingOfNode(layout, t.grid);
+    case 'tile':
+      return landingOfNode(layout, t.mosaic);
   }
 }
 
@@ -104,7 +112,7 @@ function wheres(layout: Layout, t: Target): Where[] {
   const out: Where[] = [];
   const l = landing(layout, t);
   if (l.place !== 'main') out.push(l.place);
-  const nodeId = t.kind === 'group' ? t.group : t.kind === 'beside' ? t.node : t.kind === 'root' ? t.root : t.kind === 'cell' ? t.grid : undefined;
+  const nodeId = t.kind === 'group' ? t.group : t.kind === 'beside' ? t.node : t.kind === 'root' ? t.root : t.kind === 'cell' ? t.grid : t.kind === 'tile' ? t.mosaic : undefined;
   const zoneGroup = t.kind === 'zone' ? tabGroups(layout).find((x) => x.zone === t.zone) : undefined;
   const g = nodeId ? layout.nodes[nodeId] : zoneGroup;
   out.push('tabs');
@@ -164,6 +172,27 @@ function neighbours(layout: Layout, t: Target, landingRoot: Id | undefined): { g
   return { group, window, zone };
 }
 
+/**
+ * The group that moves as it is, with its id, when something goes to a place
+ * of the mosaic it is already in: the group, or that of a panel alone in it.
+ */
+export function ownTile(layout: Layout, what: Placeable, mosaic: Id): Id | undefined {
+  if ('panelType' in what) return undefined;
+  const g = 'group' in what ? layout.nodes[what.group] : groupOf(layout, what.instance);
+  if (g?.kind !== 'tabs' || g.parent !== mosaic) return undefined;
+  return 'group' in what || g.children.length === 1 ? g.id : undefined;
+}
+
+/** True if a group put at `index` of its mosaic is seen elsewhere than now. */
+function movesTile(state: DockState, env: Env, layout: Layout, m: MosaicNode, group: Id, index: number): boolean {
+  const rest = m.children.filter((c) => c !== group);
+  const next = [...rest.slice(0, index), group, ...rest.slice(index)];
+  const shown = new Set(shownGroups(layout, state.doc, env, m));
+  const seen = (ids: readonly Id[]): readonly Id[] => (shown.has(group) ? ids.filter((c) => shown.has(c)) : ids);
+  const now = seen(m.children);
+  return seen(next).some((c, i) => c !== now[i]);
+}
+
 /** Whether one target is valid for what is moved. */
 export function checkTarget(
   state: DockState,
@@ -178,8 +207,10 @@ export function checkTarget(
   const fresh = 'panelType' in what ? env.types.get(what.panelType) ?? null : undefined;
   if (fresh === null) return false;
   const ignoreLock = options.ignoreLock || fresh !== undefined;
-  // A locked layout only lets new or shown instances into existing groups or an empty root.
-  if (layout.locked && !(ignoreLock && (t.kind === 'group' || t.kind === 'zone' || t.kind === 'root'))) return false;
+  // A locked layout only lets new or shown instances into existing groups, an empty root or an empty mosaic.
+  const mosaic = t.kind === 'tile' ? layout.nodes[t.mosaic] : undefined;
+  const firstTile = mosaic?.kind === 'mosaic' && mosaic.children.length === 0;
+  if (layout.locked && !(ignoreLock && (t.kind === 'group' || t.kind === 'zone' || t.kind === 'root' || firstTile))) return false;
   if (fresh && t.kind === 'group' && (layout.nodes[t.group] as TabsNode | undefined)?.locked) return false;
   const moving = 'panelType' in what ? [] : movingInstances(layout, what);
   if (!fresh && moving.length === 0) return false;
@@ -203,6 +234,19 @@ export function checkTarget(
         const g = layout.nodes[t.node];
         if (g?.kind === 'tabs' && g.children.length <= 1) return false;
       }
+      // Beside a mosaic left with nothing there is nothing to be beside.
+      if (n.kind === 'mosaic') {
+        const own = ownTile(layout, what, n.id);
+        if (!n.children.some((c) => c !== own)) return false;
+      }
+      break;
+    }
+    case 'tile': {
+      if (mosaic?.kind !== 'mosaic' || !admits(presentationOfRoot(layout, env, rootOf(layout, t.mosaic)), 'mosaic', 'tabs')) return false;
+      const own = ownTile(layout, what, mosaic.id);
+      const others = mosaic.children.length - (own !== undefined ? 1 : 0);
+      if (t.index !== undefined && (!Number.isInteger(t.index) || t.index < 0 || t.index > others)) return false;
+      if (own !== undefined && !movesTile(state, env, layout, mosaic, own, t.index ?? others)) return false;
       break;
     }
     case 'zone': {
@@ -324,6 +368,16 @@ export function targets(state: DockState, env: Env, what: Placeable): Target[] {
   }
   // Each board, as a new widget in its first free spot (`diseno-presentaciones.md`, 8, 2).
   for (const n of Object.values(layout.nodes)) if (n.kind === 'grid') out.push({ kind: 'cell', grid: n.id });
+  // Each mosaic: before each group shown, at the end, and beside it whole (`diseno-presentaciones.md`, 9, 12).
+  for (const m of Object.values(layout.nodes)) {
+    if (m.kind !== 'mosaic') continue;
+    const self = ownTile(layout, what, m.id);
+    const rest = m.children.filter((c) => c !== self);
+    const shown = shownGroups(layout, state.doc, env, m);
+    rest.forEach((c, index) => shown.includes(c) && out.push({ kind: 'tile', mosaic: m.id, index }));
+    out.push({ kind: 'tile', mosaic: m.id });
+    for (const axis of AXES) for (const side of SIDES) out.push({ kind: 'beside', node: m.id, axis, side });
+  }
   out.push({ kind: 'float' });
   for (const side of EDGE_SIDES) out.push({ kind: 'edge', side });
   out.push({ kind: 'window' });

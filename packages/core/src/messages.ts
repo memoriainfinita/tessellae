@@ -16,6 +16,14 @@ export interface CommandParams {
   readonly index?: number;
   readonly level?: number;
   readonly value?: string | number | boolean;
+  /** In a mosaic: the place of a group, from 1 (`diseno-presentaciones.md`, 9, hueco 4). */
+  readonly row?: number;
+  readonly column?: number;
+  /** In a mosaic: whether `index` (from 1) is a column or a row, and its share of the whole, 0 to 1. */
+  readonly track?: 'column' | 'row';
+  readonly share?: number;
+  /** Columns shown now, or groups that went in or out of a mosaic. */
+  readonly count?: number;
 }
 
 /** Message keys and the type of their parameters. */

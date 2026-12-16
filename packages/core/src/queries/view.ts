@@ -4,7 +4,8 @@ import { childrenOf, levelOf, panelNode, rootOf, rootsOf } from '../model/nodes.
 import type { Axis, DockState, GridNode, Id, Layout, LayoutNode, RootNode, Side, TabsNode } from '../model/types.ts';
 import { activeLayout } from './targets.ts';
 import { readingIndices } from '../model/board.ts';
-import { foldedChild } from './fold.ts';
+import { entryTile, nextTile } from '../model/mosaic.ts';
+import { foldedTile, isFolded, mosaicNow } from './mosaic.ts';
 
 /** True if an instance's type is registered and its state migrated. */
 export function isKnown(state: DockState, env: Env, instance: Id): boolean {
@@ -94,7 +95,7 @@ export function visiblePanels(state: DockState, env: Env): Id[] {
       default:
         break;
     }
-    for (const c of childrenOf(n)) if (!foldedChild(layout, c)) visit(c, root);
+    for (const c of childrenOf(n)) if (!isFolded(state, env, c)) visit(c, root);
   };
 
   const roots = rootsOf(layout);
@@ -167,7 +168,7 @@ export function readingOrder(state: DockState, env: Env): OrderedGroup[] {
     // A board in reading order: by row, then from start to end (`diseno-presentaciones.md`, 8, 5).
     if (n.kind === 'grid') for (const k of readingIndices(n.cells)) visit(n.children[k] as Id);
     // A collapsed part is not on screen; its strip is a stop of the DOM layer.
-    else for (const c of childrenOf(n)) if (!foldedChild(layout, c)) visit(c);
+    else for (const c of childrenOf(n)) if (!isFolded(state, env, c)) visit(c);
   };
 
   const outer = roots.filter((r) => r.place.type !== 'nested');
@@ -181,7 +182,7 @@ export function readingOrder(state: DockState, env: Env): OrderedGroup[] {
 }
 
 function shownChild(state: DockState, env: Env, layout: Layout, n: LayoutNode, from: 'first' | 'last'): Id | undefined {
-  const kids = childrenOf(n).filter((c) => hasShown(state, env, layout, c) && !foldedChild(layout, c));
+  const kids = childrenOf(n).filter((c) => hasShown(state, env, layout, c) && !isFolded(state, env, c));
   return from === 'first' ? kids[0] : kids[kids.length - 1];
 }
 
@@ -201,12 +202,19 @@ export function neighbor(state: DockState, env: Env, group: Id, axis: Axis, side
       const near = gridNeighbor(state, env, layout, parent, cur.id, axis, side);
       if (near) return descend(state, env, layout, near, axis, side);
     }
+    if (parent.kind === 'mosaic') {
+      const from = cur.id;
+      const v = mosaicNow(state, env, parent.id);
+      const t = v?.tiles.find((x) => x.group === from);
+      const near = v && t && nextTile(v.tiles, t, axis, side, (x) => !foldedTile(v, x));
+      if (near) return descend(state, env, layout, near.group, axis, side);
+    }
     if (parent.kind === 'split' && parent.axis === axis) {
       const i = parent.children.indexOf(cur.id);
       const step = side === 'end' ? 1 : -1;
       for (let k = i + step; k >= 0 && k < parent.children.length; k += step) {
         const sib = parent.children[k] as Id;
-        if (hasShown(state, env, layout, sib) && !foldedChild(layout, sib)) return descend(state, env, layout, sib, axis, side);
+        if (hasShown(state, env, layout, sib) && !isFolded(state, env, sib)) return descend(state, env, layout, sib, axis, side);
       }
     }
     cur = parent;
@@ -244,7 +252,9 @@ function descend(state: DockState, env: Env, layout: Layout, id: Id, axis: Axis,
   let guard = 0;
   while (n && n.kind !== 'tabs' && guard++ < 1000) {
     const pick: 'first' | 'last' = n.kind === 'split' && n.axis === axis && side === 'start' ? 'last' : 'first';
-    const next = shownChild(state, env, layout, n, pick);
+    // Into a mosaic, by the side one comes from (`diseno-presentaciones.md`, 9, hueco 34).
+    const v = n.kind === 'mosaic' ? mosaicNow(state, env, n.id) : undefined;
+    const next: Id | undefined = v ? entryTile(v.tiles, axis, side, (t) => !foldedTile(v, t))?.group : shownChild(state, env, layout, n, pick);
     n = next ? layout.nodes[next] : undefined;
   }
   return n?.kind === 'tabs' ? (n as TabsNode).id : null;

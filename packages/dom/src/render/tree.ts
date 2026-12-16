@@ -6,7 +6,7 @@
  * views here (`render/renderers.ts`). Nodes no view paints get a named
  * placeholder.
  */
-import { coveredBy, coveringGroup, foldedAt, foldedIn, mainRoot, rootOf, type DockState, type Id, type Layout, type LayoutNode, type SplitNode, type StackNode, type TabsNode } from '@tessellae/core';
+import { coveredBy, coveringGroup, foldedIn, mainRoot, rootOf, type DockState, type Id, type Layout, type LayoutNode, type SplitNode, type StackNode, type TabsNode } from '@tessellae/core';
 import type { DockView } from '../view.ts';
 import { paintEmpty } from '../views/empty.ts';
 import { GroupView } from '../views/group.ts';
@@ -131,7 +131,7 @@ function builtin(p: Pass, id: Id): HTMLElement {
       }
       // A group maximized in a floating window covers every root (`diseno-presentaciones.md`, 5, 9).
       const cover = coveringGroup(s);
-      g.update(n as TabsNode, l, s, coveredBy(l, cover, id), cover === id, p.placed, p.concealed.has(id) || foldedAt(l, id) !== undefined);
+      g.update(n as TabsNode, l, s, coveredBy(l, cover, id), cover === id, p.placed, p.concealed.has(id) || v.dock.foldedAt(id) !== null);
       return g.el;
     }
     case 'stack': {
@@ -141,11 +141,13 @@ function builtin(p: Pass, id: Id): HTMLElement {
         v.stacks.set(id, st);
         r.set(id, st.el);
       }
-      st.update(n as StackNode, l, s, coveredBy(l, coveringGroup(s), id), p.placed, foldedAt(l, id) !== undefined);
+      st.update(n as StackNode, l, s, coveredBy(l, coveringGroup(s), id), p.placed, v.dock.foldedAt(id) !== null);
       return st.el;
     }
     case 'grid':
       return v.board.paint(p, n);
+    case 'mosaic':
+      return v.mosaics.paint(p, n);
     default:
       // No built-in view: a named placeholder, so nothing is silently lost.
       return r.el(id, () => r.make('div', 'tsl-unsupported', id));

@@ -4,9 +4,11 @@ import type { Env } from '../env.ts';
 import { Draft, groupOf, panelNode } from '../model/nodes.ts';
 import { hiddenWidgets, settle } from '../model/board.ts';
 import type { DockState, Id, Instance, Layout, PanelNode, TabsNode } from '../model/types.ts';
-import { activeLayout, checkTarget, type Target } from '../queries/targets.ts';
+import { activeLayout, checkTarget, ownTile, type Target } from '../queries/targets.ts';
 import { isKnown } from '../queries/view.ts';
 import { allows, typeVersion } from '../registry.ts';
+import { moveGroup } from './group.ts';
+import { shareNew, tileParams } from './mosaic.ts';
 import { attach, commit, defaultTarget, reveal, typeOfInstance, unfold, withInstance } from './ops.ts';
 import { reject, type Applied, type CommandOf, type Outcome } from './types.ts';
 
@@ -35,9 +37,10 @@ function placeNew(state: DockState, env: Env, instance: Id, at: Target | undefin
     d.set({ kind: 'root', id: rid, parent: null, children: [], place: { type: 'nested', host: instance }, presentation: main?.kind === 'root' ? main.presentation : 'free' });
     d.roots = [...d.roots, rid];
   }
-  const placed = commit(state, env, d);
+  const committed = commit(state, env, d);
+  const placed = target.kind === 'tile' ? shareNew(state, committed, env, target.mosaic, type?.insert) : committed;
   const s = type?.insert === 'hidden' ? placed : unfold(placed, env, group);
-  return done({ ...s, view: { ...s.view, activeGroup: group } }, 'panel.open', { instance, group, target: target.kind });
+  return done({ ...s, view: { ...s.view, activeGroup: group } }, 'panel.open', { instance, group, target: target.kind, ...(target.kind === 'tile' ? tileParams(s, env, group) : {}) });
 }
 
 export function open(state: DockState, env: Env, c: CommandOf<'panel.open'>): Outcome {
@@ -186,13 +189,20 @@ export function move(state: DockState, env: Env, c: CommandOf<'panel.move'>): Ou
     return r.ok ? done(r.state, 'panel.move', r.announce.params as Record<string, unknown>) : r;
   }
   if (!checkTarget(state, env, { instance: c.instance }, c.to)) return reject('invalid-target');
+  // Alone in its group, within its mosaic: the group moves, with its id (`diseno-presentaciones.md`, 9, hueco 27).
+  const own = c.to.kind === 'tile' && !p.hidden ? ownTile(layout, { instance: c.instance }, c.to.mosaic) : undefined;
+  if (own !== undefined) {
+    const r = moveGroup(state, env, { type: 'group.move', group: own, to: c.to });
+    return r.ok ? done(r.state, 'panel.move', { ...(r.announce.params as Record<string, unknown>), instance: c.instance }) : r;
+  }
   const d = new Draft(layout);
   d.detach(p.id);
   const { hidden: _h, ...shown } = d.need(p.id) as PanelNode;
   d.set(shown);
   const moved = typeOfInstance(state, env, c.instance);
   const group = attach(d, env, shown, c.to, moved?.insert, moved?.board);
-  const s = unfold(commit(state, env, d), env, group);
+  const committed = commit(state, env, d);
+  const s = unfold(c.to.kind === 'tile' ? shareNew(state, committed, env, c.to.mosaic, moved?.insert) : committed, env, group);
   const zone = (s.doc.layouts[s.view.layout]?.nodes[group] as TabsNode | undefined)?.zone;
   return done({ ...s, view: { ...s.view, activeGroup: group } }, 'panel.move', {
     instance: c.instance,
@@ -201,6 +211,7 @@ export function move(state: DockState, env: Env, c: CommandOf<'panel.move'>): Ou
     // Moving to a zone is announced by the zone's name (`diseno-presentaciones.md`, 2).
     ...(c.to.kind === 'zone' ? { zone: c.to.zone } : zone !== undefined && c.to.kind === 'beside' ? { zone } : {}),
     ...(c.to.kind === 'group' && c.to.index !== undefined ? { index: c.to.index } : {}),
+    ...(c.to.kind === 'tile' ? tileParams(s, env, group) : {}),
   });
 }
 

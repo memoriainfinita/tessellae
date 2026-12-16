@@ -1,6 +1,6 @@
 ---
 created: 2026-12-11
-last_updated: 2026-12-12
+last_updated: 2026-12-16
 ---
 
 # tessellae — spec de la capa DOM
@@ -56,13 +56,20 @@ Paso 3 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/
 
 ### Separador
 
-- Patrón de separador de la APG: valor y nombre del panel principal, `aria-valuetext`, Intro pliega, Inicio y Fin, `aria-controls` al panel principal, sea grupo o división (`prd.md`, Principios)
+- Teclas y valores del separador de la APG: valor y nombre del panel principal, `aria-valuetext`, Intro pliega, Inicio y Fin, `aria-controls` al panel principal, sea grupo o división (`prd.md`, Principios)
+- Papel `slider`, no `separator` (mykl, 2026-12-16):
+  - Vale para los separadores de división, los de los bordes y los de la rejilla; los de los menús siguen siendo `separator`
+  - Con `separator`, NVDA se queda en modo exploración y las flechas no llegan; `slider` activa solo el modo foco (`pruebas.md`, 20)
+  - `aria-orientation` es el eje en que se mueve, al revés que con `separator`: `horizontal` entre columnas, `vertical` entre filas
+  - Entre filas, flecha abajo sube el valor: sigue lo que se ve, aunque en un `slider` vertical lo habitual es lo contrario
+  - `[PENDIENTE: oírlo en el dock con NVDA, en Chrome, y con otros lectores]`
 - Número del valor con `Intl.NumberFormat` (`prd.md`, Anuncios e idiomas)
 - El dock decide qué hace cada flecha; no delega en un `range` nativo, que no coincide entre navegadores en derecha a izquierda (`pruebas.md`, 10)
 - Mayús con las flechas: paso grande (mykl, 2026-12-12)
 - Zona de agarre: 24 px CSS con puntero grueso, 8 px con puntero fino; raya de 1 px (mykl)
 - Doble clic: al tamaño de serie (`prd.md`, Separadores)
-- Menú del separador con clic derecho, pulsación larga o un botón al enfocarlo (`prd.md`, Separadores)
+- Menú del separador con clic derecho, pulsación larga o un botón al enfocarlo (`prd.md`, Separadores). El botón sigue al separador cuando se mueve, y al pulsarlo toma el foco, que Safari no le da (`views/separator.ts`)
+- Lo plegado deja una tira con el nombre de sus paneles, parada de F6; el foco que estaba dentro pasa a ella
 - En el menú, «Agrandar X» y «Encoger X», un paso grande cada vez; el menú sigue abierto para repetir: cambiar el tamaño con un solo puntero, sin arrastrar (WCAG 2.5.7; `prd.md`, Principios; mykl, 2026-12-12)
 - En vivo o al soltar; al soltar, una raya discontinua sigue al puntero y Escape lo deja como estaba (`prd.md`, Separadores)
 - Con el dedo arrastra al instante, sin la espera de las pestañas (mykl, 2026-12-12; `diseno-arrastre.md`, 2)
@@ -106,6 +113,24 @@ Paso 3 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/
 - Estrecho, con columnas por debajo de 40 px CSS: los widgets uno debajo de otro, sin tocar el modelo (WCAG 1.4.10; `diseno-presentaciones.md`, 8, 11)
 - Al quitar un widget, el foco va al asa del siguiente en orden de lectura, o del anterior (`diseno-presentaciones.md`, 8, hueco 16)
 
+### Rejilla
+
+Aprobada por mykl el 2026-12-16 (`diseno-presentaciones.md`, 9). «Grid» en la interfaz.
+
+- CSS grid con una pista de 1 px por separador; los grupos en el DOM en orden de lectura, con cada separador tras el grupo al que sigue
+- Al cambiar columnas, insertar o intercambiar se mueve lo mínimo en el DOM: en WebKit, que no tiene `moveBefore()`, solo recargan los iframes de los grupos que cambian de orden (huecos 1 y 30)
+- Un separador por corte, `slider`, que dice el número y los paneles: «Resize column 1, Meters and 1 more, and column 2, Scope and 1 more»; valor «Column 1 40%»
+- El cruce mueve los dos ejes en un solo paso del historial; solo puntero, `aria-hidden`; su alternativa son los dos separadores (decisión C)
+- Menú del separador: más grande, más pequeña, tamaño de serie, repartir igual esa dirección y plegar
+- Columna o fila plegada: una sola tira, parada de F6; la tira queda por encima de los separadores que la cruzan
+- Filas que no caben con su mínimo: la rejilla se desplaza entera; F6 y las órdenes traen el grupo a la vista. A lo ancho no se desplaza nunca (WCAG 1.4.10)
+- Menú de grupo, «Grid ▸»: columnas, tamaños iguales, los cuatro movimientos con el menú abierto para repetir, y «Change grid to splits». Fuera de una rejilla, «Arrange as grid», también en el menú del separador de una división
+- «Move…», «In the grid»: antes de cada grupo y al final, con vista previa de media celda
+- Brújula sobre una celda: dentro, antes y después; con una sola columna, encima y debajo
+- En la fija: se redimensiona y se pliega, sin «Grid ▸»
+- Si desaparece el separador o la tira con el foco, pasa al separador anterior de ese eje o, si no hay, al primer grupo; nunca a `body` (huecos 1 y 51)
+- Se imprime en bloques, sin lo plegado
+
 ### Grupos
 
 - Maximizar y modo enfoque: los demás grupos con `inert`; F6 recorre solo lo visible (mykl, 2026-12-12)
@@ -147,6 +172,7 @@ Paso 3 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/
 - Un grupo entero, desde la parte vacía de su cabecera; sin cabecera, desde su botón de menú (mykl, 2026-12-12)
   - Excepción: en una flotante con un solo grupo, la parte vacía de su cabecera mueve la ventana; el grupo sale con «Dock», con «Dock to» o arrastrando sus pestañas (mykl, 2026-12-14; `diseno-presentaciones.md`, 5, B)
 - Brújula sobre el grupo bajo el puntero (dentro y sus cuatro lados) y en los bordes de la raíz, con solo los destinos posibles; sobre una tira de pestañas, insertar en esa posición con una raya (mykl, 2026-12-12; `diseno-arrastre.md`, 2)
+- Cerca del borde de arriba o de abajo de un tablero o de una rejilla que se desplaza, se desplaza sola, más deprisa cuanto más cerca (`drag/autoscroll.ts`; `diseno-presentaciones.md`, 9, hueco 31)
 - Durante el arrastre, los paneles sin eventos de puntero, para que un iframe no se quede el arrastre (`diseno-arrastre.md`, 1)
 - Umbrales táctiles, fijados juntos (mykl, 2026-12-12; `pruebas.md`, 8 y 15):
   - Menú por pulsación larga: el evento `contextmenu` del navegador, sin temporizador propio. En Chrome y Firefox de Android llega a unos 500 ms
@@ -231,7 +257,6 @@ Investigación en `investigacion.md`, Atajos de teclado.
 
 - Safari real: `moveBefore()` y la vía de `<slot>` (`state.md`, Mac aparcado)
 - CloseWatcher en Firefox de Android y Safari de iOS (`investigacion.md`)
-- Patrón accesible de la rejilla (`state.md`, Aparte)
 - TalkBack: abrir la hoja con doble toque y su gesto de atrás (`pruebas.md`, 11)
 - Derecha a izquierda con alguien que lea árabe o hebreo (`state.md`, Aparte)
 - Pulsación larga y ajuste de accesibilidad; mantener y mover en Firefox de Android (sección 6)

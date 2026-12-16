@@ -87,6 +87,30 @@ Siempre, en cualquier presentación (mykl):
 - Zonas: cada esquina es de una de sus dos zonas vecinas, a elección de la app, como `QMainWindow::setCorner` de Qt; «inferior a todo lo ancho» y «laterales a toda la altura» son dos combinaciones (mykl, 2026-12-11)
 - Tablero: un `grid` raíz con `columns`, `rowHeight` (80 px de serie) y `compact`, y un grupo de un panel por celda; lo que se solapa baja en orden de lectura y, con `compact`, sube mientras haya hueco; el `grid` raíz se queda aunque se vacíe; tamaño del widget en el tipo (`board`), 4 × 2 de serie (`diseno-presentaciones.md`, 8, 1 a 4 y C)
 
+### Rejilla (`mosaic`)
+
+Aprobada por mykl el 2026-12-16 (`diseno-presentaciones.md`, 9). En el modelo, `mosaic`; en la interfaz, «Grid». El nodo `grid` es solo el tablero.
+
+- Hijos: grupos en orden de lectura; la celda de cada uno sale del orden y del número de columnas, no se guarda
+- `columns`: un número o `auto`; `minColumn`, 240 px CSS de serie para el cálculo automático
+- Automáticas: de los números de columnas que caben a lo ancho y, si alguno cabe, también a lo alto, el que deja las celdas más cerca de 4:3; en empate, el de más columnas
+- Fijas que no caben: se pintan las que caben, sin tocar el número guardado
+- El último grupo de una fila incompleta ocupa las columnas que quedan
+- Tamaños: pesos por columna y por fila, comunes a todos sus grupos; los px salen del espacio medido
+- El espacio de cada rejilla está en la vista (`view.spaces`), no en el documento: lo da la capa DOM con `dock.measure`
+- Plegado por columna o fila; la última abierta no se pliega
+- Un grupo oculto guarda su puesto y no ocupa celda
+- Se queda aunque tenga un solo grupo
+
+### Plegado
+
+- Lo plegado no cuenta como visible: sus paneles reciben el aviso de oculto, y no salen en `visiblePanels`, en la impresión ni en el orden de lectura
+- Mostrar o activar un panel plegado lo despliega, también con la disposición bloqueada, y fuera del historial
+- El último hijo abierto de una división no se pliega
+- `snap` pliega al llegar a la mitad del mínimo, solo el hijo de antes del separador
+- Repartir igual deja plegado lo plegado
+- Maximizar un grupo plegado, o ponerlo en modo enfoque, lo despliega
+
 ### Fuera de esta sección
 
 - A la sección 2: en qué contenedores puede vivir cada panel, documento o no, aviso de visible, oculto y cambio de ventana (`prd.md`, Modelo)
@@ -246,6 +270,7 @@ Versión más nueva que la conocida, migración que lanza un error o comprobacio
 - Combina la presentación, los datos del tipo, `canMove` y los bloqueos (mykl; sección 2)
 - La usan el menú de mover, el arrastre por teclado y la brújula; el arrastre con puntero solo acepta lo que devuelve (mykl; `prd.md`, Modelo; Arrastre)
 - Destino `cell` en un tablero: la celda dada o el primer hueco donde quepa el tamaño del tipo; es el de serie de los paneles nuevos en un tablero (`diseno-presentaciones.md`, 8, 2)
+- Destino `tile` en una rejilla: `index` entre los demás grupos, contando los ocultos; sin él, al final. Los paneles nuevos abren ahí un grupo propio (`diseno-presentaciones.md`, 9, 12)
 
 ### Interceptar
 
@@ -304,4 +329,5 @@ Sale de `prd.md`, Funciones; (R), recomendado y aceptado por mykl sin estar en e
 - Disposición: cambiar, guardar como propia, restablecer, bloquear y desbloquear, exportar, importar, renombrar propia (R), quitar propia (R)
 - Historial: deshacer, rehacer
 - Navegación (mykl, 2026-12-12; `diseno-nucleo.md`, 3): grupo siguiente y anterior (F6, siempre activas), ir a la pestaña N, pestaña siguiente y anterior; entrar en un grupo, que la capa DOM da cuando el foco llega a él (mykl, 2026-12-12; `diseno-nucleo.md`, 5)
-- Tablero y rejilla (mykl, 2026-12-12; `diseno-nucleo.md`, 3): mover y cambiar el tamaño de un widget, una celda por paso, dentro de los límites del tipo; con la disposición bloqueada no se dan (mykl, 2026-12-15; `diseno-presentaciones.md`, 8, decisiones al construir 1)
+- Rejilla (mykl, 2026-12-16; `diseno-presentaciones.md`, 9): `mosaic.columns`, número de columnas o automáticas; `mosaic.swap`, cambiar el sitio con el grupo de al lado; `mosaic.arrange`, pasar a rejilla una división o un grupo; `mosaic.split`, volver a divisiones. Las de tamaño actúan sobre la columna del grupo, o sobre su fila con `axis: 'block'`
+- Tablero (mykl, 2026-12-12; `diseno-nucleo.md`, 3): mover y cambiar el tamaño de un widget, una celda por paso, dentro de los límites del tipo; con la disposición bloqueada no se dan (mykl, 2026-12-15; `diseno-presentaciones.md`, 8, decisiones al construir 1)

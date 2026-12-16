@@ -5,6 +5,7 @@ import type { DockState, Layout } from '../model/types.ts';
 import { activeLayout } from '../queries/targets.ts';
 import * as group from './group.ts';
 import * as layout from './layout.ts';
+import * as mosaic from './mosaic.ts';
 import * as panel from './panel.ts';
 import * as size from './size.ts';
 import * as win from './window.ts';
@@ -61,6 +62,10 @@ const REDUCERS: { readonly [T in Exclude<CommandType, DockHandled>]: Reducer<T> 
   'sheet.height': win.sheetHeight,
   'grid.move': win.gridMove,
   'grid.resize': win.gridResize,
+  'mosaic.columns': mosaic.columns,
+  'mosaic.swap': mosaic.swap,
+  'mosaic.arrange': mosaic.arrange,
+  'mosaic.split': mosaic.split,
   'focus.group': layout.focusGroup,
   'focus.nextGroup': (s, e) => layout.nextGroup(s, e),
   'focus.prevGroup': (s, e) => layout.prevGroup(s, e),

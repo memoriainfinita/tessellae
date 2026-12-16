@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { cleanup } from '../cleanup.ts';
 import type { Env } from '../env.ts';
-import { Draft, mainRoot, panelNode, rootsOf, tabGroups } from '../model/nodes.ts';
+import { Draft, childrenOf, mainRoot, panelNode, rootsOf, tabGroups } from '../model/nodes.ts';
 import type {
   Axis,
   DockState,
@@ -23,8 +23,9 @@ import { readingOrder } from '../queries/view.ts';
 import type { BoardHints, PanelType } from '../registry.ts';
 import { boardSize, clampCell, firstFree, hiddenWidgets, settle } from '../model/board.ts';
 import { DEFAULT_FLOAT } from '../model/windows.ts';
-import { foldedAt } from '../queries/fold.ts';
+import { foldedAt } from '../queries/mosaic.ts';
 import { expandChild } from '../sizing.ts';
+import { openTile, shareNew } from './mosaic.ts';
 
 /** Type of an instance, if registered. */
 export function typeOfInstance(state: DockState, env: Env, instance: Id): PanelType | undefined {
@@ -116,6 +117,12 @@ export function attach(
       const cells = [...after.cells];
       cells[cells.length - 1] = cell;
       d.set({ ...after, cells: settle({ ...after, cells }, cells.length - 1, hiddenWidgets(after, (k) => d.get(k))) });
+      return grp.id;
+    }
+    case 'tile': {
+      const grp = asGroup();
+      const m = d.need(t.mosaic);
+      d.insert(m.id, grp, t.index ?? childrenOf(m).length);
       return grp.id;
     }
     case 'zone': {
@@ -247,16 +254,19 @@ export function sheetOf(layout: Layout, group: Id): SheetNode | undefined {
 
 /** Expand every collapsed part that hides a node, also in a locked layout: the user asked to see it. */
 export function unfold(state: DockState, env: Env, node: Id): DockState {
-  let layout = activeLayout(state);
+  let s = state;
   let guard = 0;
-  for (let at = foldedAt(layout, node); at !== undefined && guard++ < 1000; at = foldedAt(layout, node)) {
-    const s = layout.nodes[layout.nodes[at]?.parent ?? ''];
-    if (s?.kind !== 'split') break;
-    const d = new Draft(layout);
-    d.set(expandChild(layout, state.doc, env, s, s.children.indexOf(at)));
-    layout = d.finish();
+  for (let at = foldedAt(s, env, node); at !== undefined && guard++ < 1000; at = foldedAt(s, env, node)) {
+    const layout = activeLayout(s);
+    const p = layout.nodes[layout.nodes[at]?.parent ?? ''];
+    if (p?.kind === 'mosaic') s = openTile(s, env, p, at);
+    else if (p?.kind === 'split') {
+      const d = new Draft(layout);
+      d.set(expandChild(layout, s.doc, env, p, p.children.indexOf(at)));
+      s = withLayout(s, d.finish());
+    } else break;
   }
-  return layout === activeLayout(state) ? state : withLayout(state, layout);
+  return s;
 }
 
 /**
@@ -289,6 +299,24 @@ export function withInstance(state: DockState, instance: Id, type: Id, version: 
 }
 
 /**
+ * The active group, then the others in reading order, skipping locked ones and
+ * those `usable` leaves out. One in a mosaic stands for a place of its own at
+ * the end, also when it is locked: it is a new group (`diseno-presentaciones.md`, 9, 14 and hueco 25).
+ */
+export function groupTargets(state: DockState, env: Env, usable: (g: TabsNode) => boolean = () => true): Target[] {
+  const layout = activeLayout(state);
+  const out: Target[] = [];
+  const ids = [...(state.view.activeGroup ? [state.view.activeGroup] : []), ...readingOrder(state, env).map((o) => o.group)];
+  for (const id of ids) {
+    const g = layout.nodes[id];
+    if (g?.kind !== 'tabs' || !usable(g)) continue;
+    if (layout.nodes[g.parent]?.kind === 'mosaic') out.push({ kind: 'tile', mosaic: g.parent });
+    if (!g.locked) out.push({ kind: 'group', group: g.id });
+  }
+  return out;
+}
+
+/**
  * Where a new or shown-but-unplaced instance goes by default: the documents
  * zone for documents, then the active group, then groups in reading order,
  * skipping locked groups; then an empty main root; then beside the main tree.
@@ -310,12 +338,8 @@ export function defaultTarget(state: DockState, env: Env, instance: Id): Target 
   const mainNow = mainRoot(layout);
   const board = mainNow ? layout.nodes[mainNow.children[0] ?? ''] : undefined;
   if (board?.kind === 'grid') cands.push({ kind: 'cell', grid: board.id });
-  const active = state.view.activeGroup ? layout.nodes[state.view.activeGroup] : undefined;
-  if (active?.kind === 'tabs' && usable(active)) cands.push({ kind: 'group', group: active.id });
-  for (const o of readingOrder(state, env)) {
-    const g = layout.nodes[o.group];
-    if (g?.kind === 'tabs' && usable(g)) cands.push({ kind: 'group', group: g.id });
-  }
+  if (board?.kind === 'mosaic' && board.children.length === 0) cands.push({ kind: 'tile', mosaic: board.id });
+  cands.push(...groupTargets(state, env));
   const main = mainRoot(layout);
   if (main && main.children.length === 0) cands.push({ kind: 'root', root: main.id });
   if (!layout.locked) {
@@ -342,7 +366,8 @@ export function reconcile(state: DockState, env: Env): DockState {
     const node: PanelNode = { kind: 'panel', id: env.ids(), parent: '', instance: id };
     d.set(node);
     attach(d, env, node, t, type.insert, type.board);
-    s = commit(s, env, d);
+    const placed = commit(s, env, d);
+    s = t.kind === 'tile' ? shareNew(s, placed, env, t.mosaic, type.insert) : placed;
   }
   return s;
 }

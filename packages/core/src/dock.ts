@@ -2,6 +2,7 @@
 import { applyCommand, presentationAllows, screenOnly } from './commands/apply.ts';
 import { cmd } from './commands/build.ts';
 import { activate, defaultLayoutFor, effectivePrefs } from './commands/layout.ts';
+import { arrangeable } from './commands/mosaic.ts';
 import { reconcile } from './commands/ops.ts';
 import { COMMANDS, type Command, type CommandType, type RejectReason } from './commands/types.ts';
 import { factoryDocument, loadDocument, type AppVersioning, type LoadFailure } from './document/load.ts';
@@ -16,9 +17,10 @@ import { mobileFactory } from './model/mobile.ts';
 import { windowsToFloating } from './model/windows.ts';
 import { widgetSize } from './commands/window.ts';
 import type { BoardSize } from './model/board.ts';
-import type { Axis, DockDocument, DockState, Id, Instance, Layout, Prefs, Side } from './model/types.ts';
+import type { Axis, DockDocument, DockState, Id, Instance, Layout, MosaicNode, Prefs, Side } from './model/types.ts';
 import { LIBRARY_PREFS } from './prefs.ts';
 import { boardPresentation, fixedPresentation, freePresentation, mobilePresentation, zonesPresentation, type PresentationRules } from './presentation.ts';
+import { foldedAt, mosaicNow, mosaicSpaces, viewMosaic, type MosaicView } from './queries/mosaic.ts';
 import { activeLayout, checkTarget, targets, type Movable, type Placeable, type Target } from './queries/targets.ts';
 import { neighbor, readingOrder, visiblePanels, type OrderedGroup } from './queries/view.ts';
 import { migrateState, textOf, typeVersion, type PanelType } from './registry.ts';
@@ -134,6 +136,14 @@ export interface Dock {
   boardLimits(widget: Id): BoardSize | null;
   /** Px sizes of every split under a root of the active layout for a space; a query. */
   sizes(root: Id, space: Space): Map<Id, number[]>;
+  /** Every mosaic under a root of the active layout as painted in a space: columns, rows, px and the place of each group; a query. */
+  mosaics(root: Id, space: Space): Map<Id, MosaicView>;
+  /** A mosaic in its space as measured last; null if the id is not one. */
+  mosaic(id: Id): MosaicView | null;
+  /** Whether the groups under a node fit in a mosaic in its place, where its presentation takes one (`mosaic.arrange`); the lock aside. */
+  arrangeable(node: Id): boolean;
+  /** The nearest collapsed node from one up, itself included: what hides it. */
+  foldedAt(node: Id): Id | null;
   /** The least space a node's visible panels ask for, in both axes (their types' `size.min`); a query. */
   minSpace(node: Id): Space;
   /** Why a command would be rejected now, or null if it would apply; nothing changes. */
@@ -169,6 +179,17 @@ function defaultIds(): () => Id {
   let n = 0;
   const prefix = Math.random().toString(36).slice(2, 8);
   return () => c?.randomUUID?.() ?? `${prefix}-${(n++).toString(36)}`;
+}
+
+/** True when every space is as before, but for half a px. */
+function sameSpaces(before: DockState['view']['spaces'], now: readonly (readonly [Id, Space])[]): boolean {
+  return (
+    Object.keys(before).length === now.length &&
+    now.every(([id, s]) => {
+      const b = before[id];
+      return !!b && Math.abs(b.inline - s.inline) < 0.5 && Math.abs(b.block - s.block) < 0.5;
+    })
+  );
 }
 
 /** Create a dock. Works without a DOM; the DOM layer mounts it. */
@@ -215,7 +236,7 @@ export function createDock(options: DockOptions): Dock {
   const viewFor = (doc: DockDocument, width: number | undefined): DockState['view'] => {
     const widthClass = width !== undefined ? widthClassOf(env.widths, width) : (env.widths[env.widths.length - 1]?.id ?? 'expanded');
     const layout = doc.byWidth[widthClass] ?? defaultLayoutFor(doc, env, widthClass) ?? doc.order[0] ?? '';
-    return { layout, widthClass, activeGroup: null, peek: null };
+    return { layout, widthClass, activeGroup: null, peek: null, spaces: {} };
   };
 
   const migrateType = (s: DockState, t: PanelType): DockState => {
@@ -426,12 +447,14 @@ export function createDock(options: DockOptions): Dock {
   /**
    * Turn proportion sizes into px wherever the space is known: the main root
    * (viewport), floating and window roots (their rect), and edge and nested
-   * roots the DOM layer measured.
+   * roots the DOM layer measured. The space of each mosaic goes to the view.
    */
   function materializeAll(s: DockState, v: { width: number; height?: number } | undefined): DockState {
     const l = s.doc.layouts[s.view.layout];
     if (!l) return s;
     let next = l;
+    const mosaics = Object.values(l.nodes).some((n) => n.kind === 'mosaic');
+    const found: [Id, Space][] = [];
     for (const r of rootsOf(l)) {
       let space: Space | undefined;
       // With docked edges, the DOM layer measures the main root's own area (`diseno-presentaciones.md`, 7, hueco 25).
@@ -441,8 +464,16 @@ export function createDock(options: DockOptions): Dock {
         space = { inline: rect.width, block: rect.height };
       } else space = rootSpaces.get(r.id);
       if (space) next = materializeSizes(next, s.doc, env, r.id, space);
+      // What the DOM layer measured counts over the stored rect (`diseno-presentaciones.md`, 9, hueco 36).
+      const box = rootSpaces.get(r.id) ?? space;
+      if (mosaics && box) found.push(...mosaicSpaces(next, s.doc, env, r.id, box));
     }
-    return next === l ? s : { ...s, doc: { ...s.doc, layouts: { ...s.doc.layouts, [l.id]: next } } };
+    const spaces = sameSpaces(s.view.spaces, found) ? s.view.spaces : Object.fromEntries(found);
+    if (next === l && spaces === s.view.spaces) return s;
+    return {
+      doc: next === l ? s.doc : { ...s.doc, layouts: { ...s.doc.layouts, [l.id]: next } },
+      view: spaces === s.view.spaces ? s.view : { ...s.view, spaces },
+    };
   }
 
   const commands = Object.fromEntries(
@@ -538,6 +569,13 @@ export function createDock(options: DockOptions): Dock {
       return g?.kind === 'grid' ? widgetSize(state, env, l, widget, g.columns) : null;
     },
     sizes: (root, space) => resolveSizes(activeLayout(state), state.doc, env, root, space),
+    mosaics: (root, space) => {
+      const l = activeLayout(state);
+      return new Map(mosaicSpaces(l, state.doc, env, root, space).map(([id, s]) => [id, viewMosaic(l, state.doc, env, l.nodes[id] as MosaicNode, s)]));
+    },
+    mosaic: (id) => mosaicNow(state, env, id) ?? null,
+    arrangeable: (node) => presentationAllows(state, env, 'mosaic.arrange') && !('ok' in arrangeable(state, env, node)),
+    foldedAt: (node) => foldedAt(state, env, node) ?? null,
     minSpace: (node) => {
       const l = activeLayout(state);
       return { inline: constraintOf(l, state.doc, env, node, 'inline').min, block: constraintOf(l, state.doc, env, node, 'block').min };

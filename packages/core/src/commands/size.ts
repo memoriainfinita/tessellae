@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import type { Env } from '../env.ts';
 import { Draft } from '../model/nodes.ts';
-import type { DockState, Id, Layout, RootNode, SplitNode, StackNode } from '../model/types.ts';
+import type { Axis, DockState, Id, Layout, RootNode, SplitNode, StackNode } from '../model/types.ts';
 import { activeLayout } from '../queries/targets.ts';
 import { foldedIn } from '../queries/fold.ts';
 import { expandChild, resizeChild, splitConstraints, unmarked } from '../sizing.ts';
+import { collapseTrack, equalTracks, expandTrack, growTrack, resetTrack, setTracks, trackOf } from './mosaic.ts';
 import { commit } from './ops.ts';
 import * as win from './window.ts';
 import { reject, type Applied, type CommandOf, type Outcome } from './types.ts';
@@ -20,6 +21,20 @@ function splitSlot(layout: Layout, id: Id): { split: SplitNode; index: number } 
   while (n && n.parent !== null && guard++ < 1000) {
     const p = layout.nodes[n.parent];
     if (p?.kind === 'split') return { split: p, index: p.children.indexOf(n.id) };
+    n = p;
+  }
+  return undefined;
+}
+
+/** The column or row of the mosaic a node is in, unless a split is nearer; null when its group takes no place now. */
+function trackSlot(state: DockState, env: Env, id: Id, axis: Axis = 'inline'): ReturnType<typeof trackOf> | null {
+  const layout = activeLayout(state);
+  let n = layout.nodes[id];
+  let guard = 0;
+  while (n && n.parent !== null && guard++ < 1000) {
+    const p = layout.nodes[n.parent];
+    if (p?.kind === 'split') return undefined;
+    if (p?.kind === 'mosaic') return trackOf(state, env, p, n.id, axis) ?? null;
     n = p;
   }
   return undefined;
@@ -56,8 +71,10 @@ function setEdge(state: DockState, env: Env, r: RootNode, size: number | undefin
   return r2.ok ? done(r2.state, key, { root: r.id, value: (r2.announce.params as { value?: number }).value ?? size }) : r2;
 }
 
-function grow(state: DockState, env: Env, node: Id, by: number, key: 'size.grow' | 'size.shrink'): Outcome {
+function grow(state: DockState, env: Env, node: Id, by: number, axis: Axis | undefined, key: 'size.grow' | 'size.shrink'): Outcome {
   const layout = activeLayout(state);
+  const track = trackSlot(state, env, node, axis);
+  if (track !== undefined) return track ? growTrack(state, env, track, by, key) : reject('invalid', 'not shown');
   const er = edgeRoot(layout, node);
   if (er?.place.type === 'edge') {
     // Without a size yet, the DOM layer sends `edge.size` with what it painted.
@@ -82,15 +99,16 @@ function grow(state: DockState, env: Env, node: Id, by: number, key: 'size.grow'
 }
 
 export function growNode(state: DockState, env: Env, c: CommandOf<'size.grow'>): Outcome {
-  return grow(state, env, c.node, Math.abs(c.by), 'size.grow');
+  return grow(state, env, c.node, Math.abs(c.by), c.axis, 'size.grow');
 }
 
 export function shrinkNode(state: DockState, env: Env, c: CommandOf<'size.shrink'>): Outcome {
-  return grow(state, env, c.node, -Math.abs(c.by), 'size.shrink');
+  return grow(state, env, c.node, -Math.abs(c.by), c.axis, 'size.shrink');
 }
 
 export function set(state: DockState, env: Env, c: CommandOf<'size.set'>): Outcome {
   const s = activeLayout(state).nodes[c.split];
+  if (s?.kind === 'mosaic') return setTracks(state, env, s, c.axis, c.sizes);
   if (s?.kind !== 'split') return reject('missing');
   if (c.sizes.length !== s.children.length || c.sizes.some((x) => !Number.isFinite(x) || x < 0)) return reject('invalid');
   const total = c.sizes.reduce((a, b) => a + b, 0);
@@ -102,6 +120,8 @@ export function reset(state: DockState, env: Env, c: CommandOf<'size.reset'>): O
   const layout = activeLayout(state);
   const er = edgeRoot(layout, c.node);
   if (er) return setEdge(state, env, er, undefined, 'size.reset');
+  const track = trackSlot(state, env, c.node, c.axis);
+  if (track !== undefined) return track ? resetTrack(state, env, track) : reject('invalid', 'not shown');
   const slot = splitSlot(layout, c.node);
   if (!slot) return reject('invalid', 'not inside a split');
   const { index } = slot;
@@ -115,11 +135,12 @@ export function reset(state: DockState, env: Env, c: CommandOf<'size.reset'>): O
 
 export function equalize(state: DockState, env: Env, c: CommandOf<'size.equalize'>): Outcome {
   const s = activeLayout(state).nodes[c.split];
+  if (s?.kind === 'mosaic') return equalTracks(state, env, s, c.axis);
   if (s?.kind !== 'split') return reject('missing');
   const total = s.sizes.reduce((a, b) => a + b, 0);
   // What is collapsed stays so.
   const open = s.sizes.filter((_, i) => !foldedIn(s, i)).length;
-  return setSizes(state, env, s, s.sizes.map((_, i) => (foldedIn(s, i) ? 0 : total / open)),'size.equalize', s.children[0] as Id);
+  return setSizes(state, env, s, s.sizes.map((_, i) => (foldedIn(s, i) ? 0 : total / open)), 'size.equalize', s.children[0] as Id);
 }
 
 function stackSlot(layout: Layout, id: Id): { stack: StackNode; index: number } | undefined {
@@ -156,6 +177,8 @@ export function collapse(state: DockState, env: Env, c: CommandOf<'size.collapse
   if (!collapsible(state, env, c.node)) return reject('invalid', 'does not collapse');
   const st = stackSlot(layout, c.node);
   if (st) return setExpanded(state, env, st, false, 'size.collapse');
+  const track = trackSlot(state, env, c.node, c.axis);
+  if (track !== undefined) return track ? collapseTrack(state, env, track) : reject('invalid', 'not shown');
   const slot = splitSlot(layout, c.node);
   if (!slot) return reject('invalid', 'not inside a split');
   const { split, index } = slot;
@@ -176,6 +199,8 @@ export function expand(state: DockState, env: Env, c: CommandOf<'size.expand'>):
   const layout = activeLayout(state);
   const st = stackSlot(layout, c.node);
   if (st) return setExpanded(state, env, st, true, 'size.expand');
+  const track = trackSlot(state, env, c.node, c.axis);
+  if (track !== undefined) return track ? expandTrack(state, env, track) : reject('invalid', 'not shown');
   const slot = splitSlot(layout, c.node);
   if (!slot) return reject('invalid', 'not inside a split');
   const { split, index } = slot;

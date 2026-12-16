@@ -45,6 +45,8 @@ function placeTarget(state: DockState, env: Env, instance: Id, place: PartialDoc
       const last = n.children[n.children.length - 1];
       if (last !== undefined) return { kind: 'beside', node: last, axis: n.axis, side: 'end' };
     }
+    // A new place at the end of its mosaic (`diseno-presentaciones.md`, 9, hueco 10).
+    if (n.kind === 'mosaic') return { kind: 'tile', mosaic: a };
     if (n.kind === 'root') {
       const top = n.children[0];
       if (top === undefined) return { kind: 'root', root: a };

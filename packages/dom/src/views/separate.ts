@@ -12,6 +12,7 @@ import { panelNode, rootOf, rootsOf, type Id, type Layout, type Movable, type Re
 import { Announcer } from '../announce.ts';
 import { nativeEntry } from '../drag/entry.ts';
 import { afterPaint, focusEl } from '../focus.ts';
+import type { Space } from '../measure.ts';
 import type { MenuItem } from '../menu/menu.ts';
 import { setupPrint } from '../print.ts';
 import { renderNode, type Pass } from '../render/tree.ts';
@@ -64,6 +65,8 @@ class SepWin {
   readonly cleanups: (() => void)[] = [];
   /** Its only group, when that group's header is the title bar. */
   titled: Id | null = null;
+  /** The space of its tree, as told to the core last. */
+  space: Space | null = null;
   /** Closed by the dock: its `pagehide` brings nothing back. */
   closing = false;
   /** Timer that reads its place on the screen after a resize. */
@@ -596,6 +599,12 @@ export class SeparateWindows {
     };
     const sizes = p.sizes as Map<Id, number[]>;
     for (const [k, val] of v.dock.sizes(r.id, space)) sizes.set(k, val);
+    // For the columns of a grid inside (`diseno-presentaciones.md`, 9, hueco 36); after this render, which it may repeat.
+    const was = sw.space;
+    if (!was || was.inline !== space.inline || was.block !== space.block) {
+      sw.space = space;
+      queueMicrotask(() => !this.disposed && v.dock.measure(r.id, space));
+    }
     const tree = renderNode(p, r.id);
     v.setChildren(sw.body, [tree]);
 

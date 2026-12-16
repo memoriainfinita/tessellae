@@ -41,7 +41,18 @@ export type BuildNode =
       readonly rowHeight?: number;
       readonly compact?: boolean;
     }
+  | ({ readonly mosaic: readonly BuildNode[] } & MosaicOptions)
   | { readonly sheet: BuildNode; readonly height?: SheetHeight };
+
+/** A mosaic: automatic columns, at least 240 px each, and equal weights when omitted (`diseno-presentaciones.md`, 9). */
+export interface MosaicOptions {
+  readonly columns?: number | 'auto';
+  /** Least column width for the automatic count, in CSS px. */
+  readonly minColumn?: number;
+  /** Weight of each column and of each row. */
+  readonly cols?: readonly number[];
+  readonly rows?: readonly number[];
+}
 
 /** Factory layout given by the app in its code. */
 export interface FactoryLayout {
@@ -80,6 +91,8 @@ export const build = {
     ...(options.rowHeight !== undefined ? { rowHeight: options.rowHeight } : {}),
     ...(options.compact !== undefined ? { compact: options.compact } : {}),
   }),
+  /** A mosaic: groups by rows, in columns and rows common to all (`diseno-presentaciones.md`, 9). */
+  mosaic: (options: MosaicOptions, ...groups: BuildNode[]): BuildNode => ({ ...options, mosaic: groups }),
   sheet: (node: BuildNode, height?: SheetHeight): BuildNode => (height ? { sheet: node, height } : { sheet: node }),
   /** Side zones around the documents zone, by corners (`diseno-presentaciones.md`, 2). */
   zones: (options: ZonesOptions): BuildNode => zones(options),
@@ -174,6 +187,21 @@ export function buildLayout(def: FactoryLayout): Built {
         cells: b.grid.map(([cell]) => cell),
         ...(b.rowHeight !== undefined ? { rowHeight: b.rowHeight } : {}),
         ...(b.compact !== undefined ? { compact: b.compact } : {}),
+      });
+      return id;
+    }
+    if ('mosaic' in b) {
+      const id = `m:${path}`;
+      const children = b.mosaic.map((c, i) => node(c, id, `${path}.${i}`));
+      add({
+        kind: 'mosaic',
+        id,
+        parent,
+        children,
+        columns: b.columns ?? 'auto',
+        ...(b.minColumn !== undefined ? { minColumn: b.minColumn } : {}),
+        cols: b.cols ?? [],
+        rows: b.rows ?? [],
       });
       return id;
     }

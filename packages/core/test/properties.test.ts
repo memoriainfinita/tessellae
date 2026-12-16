@@ -1,8 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { activeLayout, checkDocument, cmd, snapshotOf, tabGroups, type Command, type Dock } from '../src/index.ts';
-import { makeDock, TYPES } from './helpers.ts';
+import { activeLayout, build, checkDocument, cmd, snapshotOf, tabGroups, type Command, type Dock, type DockOptions, type FactoryLayout } from '../src/index.ts';
+import { DESKTOP, makeDock as plainDock, MOBILE, TYPES } from './helpers.ts';
+
+const MOSAIC: FactoryLayout = {
+  id: 'mosaic',
+  main: build.split(
+    'block',
+    [3, build.mosaic({}, build.tabs(['explorer'], { id: 'm1' }), build.tabs(['outline', 'host'], { id: 'm2' }), build.tabs([], { id: 'mdocs', role: 'documents' }))],
+    [1, build.tabs(['terminal'], { id: 'below' })],
+  ),
+};
+const makeDock = (extra: Partial<DockOptions> = {}): Dock => plainDock({ layouts: [DESKTOP, MOBILE, MOSAIC], ...extra });
 
 const INSTANCES = ['explorer', 'outline', 'terminal', 'd1', 'd2', 'd3'];
 
@@ -14,7 +24,29 @@ function pick(dock: Dock, r: number[]): Command {
   const inst = at(INSTANCES, 1);
   const group = groups.length ? at(groups, 2) : 'none';
   const ts = dock.targets({ instance: inst });
-  switch (Math.abs(r[0] ?? 0) % 16) {
+  const mosaics = Object.values(l.nodes).filter((n) => n.kind === 'mosaic').map((n) => n.id);
+  const mosaic = mosaics.length ? at(mosaics, 2) : 'none';
+  const axis = at(['inline', 'block'] as const, 3);
+  switch (Math.abs(r[0] ?? 0) % 24) {
+    case 16:
+      return cmd.mosaic.columns({ mosaic, columns: at(['auto', 1, 2, 3, 4], 3) });
+    case 17:
+      return cmd.mosaic.swap({ group, axis, side: at(['start', 'end'], 1) });
+    case 18: {
+      const root = l.nodes[l.roots[0] as string];
+      const top = root && 'children' in root ? root.children[0] : undefined;
+      return cmd.mosaic.arrange({ node: top ?? 'none' });
+    }
+    case 19:
+      return cmd.mosaic.split({ mosaic });
+    case 20:
+      return cmd.size.collapse({ node: group, axis });
+    case 21:
+      return cmd.size.shrink({ node: group, by: (Math.abs(r[1] ?? 0) % 300) + 1, axis });
+    case 22:
+      return cmd.size.equalize({ split: mosaic });
+    case 23:
+      return cmd.layout.switch({ layout: 'mosaic' });
     case 0:
       return cmd.panel.open({ panelType: 'editor', instance: at(['d1', 'd2', 'd3'], 3) });
     case 1:
@@ -72,9 +104,10 @@ describe('properties', () => {
 
   it('undoing every step gives back the starting shape when no document opened or closed', () => {
     fc.assert(
-      fc.property(steps, (seq) => {
+      fc.property(steps, fc.boolean(), (seq, mosaic) => {
         const dock = makeDock();
         dock.setViewport({ width: 1200, height: 800 });
+        if (mosaic) dock.dispatch(cmd.layout.switch({ layout: 'mosaic' }));
         const start = snapshotOf(activeLayout(dock.state));
         for (const r of seq) {
           const c = pick(dock, r);

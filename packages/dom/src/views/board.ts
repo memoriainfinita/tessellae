@@ -11,6 +11,7 @@ import { afterPaint, focusEl } from '../focus.ts';
 import type { Direction } from '../messages.ts';
 import { renderNode, shownNode, type Pass } from '../render/tree.ts';
 import type { DockView } from '../view.ts';
+import { AutoScroll } from '../drag/autoscroll.ts';
 import type { Point } from '../drag/move.ts';
 
 /** Below this many CSS px per column, widgets go one under another (`diseno-presentaciones.md`, 8, 11). */
@@ -56,6 +57,9 @@ export class Board {
   private readonly observers = new Map<Id, ResizeObserver>();
   private readonly drops = new Map<Id, HTMLElement>();
   private readonly boards = new Map<Id, HTMLElement>();
+
+  /** Out of view cells come into view near the edge (`diseno-presentaciones.md`, 9, fault 4). */
+  private readonly scroll = new AutoScroll((at) => this.move(at));
 
   constructor(v: DockView) {
     this.v = v;
@@ -434,8 +438,12 @@ export class Board {
       d.ghost?.remove();
       d.ghost = null;
       d.handed = v.moveDrag.start({ group: d.group }, e);
-      if (d.handed) return;
+      if (d.handed) {
+        this.scroll.stop();
+        return;
+      }
     }
+    this.scroll.over(board, e);
     const m = this.metrics(board, n.columns);
     let cell: Cell;
     if (d.mode === 'move') {
@@ -467,6 +475,7 @@ export class Board {
     if (!d) return;
     const v = this.v;
     this.drag = null;
+    this.scroll.stop();
     if (d.handed) {
       v.moveDrag.end(cancelled, e);
       return;

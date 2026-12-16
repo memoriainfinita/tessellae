@@ -9,7 +9,6 @@ import {
   COMMANDS,
   coveredBy,
   coveringGroup,
-  foldedAt,
   foldedChild,
   mainRoot,
   MOBILE_LAYOUT,
@@ -54,6 +53,7 @@ import { Edges } from './views/edge.ts';
 import { MobileView } from './views/mobile.ts';
 import { Sheets } from './views/sheet.ts';
 import { Board } from './views/board.ts';
+import { Mosaics } from './views/mosaic.ts';
 import { keepFocusOut, type Fold, type NodeNames } from './views/strip.ts';
 import { SeparateWindows } from './views/separate.ts';
 
@@ -152,6 +152,7 @@ export class DockView implements ViewCtx {
   readonly edges: Edges;
   readonly sheets: Sheets;
   readonly board: Board;
+  readonly mosaics: Mosaics;
   readonly mobile: MobileView;
   readonly separate: SeparateWindows;
   /** The main window's surface. */
@@ -221,6 +222,7 @@ export class DockView implements ViewCtx {
     this.edges = new Edges(this);
     this.sheets = new Sheets(this);
     this.board = new Board(this);
+    this.mosaics = new Mosaics(this);
     this.mobile = new MobileView(this);
     this.windowDrag = new WindowDrag(this);
     this.mainAnnouncer = new Announcer(container);
@@ -455,6 +457,11 @@ export class DockView implements ViewCtx {
 
   /** Name of any node: a group's name, or the name of the first group inside it. */
   nodeName(node: Id): string {
+    // A grid has a name of its own: that of its first group would be the same as that group's (`diseno-presentaciones.md`, 9, hueco 28).
+    if (this.layout().nodes[node]?.kind === 'mosaic') {
+      const all = this.panelsOf(node);
+      if (all.length) return this.messages.mosaic.name(all.slice(0, 2).map((p) => this.panelName(p).text), Math.max(0, all.length - 2));
+    }
     const first = this.namedNode(node);
     if (!first) return '';
     const { names, more } = this.nodeNames(first.id);
@@ -465,7 +472,7 @@ export class DockView implements ViewCtx {
   /** The panels that name a node, each with its language: three at most, and how many more. */
   nodeNames(node: Id): NodeNames {
     const first = this.namedNode(node);
-    const shown = first ? this.shownPanels(first) : [];
+    const shown = this.layout().nodes[node]?.kind === 'mosaic' ? this.panelsOf(node) : first ? this.shownPanels(first) : [];
     return { names: shown.slice(0, 3).map((p) => this.panelName(p)), more: Math.max(0, shown.length - 3) };
   }
 
@@ -479,6 +486,13 @@ export class DockView implements ViewCtx {
       if (x && 'children' in x) queue.push(...x.children);
     }
     return undefined;
+  }
+
+  /** Every panel shown in a node, in order. */
+  panelsOf(node: Id): Id[] {
+    const n = this.layout().nodes[node];
+    if (n?.kind === 'tabs' || n?.kind === 'stack') return this.shownPanels(n);
+    return n && 'children' in n ? n.children.flatMap((c) => this.panelsOf(c)) : [];
   }
 
   private shownPanels(n: Extract<LayoutNode, { kind: 'tabs' | 'stack' }>): Id[] {
@@ -520,6 +534,7 @@ export class DockView implements ViewCtx {
     this.flush();
     const remembered = this.lastFocus.get(group);
     const gv = this.groups.get(group);
+    this.mosaics.reveal(gv?.el);
     if (remembered?.isConnected && gv?.el.contains(remembered) && !remembered.closest('[inert]') && focusEl(remembered)) return;
     gv?.focusEntry();
   }
@@ -527,8 +542,10 @@ export class DockView implements ViewCtx {
   focusTab(instance: Id): void {
     this.flush();
     const group = this.groupOfInstance(instance);
-    if (group) this.groups.get(group)?.focusTab(instance);
-    else this.stackOfInstance(instance)?.focusHeader(instance);
+    if (group) {
+      this.mosaics.reveal(this.groups.get(group)?.el);
+      this.groups.get(group)?.focusTab(instance);
+    } else this.stackOfInstance(instance)?.focusHeader(instance);
   }
 
   preview(target: { el: Element; side?: 'inline-start' | 'inline-end' | 'block-start' | 'block-end' } | null): void {
@@ -609,7 +626,7 @@ export class DockView implements ViewCtx {
     if (typeof p.command === 'string') out.command = this.messages.commandName(p.command as Command['type']);
     if (typeof p.zone === 'string') out.zone = this.messages.zoneName(p.zone);
     if (typeof p.root === 'string' && this.layout().nodes[p.root]) out.window = this.floats.windowName(p.root);
-    for (const k of ['index', 'level', 'value', 'reason', 'width', 'target'] as const) if (p[k] !== undefined) out[k] = p[k];
+    for (const k of ['index', 'level', 'value', 'reason', 'width', 'target', 'row', 'column', 'track', 'count'] as const) if (p[k] !== undefined) out[k] = p[k];
     if (typeof p.value === 'string' && /^(inline|block)-(start|end)$/.test(p.value)) out.edge = edgeDirection(p.value as EdgeSide, this.rtl());
     return out as NamedParams;
   }
@@ -723,7 +740,12 @@ export class DockView implements ViewCtx {
       }
       // A board in reading order (`diseno-presentaciones.md`, 8, 5).
       if (n.kind === 'grid') for (const k of readingIndices(n.cells)) visit(n.children[k] as Id);
-      else if ('children' in n) {
+      else if (n.kind === 'mosaic') {
+        for (const s of this.mosaics.stops(n)) {
+          if ('fold' in s) out.push(s);
+          else visit(s.group);
+        }
+      } else if ('children' in n) {
         for (const c of n.children) {
           if (!foldedChild(l, c)) visit(c);
           else if (this.folds.has(`${c}|strip`) && !coveredBy(l, coveringGroup(this.dock.state), c)) out.push({ fold: `${c}|strip` });
@@ -773,8 +795,11 @@ export class DockView implements ViewCtx {
     if (!next) return true;
     if ('stack' in next) this.stacks.get(next.stack)?.focusHeader(next.instance);
     else if ('strip' in next) this.edges.focusStrip(next.strip);
-    else if ('fold' in next) focusEl(this.folds.get(next.fold)?.el);
-    else {
+    else if ('fold' in next) {
+      const el = this.folds.get(next.fold)?.el;
+      this.mosaics.reveal(el);
+      focusEl(el);
+    } else {
       if (this.dock.state.view.activeGroup !== next.group) this.dock.dispatch({ type: 'focus.group', group: next.group });
       this.focusGroup(next.group);
     }
@@ -792,16 +817,20 @@ export class DockView implements ViewCtx {
     this.pending = false;
     if (this.disposed) return;
     if (this.dock.status === 'loading') return;
-    const hadFocus = this.surfaces().filter((s) => s.container.contains(s.doc.activeElement));
+    const hadFocus = this.surfaces()
+      .filter((s) => s.container.contains(s.doc.activeElement))
+      .map((s) => ({ s, hint: this.mosaics.hint(s.doc.activeElement) }));
     this.paint();
     const now = this.surfaces();
-    for (const s of hadFocus) {
+    for (const { s, hint } of hadFocus) {
       if (!now.includes(s)) continue;
       const a = s.doc.activeElement;
       if (a && a !== s.doc.body && s.container.contains(a)) continue;
+      // Its separator or strip went (`diseno-presentaciones.md`, 9, huecos 1 and 51).
+      if (hint && this.mosaics.recover(hint)) continue;
       const g = this.dock.state.view.activeGroup;
       const el = g ? this.groups.get(g)?.el : undefined;
-      if (g && el?.isConnected && el.ownerDocument === s.doc && foldedAt(this.layout(), g) === undefined) this.focusGroup(g);
+      if (g && el?.isConnected && el.ownerDocument === s.doc && this.dock.foldedAt(g) === null) this.focusGroup(g);
       else this.focusFirst(s);
     }
   }
@@ -855,6 +884,7 @@ export class DockView implements ViewCtx {
     this.floats.finish();
     r.end();
     keepFocusOut(this.folds);
+    this.mosaics.finish();
     this.edges.finish();
     this.sheets.finish();
     for (const g of this.groups.values()) g.settleActions();
@@ -1082,6 +1112,18 @@ export class DockView implements ViewCtx {
         handle.click();
         return true;
       }
+      case 'mosaic.columns':
+      case 'mosaic.swap': {
+        // Their submenus, from anywhere in a group of a grid (`diseno-presentaciones.md`, 9, hueco 17).
+        const anchor = tab ?? (group ? this.groups.get(group)?.headerEl : undefined);
+        return !!anchor && !!group && this.menuBuilders.openGrid(anchor, group, id === 'mosaic.columns' ? 'columns' : 'move');
+      }
+      case 'mosaic.arrange': {
+        const top = group ? this.menuBuilders.arrangeFrom(group) : null;
+        if (!group || top === null) return false;
+        this.menuBuilders.arrange(top, group);
+        return true;
+      }
       case 'panels.all':
         if (!this.mobile.active) return false;
         this.mobile.openAll(t);
@@ -1095,6 +1137,22 @@ export class DockView implements ViewCtx {
     this.flush();
     const act = this.layout().active[group];
     if (act) this.focusTab(act);
+  }
+
+  /** Focus the active tab of the first group in a node, or the first header of a stack; false when nothing in it takes focus. */
+  focusFront(node: Id): boolean {
+    const l = this.layout();
+    let id = node;
+    let n = l.nodes[id];
+    while (n && n.kind !== 'tabs' && n.kind !== 'stack' && 'children' in n && n.children[0] !== undefined) {
+      id = n.children[0];
+      n = l.nodes[id];
+    }
+    if (!n || this.dock.foldedAt(id) !== null) return false;
+    const act = l.active[id];
+    if (n.kind === 'tabs' && act) this.focusTab(act);
+    else this.focusNode(id);
+    return !!this.nodeEl(id)?.contains(this.surfaceOf(this.nodeEl(id)).doc.activeElement);
   }
 
   /** Focus the dock's empty state, if nothing else is on screen. */

@@ -108,7 +108,7 @@ Revisión del 2026-12-12, aceptada entera por mykl.
 ### Órdenes añadidas al catálogo
 
 - Navegación: `focus.nextGroup` y `focus.prevGroup` (F6 y Mayús F6, «siempre activas»: la app las reasigna, no las quita), `group.tab` con índice, `group.nextTab` y `group.prevTab`. Las de foco solo dan anuncio; el foco lo mueve la capa DOM (mykl; `prd.md`, Teclado; `spec-dom.md`, 11)
-- Tablero y rejilla: un contenedor de rejilla con celdas explícitas (columna, fila, ancho, alto); en la rejilla, las celdas las calcula la presentación. `grid.move` y `grid.resize`, construidas ya (mykl; `prd.md`, Presentaciones)
+- Tablero: un contenedor `grid` con celdas explícitas (columna, fila, ancho, alto). La rejilla tiene nodo y órdenes propios, `mosaic`, desde el 2026-12-16 (mykl; `diseno-presentaciones.md`, 9, A). `grid.move` y `grid.resize`, construidas ya (mykl; `prd.md`, Presentaciones)
 
 ### Estado
 

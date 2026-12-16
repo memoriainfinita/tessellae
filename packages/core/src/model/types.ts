@@ -29,7 +29,7 @@ export interface Rect {
 }
 
 /** Container kinds a node can have. `root` holds one tree; `panel` is a leaf. */
-export type ContainerKind = 'tabs' | 'split' | 'grid' | 'stack' | 'sheet';
+export type ContainerKind = 'tabs' | 'split' | 'grid' | 'mosaic' | 'stack' | 'sheet';
 export type NodeKind = 'root' | 'panel' | ContainerKind;
 
 /** Mobile sheet heights. */
@@ -46,7 +46,13 @@ export type FloatOrigin =
   | { readonly kind: 'root'; readonly root: Id }
   | { readonly kind: 'stack'; readonly stack: Id; readonly index: number }
   /** Its cell on a board (`diseno-presentaciones.md`, 8, hueco 8). */
-  | { readonly kind: 'cell'; readonly grid: Id; readonly cell: Cell };
+  | { readonly kind: 'cell'; readonly grid: Id; readonly cell: Cell }
+  /**
+   * Its place in a mosaic, counting its other groups; `near` is the group it
+   * had after it (or before it, when it was the last), for when the mosaic is
+   * gone (`diseno-presentaciones.md`, 9, huecos 9 and 46).
+   */
+  | { readonly kind: 'tile'; readonly mosaic: Id; readonly index: number; readonly near?: { readonly group: Id; readonly side: Side } };
 
 /**
  * Where a separate window was on the screen: position in screen px, size of
@@ -175,7 +181,7 @@ export interface Cell {
   readonly rows: number;
 }
 
-/** Grid: board widgets (explicit cells) or a tiled grid (cells set by the presentation). */
+/** Board: widgets in explicit cells. */
 export interface GridNode extends NodeBase {
   readonly kind: 'grid';
   readonly parent: Id;
@@ -187,6 +193,36 @@ export interface GridNode extends NodeBase {
   readonly rowHeight?: number;
   /** Widgets rise while there is room after every change, like gridstack without `float`. */
   readonly compact?: boolean;
+}
+
+/** What is collapsed in a mosaic, with what it holds for: another number of columns, or other groups, show everything open. */
+export interface MosaicFold {
+  readonly columns: number;
+  /** Every child when it was collapsed, and the ones shown among them, in order. */
+  readonly children: readonly Id[];
+  readonly groups: readonly Id[];
+  /** Collapsed columns and rows, by index. */
+  readonly cols: readonly number[];
+  readonly rows: readonly number[];
+}
+
+/**
+ * Mosaic, «grid» in the interface: groups by rows in columns and rows common
+ * to all, resized together (`diseno-presentaciones.md`, 9). A group's column
+ * and row follow from its place among the ones shown.
+ */
+export interface MosaicNode extends NodeBase {
+  readonly kind: 'mosaic';
+  readonly parent: Id;
+  readonly children: readonly Id[];
+  /** `auto`: as many as the space asks for. */
+  readonly columns: number | 'auto';
+  /** Least column width for the automatic count, in CSS px; 240 when absent. */
+  readonly minColumn?: number;
+  /** Weight of each column and row. One without a weight has the mean; those not in use now are kept. */
+  readonly cols: readonly number[];
+  readonly rows: readonly number[];
+  readonly folded?: MosaicFold;
 }
 
 /** Stacked collapsible panels (APG accordion). */
@@ -207,7 +243,7 @@ export interface SheetNode extends NodeBase {
   readonly height: SheetHeight;
 }
 
-export type ContainerNode = TabsNode | SplitNode | GridNode | StackNode | SheetNode;
+export type ContainerNode = TabsNode | SplitNode | GridNode | MosaicNode | StackNode | SheetNode;
 export type LayoutNode = RootNode | PanelNode | ContainerNode;
 export type ParentNode = RootNode | ContainerNode;
 
@@ -285,6 +321,8 @@ export interface ViewState {
   readonly activeGroup: Id | null;
   /** Peeked edge group. */
   readonly peek: Id | null;
+  /** Space of each mosaic of the active layout, in CSS px, where it is known (`diseno-presentaciones.md`, 9, 9). */
+  readonly spaces: Readonly<Record<Id, { readonly inline: number; readonly block: number }>>;
 }
 
 /** Whole dock state: the saved document plus the view. Immutable. */

@@ -22,6 +22,7 @@ function collect(b: BuildNode | null | undefined, out: PanelRef[]): void {
   else if ('tabs' in b) out.push(...b.tabs);
   else if ('stack' in b) out.push(...b.stack);
   else if ('grid' in b) for (const [, c] of b.grid) collect(c, out);
+  else if ('mosaic' in b) for (const c of b.mosaic) collect(c, out);
   else collect(b.sheet, out);
 }
 

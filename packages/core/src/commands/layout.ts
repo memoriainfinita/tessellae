@@ -8,7 +8,7 @@ import { windowsToFloating } from '../model/windows.ts';
 import { typeVersion } from '../registry.ts';
 import { reconcile } from './ops.ts';
 import { reject, type Applied, type CommandOf, type Outcome } from './types.ts';
-import { settleGrids } from '../model/board.ts';
+import { settleLayout } from '../model/settle.ts';
 
 function done(state: DockState, key: Applied['announce']['key'], params: Record<string, unknown>): Applied {
   return { ok: true, state, announce: { key, params } as Applied['announce'] };
@@ -62,7 +62,7 @@ export function activate(state: DockState, env: Env, layout: Id, keepWindows = f
   const layouts = arriving && arriving !== l ? { ...state.doc.layouts, [layout]: arriving } : state.doc.layouts;
   const s: DockState = {
     doc: { ...state.doc, layouts, byWidth: { ...state.doc.byWidth, [state.view.widthClass]: layout } },
-    view: { ...state.view, layout, activeGroup: null, peek: null },
+    view: { ...state.view, layout, activeGroup: null, peek: null, spaces: {} },
   };
   return reconcile(s, env);
 }
@@ -94,7 +94,7 @@ export function reset(state: DockState, env: Env): Outcome {
   const def = env.factories.get(cur.origin.factory);
   if (!def) return reject('missing', `factory layout ${cur.origin.factory}`);
   const built = buildLayout(def);
-  const fresh: Layout = settleGrids(windowsToFloating({ ...built.layout, id: cur.id }));
+  const fresh: Layout = settleLayout(windowsToFloating({ ...built.layout, id: cur.id }));
   const doc = ensureInstances(state.doc, built, env);
   const s: DockState = { ...state, doc: { ...doc, layouts: { ...doc.layouts, [cur.id]: fresh } } };
   return done(reconcile(s, env), 'layout.reset', { layout: cur.id });

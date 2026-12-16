@@ -107,6 +107,28 @@ describe('separator menu button', () => {
     await userEvent.tab({ shift: true });
     expect(focused()).toBe(sep);
   });
+
+  it('follows its separator when it moves with the keys', async () => {
+    setup();
+    await frames(2);
+    const sep = q('.tsl-split[data-tsl-node="s:main"] > .tsl-separator');
+    sep.focus();
+    const middle = (e: Element): number => e.getBoundingClientRect().left + e.getBoundingClientRect().width / 2;
+    const before = middle(sep);
+    await userEvent.keyboard('{Shift>}{ArrowRight}{/Shift}');
+    await frames();
+    expect(middle(sep)).toBeGreaterThan(before + 50);
+    expect(Math.abs(middle(sep.nextElementSibling as Element) - middle(sep))).toBeLessThan(1);
+  });
+
+  it('opens with a click too: pressing it takes focus, also in Safari, and does not hide it', async () => {
+    setup();
+    await frames(2);
+    const sep = q('.tsl-split[data-tsl-node="s:main"] > .tsl-separator');
+    sep.focus();
+    await userEvent.click(sep.nextElementSibling as HTMLElement);
+    expect(document.querySelector('[role="menu"]')).not.toBe(null);
+  });
 });
 
 describe('tooltips (WCAG 1.4.13)', () => {

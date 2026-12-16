@@ -66,6 +66,12 @@ export const cmd = {
   },
   sheet: { height: make('sheet.height') },
   grid: { move: make('grid.move'), resize: make('grid.resize') },
+  mosaic: {
+    columns: make('mosaic.columns'),
+    swap: make('mosaic.swap'),
+    arrange: make('mosaic.arrange'),
+    split: make('mosaic.split'),
+  },
   focus: {
     group: make('focus.group'),
     nextGroup: make('focus.nextGroup'),

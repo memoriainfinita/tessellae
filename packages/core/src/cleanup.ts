@@ -2,6 +2,7 @@
 import type { Env } from './env.ts';
 import { Draft, childrenOf } from './model/nodes.ts';
 import { hiddenWidgets, settle, settled } from './model/board.ts';
+import { hiddenGroup, normalMosaic } from './model/mosaic.ts';
 import type { Id, Layout, LayoutNode, SplitNode, TabsNode } from './model/types.ts';
 
 /**
@@ -69,6 +70,19 @@ function cleanupPass(d: Draft): boolean {
         } else if (!settled(n, hiddenWidgets(n, (k) => d.get(k)))) {
           // Cells inside the columns and not overlapping; risen when compact (hueco 23).
           d.set({ ...n, cells: settle(n, undefined, hiddenWidgets(n, (k) => d.get(k))) });
+          changed = true;
+        }
+        break;
+      }
+      case 'mosaic': {
+        // With one group it is still a mosaic; empty, it stays on top of the main root, with the dock's empty state (`diseno-presentaciones.md`, 9, 17).
+        const parent = n.parent !== null ? d.get(n.parent) : undefined;
+        const fixed = normalMosaic(n, (g) => hiddenGroup(g, (k) => d.get(k)));
+        if (n.children.length === 0 && !(parent?.kind === 'root' && parent.place.type === 'main')) {
+          removeFromParent(d, id);
+          changed = true;
+        } else if (fixed !== n) {
+          d.set(fixed);
           changed = true;
         }
         break;

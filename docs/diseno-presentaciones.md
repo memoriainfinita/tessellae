@@ -1,6 +1,6 @@
 ---
 created: 2026-12-13
-last_updated: 2026-12-14
+last_updated: 2026-12-16
 ---
 
 # tessellae — diseño concreto de las presentaciones
@@ -272,7 +272,7 @@ B. En una flotante con un solo grupo, la parte vacía de su cabecera mueve la ve
    - Atributo estable para pruebas
 
    Recomendación: así
-19. Ventana aparte: no está en ninguna ronda del paso 4. Recomendación: una ronda propia justo después de esta, porque una ventana aparte vuelve como flotante. Las demás se corren: borde, hoja y móvil, 4; tablero, 5; anidados, 6
+19. Ventana aparte: no está en ninguna ronda del paso 4. Recomendación: una ronda propia justo después de esta, porque una ventana aparte vuelve como flotante. Las demás se corren: borde, hoja y móvil, 4; tablero, 5; anidados, 6 (7 desde el 2026-12-16; sección 9, D)
 20. Ensayo: una flotante de fábrica en la disposición de escritorio, con dos paneles en pestañas. Recomendación: así
 21. Pruebas, en los tres navegadores con axe-core:
    - Región con nombre
@@ -684,7 +684,7 @@ Segunda revisión, pedida por mykl el 2026-12-14 antes de aprobar:
    Recomendación: así
 19. Tableta y móvil: Chrome de Android y Safari de iPad abren `window.open` como pestaña, no como ventana. Se ofrece igual: sigue siendo aparte, y «Back to main window» funciona. `[PENDIENTE: comprobar en el Xiaomi en la ronda 4, con la vista de móvil]` Recomendación: así
 20. Nombre de cada ventana en `window.open`: `tsl-` y el id de su raíz. Si queda abierta una de antes (la principal se cerró sin `pagehide`), «Reopen» la reutiliza y rehace su documento, sin duplicarla. Recomendación: así
-21. Docks anidados (ronda 6): un panel con un dock dentro lo lleva consigo a la ventana aparte. Esa ronda hereda la escucha por documento y los temporizadores de la ventana del punto 5. Recomendación: así
+21. Docks anidados (ronda 7; sección 9, D): un panel con un dock dentro lo lleva consigo a la ventana aparte. Esa ronda hereda la escucha por documento y los temporizadores de la ventana del punto 5. Recomendación: así
 
 ### Archivos
 
@@ -961,7 +961,7 @@ Revisión del diseño contra el PRD entero, `spec.md` y `spec-dom.md`, hecha el 
 20. Desbordamiento de pestañas (`prd.md`, Pestañas): la barra de abajo usa siempre «More», porque varias filas o el desplazamiento no caben al alcance del pulgar; la preferencia del usuario vale para las tiras de las hojas y del borde. Recomendación: así
 21. Pestañas fijadas y grupos de pestañas en la barra de abajo: las fijadas, primero en la misma fila; los grupos de pestañas se conservan en el modelo y en la barra salen sus pestañas sin el grupo, con su nombre en la descripción accesible. Recomendación: así
 22. Separador del borde acoplado (`prd.md`, Separadores): el mismo de siempre, con su menú (más, menos, tamaño de serie y plegar), en vivo o al soltar según la preferencia. Plegar, con Intro o desde el menú, es esconder en el borde (`edge.autoHide`); con el puntero grueso, zona de agarre de 24 px (`spec-dom.md`, Separador). Recomendación: así
-23. Docks anidados en la vista de móvil: con la ronda 6, como en la sección 6, hueco 21. Recomendación: así
+23. Docks anidados en la vista de móvil: con la ronda 7 (sección 9, D), como en la sección 6, hueco 21. Recomendación: así
 
 Segunda revisión, pedida por mykl el 2026-12-14 antes de aprobar, con el PRD leído línea a línea:
 
@@ -1164,7 +1164,7 @@ Dos pasadas contra el PRD entero, la spec, la spec de la capa DOM y el lienzo, e
 3. Panel que no se pudo crear o desconocido (`prd.md`, Modelo): dentro del widget, su panel de fallo con «reintentar» y «cerrar», y la marca de aviso en la cabecera del widget. El contenido se crea la primera vez que el widget se ve, y los avisos de visible u oculto llegan como en cualquier grupo. Recomendación: así
 4. Grupos (`prd.md`, Grupos): atenuar los grupos sin foco vale para los widgets; bloquear un widget no cambia nada, porque ya no admite más paneles, y no sale en su menú. Recomendación: así
 5. Dedo (`prd.md`, Principios; `spec-dom.md`, 6): en la cabecera, la pulsación larga abre el menú y el arrastre empieza al moverse tras estar quieto el tiempo fijado en la prueba 15, como en las pestañas. El asa arrastra sin esperar, porque no tiene menú propio. Recomendación: así; el Xiaomi lo confirma con lo de la ronda 4
-6. Un panel anfitrión de un dock anidado puede ser widget: F6 entra en sus grupos tras el widget (`prd.md`, Modelo). Recomendación: así, construido en la ronda 6
+6. Un panel anfitrión de un dock anidado puede ser widget: F6 entra en sus grupos tras el widget (`prd.md`, Modelo). Recomendación: así, construido en la ronda 7 (sección 9, D)
 7. Orden del DOM (WCAG 1.3.2 y 2.4.3): con `grid-row` y `grid-column` el orden visual puede no ser el del DOM, y el lector y Tab seguirían el de `children`. Los widgets se colocan en el DOM en orden de lectura (punto 5), movidos con `moveBefore()` como cualquier nodo (`spec-dom.md`, 2). Sin `moveBefore()` (Safari), mover un widget que cambia de orden recarga sus iframes, como ya pasa al mover paneles; el panel recibe el aviso. Recomendación: así
 8. Volver de una flotante o de una ventana aparte (`spec.md`, 4: acoplar de vuelta a su sitio de origen): el sitio de origen de un widget es su celda en el tablero. «Dock» lo devuelve a esa celda, y lo que se solape baja; si el tablero ya no existe, adonde van los paneles nuevos. Lo mismo al salir de un borde con «Move…» y volver. Recomendación: así
 9. Arrastrar un widget fuera del tablero (`prd.md`, Arrastre, mover un grupo entero): dentro del tablero, el hueco de celda; al salir de él, los destinos de siempre (franjas de los bordes, flotar), con la copia que sigue al puntero (nombre del widget, con borde). Corrige el punto 10, que lo dejaba solo en «Move…». Recomendación: así
@@ -1193,7 +1193,7 @@ Dos pasadas contra el PRD entero, la spec, la spec de la capa DOM y el lienzo, e
 
 ### Huecos abiertos
 
-1. Rejilla (`prd.md`, Contenedores): el nodo `grid` dice «o una rejilla en mosaico, con las celdas puestas por la presentación», pero ninguna ronda la tiene y su patrón está sin investigar (`state.md`, Aparte; `investigacion.md`: «división anidada en dos ejes»). Recomendación: investigarla (egui_tiles y la APG) y diseñarla como ronda propia tras esta, antes de los anidados; si sale que es una división en dos ejes, se queda en el árbol libre sin nodo propio
+1. Rejilla (`prd.md`, Contenedores): el nodo `grid` dice «o una rejilla en mosaico, con las celdas puestas por la presentación», pero ninguna ronda la tiene y su patrón está sin investigar (`state.md`, Aparte; `investigacion.md`: «división anidada en dos ejes»). Recomendación: investigarla (egui_tiles y la APG) y diseñarla como ronda propia tras esta, antes de los anidados; si sale que es una división en dos ejes, se queda en el árbol libre sin nodo propio. Investigada el 2026-12-15 (`investigacion.md`, Rejilla en mosaico): no es una división en dos ejes; diseño propuesto en la sección 9, sin aprobar
 
 ### Archivos
 
@@ -1259,3 +1259,351 @@ Aceptadas por mykl el 2026-12-15, todas con su recomendación.
 13. Escape con el tooltip del asa a la vista: como dice el hueco 19, el primero quita el tooltip y el segundo devuelve el widget. Recomendación: así
 14. Estado vacío del tablero (hueco 13): es el del dock, que ya sale cuando la raíz no tiene nada a la vista y lleva la orden de abrir paneles, que van al primer hueco. Recomendación: así
 15. Pruebas no hechas del punto 18: la esquina con el dedo, 320 px (a esa anchura sale `tsl:mobile`, así que el apilado se prueba con 24 columnas a 700 px) y el texto al 200 %. Recomendación: la esquina con el dedo y el texto al 200 % en el Xiaomi con lo de la ronda 4
+
+## 9. Sexta ronda: rejilla en mosaico
+
+Diseño propuesto el 2026-12-15, aprobado entero por mykl el 2026-12-16 y construido ese día. Contenedor propio, elegido por mykl ese día tras la investigación (`investigacion.md`, Rejilla en mosaico).
+
+### Lo que ya fijan PRD, spec, lienzo, investigación y núcleo
+
+- PRD:
+  - Contenedores: «Rejilla (sin patrón de referencia; solo egui_tiles)»
+  - Separadores: flechas, Intro pliega, Inicio y Fin, doble clic al tamaño de serie, menú, en vivo o al soltar
+  - Modelo: vecinos y orden de lectura sin medir el DOM; sitio del panel oculto recordado
+  - Principios: cambiar el tamaño con un solo puntero sin arrastrar (WCAG 2.5.7); alternativa a todo arrastre
+- Lienzo, tabla «Estructura», «Rejilla»:
+  - Cuatro paneles en 2 × 2, con raya de 1 px
+  - «Filas y columnas que cambian de tamaño juntas; el cruce mueve las dos»
+  - El cruce, un botón redondo de 14 px, «Resize grid», dibujado con anillo de foco
+  - Sin menús, sin columnas automáticas y sin última fila incompleta
+- Investigación: columnas y filas comunes; `role="grid"` descartado; un separador de la APG por corte, oído con NVDA el 2026-12-15 (`pruebas.md`, 20)
+- Núcleo, leído el 2026-12-15:
+  - El nodo `grid` es hoy el del tablero: celdas explícitas, un panel por grupo, y `widgetRefuses` rechaza las órdenes de pestaña de todo grupo cuyo padre es un `grid`
+  - `neighbor` recibe el estado, no el espacio; las medidas de cada raíz viven en `dock.ts` (`rootSpaces`), fuera del estado
+  - `size.*` busca la división más cercana hacia arriba (`splitSlot`); `resolveSizes` y `materializeSizes` solo tratan divisiones
+  - `beside` sobre un grupo se rechaza solo si su padre no admite divisiones (`checkTarget`)
+
+### Decisiones que cambian algo ya aceptado
+
+A. Nodo propio, `mosaic`, en lugar de los dos usos del nodo `grid` (`diseno-nucleo.md`, 3, «Tablero y rejilla»; comentario de `GridNode`):
+   - `grid` queda solo para el tablero, con `grid.move` y `grid.resize`
+   - Las órdenes del mosaico van en `mosaic.*`
+   - Así sus grupos llevan pestañas sin tocar `widgetRefuses`
+   - En la interfaz y en los textos se llama «Grid», como en el lienzo
+
+   Recomendación: así
+B. PRD, Contenedores: cambiar «Rejilla (sin patrón de referencia; solo egui_tiles)» por «Rejilla: columnas y filas comunes a todos sus grupos, que cambian de tamaño juntas; columnas fijas o automáticas según el espacio». Recomendación: así
+C. Cruce del lienzo:
+   - Se mantiene para el puntero y mueve los dos ejes
+   - Deja de ser un botón enfocable: pasa a `aria-hidden`, como la esquina del tablero. No hay patrón de la APG para un control de dos ejes, y habría uno por cruce además de los separadores
+   - Su alternativa son los dos separadores que se cruzan, con sus teclas y su menú
+
+   Alternativa: dejarlo enfocable, con las cuatro flechas. Ahorra ir de un separador a otro, a cambio de una parada de Tab más por cruce y de un control sin papel que los lectores conozcan. Recomendación: solo puntero
+D. Los docks anidados pasan a la ronda 7. Cambian la sección 5, punto 19; la 6, hueco 21; la 7, hueco 23, y la 8, hueco 6. Recomendación: así
+
+### Decisiones
+
+1. Qué guarda el nodo:
+   - `children`: los grupos, por filas. La columna y la fila de cada uno salen de su posición
+   - `columns`: un número o `auto`, de serie `auto`
+   - `minColumn`: ancho mínimo de columna para el cálculo automático, en px CSS; 240 de serie
+   - `cols` y `rows`: un peso por columna y otro por fila
+   - `folded`: columnas y filas plegadas, con el número de columnas que había al plegarlas (punto 8)
+
+   Son proporciones, no px como en las divisiones, porque el número de columnas cambia con el espacio. Recomendación: así
+2. Qué cabe en una celda:
+   - Un grupo de pestañas o, donde la presentación las admite (de serie, la fija), una pila de acordeón
+   - Ni divisiones ni otro mosaico dentro de una celda: para cortes propios está la división
+   - Un mosaico puede ser lo de arriba de una raíz o un hijo de una división
+   - Para los `containers` de un tipo, una celda cuenta como `tabs` o `stack`, igual que en una división. No se añade otro sitio
+
+   Recomendación: así
+3. Dónde se admite:
+
+   | Presentación | Mosaico | Qué puede hacer el usuario |
+   |---|---|---|
+   | Libre | sí | todo |
+   | Fija | sí, si lo pone la app | cambiar tamaños y plegar |
+   | Zonas | no | — |
+   | Tablero | no | — |
+   | Móvil | no | sus paneles entran en `tsl:mobile`, por orden |
+
+   - En flotantes, bordes y ventanas aparte, según la presentación, como las divisiones
+
+   Recomendación: así
+4. Columnas automáticas:
+   - Solo cuentan los grupos con algo que mostrar
+   - Se prueban todos los números de columnas en los que cada una llega a `minColumn` y al mínimo de sus tipos. Entre los que caben también a lo alto (hueco 50), gana el que deja las celdas más cerca de 4:3; en empate, el de más columnas
+   - Con 4 grupos o más, nunca una columna menos que grupos, para no dejar uno solo en la segunda fila (egui_tiles)
+   - Una columna cabe siempre
+   - El cálculo usa celdas iguales: mover un separador nunca cambia el número de columnas
+
+   Recomendación: así
+5. Columnas fijas que no caben: se pintan las que quepan (hueco 32), sin tocar el número guardado. Al volver el ancho, vuelven (WCAG 1.4.10). Recomendación: así
+6. Última fila incompleta:
+   - El último grupo se alarga hasta el final de la fila: no quedan huecos
+   - Con 5 grupos en 3 columnas, el quinto ocupa la segunda y la tercera
+   - El separador de un corte se pinta solo en las filas donde ese corte existe
+
+   Alternativa: dejar el hueco vacío, como egui_tiles. Todas las celdas miden lo mismo, pero queda espacio sin usar. Recomendación: alargar el último
+7. Tamaños:
+   - Mínimo de una columna o fila: el mayor de sus grupos. Máximo: el menor. Lo que sobra o falta se reparte por prioridad, como en las divisiones
+   - Al bajar el número de columnas se usan los primeros pesos y los demás se guardan. Al volver, vuelven. Un cambio hecho con menos columnas conserva la suma de los pesos que se usan
+   - Una columna o fila nueva entra con el peso medio
+   - Si las filas no caben con su mínimo, el mosaico se desplaza en bloque
+   - Visto desde fuera (`dock.minSpace`), el mínimo del mosaico es el mayor mínimo de sus grupos en cada eje; sin máximo propio
+
+   Recomendación: así
+8. Plegar una columna o una fila (PRD: Intro pliega):
+   - Queda una tira con su nombre: vertical en las columnas, barra horizontal en las filas, como en las divisiones. Su botón la despliega
+   - No se pliega si algún tipo de dentro lleva `collapse: false`, ni si es la última abierta
+   - El plegado vale para el número de columnas con que se hizo. Con otro número se ve todo abierto, porque en esa columna habría otros grupos; al volver, vuelve plegada
+   - Añadir, quitar, mover, ocultar o mostrar grupos lo despliega todo, por lo mismo
+   - Activar un panel de una columna o fila plegada la despliega
+
+   Recomendación: así
+9. Espacio medido, en la vista del estado (`view.spaces`, por mosaico):
+   - Lo pone el núcleo a partir de `dock.measure`, que la capa DOM llamará también para la principal y las flotantes
+   - No se guarda ni entra en el historial
+   - Con él, `neighbor` y las órdenes de tamaño saben las columnas y los px sin medir el DOM
+   - Sin medir aún, las columnas automáticas son la raíz cuadrada del número de grupos, hacia arriba; las órdenes en px se rechazan
+   - Consulta nueva `dock.mosaics(raíz, espacio)`: columnas, filas, px y celda de cada grupo, para pintar
+
+   Recomendación: así
+10. Órdenes de tamaño:
+   - Las mismas que en las divisiones, con `axis` opcional: `size.grow`, `size.shrink`, `size.reset`, `size.collapse` y `size.expand` sobre un grupo del mosaico cambian su columna (`inline`, de serie) o su fila (`block`)
+   - `size.set` y `size.equalize` aceptan el id del mosaico. `size.set` pide entonces `axis`; `size.equalize`, sin él, iguala los dos ejes
+   - Tamaño de serie: el mayor de los tipos de esa columna o fila; si ninguno lo da, partes iguales
+
+   Recomendación: así
+11. Separadores, uno por corte entre columnas y uno por corte entre filas:
+   - Como los que ya hay: las mismas teclas, menú, botón al enfocarlo, doble clic y cambio en vivo o al soltar
+   - `aria-controls`: los grupos de la columna o fila de delante, que es la que mide el valor. La investigación decía «todos los grupos que cambia»
+   - Nombre: «Resize column 1, Meters and 1 more, and column 2, Scope and 1 more». Valor: «Column 1 40%»
+   - En el DOM, el de columna va tras el grupo de la primera fila que tiene delante; el de fila, entre las dos filas. Así Tab sigue la lectura (WCAG 2.4.3)
+
+   Recomendación: así. La prueba 20 (2026-12-15) apoya el nombre con número: NVDA no dice la orientación y, solo por paneles, no se distingue columna de fila. `aria-controls` con varios ids no cambia lo que se oye
+   - Papel `slider`, como todos los separadores del dock desde el 2026-12-16 (mykl; `spec-dom.md`, 3): con `separator`, NVDA se queda las flechas (`pruebas.md`, 20)
+12. Destino nuevo `{ kind: 'tile', mosaic, index }`: un grupo nuevo en esa posición; los siguientes se corren.
+   - En «Move…», «In the grid»: «Before X» y «At the end»
+   - En la brújula sobre una celda: el centro, dentro del grupo; los lados, delante o detrás. Con una sola columna, esos dos lados son arriba y abajo
+   - «Al lado de» el mosaico entero: en los bordes de la raíz cuando el mosaico la llena, y en «Move…» siempre
+
+   Recomendación: así
+13. Cambiar de sitio dentro del mosaico:
+   - Arrastrar un grupo lo inserta delante o detrás de otro
+   - «Move left», «Move right», «Move up» y «Move down» lo intercambian con su vecino (`mosaic.swap`); los demás no se mueven. El menú sigue abierto para repetir
+
+   Alternativa: que soltar sobre una celda también intercambie, como egui_tiles. Ahí el centro ya significa «añadir como pestaña». Recomendación: así
+14. Paneles nuevos:
+   - Si irían al grupo activo y este está en un mosaico, abren celda propia al final, salvo con la disposición bloqueada (hueco 24)
+   - Los documentos siguen yendo a la zona de documentos
+   - «Open panel» del menú de un grupo sigue abriendo en ese grupo
+
+   Recomendación: así
+15. Cómo entra y sale el usuario, en la libre:
+   - «Arrange as grid», en el menú de un separador (esa división) y en el del grupo (toda su raíz): todos sus grupos, en orden de lectura, pasan a un mosaico automático (`mosaic.arrange`)
+   - «Change grid to splits», en el menú del grupo: una división por filas con las columnas y tamaños que se ven (`mosaic.split`)
+   - Un paso del historial cada uno. Los grupos conservan su id y nada se vuelve a montar
+
+   Alternativa: solo la app lo pone en sus disposiciones de fábrica. Recomendación: también el usuario
+16. Menú «Grid ▸» en el del grupo: «Columns ▸» («Automatic» y de 1 al número de grupos, como `menuitemradio`; `mosaic.columns`), «Equal sizes», los cuatro «Move …» y «Change grid to splits». Recomendación: así
+17. Vacío y con un solo grupo:
+   - Con un grupo sigue siendo mosaico, al revés que la división: el siguiente panel vuelve a hacer rejilla
+   - Vacío, se queda si es lo de arriba de la principal, con el estado vacío del dock; si no, se va
+
+   Recomendación: así
+18. Prueba aislada 20, antes de construir la capa DOM, con NVDA en Firefox y Chrome:
+   - Un mosaico de 2 × 3 con sus separadores: si se entiende qué columna o fila se mueve, y si `aria-controls` con varios ids estorba
+   - Dos formas de nombre: por número y paneles (punto 11), o solo por paneles
+   - Hecha el 2026-12-15, con el visto bueno de mykl (`pruebas.md`, 20). Resultado en el punto 11
+19. Constructor `build.mosaic({ columns, minColumn, cols, rows }, ...grupos)`, todo opcional en el primero. Recomendación: así
+20. Ensayo: disposición «Grid» con seis paneles y columnas automáticas, y la opción en el selector. Recomendación: así
+21. Pruebas:
+   - Núcleo: columnas automáticas y sus límites, última fila, pesos al cambiar de columnas, plegado, vecinos, destinos, intercambio, entrada y salida, limpieza, deshacer, guardar y cargar
+   - Capa DOM, en los tres navegadores con axe-core: separadores con teclado y puntero, cruce, menús, brújula, anuncios, cambio de columnas con el ancho sin recargar un iframe, foco, derecha a izquierda, 320 px, colores forzados y movimiento reducido
+
+   Recomendación: así
+
+### Huecos cerrados al revisar contra el PRD
+
+Revisión contra el PRD entero, `spec.md`, `spec-dom.md` y el lienzo, hecha el 2026-12-15 al escribirlo.
+
+1. Cambio de columnas con el ancho (Ventana aparte, iframes; Principios, foco):
+   - Los grupos no cambian de orden en el DOM, solo de celda en el CSS
+   - Al recolocarse los separadores entre ellos, el pintado mueve solo los separadores y las tiras, nunca un grupo: así no se recarga un iframe sin `moveBefore()`. `setChildren` (`render/reconcile.ts`) no sirve tal cual: si en el sitio de un grupo hay un separador, mueve el grupo. Prueba con iframe en WebKit
+   - El grupo con el foco se mantiene a la vista
+   - Si el foco estaba en un separador que desaparece, va al separador anterior; si no hay, a la pestaña activa del primer grupo
+   - No se anuncia: no lo pidió el usuario
+
+   Recomendación: así
+2. Panel oculto (Modelo): un grupo con todo oculto no ocupa celda y los siguientes se corren. Su sitio es su posición en la lista, y vuelve a ella. Recomendación: así
+3. Orden de lectura, F6 y vecinos (Modelo): el orden es el de la lista. Vecinos, por celdas; el último grupo alargado cuenta en todas las columnas que ocupa. Recomendación: así
+4. Anuncios (Principios):
+   - Mover: «Meters, row 1, column 2»
+   - Columnas: «Grid with 3 columns» o «Automatic columns, 3 now»
+   - Entrar y salir: «6 groups in a grid» y «Grid changed to splits»
+   - Con números y plurales de `Intl`
+
+   Recomendación: así
+5. Paso que no se puede dar: «Move left» en la primera columna queda con `aria-disabled` y su motivo, como en el tablero. Recomendación: así
+6. Disposición bloqueada (Disposiciones): no cambia nada del mosaico y el menú dice por qué. El número automático de columnas sí sigue al ancho. Recomendación: así
+7. En la fija se rechazan `mosaic.swap`, `mosaic.columns`, `mosaic.arrange` y `mosaic.split`, y sus entradas no salen. Recomendación: así
+8. Maximizar y modo enfoque (Grupos): el grupo llena la raíz, como desde una división. Recomendación: así
+9. Volver a su sitio (Ventana flotante): origen nuevo `tile`, con el mosaico y la posición. Si el mosaico ya no existe, adonde van los paneles nuevos. Recomendación: así
+10. Restaurar algunos paneles (Guardado): si su grupo ya no está y su mosaico sí, celda nueva al final. Recomendación: así
+11. Plegado y avisos (Modelo): los paneles de una columna o fila plegada reciben el aviso de oculto, su contenido no se crea hasta abrirla y no se imprimen. Recomendación: así
+12. Foco al plegar (WCAG 2.4.11): si estaba dentro, pasa a la tira. Recomendación: así
+13. Derecha a izquierda: la rejilla CSS se espeja sola; las flechas de los separadores de columna y el sentido del arrastre, también los del cruce, los invierte el dock. Recomendación: así
+14. Puntero grueso (Principios): el separador, con 24 px de agarre, y el cruce, con los mismos (hueco 52). Recomendación: así
+15. Colores forzados y movimiento reducido: el cruce va con borde; el cambio de columnas, sin transición en ningún caso. Recomendación: así
+16. Nombres largos y traducidos (Anuncios e idiomas): en el nombre del separador, el primer panel y «and N more», con plural. La tira recorta el suyo y lo da entero en el tooltip. Recomendación: así
+17. Atajos (Teclado): `mosaic.columns`, `mosaic.swap` y `mosaic.arrange` entran en el mapa sin combinación. Los dos primeros abren su submenú. Recomendación: así
+18. Grupo escondido en un borde (Paneles en el borde): si está en un mosaico, sale de su celda a la tira del borde y los demás se corren. Recomendación: así
+19. Guardado y versiones: es un tipo de nodo nuevo y lo ya guardado sigue valiendo. El formato sigue en la versión 1. Recomendación: así
+20. Atributos para pruebas (Para la app): `data-tsl="mosaic"` y `mosaic-cross`; los separadores siguen con `separator`, más `data-tsl-track` con `column` o `row`. Recomendación: así
+21. Docks anidados: un panel anfitrión puede estar en una celda; F6 entra en sus grupos tras el suyo. Recomendación: así, construido en la ronda 7
+22. Traer algo de fuera (Arrastre): soltar un archivo o un elemento de la app sobre una celda usa la misma brújula, y «Open in…» ofrece «In the grid» con los mismos sitios que «Move…». Recomendación: así
+23. Iconos (Temas): el del cruce entra en `dockIcons`. Recomendación: así
+
+Segunda revisión, pedida por mykl el 2026-12-15 antes de aprobar, con el PRD leído línea a línea y lo que el diseño da por hecho comprobado en el código:
+
+24. Paneles nuevos con la disposición bloqueada (Disposiciones; corrige el punto 14): bloqueada, el núcleo solo admite paneles nuevos en grupos que ya existen o en una raíz vacía (`checkTarget`). Entonces el panel va al grupo activo como pestaña, como hoy; y si el mosaico está vacío, a su primera celda, que `checkTarget` tendrá que admitir como admite la raíz vacía. Recomendación: así
+25. Paneles nuevos, otros casos del punto 14 (Modelo; Grupos):
+   - Documentos sin zona de documentos: como los demás, celda propia
+   - Zona de documentos en una celda: la conserva aunque se vacíe, con su estado vacío, y cuenta para las columnas
+   - Grupo activo bloqueado: no cambia nada, porque la celda es un grupo nuevo
+   - Mosaico vacío en la principal: primera celda
+   - En la fija no se abren celdas: nunca crea estructura (sección 2, huecos). Descarta `tile` como descarta `beside`, salvo en un mosaico vacío, y el panel va a un grupo que ya existe
+   - Reparto al añadir (`insert` del tipo), que en el mosaico solo cuenta cuando el panel nuevo estrena columna o fila: `distribute` iguala ese eje; `take` se queda con la mitad de la columna o fila del grupo activo; `auto`, con la mitad de la mayor; sin él, el peso medio (punto 7). Si cabe en la última fila, los tamaños no cambian. `hidden` entra oculto, como en cualquier sitio
+
+   Recomendación: así
+26. Permisos y `canMove` (Modelo, Reglas entre paneles): `tile` los comprueba como los demás destinos. `mosaic.swap` los comprueba para los paneles de los dos grupos, cada uno en su celda nueva; si uno no puede, se rechaza con su motivo. Entrar y salir del mosaico no los consulta, porque ningún panel cambia de grupo. Recomendación: así
+27. Índice de `tile` (Modelo, sitio del oculto): cuenta todos los demás grupos, también los ocultos. «Move…» ofrece una entrada por cada resultado que se ve distinto, y no la que deja todo igual. Mover el único panel de un grupo dentro de su mosaico mueve el grupo, con su id. Recomendación: así
+28. Nombre del mosaico en «Move…» (Principios, nombres): `nodeName` daría el de su primer grupo, igual que ese grupo. Nombre propio: «Grid with Meters, Scope and 4 more». El elemento no lleva papel ni es región: el PRD las quiere en zonas y flotantes. Recomendación: así
+29. Vista previa (Arrastre; `spec-dom.md`, 3): al recorrer «In the grid» y al arrastrar, la mitad de la celda por la que entrará el grupo, con borde; en los intercambios, la celda de destino. Recomendación: así
+30. Mover lo mínimo (Ventana aparte, iframes; amplía el hueco 1): al insertar se mueve en el DOM solo el grupo movido; al intercambiar, solo los dos. `setChildren` movería también los de en medio, que sin `moveBefore()` recargarían sus iframes. Recomendación: así, con su prueba en WebKit
+31. Mosaico que se desplaza (Principios: teclado, zoom, foco visible; amplía el punto 7):
+   - El ancho disponible sale de la caja medida de la raíz, no del hueco que deja la barra de desplazamiento: así la barra no cambia el número de columnas, que a su vez la quitaría
+   - `tabindex="-1"` en el contenedor, para que Firefox no lo haga parada de Tab, como en las listas de pestañas (sección 4, punto 11)
+   - Al mover, intercambiar o cambiar columnas, el grupo con el foco se lleva a la vista
+   - Al arrastrar cerca de su borde, se desplaza
+
+   Recomendación: así
+32. Columnas fijas que no caben (corrige el punto 5): para decidirlo cuentan los mínimos de los tipos y, como poco, la mitad de `minColumn`. Con `minColumn` entero, elegir 4 columnas a 800 px daría 3. El menú marca el número elegido y dice cuántas se ven: «4 columns, 3 fit now». Nunca se pintan más columnas que grupos. Recomendación: así
+33. Pesos (precisa el punto 7): la regla de guardar los que no se usan vale también para las filas, que cambian con las columnas. Plegada, una columna o fila guarda su peso. Recomendación: así
+34. Entrar por el lado más cercano (Modelo, vecinos): `neighbor` hacia un mosaico desde fuera lleva a la celda pegada a ese lado, no siempre a la primera; `descend` solo lo hace hoy en divisiones. Recomendación: así
+35. F6 y plegados (Modelo; Teclado): los grupos de una columna o fila plegada no son parada; su tira sí, una por columna o fila. Recomendación: así
+36. Espacio medido (precisa el punto 9; Disposiciones): `view.spaces` se recalcula en cada cambio del estado, también al crear un mosaico, al deshacer y al cambiar de disposición, porque sus ids se repiten entre disposiciones de fábrica. Para flotantes y ventanas aparte cuenta la caja medida, no el rectángulo guardado. Recomendación: así
+37. Cruce (Separadores; Historial): mueve los dos ejes en un solo paso del historial. Con el cambio al soltar, dos rayas discontinuas; Escape deja los dos como estaban. Sale donde se tocan un corte de columna y uno de fila, aunque el de columna acabe ahí. Recomendación: así
+38. Menú del separador de columna o fila (Separadores, WCAG 2.5.7): «Make column 1 larger», «Make column 1 smaller», tamaño de serie, plegar o desplegar, e igualar ese eje. En la fija es el único menú del mosaico, porque «Grid ▸» no sale. Recomendación: así
+39. Tira de una columna o fila (Principios, control por voz): su nombre accesible es el texto visible, «Meters and 1 more», como en la tira del borde. El nombre de la app va en `<span dir="auto" lang="…">` (Anuncios e idiomas). Recomendación: así
+40. Anuncios que faltaban en el hueco 4 (Principios): insertar dice la posición, como intercambiar; plegar y desplegar, «Column 1 collapsed» y «Column 1 expanded»; un paso que la app cancela desde `beforeCommand`, su motivo. Recomendación: así
+41. Impresión: el mosaico se imprime como bloque, sin recorte ni desplazamiento, con sus paneles uno tras otro; tiras, separadores y cruce no se imprimen. Recomendación: así
+42. Maximizar (precisa el hueco 8): el grupo se coloca contra el hijo directo de la raíz (`styles.css`, `data-tsl-maximized` y `data-tsl-max`), que será el propio mosaico cuando sea lo de arriba. Si está desplazado, el grupo saldría corrido con él: al maximizar, el mosaico vuelve al principio y deja de desplazarse; al restaurar, recupera su sitio. Con prueba. Recomendación: así
+43. Paneles desconocidos (Disposiciones): un grupo solo con desconocidos se conserva en su sitio y no ocupa celda, como uno oculto. Recomendación: así
+44. Comprobaciones al cargar (Guardado): columnas enteras desde 1 o `auto`, pesos finitos y mayores que 0, plegados dentro del número de columnas o filas. Lo que no encaje lo corrige la limpieza, no tumba la carga. Recomendación: así
+45. Presentaciones de la app (Principios, punto de extensión): una presentación propia lo admite con `mosaic` en `containers`, y su renderizador lo pinta con `ctx.node(id)`. Recomendación: así
+46. Entrar y salir (precisa el punto 15; Disposiciones): lo plegado en la división se despliega al entrar. «Arrange as grid» sale también con un solo grupo, para que los paneles siguientes hagan rejilla. Una flotante cuyo origen era «al lado de» un grupo que ahora está en un mosaico vuelve a una celda delante o detrás de él: hoy ese origen dejaría de valer y acabaría de pestaña en el grupo activo (`dockBack`). Al salir del mosaico, lo contrario: de `tile` a «al lado de» el grupo de esa posición. Recomendación: así
+47. App de ensayo (precisa el punto 20): la disposición «Grid» lleva el iframe y el vídeo, para ver que no se recargan al mover ni al cambiar de columnas. Recomendación: así
+
+Tercera revisión, pedida por mykl el 2026-12-16, tras pasar los separadores a `slider`:
+
+48. Quién cede al mover un corte (Separadores; precisa los puntos 7 y 10): como en las divisiones (`resizeChild`, `sizing.ts`):
+   - La columna o fila de delante crece a costa de las siguientes y, agotadas, de las anteriores. La última, por orden, a costa de las anteriores
+   - Una columna o fila plegada ni da ni recibe. Lo que libera al plegarse se reparte entre las abiertas según su peso
+   - Si el mosaico se desplaza, las filas ya están en su mínimo: no hay qué repartir, y las teclas y el menú no cambian nada
+   - La última columna o fila no se pliega desde un separador, porque ninguno la tiene delante; sí con `size.collapse`. Es lo que pasa hoy con el último hijo de una división
+
+   Recomendación: así
+49. Último grupo alargado (precisa los puntos 6, 7 y 8 y el hueco 3), que ocupa varias columnas:
+   - Es de la columna donde empieza: cuenta en el nombre, en `aria-controls` y en el tamaño de serie de esa, y de ninguna otra
+   - Su mínimo lo tiene que cubrir la suma de las columnas que ocupa; si no llega, lo que falta lo pone la última de ellas. Su máximo no limita ninguna
+   - Al plegar una de sus columnas, sigue a la vista en las demás, y la tira de esa columna acaba donde empieza su fila. Solo se oculta cuando están plegadas todas las suyas
+   - «Move up» lo cambia con el grupo de encima de la columna donde empieza
+
+   Recomendación: así
+50. Columnas automáticas y alto (Principios, zoom; precisa el punto 4): solo se miraba el ancho, y podía ganar un número que obliga a desplazarse habiendo otro que cabe entero. Primero se eligen, de los que caben a lo ancho, los que caben también a lo alto con los mínimos de los tipos; entre ellos, el más cercano a 4:3. Si ninguno cabe a lo alto, el de menor alto total, que es el que menos se desplaza. Recomendación: así
+51. Foco cuando la orden quita el control que la lanzó (Principios, foco; `spec-dom.md`, 4; amplía el hueco 1): «Arrange as grid» en el menú de un separador quita ese separador, y el menú devuelve el foco a quien lo abrió solo si sigue en la página (`menu.ts`); hoy acabaría en `body`. Va a la pestaña activa del grupo que tenía delante. Lo mismo al deshacer o salir del mosaico con el foco en uno de sus separadores o en una tira. Recomendación: así, con prueba
+52. Cruce y botones de menú (Principios, objetivos táctiles; corrige el hueco 14):
+   - Con puntero grueso, un cruce de 44 px taparía 22 de la cabecera de los grupos de debajo, donde están su primera pestaña y sus botones. Pasa a 24 px, como el agarre de los separadores (`--tsl-grip`); cumple WCAG 2.5.8
+   - El botón de menú de un separador sale en su centro (`styles.css`, `.tsl-sep-menu`): con dos filas o dos columnas iguales, justo en el cruce, el de columna y el de fila en el mismo punto. En el mosaico sale en el centro del primer tramo: el de columna, en la primera fila; el de fila, en la primera columna. Si ese tramo está plegado, en el siguiente abierto
+
+   Recomendación: así
+53. Papel `slider` (Principios; precisa el punto 11 y los huecos 13 y 38): `aria-orientation` es `horizontal` en los de columna y `vertical` en los de fila, al revés que la raya que se ve. Entre filas, flecha abajo sube el valor, como en las divisiones (`spec-dom.md`, 3). Recomendación: así
+
+Recorrido sin más huecos: Empaquetado, Pestañas, Hoja de móvil, Ventana aparte (abrir, pantalla y encima), Preferencias, Temas, Reparto de responsabilidades y No va.
+
+### Fallos encontrados al escribirlo
+
+Los cuatro, arreglados el 2026-12-16 con sus pruebas (`core/test/collapse.test.ts`, `dom/test/collapse.test.ts`, `dom/test/board.test.ts`).
+
+Anteriores a esta ronda, leídos en el código el 2026-12-15. Del 1, el núcleo está reproducido ese día con una prueba temporal, ya borrada (`visiblePanels`, `readingOrder` y activar); lo demás, solo leído.
+
+1. Un grupo de pestañas plegado en su división sigue contando como visible:
+   - Sus paneles no reciben el aviso de oculto (`views/group.ts`: `setShown` no mira el plegado)
+   - `visiblePanels` los devuelve (`queries/view.ts`), y la impresión los marca para imprimir (`print.ts`)
+   - `readingOrder` lo incluye y F6 intenta enfocarlo (`view.ts`, `stops`), aunque está con `visibility: hidden` (`styles.css`)
+   - Mostrar o activar uno de sus paneles no lo despliega (`commands/panel.ts`, `reveal` solo mira bordes y hojas)
+2. Plegar al llegar al mínimo (`prd.md`, Modelo; `spec.md`, 1): el tipo tiene la opción `snap` y `constraintOf` la lee, pero nada la usa. En el mosaico valdrá para la columna o fila donde algún tipo la lleve, como ya hace `constraintOf`
+3. La tira de una división plegada escribe el nombre del panel sin `<span dir="auto" lang="…">` (`render/tree.ts`, `strip`; `prd.md`, Anuncios e idiomas). La tira del borde sí lo lleva
+4. El tablero no se desplaza al arrastrar cerca de su borde (`drag/`, `views/board.ts`): con el puntero no se llega a una celda fuera de la vista; con el menú, sí
+
+Recomendación: arreglar 1, 2 y 3 como cambios aparte, con sus pruebas, antes de la ronda, porque el mosaico usa lo mismo; el 4, con el desplazamiento del hueco 31, que le sirve
+
+### Archivos
+
+- Núcleo (`packages/core`):
+  - `model/mosaic.ts`, nuevo: columnas, celdas, pesos y plegado
+  - `model/types.ts`, `model/nodes.ts`, `model/build.ts`, `model/mobile.ts`: nodo, hijos, constructor y vista de móvil
+  - `sizing.ts`: límites y px del mosaico
+  - `commands/mosaic.ts`, nuevo: `mosaic.columns`, `mosaic.swap`, `mosaic.arrange` y `mosaic.split`; `axis` en `commands/size.ts`; catálogo en `commands/types.ts`
+  - `queries/targets.ts`, `commands/ops.ts`, `commands/window.ts`: destino `tile`, destino de serie y origen
+  - `queries/view.ts`: vecinos y plegados que no cuentan como visibles
+  - `presentation.ts`, `cleanup.ts`, `checks.ts`, `document/partial.ts`, `shortcuts.ts`, `dock.ts`
+  - `test/mosaic.test.ts`
+- Capa DOM (`packages/dom`):
+  - `views/mosaic.ts`, nuevo: rejilla CSS, separadores, cruce y tiras
+  - `views/separator.ts` y `views/separator-drag.ts`: columna o fila además de hijo de una división
+  - `render/tree.ts`, `drag/move.ts`, `views/menus.ts`, `messages.ts`, `styles.css`
+  - `test/mosaic.test.ts` y `test/media/media.test.ts`
+- Prueba aislada: `pruebas/20-mosaico/` y `pruebas.md`, 20
+- Ensayo: disposición «Grid»
+- Docs: `prd.md`, Contenedores (B, con el visto bueno de mykl); `spec.md`, 1 y 4; `spec-dom.md`, sección nueva «Rejilla»; `diseno-nucleo.md`, 3; referencias de D
+- Lienzo: en «Estructura», «Rejilla», el cruce sin foco, los separadores, la última fila alargada y el menú «Grid ▸»
+
+### Decisiones al construir
+
+Aceptadas por mykl el 2026-12-16, todas con su recomendación.
+
+Del plegado, también en las divisiones:
+
+1. Mostrar o activar un panel plegado lo despliega aunque la disposición esté bloqueada, y no entra en el historial. Recomendación: así; un panel activo que no se ve es peor que un cambio de tamaño
+2. La tira de lo plegado es una parada de F6, en el sitio de sus grupos, y recibe el foco que estaba dentro. Recomendación: así
+3. El último hijo abierto no se pliega. Recomendación: así; quedaría todo en tiras
+4. `snap` pliega al llegar a la mitad del mínimo, solo el hijo de antes del separador; repartir igual no abre lo plegado. Recomendación: así
+5. Maximizar un grupo plegado o ponerlo en modo enfoque lo despliega. Recomendación: así
+
+Del núcleo de la rejilla:
+
+6. `mosaic.split` abre lo plegado y deja los grupos ocultos junto al anterior. Recomendación: así
+7. Sin grupo activo, un panel nuevo abre su propio sitio si el primer grupo en orden de lectura está en una rejilla. Recomendación: así
+8. Un grupo plegado también cuenta como vecino al cambiar de sitio, y el cambio abre lo plegado. Recomendación: así
+9. `mosaic.arrange` deshace las rejillas que haya dentro y pone todos sus grupos en la nueva. Recomendación: así
+10. Consulta nueva, `dock.arrangeable(nodo)`: `dock.check` responde «bloqueada» antes de mirar lo demás, y el menú necesita saber si la entrada tiene sentido ahí. Recomendación: así
+
+De la capa DOM:
+
+11. Una sola columna más ancha que el espacio se estrecha; la rejilla nunca se desplaza a lo ancho (WCAG 1.4.10). Recomendación: así
+12. Escape al arrastrar un separador o un cruce deshace el paso, dice «Undone: resize» y deja un rehacer. Recomendación: así
+13. Tira por encima de los separadores que la cruzan: si no, el clic en el centro de una columna plegada caía en el separador de fila. Si hay a la vez una fila y una columna plegadas, manda la tira de la fila. Recomendación: así
+14. Tras «Columns» o «Change grid to splits», el foco vuelve a donde estaba en el grupo, casi siempre el botón de menú; en Safari, que no da foco a los botones, a la pestaña. Recomendación: así
+15. Con el puntero, la brújula ofrece «al lado de toda la rejilla» solo si la rejilla ocupa la raíz entera; si es una parte, desde «Move…». Recomendación: así
+16. Una orden que la app impide (`intercept`) se anuncia: «The app did not allow it». Antes no se decía nada, en ninguna orden. Recomendación: así
+17. El desplazamiento al arrastrar empieza a 40 px del borde, o a un cuarto del alto si es menos, hasta 14 px por fotograma; solo arriba y abajo. Recomendación: así
+
+Fallos anteriores que salieron al construirla, arreglados con su prueba:
+
+- Un grupo maximizado dentro de una división anidada llenaba solo esa división: 749 de 1000 px en la prueba
+- En Safari, el clic en el botón de menú de un separador no abría nada: el separador perdía el foco y el botón se ocultaba antes
+- Ese botón se quedaba en su sitio de antes al mover el separador con el teclado

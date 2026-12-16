@@ -1,6 +1,6 @@
 ---
 created: 2026-11-26
-last_updated: 2026-12-12
+last_updated: 2026-12-16
 ---
 
 # tessellae — PRD
@@ -42,7 +42,7 @@ Decisiones del 2026-11-27 tomadas con mykl sobre las investigaciones de `docs/in
   - Tooltip en los botones de solo icono según WCAG 1.4.13: sale también con el foco, no tapa el botón, el puntero puede pasar por encima y Escape lo quita (mykl, 2026-12-11)
 - Obligaciones que ninguna herramienta revisada cumple:
   - Cambiar el tamaño sin arrastrar, con un solo puntero (WCAG 2.5.7); el teclado no cuenta como alternativa
-  - Separador según APG: valor y nombre del panel principal, `aria-valuetext`, Intro pliega, Inicio y Fin, `aria-controls` al panel principal
+  - Separador con las teclas y los valores de la APG: valor y nombre del panel principal, `aria-valuetext`, Intro pliega, Inicio y Fin, `aria-controls` al panel principal. Con papel `slider` en lugar de `separator`, para que las flechas lleguen con NVDA (mykl, 2026-12-16; `pruebas.md`, 20)
   - Alto contraste: ningún estado marcado solo con color de fondo o sombra (pestaña activa, zonas de soltar, separador)
   - Botones de solo icono con nombre que se pueda decir
   - Región con nombre en zonas y ventanas flotantes, no en cada panel
@@ -108,7 +108,7 @@ Nodos del árbol.
 
 - Pestañas
 - División
-- Rejilla (sin patrón de referencia; solo egui_tiles)
+- Rejilla: columnas y filas comunes a todos sus grupos, que cambian de tamaño juntas; columnas fijas o automáticas según el espacio (mykl, 2026-12-16; `diseno-presentaciones.md`, 9, B)
 - Paneles apilados que se pliegan, con el patrón de acordeón de la APG (mykl, 2026-12-12)
 - Ventana flotante
 - Panel en el borde

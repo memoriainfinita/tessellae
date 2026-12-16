@@ -29,9 +29,10 @@ export interface PresentationRules {
 
 /** Base matrix: which child kinds each kind admits. */
 const BASE: Readonly<Record<NodeKind, readonly NodeKind[]>> = {
-  root: ['split', 'tabs', 'grid', 'stack', 'sheet'],
-  split: ['split', 'tabs', 'grid', 'stack'],
+  root: ['split', 'tabs', 'grid', 'mosaic', 'stack', 'sheet'],
+  split: ['split', 'tabs', 'grid', 'mosaic', 'stack'],
   grid: ['tabs'],
+  mosaic: ['tabs', 'stack'],
   stack: ['panel'],
   tabs: ['panel'],
   sheet: ['tabs'],
@@ -56,7 +57,7 @@ export function admits(p: PresentationRules | undefined, parent: NodeKind, child
  * (`diseno-presentaciones.md`, 2). Floating, edges and windows are gated by
  * their flags, which an app may turn on.
  */
-const MOVING: ReadonlySet<string> = new Set(['panel.move', 'group.move', 'grid.move']);
+const MOVING: ReadonlySet<string> = new Set(['panel.move', 'group.move', 'grid.move', 'mosaic.columns', 'mosaic.swap', 'mosaic.arrange', 'mosaic.split']);
 
 /**
  * Fixed: the app sets the places; the user collapses and resizes. Nothing
@@ -65,10 +66,18 @@ const MOVING: ReadonlySet<string> = new Set(['panel.move', 'group.move', 'grid.m
  */
 export const fixedPresentation: PresentationRules = {
   id: 'fixed',
-  containers: ['tabs', 'split', 'stack'],
+  containers: ['tabs', 'split', 'stack', 'mosaic'],
   commands: (type) => !MOVING.has(type),
-  // Never new structure in the tree: no `beside`. Floating, edges and windows pass when their flags allow them.
-  filterTargets: (_state, _what, ts) => ts.filter((t) => t.kind !== 'beside'),
+  // Never new structure in the tree: no `beside`, and no new place in a mosaic unless it is empty.
+  // Floating, edges and windows pass when their flags allow them.
+  filterTargets: (state, _what, ts) => {
+    const nodes = state.doc.layouts[state.view.layout]?.nodes;
+    const empty = (id: Id): boolean => {
+      const n = nodes?.[id];
+      return n?.kind === 'mosaic' && n.children.length === 0;
+    };
+    return ts.filter((t) => t.kind !== 'beside' && (t.kind !== 'tile' || empty(t.mosaic)));
+  },
 };
 
 /**
@@ -153,10 +162,10 @@ export const boardPresentation: PresentationRules = {
   },
 };
 
-/** Free tree of splits with tab stacks; allows floating windows, edges and separate windows. */
+/** Free tree of splits and mosaics with tab stacks; allows floating windows, edges and separate windows. */
 export const freePresentation: PresentationRules = {
   id: 'free',
-  containers: ['tabs', 'split'],
+  containers: ['tabs', 'split', 'mosaic'],
   floating: true,
   edges: true,
   windows: true,

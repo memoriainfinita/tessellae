@@ -330,6 +330,97 @@
     min-block-size: 0;
     overflow: hidden;
   }
+  /* The mosaic, «Grid» (`diseno-presentaciones.md`, 9): columns and rows common to all, with a track of 1 px
+     for each separator. The tracks come from the core (`views/mosaic.ts`); right to left mirrors by itself. */
+  .tsl-mosaic,
+  .tsl-split > .tsl-mosaic {
+    position: relative;
+    display: grid;
+    /* Its layers stay below what floats over the dock. */
+    isolation: isolate;
+    min-inline-size: 0;
+    min-block-size: 0;
+    /* Rows that do not fit at their least size scroll, all together. */
+    overflow: auto;
+  }
+  .tsl-mosaic[data-tsl-still] {
+    overflow: hidden;
+  }
+  .tsl-mosaic > :is(.tsl-group, .tsl-stack) {
+    grid-column: var(--tsl-col, 1);
+    grid-row: var(--tsl-row, 1);
+    min-inline-size: 0;
+    min-block-size: 0;
+    overflow: hidden;
+  }
+  .tsl-mosaic > [data-tsl-gone] {
+    display: none;
+  }
+  .tsl-mosaic > .tsl-separator {
+    /* Over the groups, for its grip. */
+    z-index: 2;
+  }
+  /* A strip is whole: the separators that cross it go under, or they would take the click in its middle.
+     The one beside it stays over, with all its grip. A collapsed row goes over a collapsed column. */
+  .tsl-mosaic > .tsl-strip {
+    position: relative;
+    z-index: 3;
+  }
+  .tsl-mosaic > .tsl-strip[data-axis='block'] {
+    z-index: 4;
+  }
+  .tsl-mosaic > .tsl-separator[data-tsl-beside-strip] {
+    z-index: 5;
+  }
+  .tsl-mosaic > .tsl-sep-menu {
+    z-index: 7;
+  }
+  /* Where a column cut and a row cut meet: moves both. Pointer only (decision C). */
+  .tsl-mosaic-cross {
+    position: relative;
+    z-index: 6;
+    cursor: move;
+    touch-action: none;
+    user-select: none;
+  }
+  .tsl-mosaic-cross::before,
+  .tsl-mosaic-cross-mark {
+    content: '';
+    position: absolute;
+    /* Physical: the centre is the same in both directions. */
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+  }
+  .tsl-mosaic-cross::before {
+    width: max(14px, var(--tsl-grip));
+    height: max(14px, var(--tsl-grip));
+  }
+  .tsl-mosaic-cross-mark {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 14px;
+    height: 14px;
+    border: 1px solid var(--tsl-border);
+    border-radius: 50%;
+    background: var(--tsl-bg);
+    color: var(--tsl-fg);
+  }
+  .tsl-mosaic-cross:hover > .tsl-mosaic-cross-mark {
+    border-color: var(--tsl-accent);
+  }
+  .tsl-dock[data-tsl-locked='true'] .tsl-mosaic-cross {
+    cursor: default;
+  }
+  @media (forced-colors: active) {
+    .tsl-mosaic-cross-mark {
+      border-color: CanvasText;
+    }
+    .tsl-mosaic-cross:hover > .tsl-mosaic-cross-mark {
+      border-color: Highlight;
+    }
+  }
   [data-tsl-collapsed] {
     visibility: hidden;
   }
@@ -376,16 +467,16 @@
       border-color: Highlight;
     }
   }
-  .tsl-split[data-axis='inline'] > .tsl-separator {
+  :is(.tsl-split, .tsl-mosaic) > .tsl-separator[data-axis='inline'] {
     cursor: col-resize;
   }
-  .tsl-split[data-axis='inline'] > .tsl-separator::before {
+  :is(.tsl-split, .tsl-mosaic) > .tsl-separator[data-axis='inline']::before {
     inset-inline: calc(var(--tsl-grip) / -2);
   }
-  .tsl-split[data-axis='block'] > .tsl-separator {
+  :is(.tsl-split, .tsl-mosaic) > .tsl-separator[data-axis='block'] {
     cursor: row-resize;
   }
-  .tsl-split[data-axis='block'] > .tsl-separator::before {
+  :is(.tsl-split, .tsl-mosaic) > .tsl-separator[data-axis='block']::before {
     inset-block: calc(var(--tsl-grip) / -2);
   }
   @media (pointer: coarse) {
@@ -460,12 +551,24 @@
   .tsl-group[data-tsl-dim] .tsl-panels {
     opacity: 0.7;
   }
+  /* A maximized group fills its root's own child, whatever it is nested in. */
+  .tsl-root[data-tsl-maximized] :where(.tsl-split, .tsl-mosaic) {
+    position: static;
+  }
   .tsl-root[data-tsl-maximized] > * {
     position: relative;
   }
   .tsl-group[data-tsl-max] {
     position: absolute;
     inset: 0;
+    z-index: 2;
+  }
+  /* In a grid: over its strips, separators and crosses, with the whole grid over the separators around it. */
+  .tsl-mosaic > .tsl-group[data-tsl-max] {
+    grid-area: auto;
+    z-index: 8;
+  }
+  .tsl-mosaic:has(> .tsl-group[data-tsl-max]) {
     z-index: 2;
   }
   .tsl-group[data-tsl-covered] {
@@ -1424,6 +1527,7 @@
     .tsl-float-corner,
     .tsl-guide,
     .tsl-widget-resize,
+    .tsl-mosaic-cross,
     .tsl-board-drop {
       display: none !important;
     }
@@ -1446,6 +1550,7 @@
     .tsl-edge-root,
     .tsl-root,
     .tsl-split,
+    .tsl-mosaic,
     .tsl-board,
     .tsl-group,
     .tsl-stack,

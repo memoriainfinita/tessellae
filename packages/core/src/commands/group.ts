@@ -5,6 +5,7 @@ import type { DockState, Id, Layout, PanelNode, TabGroup, TabsNode } from '../mo
 import { activeLayout, checkTarget } from '../queries/targets.ts';
 import { isKnown } from '../queries/view.ts';
 import { lastOfZone } from '../cleanup.ts';
+import { tileParams } from './mosaic.ts';
 import { attach, boardHintsOf, commit, unfold } from './ops.ts';
 import { reject, type Applied, type CommandOf, type Outcome } from './types.ts';
 
@@ -54,7 +55,7 @@ export function moveGroup(state: DockState, env: Env, c: CommandOf<'group.move'>
   const landed = attach(d, env, d.need(g.id) as TabsNode, c.to, undefined, boardHintsOf(state, env, layout, { group: g.id }));
   const s = unfold(commit(state, env, d), env, landed);
   const zone = c.to.kind === 'zone' ? c.to.zone : (s.doc.layouts[s.view.layout]?.nodes[landed] as TabsNode | undefined)?.zone;
-  return done({ ...s, view: { ...s.view, activeGroup: landed } }, 'group.move', { group: landed, target: c.to.kind, ...(zone !== undefined ? { zone } : {}) });
+  return done({ ...s, view: { ...s.view, activeGroup: landed } }, 'group.move', { group: landed, target: c.to.kind, ...(zone !== undefined ? { zone } : {}), ...(c.to.kind === 'tile' ? tileParams(s, env, landed) : {}) });
 }
 
 export function maximize(state: DockState, env: Env, c: CommandOf<'group.maximize'>): Outcome {

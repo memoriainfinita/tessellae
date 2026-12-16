@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { childrenOf } from './model/nodes.ts';
 import { hiddenWidgets, overlaps } from './model/board.ts';
+import { hiddenGroup, normalMosaic } from './model/mosaic.ts';
 import type { DockDocument, Id, Layout } from './model/types.ts';
 import { baseAdmits } from './presentation.ts';
 
@@ -50,6 +51,8 @@ export function checkLayout(layout: Layout): string[] {
         n.cells.slice(i + 1).forEach((b, k) => !hidden.has(i) && !hidden.has(i + k + 1) && overlaps(a, b) && problems.push(`grid ${id} cells ${i} and ${i + k + 1} overlap`));
       });
     }
+    // The cleanup corrects it: only a mosaic it has not been through fails (`diseno-presentaciones.md`, 9, hueco 44).
+    if (n.kind === 'mosaic' && normalMosaic(n, (g) => hiddenGroup(g, (k) => layout.nodes[k])) !== n) problems.push(`mosaic ${id} has invalid columns, weights or collapsed parts`);
     if (n.kind === 'stack' && n.expanded.length !== n.children.length) problems.push(`stack ${id} flags do not match children`);
     const next = new Set(path).add(id);
     for (const c of childrenOf(n)) {

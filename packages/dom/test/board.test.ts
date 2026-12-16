@@ -213,6 +213,27 @@ describe('board', () => {
     expect(q('[data-tsl="board-drop"]').hidden).toBe(true);
   });
 
+  it('near its bottom edge the board scrolls while dragging, and the widget lands where it is seen', async () => {
+    const { dock } = boardSetup({ ...BOARD, main: build.board({}, [{ col: 0, row: 0, cols: 4, rows: 1 }, 'explorer'], [{ col: 8, row: 0, cols: 4, rows: 6 }, 'terminal']) }, { width: 1000, height: 220 });
+    await frames(4);
+    const board = q('[data-tsl="board"]');
+    expect(board.scrollHeight).toBeGreaterThan(board.clientHeight + 40);
+    const r = board.getBoundingClientRect();
+    const from = center(handle('Explorer'));
+    const to = { x: from.x, y: Math.round(r.bottom - 5) };
+    await mouse([{ type: 'down', ...from }, { type: 'move', ...to, n: 8 }]);
+    await until(() => board.scrollTop > 40, 60);
+    await until(() => board.scrollTop >= board.scrollHeight - board.clientHeight - 1, 200);
+    await frames(2);
+    const drop = q('[data-tsl="board-drop"]').getBoundingClientRect();
+    expect(drop.top).toBeLessThan(to.y);
+    expect(drop.bottom).toBeGreaterThan(to.y - 60);
+    await mouse([{ type: 'up', ...to }]);
+    await frames(3);
+    // Only the rows 0 to 2 are in view without scrolling.
+    expect((cellOf(dock, 'explorer') as Cell).row).toBeGreaterThan(3);
+  });
+
   it('the corner changes the size, on release when the preference says so', async () => {
     const { dock } = boardSetup();
     dock.dispatch(cmd.prefs.set({ prefs: { resize: 'release' } }));

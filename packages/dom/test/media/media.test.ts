@@ -38,6 +38,31 @@ describe('forced colours', () => {
   });
 });
 
+/** The grid (`diseno-presentaciones.md`, 9). */
+describe('grid', () => {
+  const GRID: FactoryLayout = { id: 'grid', main: build.mosaic({ columns: 2 }, ...['explorer', 'outline', 'terminal'].map((t) => build.tabs([t]))) };
+
+  it.runIf(forced)('its separators and crosses are seen in forced colours', async () => {
+    const { container } = setup({ layouts: [GRID] });
+    await frames(3);
+    const page = getComputedStyle(container).backgroundColor;
+    for (const s of document.querySelectorAll('.tsl-mosaic > .tsl-separator')) expect([page, 'rgba(0, 0, 0, 0)']).not.toContain(getComputedStyle(s).backgroundColor);
+    const mark = getComputedStyle(q('.tsl-mosaic-cross-mark'));
+    expect([mark.borderTopStyle, parseFloat(mark.borderTopWidth) > 0, mark.borderTopColor === page]).toEqual(['solid', true, false]);
+    const r = await axe.run(container, { rules: { region: { enabled: false } } });
+    expect(r.violations.map((v) => v.id)).toEqual([]);
+  });
+
+  it.runIf(reduced)('nothing in it moves by itself', async () => {
+    setup({ layouts: [GRID] });
+    await frames(3);
+    for (const e of [q('.tsl-mosaic'), ...q('.tsl-mosaic').children]) {
+      const s = getComputedStyle(e);
+      expect(Math.max(...[...s.transitionDuration.split(','), ...s.animationDuration.split(',')].map((d) => parseFloat(d) || 0))).toBeLessThanOrEqual(0.01);
+    }
+  });
+});
+
 describe('reduced motion', () => {
   it.runIf(reduced)('menus and the move preview have no transition or animation', async () => {
     setup();

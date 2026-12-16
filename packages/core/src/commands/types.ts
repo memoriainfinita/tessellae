@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import type { Announcement } from '../messages.ts';
-import type { DockState, EdgeSide, HeaderPosition, Id, Prefs, Rect, SheetHeight } from '../model/types.ts';
+import type { Axis, DockState, EdgeSide, HeaderPosition, Id, Prefs, Rect, SheetHeight, Side } from '../model/types.ts';
 import type { Movable, Target } from '../queries/targets.ts';
 
 /** Every command: serializable data with a namespaced type. */
@@ -30,13 +30,16 @@ export type Command =
   | { readonly type: 'tabGroup.collapse'; readonly group: Id; readonly tabGroup: Id; readonly collapsed: boolean }
   | { readonly type: 'tabGroup.ungroup'; readonly group: Id; readonly tabGroup: Id }
   // Size
-  | { readonly type: 'size.grow'; readonly node: Id; readonly by: number }
-  | { readonly type: 'size.shrink'; readonly node: Id; readonly by: number }
-  | { readonly type: 'size.set'; readonly split: Id; readonly sizes: readonly number[] }
-  | { readonly type: 'size.reset'; readonly node: Id }
-  | { readonly type: 'size.equalize'; readonly split: Id }
-  | { readonly type: 'size.collapse'; readonly node: Id }
-  | { readonly type: 'size.expand'; readonly node: Id }
+  // `axis` only counts in a mosaic, where a group stands for its column (`inline`, the default) or its row (`block`).
+  | { readonly type: 'size.grow'; readonly node: Id; readonly by: number; readonly axis?: Axis }
+  | { readonly type: 'size.shrink'; readonly node: Id; readonly by: number; readonly axis?: Axis }
+  /** `split`: a split, or a mosaic with the `axis` the sizes are for. */
+  | { readonly type: 'size.set'; readonly split: Id; readonly sizes: readonly number[]; readonly axis?: Axis }
+  | { readonly type: 'size.reset'; readonly node: Id; readonly axis?: Axis }
+  /** `split`: a split, or a mosaic: both axes when it gives none. */
+  | { readonly type: 'size.equalize'; readonly split: Id; readonly axis?: Axis }
+  | { readonly type: 'size.collapse'; readonly node: Id; readonly axis?: Axis }
+  | { readonly type: 'size.expand'; readonly node: Id; readonly axis?: Axis }
   // Windows
   | { readonly type: 'window.float'; readonly what: Movable; readonly rect?: Rect }
   | { readonly type: 'window.setRect'; readonly root: Id; readonly rect: Rect }
@@ -55,9 +58,17 @@ export type Command =
   | { readonly type: 'edge.autoHide'; readonly group: Id; readonly autoHide: boolean }
   | { readonly type: 'edge.peek'; readonly group: Id | null }
   | { readonly type: 'sheet.height'; readonly sheet: Id; readonly height: SheetHeight }
-  // Board and grid
+  // Board
   | { readonly type: 'grid.move'; readonly node: Id; readonly col: number; readonly row: number }
   | { readonly type: 'grid.resize'; readonly node: Id; readonly cols: number; readonly rows: number }
+  // Mosaic, «grid» in the interface (`diseno-presentaciones.md`, 9)
+  | { readonly type: 'mosaic.columns'; readonly mosaic: Id; readonly columns: number | 'auto' }
+  /** Swap a group with its neighbour on a side. */
+  | { readonly type: 'mosaic.swap'; readonly group: Id; readonly axis: Axis; readonly side: Side }
+  /** Every group under a node into a mosaic in its place. */
+  | { readonly type: 'mosaic.arrange'; readonly node: Id }
+  /** A mosaic into splits by rows. */
+  | { readonly type: 'mosaic.split'; readonly mosaic: Id }
   // Navigation
   | { readonly type: 'focus.group'; readonly group: Id }
   | { readonly type: 'focus.nextGroup' }
@@ -145,6 +156,10 @@ export const COMMANDS: Readonly<Record<CommandType, CommandMeta>> = {
   // Locked, a board keeps its widgets as they are, like the separators (`diseno-presentaciones.md`, 8, decisiones al construir).
   'grid.move': m(true, true, false),
   'grid.resize': m(true, true, false),
+  'mosaic.columns': m(true, true, false),
+  'mosaic.swap': m(true, true, false),
+  'mosaic.arrange': m(true, true, false),
+  'mosaic.split': m(true, true, false),
   'focus.group': m(false, false, true),
   'focus.nextGroup': m(false, false, true, false, true),
   'focus.prevGroup': m(false, false, true, false, true),

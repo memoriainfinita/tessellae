@@ -36,7 +36,11 @@ export const DEFAULT_SHORTCUTS: Readonly<Record<string, ShortcutDefault>> = {
   // Edges and sheets: no chord of their own (`diseno-presentaciones.md`, 7, 8 and hueco 43).
   'edge.autoHide': { keys: [], scope: 'controls' },
   'sheet.height': { keys: [], scope: 'controls' },
-  'panels.all': { keys: [], scope: 'dock' },
+  // Mosaic, likewise; the first two open their submenu (`diseno-presentaciones.md`, 9, hueco 17).
+  'mosaic.columns': { keys: [], scope: 'controls' },
+  'mosaic.swap': { keys: [], scope: 'controls' },
+  'mosaic.arrange': { keys: [], scope: 'controls' },
+  'panels.all':{ keys: [], scope: 'dock' },
   'group.maximize': { keys: ['Dock+Enter'], scope: 'controls' },
   'history.undo': { keys: ['Dock+KeyZ'], scope: 'controls' },
   'history.redo': { keys: ['Dock+KeyY'], scope: 'controls' },

@@ -21,7 +21,7 @@ export type {
 
 export type * from './model/types.ts';
 export { build, buildLayout } from './model/build.ts';
-export type { BuildNode, Built, FactoryLayout, PanelRef, TabsOptions } from './model/build.ts';
+export type { BuildNode, Built, FactoryLayout, MosaicOptions, PanelRef, TabsOptions } from './model/build.ts';
 export type { ZoneSide, ZoneSpec, ZonesOptions } from './model/zones.ts';
 export { ancestors, groupOf, levelOf, mainRoot, panelIndex, panelNode, rootOf, rootsOf, tabGroups } from './model/nodes.ts';
 
@@ -35,11 +35,15 @@ export { cleanup } from './cleanup.ts';
 export { constraintOf, distribute, materializeSizes, resizeChild, resolveSizes } from './sizing.ts';
 export type { Constraint, Space } from './sizing.ts';
 
-export { activeLayout, checkTarget, EDGE_SIDES, targets } from './queries/targets.ts';
+export { activeLayout, checkTarget, EDGE_SIDES, ownTile, targets } from './queries/targets.ts';
 export type { MoveContext, Movable, Placeable, Target } from './queries/targets.ts';
 export { coveredBy, coveringGroup, isKnown, neighbor, readingOrder, visiblePanels } from './queries/view.ts';
 export type { OrderedGroup } from './queries/view.ts';
-export { foldedAt, foldedChild, foldedIn } from './queries/fold.ts';
+export { foldedChild, foldedIn } from './queries/fold.ts';
+export { foldedAt, foldedTile, isFolded, mosaicNow, shownGroups, viewMosaic } from './queries/mosaic.ts';
+export type { MosaicView, Tracks } from './queries/mosaic.ts';
+export { DEFAULT_MIN_COLUMN, columnCount, nextTile, tilesOf } from './model/mosaic.ts';
+export type { Tile } from './model/mosaic.ts';
 
 export { allows, migrateState, tagsShare, textOf, typeVersion } from './registry.ts';
 export type { BoardHints, InsertSizing, PanelType, SizeHints, Text, Where } from './registry.ts';

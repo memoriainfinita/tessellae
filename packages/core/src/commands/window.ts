@@ -3,11 +3,10 @@ import type { Env } from '../env.ts';
 import { Draft, mainRoot, panelNode, rootOf, tabGroups } from '../model/nodes.ts';
 import type { Cell, DockState, FloatOrigin, GridNode, Id, Layout, LayoutNode, PanelNode, RootNode, TabsNode } from '../model/types.ts';
 import { activeLayout, checkTarget, type Movable, type Target } from '../queries/targets.ts';
-import { readingOrder } from '../queries/view.ts';
 import { detachGroup } from './group.ts';
 import { floatingFromWindow, newWindowPlace, windowFromFloating } from '../model/windows.ts';
 import { allows } from '../registry.ts';
-import { attach, boardHintsOf, commit, edgeAxis, edgeRootOf, floatRect, openSheet, typeOfInstance } from './ops.ts';
+import { attach, boardHintsOf, commit, edgeAxis, edgeRootOf, floatRect, groupTargets, openSheet, typeOfInstance } from './ops.ts';
 import { constraintOf } from '../sizing.ts';
 import { boardSize, hiddenWidgets, settle, type BoardSize } from '../model/board.ts';
 import { reject, type Applied, type CommandOf, type Outcome } from './types.ts';
@@ -81,8 +80,33 @@ function originOf(layout: Layout, what: Movable): FloatOrigin | undefined {
     if (prev !== undefined) return { kind: 'beside', node: prev, axis: parent.axis, side: 'end' };
   }
   if (parent?.kind === 'grid') return { kind: 'cell', grid: parent.id, cell: parent.cells[parent.children.indexOf(g.id)] as Cell };
+  if (parent?.kind === 'mosaic') {
+    const i = parent.children.indexOf(g.id);
+    const next = parent.children[i + 1];
+    const prev = parent.children[i - 1];
+    const near = next !== undefined ? { group: next, side: 'start' as const } : prev !== undefined ? { group: prev, side: 'end' as const } : undefined;
+    return { kind: 'tile', mosaic: parent.id, index: i, ...(near ? { near } : {}) };
+  }
   if (parent?.kind === 'root') return { kind: 'root', root: parent.id };
   return undefined;
+}
+
+/**
+ * The target an origin stands for now. «Beside» a group that is in a mosaic
+ * since is a place before or after it; a place in a mosaic that is gone, beside
+ * the group that was next to it (`diseno-presentaciones.md`, 9, hueco 46).
+ */
+function originTarget(layout: Layout, o: Exclude<FloatOrigin, { kind: 'stack' }>): Target | undefined {
+  if (o.kind === 'tile') {
+    const m = layout.nodes[o.mosaic];
+    if (m?.kind === 'mosaic') return { kind: 'tile', mosaic: m.id, index: Math.min(o.index, m.children.length) };
+    return o.near ? originTarget(layout, { kind: 'beside', node: o.near.group, axis: 'inline', side: o.near.side }) : undefined;
+  }
+  if (o.kind === 'beside') {
+    const m = layout.nodes[layout.nodes[o.node]?.parent ?? ''];
+    if (m?.kind === 'mosaic') return { kind: 'tile', mosaic: m.id, index: m.children.indexOf(o.node) + (o.side === 'end' ? 1 : 0) };
+  }
+  return o;
 }
 
 export function float(state: DockState, env: Env, c: CommandOf<'window.float'>): Outcome {
@@ -121,13 +145,10 @@ function fallbackTarget(state: DockState, env: Env, group: Id, root: Id): Target
   const groups = tabGroups(layout);
   const docs = groups.find((x) => x.role === 'documents');
   if (docsOnly && docs && usable(docs)) cands.push({ kind: 'group', group: docs.id });
-  const active = state.view.activeGroup ? layout.nodes[state.view.activeGroup] : undefined;
-  if (active?.kind === 'tabs' && usable(active)) cands.push({ kind: 'group', group: active.id });
-  for (const o of readingOrder(state, env)) {
-    const x = layout.nodes[o.group];
-    if (x?.kind === 'tabs' && usable(x)) cands.push({ kind: 'group', group: x.id });
-  }
+  cands.push(...groupTargets(state, env, (x) => elsewhere(x.id)));
   const main = mainRoot(layout);
+  const empty = layout.nodes[main?.children[0] ?? ''];
+  if (empty?.kind === 'mosaic' && empty.children.length === 0) cands.unshift({ kind: 'tile', mosaic: empty.id });
   if (main && main.children.length === 0) cands.push({ kind: 'root', root: main.id });
   const top = main?.children[0];
   if (top !== undefined) cands.push({ kind: 'beside', node: top, axis: 'inline', side: 'end' });
@@ -160,8 +181,7 @@ export function dockBack(state: DockState, env: Env, c: CommandOf<'window.dock'>
     return done(commit(state, env, d), 'window.dock', { root: r.id, ...(first !== undefined ? { instance: first } : {}), target: 'group' });
   }
 
-  const fromOrigin: Target | undefined =
-    origin === undefined || origin.kind === 'stack' ? undefined : origin.kind === 'group' ? { kind: 'group', group: origin.group, index: origin.index } : origin;
+  const fromOrigin = origin === undefined || origin.kind === 'stack' ? undefined : originTarget(layout, origin);
   let s = state;
   let landed: Id | undefined;
   let kind: Target['kind'] | undefined;

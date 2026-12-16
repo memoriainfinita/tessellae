@@ -11,6 +11,7 @@ import { panelNode, rootOf, type Id, type Movable, type Placeable, type Target }
 import { afterPaint } from '../focus.ts';
 import { edgeDirection } from '../messages.ts';
 import type { DockView, Surface } from '../view.ts';
+import { AutoScroll } from './autoscroll.ts';
 
 export interface Point {
   readonly clientX: number;
@@ -51,10 +52,35 @@ export class MoveDrag {
   private chosen: Spot | null = null;
   /** The window the drag happens in: pointer events do not cross windows (`diseno-presentaciones.md`, 6, 6). */
   private surf: Surface;
+  private readonly scroll: AutoScroll;
 
   constructor(v: DockView) {
     this.v = v;
     this.surf = v.main;
+    this.scroll = new AutoScroll((at) => {
+      if (!this.what) return;
+      // The cells moved under the pointer: the compass is drawn again where they are now.
+      this.over = null;
+      this.drawCompass(null);
+      this.edgeRoot = null;
+      this.edges?.remove();
+      this.edges = null;
+      this.move(at);
+    });
+  }
+
+  /** The board or grid under a point, in the root under it. */
+  private boxAt(x: number, y: number): HTMLElement | null {
+    const v = this.v;
+    const l = v.layout();
+    const root = this.rootAt(x, y);
+    for (const n of Object.values(l.nodes)) {
+      const el = n.kind === 'mosaic' ? v.mosaics.el(n.id) : n.kind === 'grid' ? v.board.el(n.id) : undefined;
+      if (!el || el.ownerDocument !== this.surf.doc || (root !== null && rootOf(l, n.id) !== root)) continue;
+      const r = el.getBoundingClientRect();
+      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return el;
+    }
+    return null;
   }
 
   /** The root under a point in the drag's window: the separate window's, or the front floating one or the main. */
@@ -115,6 +141,7 @@ export class MoveDrag {
       this.drawCompass(g);
     }
     this.choose(at.clientX, at.clientY);
+    this.scroll.over(this.boxAt(at.clientX, at.clientY), at);
   }
 
   /** The target under the pointer now, if any. */
@@ -156,6 +183,7 @@ export class MoveDrag {
     const v = this.v;
     for (const el of [this.ghost, this.compass, this.edges, this.line]) el?.remove();
     this.ghost = this.compass = this.edges = this.line = null;
+    this.scroll.stop();
     this.what = null;
     this.targets = [];
     this.edgeSpots = [];
@@ -229,9 +257,12 @@ export class MoveDrag {
     const inside = this.has({ kind: 'group', group });
     if (inside) add(inside, 0, 0);
     const rtl = v.rtl();
+    // In a grid, the two sides put it before or after the cell (`diseno-presentaciones.md`, 9, 12).
+    const tiles = this.what ? v.mosaics.sides(group, this.what) : [];
     for (const side of SIDES) {
       const [axis, s] = side.split('-') as ['inline' | 'block', 'start' | 'end'];
-      const t = this.has({ kind: 'beside', node: group, axis, side: s });
+      const tile = tiles.find((x) => x.axis === axis && x.side === s)?.target;
+      const t = this.has({ kind: 'beside', node: group, axis, side: s }) ?? (tile && this.has(tile));
       if (!t) continue;
       const physicalRight = (s === 'end') !== rtl;
       const dx = axis === 'inline' ? (physicalRight ? CELL + 4 : -CELL - 4) : 0;
@@ -265,6 +296,8 @@ export class MoveDrag {
     for (const t of this.targets) {
       if (t.kind !== 'beside' || v.groups.has(t.node)) continue;
       if (root !== null && rootOf(l, t.node) !== root) continue;
+      // Beside a whole grid that is only a part of the layout: from «Move…».
+      if (l.nodes[t.node]?.kind === 'mosaic' && l.nodes[l.nodes[t.node]?.parent ?? '']?.kind !== 'root') continue;
       const el = v.nodeEl(t.node);
       if (!el) continue;
       const r = el.getBoundingClientRect();

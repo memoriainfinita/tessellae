@@ -162,6 +162,8 @@ export class FloatView {
       const s = { inline: Math.round(r.width), block: Math.round(r.height) };
       if (!this.bodySpace || s.inline !== this.bodySpace.inline || s.block !== this.bodySpace.block) {
         this.bodySpace = s;
+        // A grid inside works out its columns from what is seen, not from the stored rect (`diseno-presentaciones.md`, 9, hueco 36).
+        if (s.inline > 0 && s.block > 0) v.dock.measure(id, s);
         v.invalidate();
       }
     });
@@ -695,7 +697,7 @@ export class Floats {
           label: m.dockTo(),
           disabled: v.lockedOut('group.move'),
           whyDisabled: () => v.announcer.say(v.messages.rejected('locked')),
-          submenu: () => v.menuBuilders.targetItems(all, (t) => () => this.dockTo(fv.id, t)),
+          submenu: () => v.menuBuilders.targetItems({ group: first }, all, (t) => () => this.dockTo(fv.id, t)),
         });
     }
     // The whole window to a window of the system (`diseno-presentaciones.md`, 6, 7).
@@ -730,7 +732,7 @@ export class Floats {
   }
 
   private inRoot(l: Layout, t: Target, root: Id): boolean {
-    const id = t.kind === 'group' ? t.group : t.kind === 'beside' ? t.node : t.kind === 'root' ? t.root : null;
+    const id = t.kind === 'group' ? t.group : t.kind === 'beside' ? t.node : t.kind === 'root' ? t.root : t.kind === 'tile' ? t.mosaic : null;
     return id !== null && rootOf(l, id) === root;
   }
 
