@@ -2,8 +2,10 @@
 import type { Env } from '../env.ts';
 import { Draft, mainRoot, panelNode, rootOf, tabGroups } from '../model/nodes.ts';
 import type { Cell, DockState, FloatOrigin, GridNode, Id, Layout, LayoutNode, PanelNode, RootNode, TabsNode } from '../model/types.ts';
+import { dockRoot, hostAbove, outerRoot } from '../queries/levels.ts';
 import { activeLayout, checkTarget, type Movable, type Target } from '../queries/targets.ts';
 import { detachGroup } from './group.ts';
+import { revealHosts } from './nested.ts';
 import { floatingFromWindow, newWindowPlace, windowFromFloating } from '../model/windows.ts';
 import { allows } from '../registry.ts';
 import { attach, boardHintsOf, commit, edgeAxis, edgeRootOf, floatRect, groupTargets, openSheet, typeOfInstance } from './ops.ts';
@@ -70,7 +72,10 @@ function originOf(layout: Layout, what: Movable): FloatOrigin | undefined {
   } else g = layout.nodes[what.group];
   if (g?.kind !== 'tabs') return undefined;
   // A zone stays when its last stack leaves.
-  if (g.zone !== undefined) return { kind: 'zone', zone: g.zone };
+  if (g.zone !== undefined) {
+    const dock = dockRoot(layout, g.id);
+    return { kind: 'zone', zone: g.zone, ...(dock?.place.type === 'nested' ? { root: dock.id } : {}) };
+  }
   const parent = g.parent !== null ? layout.nodes[g.parent] : undefined;
   if (parent?.kind === 'split') {
     const i = parent.children.indexOf(g.id);
@@ -135,15 +140,14 @@ function fallbackTarget(state: DockState, env: Env, group: Id, root: Id): Target
   const g = layout.nodes[group];
   if (g?.kind !== 'tabs') return undefined;
   const what: Movable = { group };
-  const elsewhere = (id: Id): boolean => rootOf(layout, id) !== root;
+  const elsewhere = (id: Id): boolean => outerRoot(layout, id)?.id !== root;
   const usable = (x: TabsNode): boolean => !x.locked && elsewhere(x.id);
   const cands: Target[] = [];
   const docsOnly = g.children.every((c) => {
     const p = layout.nodes[c];
     return p?.kind === 'panel' && !!typeOfInstance(state, env, p.instance)?.document;
   });
-  const groups = tabGroups(layout);
-  const docs = groups.find((x) => x.role === 'documents');
+  const docs = tabGroups(layout).find((x) => x.role === 'documents' && hostAbove(layout, x.id) === undefined);
   if (docsOnly && docs && usable(docs)) cands.push({ kind: 'group', group: docs.id });
   cands.push(...groupTargets(state, env, (x) => elsewhere(x.id)));
   const main = mainRoot(layout);
@@ -178,7 +182,7 @@ export function dockBack(state: DockState, env: Env, c: CommandOf<'window.dock'>
         d.detach(p.id);
         d.insert(stack.id, p, at++);
       }
-    return done(commit(state, env, d), 'window.dock', { root: r.id, ...(first !== undefined ? { instance: first } : {}), target: 'group' });
+    return done(revealHosts(commit(state, env, d), env, stack.id), 'window.dock', { root: r.id, ...(first !== undefined ? { instance: first } : {}), target: 'group' });
   }
 
   const fromOrigin = origin === undefined || origin.kind === 'stack' ? undefined : originTarget(layout, origin);
@@ -199,6 +203,7 @@ export function dockBack(state: DockState, env: Env, c: CommandOf<'window.dock'>
     landed ??= at;
     kind ??= t.kind;
   }
+  if (landed !== undefined && hostAbove(activeLayout(s), landed) !== undefined) s = revealHosts(s, env, landed);
   return done({ ...s, view: { ...s.view, activeGroup: landed ?? null } }, 'window.dock', { root: r.id, ...(landed ? { group: landed } : {}), ...(kind ? { target: kind } : {}) });
 }
 

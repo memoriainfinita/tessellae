@@ -1,6 +1,6 @@
 ---
 created: 2026-11-26
-last_updated: 2026-12-16
+last_updated: 2026-12-17
 ---
 
 # tessellae — state
@@ -87,7 +87,10 @@ Aparte:
 - [x] Ronda 6, rejilla en mosaico: diseño aprobado entero por mykl el 2026-12-16 (`docs/diseno-presentaciones.md`, 9) y construido ese día, con los fallos anteriores del plegado (commit aparte, `8b4e948`). Commiteado ese día, sin push. Núcleo con 198 pruebas; capa DOM con 732 en verde y 9 saltadas. Ensayo con la disposición «Grid», comprobada en el navegador integrado (Chromium) y en el Firefox de Playwright. Lienzo actualizado, sin ver pintado
   - [x] 17 decisiones al construir, aceptadas todas por mykl el 2026-12-16 (`docs/diseno-presentaciones.md`, 9, «Decisiones al construir»)
   - [ ] `[PENDIENTE: dedo real en el cruce y los separadores, y lectores de pantalla sobre la rejilla construida]`
-- [ ] Ronda 7, docks anidados: sin diseño
+- [ ] Ronda 7, docks anidados: diseño aprobado entero por mykl el 2026-12-17 (`docs/diseno-presentaciones.md`, 10) y construido ese día. Commiteado ese día, sin push. Núcleo con 236 pruebas; capa DOM con 855 en verde y 9 saltadas. Ensayo con la disposición «Nested», comprobada en el navegador integrado y en Chromium y Firefox de Playwright. Lienzo actualizado, sin ver pintado
+  - [x] 12 decisiones al construir, aceptadas todas por mykl el 2026-12-17 (`docs/diseno-presentaciones.md`, 10, «Decisiones al construir»)
+  - [ ] Tres fallos anteriores vistos y sin tocar (`docs/diseno-presentaciones.md`, 10, «Construido»)
+  - [ ] `[PENDIENTE: lectores de pantalla y dedo real sobre los docks anidados]`
 - [x] Separadores con NVDA: con `separator` las flechas no llegaban (`docs/pruebas.md`, 20). Pasados a `slider` el 2026-12-16, decidido por mykl (`docs/spec-dom.md`, 3); núcleo con 145 pruebas y capa DOM con 606 en verde y 9 saltadas. `[PENDIENTE: oírlo en el dock]`. Pruebas con NVDA cerradas por mykl ese día: no proponer más para esto
 - [ ] Árabe o hebreo: leer antes las notas del W3C sobre requisitos de composición en árabe y en hebreo, en lo que toque a interfaz; después, consultar con alguien que lea árabe o hebreo con las variantes de derecha a izquierda del lienzo delante (mykl, 2026-12-11; `docs/investigacion.md`, Derecha a izquierda)
 

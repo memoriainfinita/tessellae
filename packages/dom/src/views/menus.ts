@@ -4,7 +4,7 @@
  * `aria-disabled`. «Move…» offers only the targets `targets()` returns and this
  * renderer can paint; going over one paints its drop preview.
  */
-import { allows, panelNode, rootOf, rootsOf, type Command, type EdgeSide, type Id, type Movable, type Placeable, type Target } from '@tessellae/core';
+import { allows, holderOf, hostAbove, hostChain, maximizedIn, nestedRoot, outerRoot, panelNode, rootOf, rootsOf, type Command, type EdgeSide, type Id, type Movable, type PanelType, type Placeable, type Target } from '@tessellae/core';
 import { afterPaint, focusEl } from '../focus.ts';
 import { Matcher } from '../keys.ts';
 import type { MenuItem } from '../menu/menu.ts';
@@ -37,6 +37,37 @@ export class Menus {
       keys: Matcher.ariaKeys(map, id, this.v.platform),
       keysText: Matcher.displayKeys(map, id, this.v.platform, this.v.keyLayout, this.v.messages.keyNames),
     };
+  }
+
+  /** «Close», «Hide» or the board's «Remove»; off with the reason when a document inside its dock cannot close (`diseno-presentaciones.md`, 10, hueco 53). */
+  private closeItem(instance: Id, type: PanelType | undefined, hide: string, separatorBefore = true): MenuItem[] {
+    const v = this.v;
+    if (!allows(type, 'close')) return [];
+    const why = v.cannotClose(instance);
+    return [
+      {
+        label: type?.document ? v.messages.menu.close() : hide,
+        ...this.keysOf('panel.close'),
+        separatorBefore,
+        ...(why === null ? {} : { disabled: true, whyDisabled: () => v.announcer.say(why) }),
+        run: () => v.closePanel(instance, true),
+      },
+    ];
+  }
+
+  /** The menu of a panel that holds a dock, from the dock's label: the one its tab, its accordion header or its widget has (`diseno-presentaciones.md`, 10, hueco 26). */
+  openHost(host: Id, at?: { x: number; y: number }): void {
+    const v = this.v;
+    const h = holderOf(v.layout(), host);
+    if (h?.kind === 'stack') {
+      const st = v.stacks.get(h.id);
+      if (st) this.openEntry(st.header(host), host, at);
+      return;
+    }
+    const g = h ? v.groups.get(h.id) : undefined;
+    if (!g) return;
+    if (g.widgetHandle) this.openWidget(g.widgetHandle, g.id, at);
+    else this.openTab(g.anchorOf(host), host, at);
   }
 
   openTab(anchor: HTMLElement, instance: Id, at?: { x: number; y: number }): void {
@@ -77,8 +108,7 @@ export class Menus {
           v.focusTab(instance);
         },
       });
-    if (allows(type, 'close'))
-      items.push({ label: type?.document ? m.close() : m.hide(), ...this.keysOf('panel.close'), separatorBefore: true, run: () => v.closePanel(instance, true) });
+    items.push(...this.closeItem(instance, type, m.hide()));
     v.menus.open(anchor, items, at ? { label: v.messages.tabMenu(v.panelName(instance).text), at } : { label: v.messages.tabMenu(v.panelName(instance).text) });
   }
 
@@ -89,17 +119,19 @@ export class Menus {
     const node = l.nodes[group];
     if (node?.kind !== 'tabs') return;
     const items: MenuItem[] = [];
-    const isMax = l.maximized === group;
-    // What the presentation refuses stays in the menu, off, saying why (`diseno-presentaciones.md`, 7, hueco 38).
+    const isMax = maximizedIn(l, group) === group;
+    // What the presentation refuses stays in the menu, off, saying why (`diseno-presentaciones.md`, 7, hueco 38): that of its own dock, or the main one for focus mode.
     const refused = (type: Command['type']): Pick<MenuItem, 'disabled' | 'whyDisabled'> =>
-      !v.dock.permits(type) ? { disabled: true, whyDisabled: this.refused } : v.lockedOut(type) ? { disabled: true, whyDisabled: this.locked } : {};
+      !v.dock.permits(type, type === 'group.focusMode' ? undefined : group) ?{ disabled: true, whyDisabled: this.refused } : v.lockedOut(type) ? { disabled: true, whyDisabled: this.locked } : {};
     items.push({
       label: isMax ? m.restore() : m.maximize(),
       ...this.keysOf('group.maximize'),
       ...refused('group.maximize'),
-      run: () => (v.act({ type: 'group.maximize', group: isMax ? null : group }), afterPaint(v.activeWin(), () => v.focusGroup(group))),
+      run: () => v.toggleMaximize(group),
     });
     items.push({ label: m.focusMode(), checked: !!l.focusMode, toggle: true, ...refused('group.focusMode'), run: () => v.act({ type: 'group.focusMode', on: !l.focusMode }) });
+    // Out of a dock inside a panel (`diseno-presentaciones.md`, 10, 7).
+    if (hostAbove(l, group) !== undefined) items.push({ label: v.messages.nested.outer(), ...this.keysOf('focus.parentDock'), run: () => v.outerOf(group) });
     // A group in an edge: hide it there, and the edge's size without dragging (decisions 8 and B; WCAG 2.5.7).
     const edge = rootsOf(l).find((r) => r.place.type === 'edge' && rootOf(l, group) === r.id);
     if (edge) {
@@ -186,31 +218,32 @@ export class Menus {
       step('shorter', b.shorter()),
     ];
     const refused = (t: Command['type']): Pick<MenuItem, 'disabled' | 'whyDisabled'> =>
-      !v.dock.permits(t) ? { disabled: true, whyDisabled: this.refused } : v.lockedOut(t) ? { disabled: true, whyDisabled: this.locked } : {};
+      !v.dock.permits(t, t === 'group.focusMode' ? undefined : group) ?{ disabled: true, whyDisabled: this.refused } : v.lockedOut(t) ? { disabled: true, whyDisabled: this.locked } : {};
     if (type?.rename && instance)
       items.push({ label: m.rename(), separatorBefore: true, ...refused('panel.rename'), ...this.keysOf('panel.rename'), run: () => v.groups.get(group)?.startRename(instance) });
     const moves = this.moveItem({ group });
     if (moves[0]) moves[0] = { ...moves[0], separatorBefore: !type?.rename };
     items.push(...moves);
-    const isMax = l.maximized === group;
+    const isMax = maximizedIn(l, group) === group;
     items.push({
       label: isMax ? m.restore() : m.maximize(),
       ...this.keysOf('group.maximize'),
       ...refused('group.maximize'),
-      run: () => (v.act({ type: 'group.maximize', group: isMax ? null : group }), afterPaint(v.activeWin(), () => v.focusGroup(group))),
+      run: () => v.toggleMaximize(group),
     });
     items.push({ label: m.focusMode(), checked: !!l.focusMode, toggle: true, ...refused('group.focusMode'), run: () => v.act({ type: 'group.focusMode', on: !l.focusMode }) });
-    items.push({ label: b.openPanel(), separatorBefore: true, submenu: () => this.boardPanelItems() });
-    if (instance && allows(type, 'close'))
-      items.push({ label: type?.document ? m.close() : b.remove(), ...this.keysOf('panel.close'), separatorBefore: true, run: () => v.closePanel(instance, true) });
+    if (hostAbove(l, group) !== undefined) items.push({ label: v.messages.nested.outer(), ...this.keysOf('focus.parentDock'), run: () => v.outerOf(group) });
+    items.push({ label: b.openPanel(), separatorBefore: true, submenu: () => this.boardPanelItems(group) });
+    if (instance) items.push(...this.closeItem(instance, type, b.remove()));
     v.menus.open(anchor, items, at ? { label: v.messages.tabMenu(name), at, last } : { label: v.messages.tabMenu(name), last });
   }
 
   /** «Open panel on the board…»: hidden ones come back in their cell, the rest in the first free spot (`diseno-presentaciones.md`, 8, hueco 13). */
-  private boardPanelItems(): MenuItem[] {
+  private boardPanelItems(widget: Id): MenuItem[] {
     const v = this.v;
     const m = v.messages.menu;
     const l = v.layout();
+    const within = hostAbove(l, widget);
     const items: MenuItem[] = [];
     for (const [id, inst] of Object.entries(v.dock.state.doc.instances)) {
       const p = panelNode(l, id);
@@ -221,9 +254,9 @@ export class Menus {
       }
       if (p && !p.hidden) continue;
       items.push({
-        label: name,
+        label: this.placedName(id),
         run: () => {
-          const r = p ? v.act({ type: 'panel.show', instance: id }) : v.act({ type: 'panel.open', panelType: inst.type, instance: id });
+          const r = p ? v.act({ type: 'panel.show', instance: id }) : v.act({ type: 'panel.open', panelType: inst.type, instance: id, ...(within === undefined ? {} : { within }) });
           if (r.status === 'applied') afterPaint(v.activeWin(), () => v.focusTab(id));
         },
       });
@@ -291,7 +324,7 @@ export class Menus {
       const top = this.arrangeFrom(group);
       return top === null ? [] : [this.arrangeItem(top, group)];
     }
-    if (!v.dock.permits('mosaic.columns')) return [];
+    if (!v.dock.permits('mosaic.columns', group)) return [];
     const m = v.messages.mosaic;
     const { mosaic } = slot.view;
     const off = (type: Command['type']): Pick<MenuItem, 'disabled' | 'whyDisabled'> => (v.lockedOut(type) ? { disabled: true, whyDisabled: this.locked } : {});
@@ -366,7 +399,7 @@ export class Menus {
     const slot = v.mosaics.slot(group);
     if (!slot) return false;
     const type = which === 'columns' ? 'mosaic.columns' : 'mosaic.swap';
-    if (!v.dock.permits(type)) this.refused();
+    if (!v.dock.permits(type, group)) this.refused();
     else if (v.lockedOut(type)) this.locked();
     else if (which === 'columns') v.menus.open(anchor, this.columnItems(slot.view.mosaic, group), { label: v.messages.mosaic.columns() });
     else v.menus.open(anchor, this.swapItems(group), { label: v.messages.mosaic.section() });
@@ -422,17 +455,36 @@ export class Menus {
     this.v.menus.open(anchor, (item.submenu?.() ?? []) as readonly MenuItem[], { label: item.label });
   }
 
-  /** Hidden, unplaced and unknown panels; unknown ones only offer removal (`spec.md`, 2). */
+  /** A hidden panel with its place, when it is in a dock inside another: «Track 1, inside Editor» (`diseno-presentaciones.md`, 10, hueco 19). */
+  private placedName(instance: Id): string {
+    const v = this.v;
+    const l = v.layout();
+    const name = v.panelName(instance).text;
+    const p = panelNode(l, instance);
+    const host = p ? hostAbove(l, p.id) : undefined;
+    return host === undefined ? name : v.messages.nested.target(name, [v.panelName(host).text]);
+  }
+
+  /**
+   * Hidden, unplaced and unknown panels; unknown ones only offer removal
+   * (`spec.md`, 2). `group`: what asks for it, a group, an accordion or an
+   * empty root; from a nested dock, they open inside it.
+   */
   private panelItems(group: Id): MenuItem[] {
     const v = this.v;
     const m = v.messages.menu;
     const l = v.layout();
     const items: MenuItem[] = [];
-    const inWindow = (instance: Id): boolean => {
+    const within = hostAbove(l, group);
+    const own = within === undefined ? undefined : nestedRoot(l, within)?.id;
+    // Hidden in a window, or in a dock inside another: it comes back there.
+    const inPlace = (instance: Id): boolean => {
       const node = panelNode(l, instance);
       const r = node ? l.nodes[rootOf(l, node.id) ?? ''] : undefined;
-      return r?.kind === 'root' && (r.place.type === 'floating' || r.place.type === 'window');
+      return r?.kind === 'root' && (r.place.type === 'floating' || r.place.type === 'window' || (r.place.type === 'nested' && r.id !== own));
     };
+    const intoTabs = l.nodes[group]?.kind === 'tabs';
+    const to: Target | null = intoTabs ? { kind: 'group', group } : group === own ? { kind: 'root', root: group } : null;
     for (const [id, inst] of Object.entries(v.dock.state.doc.instances)) {
       const p = panelNode(l, id);
       const name = v.panelName(id).text;
@@ -442,17 +494,18 @@ export class Menus {
       }
       if (p && !p.hidden) continue;
       items.push({
-        label: name,
+        label: this.placedName(id),
         run: () => {
-          const moves = v.dock.permits('panel.move');
-          const intoTabs = l.nodes[group]?.kind === 'tabs';
+          const why = to ? v.dock.check({ type: 'panel.move', instance: id, to }) : null;
+          // Into a nested dock, only what may go there; the rest where it was, or where new ones go.
+          const moves = v.dock.permits('panel.move', p?.id ?? group) && v.dock.permits('panel.move', group) && (within === undefined || why === null || why === 'locked');
           let r;
           // Where nothing moves (fixed), a hidden panel comes back in its own place,
           // and one not in the layout is opened, which places it without moving anything.
           // One hidden in a floating window comes back in it, where it was (`diseno-presentaciones.md`, 5, gap 4).
-          if (p?.hidden && (p.parent === group || !moves || !intoTabs || inWindow(id))) r = v.act({ type: 'panel.show', instance: id });
-          else if (!p && (!moves || !intoTabs)) r = v.act({ type: 'panel.open', panelType: inst.type, instance: id, ...(intoTabs ? { at: { kind: 'group', group } as const } : {}) });
-          else r = v.act({ type: 'panel.move', instance: id, to: { kind: 'group', group } });
+          if (p?.hidden && (p.parent === group || rootOf(l, p.id) === group || !moves || !to || inPlace(id))) r = v.act({ type: 'panel.show', instance: id });
+          else if (!p && (!moves || !to)) r = v.act({ type: 'panel.open', panelType: inst.type, instance: id, ...(intoTabs ? { at: { kind: 'group', group } as const } : within === undefined ? {} : { within }) });
+          else r = v.act({ type: 'panel.move', instance: id, to: to as Target });
           if (r.status === 'applied') {
             if (v.groupOfInstance(id) && !panelNode(v.layout(), id)?.hidden) v.act({ type: 'panel.activate', instance: id });
             v.focusTab(id);
@@ -471,7 +524,7 @@ export class Menus {
     const v = this.v;
     const m = v.messages.menu;
     const changing = 'instance' in what ? 'panel.move' : 'group.move';
-    if (!v.dock.permits(changing)) {
+    if (!v.dock.permits(changing, 'instance' in what ? panelNode(v.layout(), what.instance)?.id : what.group)) {
       if (!v.places.has('floating') || !v.dock.targets(what).some((t) => t.kind === 'float')) return [];
       return [{ label: v.messages.window.float(), disabled: v.lockedOut('window.float'), whyDisabled: this.locked, ...this.keysOf('window.float'), run: () => v.floats.float(what) }];
     }
@@ -507,8 +560,8 @@ export class Menus {
     if (type?.rename)
       items.push({ label: m.rename(), disabled: v.lockedOut('panel.rename'), whyDisabled: this.locked, ...this.keysOf('panel.rename'), run: () => st.startRename(instance) });
     items.push(...this.moveItem({ instance }));
-    if (allows(type, 'close'))
-      items.push({ label: type?.document ? m.close() : m.hide(), ...this.keysOf('panel.close'), separatorBefore: items.length > 0, run: () => v.closePanel(instance, true) });
+    items.push(...this.closeItem(instance, type, m.hide(), items.length > 0));
+    if (hostAbove(v.layout(), st.id) !== undefined) items.push({ label: v.messages.nested.outer(), ...this.keysOf('focus.parentDock'), separatorBefore: true, run: () => v.outerOf(st.id) });
     // Hidden panels come back from here too, in a layout made only of stacks (`prd.md`, Cerrar y ocultar).
     items.push({ label: m.openPanel(), separatorBefore: true, submenu: () => this.panelItems(st.id) });
     const label = v.messages.tabMenu(v.panelName(instance).text);
@@ -560,8 +613,7 @@ export class Menus {
     const v = this.v;
     const l = v.layout();
     const fromNode = 'instance' in what ? panelNode(l, what.instance)?.id : what.group;
-    const fromRoot = fromNode ? l.nodes[rootOf(l, fromNode) ?? ''] : undefined;
-    const fromWindow = fromRoot?.kind === 'root' && fromRoot.place.type === 'window';
+    const fromWindow = !!fromNode && outerRoot(l, fromNode)?.place.type === 'window';
     const name = 'instance' in what ? v.panelName(what.instance).text : v.groupName(what.group);
     let group: Id | null = null;
     if ('group' in what) {
@@ -627,7 +679,11 @@ export class Menus {
     const v = this.v;
     const m = v.messages.menu;
     const l = v.layout();
-    const groupEl = (id: Id): Element | null => v.groups.get(id)?.el ?? v.nodeEl(id);
+    const groupEl = (id: Id): Element | null => {
+      const el = v.groups.get(id)?.el ?? v.nodeEl(id);
+      // Inside a dock that does not show now, there is nothing to point at.
+      return el?.closest('.tsl-nested') && (!el.isConnected || el.closest('[inert]')) ? null : el;
+    };
     // A group of a floating or separate window says so, apart from those of the main root (gap 7; `diseno-presentaciones.md`, 6, 7).
     const placeOf = (id: Id): string | undefined => {
       const r = l.nodes[rootOf(l, id) ?? ''];
@@ -637,26 +693,55 @@ export class Menus {
       const p = placeOf(id);
       return p === 'floating' ? v.messages.window.inWindow(name) : p === 'window' ? v.messages.separate.inWindow(name) : p === 'sheet' ? v.messages.sheet.inSheet(name) : name;
     };
+    /**
+     * Names of targets with their place: inside a panel, the nearest host, or
+     * all of them when two come out the same; in the main dock, said only when
+     * one inside has the same name (`diseno-presentaciones.md`, 10, 16 and hueco 45).
+     */
+    const nm = v.messages.nested;
+    const hostNames = (id: Id): string[] => hostChain(l, id).map((h) => v.panelName(h).text);
+    const withPlace = (ids: readonly Id[], name: (id: Id) => string, inside: (id: Id, hosts: readonly string[]) => string = (id, hosts) => nm.target(name(id), hosts)): Map<Id, string> => {
+      const out = new Map<Id, string>();
+      const deep = ids.filter((id) => hostAbove(l, id) !== undefined);
+      const near = deep.map((id) => inside(id, hostNames(id).slice(0, 1)));
+      deep.forEach((id, i) => out.set(id, near.filter((x) => x === near[i]).length > 1 ? inside(id, hostNames(id)) : (near[i] as string)));
+      const taken = new Set(deep.map(name));
+      for (const id of ids) {
+        if (out.has(id)) continue;
+        const own = name(id);
+        out.set(id, placeOf(id) === 'main' && taken.has(own) ? nm.targetInMain(own) : named(id, own));
+      }
+      return out;
+    };
+    /** All that a nested dock holds, unless it is one group. */
+    const isWhole = (id: Id): boolean => {
+      const n = l.nodes[id];
+      const up = n ? l.nodes[n.parent ?? ''] : undefined;
+      return n?.kind !== 'tabs' && up?.kind === 'root' && up.place.type === 'nested';
+    };
     const items: MenuItem[] = [];
     const groups = all.filter((t): t is Extract<Target, { kind: 'group' }> => t.kind === 'group' && t.index === undefined);
     if (groups.length)
       items.push({
         label: m.toGroup(),
-        submenu: () =>
-          groups.map((t) => ({
-            label: named(t.group, v.groupName(t.group)),
+        submenu: () => {
+          const names = withPlace(groups.map((t) => t.group), (id) => v.groupName(id));
+          return groups.map((t) => ({
+            label: names.get(t.group) as string,
             highlight: (on: boolean) => v.preview(on && groupEl(t.group) ? { el: groupEl(t.group) as Element } : null),
             run: run(t),
-          })),
+          }));
+        },
       });
     const beside = all.filter((t): t is Extract<Target, { kind: 'beside' }> => t.kind === 'beside');
     const nodes = [...new Set(beside.map((t) => t.node))];
     if (nodes.length)
       items.push({
         label: m.beside(),
-        submenu: () =>
-          nodes.map((node) => ({
-            label: named(node, v.nodeName(node)),
+        submenu: () => {
+          const names = withPlace(nodes, (id) => v.nodeName(id), (id, hosts) => (isWhole(id) ? nm.nextToAll(hosts) : nm.target(v.nodeName(id), hosts)));
+          return nodes.map((node) => ({
+            label: names.get(node) as string,
             submenu: () =>
               beside
                 .filter((t) => t.node === node)
@@ -668,22 +753,26 @@ export class Menus {
                   },
                   run: run(t),
                 })),
-          })),
+          }));
+        },
       });
     // A place of its own in a grid: before each group, and at the end (`diseno-presentaciones.md`, 9, 12).
     const tiles = all.filter((t): t is Extract<Target, { kind: 'tile' }> => t.kind === 'tile');
     const grids = [...new Set(tiles.map((t) => t.mosaic))];
+    const gridNames = withPlace(grids, (id) => v.nodeName(id));
+    const gridName = (id: Id): string =>
+      grids.length > 1 ? v.messages.mosaic.target(gridNames.get(id) as string) : hostAbove(l, id) === undefined ? v.messages.mosaic.target(null) : nm.target(v.messages.mosaic.target(null), hostNames(id).slice(0, 1));
     for (const mosaic of grids) {
       const mine = tiles.filter((t) => t.mosaic === mosaic);
       const places = mine.map((t) => ({ t, at: v.mosaics.beside(mosaic, t.index, what) }));
       const names = places.map(({ at }) => (at?.before ? v.groupName(at.group) || v.nodeName(at.group) : ''));
       items.push({
-        label: v.messages.mosaic.target(grids.length > 1 ? named(mosaic, v.nodeName(mosaic)) : null),
+        label: gridName(mosaic),
         submenu: () =>
           places.map(({ t, at }, i) => ({
             label: at?.before ? m.before(names[i] as string) : m.atEnd(),
             highlight: (on: boolean) => {
-              const el = on && at ? v.nodeEl(at.group) : null;
+              const el = on && at ? groupEl(at.group) : null;
               v.mosaics.reveal(el);
               v.preview(el && at ? { el, side: at.side } : null);
             },
@@ -691,11 +780,21 @@ export class Menus {
           })),
       });
     }
+    // An empty nested dock, whole (`diseno-presentaciones.md`, 10, 15).
+    const roots = all.filter((t): t is Extract<Target, { kind: 'root' }> => t.kind === 'root');
+    const rootNames = withPlace(roots.map((t) => t.root), () => '', (_id, hosts) => nm.whole(hosts));
+    for (const t of roots) {
+      const bodyEl = (): Element | null => groupEl(t.root);
+      items.push({ label: rootNames.get(t.root) as string, highlight: (on: boolean) => v.preview(on && bodyEl() ? { el: bodyEl() as Element } : null), run: run(t) });
+    }
     for (const t of all)
       if (t.kind === 'zone') {
-        // The preview shows over the zone's region; an empty zone has none painted.
-        const zoneEl = (): Element | null => v.main.container.querySelector(`[data-tsl-zone="${CSS.escape(t.zone)}"]:not([data-tsl-gone])`);
-        items.push({ label: m.zone(v.messages.zoneName(t.zone)), highlight: (on: boolean) => v.preview(on && zoneEl() ? { el: zoneEl() as Element } : null), run: run(t) });
+        // The preview shows over the zone's region, in its own dock; an empty zone has none painted.
+        const host = t.root === undefined ? null : (hostAbove(l, t.root) ?? null);
+        const zoneEl = (): Element | null =>
+          [...v.main.container.querySelectorAll<HTMLElement>(`[data-tsl-zone="${CSS.escape(t.zone)}"]:not([data-tsl-gone])`)].find((el) => v.hostAround(el) === host && (host === null || !el.closest('[inert]'))) ?? null;
+        const zone = m.zone(v.messages.zoneName(t.zone));
+        items.push({ label: t.root === undefined ? zone : nm.target(zone, hostNames(t.root).slice(0, 1)), highlight: (on: boolean) => v.preview(on && zoneEl() ? { el: zoneEl() as Element } : null), run: run(t) });
       }
     // «Edge»: dock to each side, and hide in it, where the presentation allows edges (`diseno-presentaciones.md`, 7, decision 8).
     const edges = all.filter((t): t is Extract<Target, { kind: 'edge' }> => t.kind === 'edge');
@@ -708,8 +807,12 @@ export class Menus {
         ],
       });
     // A new widget on the board, in its first free spot (`diseno-presentaciones.md`, 8, 2).
-    const cell = all.find((t) => t.kind === 'cell');
-    if (cell) items.push({ label: v.messages.board.target(), run: run(cell) });
+    const cells = all.filter((t): t is Extract<Target, { kind: 'cell' }> => t.kind === 'cell');
+    const inMain = cells.find((t) => hostAbove(l, t.grid) === undefined);
+    if (inMain) items.push({ label: v.messages.board.target(), run: run(inMain) });
+    const boards = cells.filter((t) => hostAbove(l, t.grid) !== undefined);
+    const boardNames = withPlace(boards.map((t) => t.grid), () => v.messages.board.target());
+    for (const t of boards) items.push({ label: boardNames.get(t.grid) as string, run: run(t) });
     const sheet = all.find((t) => t.kind === 'sheet');
     if (sheet) items.push({ label: v.messages.sheet.target(), run: run(sheet) });
     const float = all.find((t) => t.kind === 'float');
@@ -767,6 +870,10 @@ export class Menus {
   /** Targets whose result this renderer can paint (`diseno-dom.md`, 3). */
   paintable(t: Target): boolean {
     const v = this.v;
+    // In a dock inside a panel: also one not painted yet, as its tab has not been seen (`diseno-presentaciones.md`, 10, 16).
+    const node = t.kind === 'group' ? t.group : t.kind === 'beside' ? t.node : t.kind === 'cell' ? t.grid : t.kind === 'tile' ? t.mosaic : t.kind === 'root' ? t.root : undefined;
+    const hosts = node === undefined ? [] : hostChain(v.layout(), node);
+    if (hosts.length) return hosts.every((h) => v.isKnown(h));
     if (t.kind === 'group' || t.kind === 'beside') {
       const id = t.kind === 'group' ? t.group : t.node;
       return !!v.groups.get(id) || !!v.nodeEl(id)?.isConnected;

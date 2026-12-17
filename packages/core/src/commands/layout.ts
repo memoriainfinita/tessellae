@@ -2,10 +2,13 @@
 import type { Env } from '../env.ts';
 import { buildLayout, type Built } from '../model/build.ts';
 import type { DockDocument, DockState, Id, Instance, Layout, Prefs } from '../model/types.ts';
+import { levelOf } from '../model/nodes.ts';
+import { holderOf, hostAbove, hostChain } from '../queries/levels.ts';
 import { activeLayout } from '../queries/targets.ts';
 import { readingOrder } from '../queries/view.ts';
 import { windowsToFloating } from '../model/windows.ts';
 import { typeVersion } from '../registry.ts';
+import { revealHosts } from './nested.ts';
 import { reconcile } from './ops.ts';
 import { reject, type Applied, type CommandOf, type Outcome } from './types.ts';
 import { settleLayout } from '../model/settle.ts';
@@ -26,10 +29,23 @@ export function ensureInstances(doc: DockDocument, built: Built, env: Env): Dock
   return instances ? { ...doc, instances } : doc;
 }
 
-export function focusGroup(state: DockState, _env: Env, c: CommandOf<'focus.group'>): Outcome {
-  if (activeLayout(state).nodes[c.group]?.kind !== 'tabs') return reject('missing');
+export function focusGroup(state: DockState, env: Env, c: CommandOf<'focus.group'>): Outcome {
+  const layout = activeLayout(state);
+  if (layout.nodes[c.group]?.kind !== 'tabs') return reject('missing');
   if (state.view.activeGroup === c.group) return reject('no-change');
-  return done({ ...state, view: { ...state.view, activeGroup: c.group } }, 'focus.group', { group: c.group });
+  const s = hostChain(layout, c.group).length ? revealHosts(state, env, c.group) : state;
+  return done({ ...s, view: { ...s.view, activeGroup: c.group } }, 'focus.group', { group: c.group });
+}
+
+/** «Go to outer dock»: to the group of the host, or only to the host when it is in an accordion (`diseno-presentaciones.md`, 10, 7). */
+export function parentDock(state: DockState, _env: Env): Outcome {
+  const layout = activeLayout(state);
+  const at = state.view.activeGroup;
+  const host = at !== null ? hostAbove(layout, at) : undefined;
+  const holder = host !== undefined ? holderOf(layout, host) : undefined;
+  if (host === undefined || !holder) return reject('no-change', 'in the main dock');
+  const s = holder.kind === 'tabs' ? { ...state, view: { ...state.view, activeGroup: holder.id } } : state;
+  return done(s, 'focus.parentDock', { instance: host, level: levelOf(layout, holder.id), ...(holder.kind === 'tabs' ? { group: holder.id } : {}) });
 }
 
 function cycleGroup(state: DockState, env: Env, step: 1 | -1, key: 'focus.nextGroup' | 'focus.prevGroup'): Outcome {
@@ -54,9 +70,10 @@ export function prevGroup(state: DockState, env: Env): Outcome {
  * Make a layout the active one. Its separate windows come as floating windows
  * that «Reopen» opens again: a switch is not always a gesture, and one gesture
  * opens one window (`diseno-presentaciones.md`, 6, hueco 1). `keepWindows`
- * keeps them, for a copy of the layout whose windows are open now.
+ * keeps them, for a copy of the layout whose windows are open now. `from`: the
+ * layout shown until now, for what was open inside a host.
  */
-export function activate(state: DockState, env: Env, layout: Id, keepWindows = false): DockState {
+export function activate(state: DockState, env: Env, layout: Id, keepWindows = false, from: Layout | undefined = state.doc.layouts[state.view.layout]): DockState {
   const l = state.doc.layouts[layout];
   const arriving = l && !keepWindows ? windowsToFloating(l) : l;
   const layouts = arriving && arriving !== l ? { ...state.doc.layouts, [layout]: arriving } : state.doc.layouts;
@@ -64,7 +81,7 @@ export function activate(state: DockState, env: Env, layout: Id, keepWindows = f
     doc: { ...state.doc, layouts, byWidth: { ...state.doc.byWidth, [state.view.widthClass]: layout } },
     view: { ...state.view, layout, activeGroup: null, peek: null, spaces: {} },
   };
-  return reconcile(s, env);
+  return reconcile(s, env, from);
 }
 
 export function switchLayout(state: DockState, env: Env, c: CommandOf<'layout.switch'>): Outcome {
@@ -97,7 +114,7 @@ export function reset(state: DockState, env: Env): Outcome {
   const fresh: Layout = settleLayout(windowsToFloating({ ...built.layout, id: cur.id }));
   const doc = ensureInstances(state.doc, built, env);
   const s: DockState = { ...state, doc: { ...doc, layouts: { ...doc.layouts, [cur.id]: fresh } } };
-  return done(reconcile(s, env), 'layout.reset', { layout: cur.id });
+  return done(reconcile(s, env, cur, { lost: new Set() }), 'layout.reset', { layout: cur.id });
 }
 
 export function lockLayout(state: DockState, _env: Env, c: CommandOf<'layout.lock'>): Outcome {
@@ -152,7 +169,7 @@ export function removeLayout(state: DockState, env: Env, c: CommandOf<'layout.re
   if (state.view.layout === l.id) {
     const next = byWidth[state.view.widthClass] ?? order[0];
     if (!next) return reject('invalid');
-    s = activate(s, env, next);
+    s = activate(s, env, next, false, l);
   }
   return done(s, 'layout.remove', { layout: l.id });
 }

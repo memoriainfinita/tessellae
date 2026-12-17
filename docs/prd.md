@@ -45,7 +45,7 @@ Decisiones del 2026-11-27 tomadas con mykl sobre las investigaciones de `docs/in
   - Separador con las teclas y los valores de la APG: valor y nombre del panel principal, `aria-valuetext`, Intro pliega, Inicio y Fin, `aria-controls` al panel principal. Con papel `slider` en lugar de `separator`, para que las flechas lleguen con NVDA (mykl, 2026-12-16; `pruebas.md`, 20)
   - Alto contraste: ningún estado marcado solo con color de fondo o sombra (pestaña activa, zonas de soltar, separador)
   - Botones de solo icono con nombre que se pueda decir
-  - Región con nombre en zonas y ventanas flotantes, no en cada panel
+  - Región con nombre en zonas, ventanas flotantes y docks anidados, no en cada panel (docks anidados: mykl, 2026-12-17)
   - En una ventana flotante, las flechas la mueven solo con el foco en su marco o título
   - Arrastre por teclado: la misma orden que el menú de mover, con anuncios
   - Umbrales del arrastre táctil y de la pulsación larga, fijados juntos

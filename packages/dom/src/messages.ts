@@ -32,6 +32,11 @@ export interface NamedParams {
   readonly track?: 'column' | 'row';
   /** Columns shown now, or groups that went into a grid or out of it. */
   readonly count?: number;
+  /** The nested dock it went to, or the one focus went into or back to, as a text of `nested` (`diseno-presentaciones.md`, 10, B). */
+  readonly dock?: string;
+  /** Closed with a host: how many documents inside closed with it, and how many panels went out of sight. */
+  readonly documents?: number;
+  readonly hidden?: number;
 }
 
 /** Physical direction words for a logical side, already resolved for the text direction. */
@@ -296,6 +301,28 @@ export interface Messages {
     /** «Move…» into a grid; with several, each by its name. */
     readonly target: (name: string | null) => string;
   };
+  /** Nested docks (`diseno-presentaciones.md`, 10). `host`: the name of the panel that holds the dock. */
+  readonly nested: {
+    /** The label over the dock, for the eye. */
+    readonly label: (host: string) => string;
+    /** Name of its region. */
+    readonly region: (host: string) => string;
+    /** Said when focus goes into it; `level`: how deep, from 1. */
+    readonly inside: (host: string, level: number) => string;
+    /** Said when focus goes back to the main dock. */
+    readonly main: () => string;
+    /** A target inside: its name, and the hosts around it that tell it apart, nearest first. */
+    readonly target: (name: string, hosts: readonly string[]) => string;
+    /** A target of the main dock with the same name as one inside. */
+    readonly targetInMain: (name: string) => string;
+    /** Beside all that a nested dock holds, or inside an empty one. */
+    readonly nextToAll: (hosts: readonly string[]) => string;
+    readonly whole: (hosts: readonly string[]) => string;
+    /** Menu item. */
+    readonly outer: () => string;
+    /** Why a host cannot close: a document inside that cannot. */
+    readonly cannotClose: (panel: string) => string;
+  };
   readonly unknownPanel: () => string;
   /** Number in the dock's language. */
   readonly percent: (value: number, lang: string) => string;
@@ -314,16 +341,25 @@ const place = (p: NamedParams): string => (p.row !== undefined && p.column !== u
 const TRACK: Record<'column' | 'row', string> = { column: 'Column', row: 'Row' };
 const tracked = (p: NamedParams, what: string, plain: string): string => (p.track && p.index !== undefined ? `${TRACK[p.track]} ${num(p.index)} ${what}` : plain);
 
+/** «, inside Editor» after what went to a nested dock (`diseno-presentaciones.md`, 10, hueco 33). */
+const inDock = (p: NamedParams, text: string): string => (p.dock ? `${text}, ${p.dock}` : text);
+const counted = (n: number, one: string, other: string): string => `${num(n)} ${plural(n) === 'one' ? one : other}`;
+
 const ANNOUNCE: Partial<Record<MessageKey, (p: NamedParams) => string>> = {
   'panel.open': (p) => (place(p) ? `${p.panel} opened, ${place(p)}` : `${p.panel} opened`),
   'panel.show': (p) => `${p.panel} shown`,
   'panel.hide': (p) => `${p.panel} hidden`,
-  'panel.close': (p) => `${p.panel} closed`,
+  'panel.close': (p) =>
+    [
+      `${p.panel} closed`,
+      ...(p.documents ? [`${counted(p.documents, 'document', 'documents')} closed`] : []),
+      ...(p.hidden ? [`${counted(p.hidden, 'panel', 'panels')} hidden`] : []),
+    ].join(', '),
   'panel.rename': (p) => `Renamed to ${p.panel}`,
   'panel.pin': (p) => (p.value ? `${p.panel} pinned` : `${p.panel} unpinned`),
-  'panel.move': (p) => (place(p) ? `${p.panel}, ${place(p)}` : p.zone ? `${p.panel} moved to ${p.zone}` : p.group ? `${p.panel} moved to ${p.group}` : `${p.panel} moved`),
+  'panel.move': (p) => inDock(p, place(p) ? `${p.panel}, ${place(p)}` : p.zone ? `${p.panel} moved to ${p.zone}` : p.group ? `${p.panel} moved to ${p.group}` : `${p.panel} moved`),
   'panel.removeUnknown': (p) => `${p.panel} removed`,
-  'group.move': (p) => (place(p) ? `${p.group}, ${place(p)}` : p.zone ? `Group moved to ${p.zone}` : `Group moved`),
+  'group.move': (p) => inDock(p, place(p) ? `${p.group}, ${place(p)}` : p.zone ? `Group moved to ${p.zone}` : `Group moved`),
   'group.maximize': (p) => (p.group ? `${p.group} maximized` : 'Restored'),
   'group.focusMode': (p) => (p.value ? 'Focus mode on' : 'Focus mode off'),
   'group.lock': (p) => (p.value ? 'Group locked' : 'Group unlocked'),
@@ -360,8 +396,10 @@ const ANNOUNCE: Partial<Record<MessageKey, (p: NamedParams) => string>> = {
   'mosaic.swap': (p) => `${p.group}, ${place(p)}`,
   'mosaic.arrange': (p) => `${num(p.count ?? 0)} ${plural(p.count ?? 0) === 'one' ? 'group' : 'groups'} in a grid`,
   'mosaic.split': () => 'Grid changed to splits',
-  'focus.nextGroup': (p) => (p.level ? `Nested dock, level ${num(p.level)}` : ''),
-  'focus.prevGroup': (p) => (p.level ? `Nested dock, level ${num(p.level)}` : ''),
+  // `dock` only comes when focus changed docks (`diseno-presentaciones.md`, 10, B).
+  'focus.nextGroup': (p) => p.dock ?? '',
+  'focus.prevGroup': (p) => p.dock ?? '',
+  'focus.parentDock': (p) => p.dock ?? '',
   'layout.switch': (p) => `Layout ${p.layout}`,
   'layout.reset': () => 'Layout reset',
   'layout.lock': (p) => (p.value ? 'Layout locked' : 'Layout unlocked'),
@@ -427,6 +465,7 @@ const COMMAND_NAMES: Readonly<Record<CommandType, string>> = {
   'focus.group': 'focus group',
   'focus.nextGroup': 'next group',
   'focus.prevGroup': 'previous group',
+  'focus.parentDock': 'go to outer dock',
   'layout.switch': 'switch layout',
   'layout.saveAs': 'save layout',
   'layout.reset': 'reset layout',
@@ -466,7 +505,9 @@ const enNumber = new Intl.NumberFormat('en');
 const enPlural = new Intl.PluralRules('en');
 const num = (n: number): string => enNumber.format(n);
 const plural = (n: number): Intl.LDMLPluralRule => enPlural.select(n);
-const columnsText = (n: number): string => `${num(n)} ${plural(n) === 'one' ? 'column' : 'columns'}`;
+/** «Inside Track 1, inside Editor». */
+const insideAll = (hosts: readonly string[]): string => hosts.map((h, i) => `${i === 0 ? 'Inside' : 'inside'} ${h}`).join(', ');
+const columnsText =(n: number): string => `${num(n)} ${plural(n) === 'one' ? 'column' : 'columns'}`;
 
 /** English catalog, the default. */
 export const en: Messages = {
@@ -688,6 +729,18 @@ export const en: Messages = {
     atEdge: (name, dir) => `${name} has no group ${dir === 'left' || dir === 'right' ? `to its ${dir}` : dir}`,
     target: (name) => (name === null ? 'In the grid' : `In: ${name}`),
   },
+  nested: {
+    label: (host) => `Inside ${host}`,
+    region: (host) => `${host} layout`,
+    inside: (host, level) => (level > 1 ? `inside ${host}, level ${num(level)}` : `inside ${host}`),
+    main: () => 'in the main dock',
+    target: (name, hosts) => [name, ...hosts.map((h) => `inside ${h}`)].join(', '),
+    targetInMain: (name) => `${name}, in the main dock`,
+    nextToAll: (hosts) => `${insideAll(hosts)}, next to everything`,
+    whole: (hosts) => insideAll(hosts),
+    outer: () => 'Go to outer dock',
+    cannotClose: (panel) => `${panel}, inside it, cannot be closed`,
+  },
   unknownPanel: () => 'Unknown panel',
   percent: (value, lang) => new Intl.NumberFormat(lang, { style: 'percent', maximumFractionDigits: 0 }).format(value),
   keyNames: {
@@ -713,6 +766,7 @@ export function withMessages(base: Messages, over: DeepPartial<Messages> | undef
     mobile: { ...base.mobile, ...over.mobile },
     board: { ...base.board, ...over.board },
     mosaic: { ...base.mosaic, ...over.mosaic },
+    nested: { ...base.nested, ...over.nested },
     keyNames: { ...base.keyNames, ...over.keyNames },
   } as Messages;
 }

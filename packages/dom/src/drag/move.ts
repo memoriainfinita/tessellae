@@ -7,7 +7,7 @@
  * follows the pointer. The drop is the same command as «Move…», announced
  * the same way. Escape cancels.
  */
-import { panelNode, rootOf, type Id, type Movable, type Placeable, type Target } from '@tessellae/core';
+import { hostAbove, nestedRoot, outerRoot, panelNode, type Id, type Movable, type Placeable, type Target } from '@tessellae/core';
 import { afterPaint } from '../focus.ts';
 import { edgeDirection } from '../messages.ts';
 import type { DockView, Surface } from '../view.ts';
@@ -47,6 +47,10 @@ export class MoveDrag {
   private line: HTMLElement | null = null;
   private over: Id | null = null;
   private edgeRoot: Id | null = null;
+  /** The docks under the pointer, from the outermost in: the last one rules (`diseno-presentaciones.md`, 10, 15). */
+  private docks: readonly Id[] = [];
+  /** The dock its edges are drawn for. */
+  private edgeDock: Id | undefined;
   private edgeSpots: Spot[] = [];
   private groupSpots: Spot[] = [];
   private chosen: Spot | null = null;
@@ -69,18 +73,47 @@ export class MoveDrag {
     });
   }
 
-  /** The board or grid under a point, in the root under it. */
+  /** What scrolls under a point, the innermost first: a board or grid, or a nested dock that does not fit. */
   private boxAt(x: number, y: number): HTMLElement | null {
     const v = this.v;
     const l = v.layout();
     const root = this.rootAt(x, y);
-    for (const n of Object.values(l.nodes)) {
-      const el = n.kind === 'mosaic' ? v.mosaics.el(n.id) : n.kind === 'grid' ? v.board.el(n.id) : undefined;
-      if (!el || el.ownerDocument !== this.surf.doc || (root !== null && rootOf(l, n.id) !== root)) continue;
-      const r = el.getBoundingClientRect();
-      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return el;
+    const docks: (Id | undefined)[] = [...this.docks].reverse();
+    for (const dock of [...docks, undefined]) {
+      for (const n of Object.values(l.nodes)) {
+        const el = n.kind === 'mosaic' ? v.mosaics.el(n.id) : n.kind === 'grid' ? v.board.el(n.id) : undefined;
+        if (!el || el.ownerDocument !== this.surf.doc || !this.isIn(n.id, root, dock)) continue;
+        const r = el.getBoundingClientRect();
+        if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue;
+        // One inside that fits leaves the scroll to those around it.
+        if (dock === undefined || el.scrollHeight > el.clientHeight) return el;
+      }
+      const body = dock === undefined ? null : v.nested.bodyEl(dock);
+      if (body && body.scrollHeight > body.clientHeight) return body;
     }
     return null;
+  }
+
+  /** The node is in the dock of that host, or in that root itself without one. */
+  private isIn(node: Id, root: Id | null, dock: Id | undefined): boolean {
+    const l = this.v.layout();
+    return hostAbove(l, node) === dock && (root === null || outerRoot(l, node)?.id === root);
+  }
+
+  /** Instances being moved: their own docks are no target. */
+  private moving(): Set<Id> {
+    const l = this.v.layout();
+    const what = this.what;
+    if (!what || 'panelType' in what) return new Set();
+    if ('instance' in what) return new Set([what.instance]);
+    const g = l.nodes[what.group];
+    const out = new Set<Id>();
+    if (g?.kind === 'tabs')
+      for (const c of g.children) {
+        const p = l.nodes[c];
+        if (p?.kind === 'panel') out.add(p.instance);
+      }
+    return out;
   }
 
   /** The root under a point in the drag's window: the separate window's, or the front floating one or the main. */
@@ -104,7 +137,8 @@ export class MoveDrag {
       return false;
     }
     // Where nothing moves (fixed), a press on a tab does not start a drag.
-    if (!fresh && !v.dock.permits('instance' in what ? 'panel.move' : 'group.move')) return false;
+    const node = fresh ? undefined : 'instance' in what ? panelNode(v.layout(), what.instance)?.id : what.group;
+    if (!fresh && !v.dock.permits('instance' in what ? 'panel.move' : 'group.move', node)) return false;
     let targets = v.dock.targets(what).filter((t) => v.menuBuilders.paintable(t));
     // In the mobile view a dragged tab only reorders its bar; to a sheet it goes by the menu (`diseno-presentaciones.md`, 7, decision 2).
     if (v.mobile.active && !fresh) {
@@ -129,11 +163,14 @@ export class MoveDrag {
     const v = this.v;
     const c = this.surf.container.getBoundingClientRect();
     if (this.ghost) Object.assign(this.ghost.style, { left: `${at.clientX - c.left + 12}px`, top: `${at.clientY - c.top + 12}px` });
-    // The sides of the whole layout: those of the root under the pointer, a window or the main one (gap 8).
+    // The sides of the whole layout: those of the root under the pointer, a window or the main one (gap 8), or of the innermost dock there.
     const root = this.rootAt(at.clientX, at.clientY);
-    if (!this.edges || root !== this.edgeRoot) {
+    this.docks = v.nested.under(at.clientX, at.clientY, this.surf.doc, root, this.moving());
+    const dock = this.docks[this.docks.length - 1];
+    if (!this.edges || root !== this.edgeRoot || dock !== this.edgeDock) {
       this.edgeRoot = root;
-      this.drawEdges(root);
+      this.edgeDock = dock;
+      this.drawEdges(root, dock);
     }
     const g = this.groupAt(at.clientX, at.clientY);
     if (g !== this.over) {
@@ -191,6 +228,8 @@ export class MoveDrag {
     this.chosen = null;
     this.over = null;
     this.edgeRoot = null;
+    this.edgeDock = undefined;
+    this.docks = [];
     v.preview(null);
     v.dragging(false);
     v.board.hideDrops();
@@ -213,13 +252,14 @@ export class MoveDrag {
     return el;
   }
 
-  /** The group under the pointer: in the front window there, else in the main root. */
+  /** The group under the pointer: in the front window there, else in the main root; of the innermost dock there. */
   private groupAt(x: number, y: number): Id | null {
     const v = this.v;
     const root = this.rootAt(x, y);
+    const dock = this.docks[this.docks.length - 1];
     for (const [id, g] of v.groups) {
       if (!g.el.isConnected || g.el.hasAttribute('inert') || g.el.ownerDocument !== this.surf.doc) continue;
-      if (root !== null && rootOf(v.layout(), id) !== root) continue;
+      if (!this.isIn(id, root, dock)) continue;
       const r = g.el.getBoundingClientRect();
       if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return id;
     }
@@ -276,15 +316,15 @@ export class MoveDrag {
   private stripSpots(group: Id): void {
     const v = this.v;
     const gel = v.groups.get(group)?.el;
-    const list = gel?.querySelector<HTMLElement>('.tsl-tablist:not(.tsl-pinned):not([hidden])');
+    const list = v.groups.get(group)?.headerEl.querySelector<HTMLElement>('.tsl-tablist:not(.tsl-pinned):not([hidden])');
     if (!gel || !list || gel.hasAttribute('data-tsl-single')) return;
     const any = this.targets.some((t) => t.kind === 'group' && t.group === group);
     if (!any) return;
     this.groupSpots.push({ rect: list.getBoundingClientRect(), target: { kind: 'group', group }, el: list, strip: true });
   }
 
-  /** Compass on the edges of the root under the pointer, where it offers sides of its whole layout. */
-  private drawEdges(root: Id | null): void {
+  /** Compass on the edges of the root or nested dock under the pointer, where it offers sides of its whole layout. */
+  private drawEdges(root: Id | null, dock: Id | undefined): void {
     const v = this.v;
     this.edges?.remove();
     this.edgeSpots = [];
@@ -293,14 +333,20 @@ export class MoveDrag {
     const c = this.surf.container.getBoundingClientRect();
     const rtl = v.rtl();
     const l = v.layout();
+    // An empty nested dock takes it whole (`diseno-presentaciones.md`, 10, 15).
+    const body = dock === undefined ? null : v.nested.bodyEl(dock);
+    const whole = dock === undefined ? undefined : this.has({ kind: 'root', root: nestedRoot(l, dock)?.id ?? '' });
+    if (body && whole) this.edgeSpots.push({ rect: body.getBoundingClientRect(), target: whole, el: body });
+    // The sides of a nested dock that scrolls: those of what is seen of it.
+    const seen = body?.getBoundingClientRect();
     for (const t of this.targets) {
       if (t.kind !== 'beside' || v.groups.has(t.node)) continue;
-      if (root !== null && rootOf(l, t.node) !== root) continue;
+      if (!this.isIn(t.node, root, dock)) continue;
       // Beside a whole grid that is only a part of the layout: from «Move…».
       if (l.nodes[t.node]?.kind === 'mosaic' && l.nodes[l.nodes[t.node]?.parent ?? '']?.kind !== 'root') continue;
       const el = v.nodeEl(t.node);
       if (!el) continue;
-      const r = el.getBoundingClientRect();
+      const r = seen ?? el.getBoundingClientRect();
       const physicalRight = (t.side === 'end') !== rtl;
       const x = t.axis === 'inline' ? (physicalRight ? r.right - CELL - 4 : r.left + 4) : r.left + r.width / 2 - CELL / 2;
       const y = t.axis === 'block' ? (t.side === 'end' ? r.bottom - CELL - 4 : r.top + 4) : r.top + r.height / 2 - CELL / 2;
@@ -367,7 +413,7 @@ export class MoveDrag {
     const what = this.what;
     if (!what) return null;
     for (const t of this.targets) {
-      if (t.kind !== 'cell') continue;
+      if (t.kind !== 'cell' || hostAbove(v.layout(), t.grid) !== this.docks[this.docks.length - 1]) continue;
       const board = v.board.el(t.grid);
       if (!board || board.ownerDocument !== this.surf.doc) continue;
       const cell = v.board.dropCell(t.grid, what, { clientX: x, clientY: y });

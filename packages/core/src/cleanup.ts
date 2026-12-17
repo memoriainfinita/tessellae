@@ -4,6 +4,7 @@ import { Draft, childrenOf } from './model/nodes.ts';
 import { hiddenWidgets, settle, settled } from './model/board.ts';
 import { hiddenGroup, normalMosaic } from './model/mosaic.ts';
 import type { Id, Layout, LayoutNode, SplitNode, TabsNode } from './model/types.ts';
+import { nestedDockIn } from './queries/levels.ts';
 
 /**
  * Pure cleanup run at the end of every command:
@@ -25,8 +26,16 @@ export function cleanup(layout: Layout, env: Env): Layout {
     env.presentations.get(root.presentation)?.cleanup?.(d, r);
   }
   syncGroups(d);
+  // A maximized group that is gone, or in another dock now, fills nothing (`diseno-presentaciones.md`, 10, 11).
+  for (const r of d.roots) {
+    const root = d.get(r);
+    if (root?.kind !== 'root' || root.maximized === undefined) continue;
+    if (root.place.type === 'nested' && d.get(root.maximized)?.kind === 'tabs' && nestedDockIn(d, root.maximized) === r) continue;
+    const { maximized: _gone, ...rest } = root;
+    d.set(rest);
+  }
   let maximized = layout.maximized;
-  if (maximized !== undefined && d.get(maximized)?.kind !== 'tabs') maximized = undefined;
+  if (maximized !== undefined && (d.get(maximized)?.kind !== 'tabs' || nestedDockIn(d, maximized) !== undefined)) maximized = undefined;
   const out = d.finish();
   if (maximized === layout.maximized) return out;
   const { maximized: _drop, ...rest } = out;
@@ -44,7 +53,12 @@ function cleanupPass(d: Draft): boolean {
         const t = place.type;
         if (place.type === 'nested') {
           const hostPresent = d.all().some((x) => x.kind === 'panel' && x.instance === place.host);
-          if (!hostPresent) {
+          // One dock per host: the first (`diseno-presentaciones.md`, 10, hueco 16).
+          const first = d.roots.find((r) => {
+            const x = d.get(r);
+            return x?.kind === 'root' && x.place.type === 'nested' && x.place.host === place.host;
+          });
+          if (!hostPresent || (first !== undefined && first !== id)) {
             d.dropSubtree(id);
             changed = true;
           }
@@ -75,10 +89,10 @@ function cleanupPass(d: Draft): boolean {
         break;
       }
       case 'mosaic': {
-        // With one group it is still a mosaic; empty, it stays on top of the main root, with the dock's empty state (`diseno-presentaciones.md`, 9, 17).
+        // With one group it is still a mosaic; empty, it stays on top of the main root or a nested one, with the dock's empty state (`diseno-presentaciones.md`, 9, 17).
         const parent = n.parent !== null ? d.get(n.parent) : undefined;
         const fixed = normalMosaic(n, (g) => hiddenGroup(g, (k) => d.get(k)));
-        if (n.children.length === 0 && !(parent?.kind === 'root' && parent.place.type === 'main')) {
+        if (n.children.length === 0 && !(parent?.kind === 'root' && (parent.place.type === 'main' || parent.place.type === 'nested'))) {
           removeFromParent(d, id);
           changed = true;
         } else if (fixed !== n) {
@@ -114,10 +128,11 @@ function cleanupPass(d: Draft): boolean {
   return changed;
 }
 
-/** The only stack left with its zone name. */
+/** The only stack left with its zone name in its dock. */
 export function lastOfZone(d: Draft, g: TabsNode): boolean {
   if (g.zone === undefined) return false;
-  return !d.all().some((x) => x.kind === 'tabs' && x.id !== g.id && x.zone === g.zone);
+  const dock = nestedDockIn(d, g.id);
+  return !d.all().some((x) => x.kind === 'tabs' && x.id !== g.id && x.zone === g.zone && nestedDockIn(d, x.id) === dock);
 }
 
 /** Drop nodes no root reaches. */

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import type { BuildNode } from './model/build.ts';
 import type { Id } from './model/types.ts';
 import type { MoveContext } from './queries/targets.ts';
 
@@ -57,6 +58,13 @@ export interface PanelType {
   readonly single?: boolean;
   /** Its panel holds a nested dock. */
   readonly hostsDock?: boolean;
+  /**
+   * What the dock of a new instance starts with, where the factory layout says
+   * nothing; empty when omitted. Each host gets its own panels and groups, with
+   * ids `<host>/<id>`; one of a `single` type comes only if it is not placed
+   * yet (`diseno-presentaciones.md`, 10, 3 and hueco 48).
+   */
+  readonly nested?: { readonly node: BuildNode | null; readonly presentation?: string };
   /** The user may rename its instances. */
   readonly rename?: boolean;
   /** Where it may live; anywhere when omitted. */

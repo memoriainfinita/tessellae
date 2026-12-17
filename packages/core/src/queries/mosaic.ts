@@ -6,6 +6,7 @@ import { columnCount, foldOf, leastOf, tileFolded, tilesOf, weightsOf, type Tile
 import type { Axis, DockDocument, DockState, Id, Layout, MosaicNode } from '../model/types.ts';
 import { constraintOf, distribute, walkSpaces, type Constraint, type Space } from '../sizing.ts';
 import { foldedChild } from './fold.ts';
+import { holderOf } from './levels.ts';
 
 /** The columns or the rows of a mosaic. */
 export interface Tracks {
@@ -160,12 +161,16 @@ export function isFolded(state: DockState, env: Env, id: Id): boolean {
   return !!v && !!t && foldedTile(v, t);
 }
 
-/** The nearest collapsed node from `id` up, itself included: what hides it. Undefined when nothing does. */
+/** The nearest collapsed node from `id` up, itself included and through the hosts of the docks it is in: what hides it. Undefined when nothing does. */
 export function foldedAt(state: DockState, env: Env, id: Id): Id | undefined {
   const layout = state.doc.layouts[state.view.layout];
   let n = layout?.nodes[id];
   let guard = 0;
-  while (layout && n && n.parent !== null && guard++ < 1000) {
+  while (layout && n && guard++ < 1000) {
+    if (n.kind === 'root') {
+      n = n.place.type === 'nested' ? holderOf(layout, n.place.host) : undefined;
+      continue;
+    }
     if (isFolded(state, env, n.id)) return n.id;
     n = layout.nodes[n.parent];
   }

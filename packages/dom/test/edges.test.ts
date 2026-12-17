@@ -117,6 +117,23 @@ describe('strip and peek', () => {
     expect(document.activeElement).toBe(b);
   });
 
+  it('Escape from inside the panel, and its hide button, leave it closed with focus on the button', async () => {
+    const { dock } = setup({ layouts: [EDGES] });
+    await frames();
+    const b = peekButton('right');
+    for (const close of [() => userEvent.keyboard('{Escape}'), async () => q<HTMLButtonElement>('[data-tsl="peek-hide"]').click()]) {
+      await userEvent.click(b);
+      await until(() => !!peekOpen() && created.includes('outline'));
+      q('[data-test="outline-button"]').focus();
+      await frames();
+      await close();
+      await frames(4);
+      expect(peekOpen()).toBe(null);
+      expect(dock.state.view.peek).toBe(null);
+      expect(document.activeElement).toBe(b);
+    }
+  });
+
   it('peeks on keyboard focus, Enter goes in, and it closes when focus leaves both', async () => {
     const { dock } = setup({ layouts: [EDGES] });
     await frames();

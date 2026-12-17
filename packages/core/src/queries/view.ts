@@ -5,6 +5,7 @@ import type { Axis, DockState, GridNode, Id, Layout, LayoutNode, RootNode, Side,
 import { activeLayout } from './targets.ts';
 import { readingIndices } from '../model/board.ts';
 import { entryTile, nextTile } from '../model/mosaic.ts';
+import { holderOf, hostChain } from './levels.ts';
 import { foldedTile, isFolded, mosaicNow } from './mosaic.ts';
 
 /** True if an instance's type is registered and its state migrated. */
@@ -23,59 +24,195 @@ function hasShown(state: DockState, env: Env, layout: Layout, id: Id): boolean {
   return childrenOf(n).some((c) => hasShown(state, env, layout, c));
 }
 
-/** True if a root is on screen: nested roots follow their host panel. */
-function rootShown(state: DockState, env: Env, layout: Layout, root: RootNode, visible: ReadonlySet<Id>): boolean {
-  if (root.place.type !== 'nested') return true;
-  return visible.has(root.place.host);
+/** What fills each root now: a maximized group, or in focus mode the groups down to the active one. */
+interface Covers {
+  /** Root id to the group (or accordion) that fills it. */
+  readonly byRoot: ReadonlyMap<Id, Id>;
+  /** The floating window whose group covers every other root whole (`diseno-presentaciones.md`, 5, 9). */
+  readonly over: Id | undefined;
+  /** In focus mode, the hosts between the group that fills the dock and the main dock. */
+  readonly hosts: ReadonlySet<Id>;
+}
+
+const coversCache = new WeakMap<DockState, Covers>();
+
+/** A group with the holders of the hosts above it, from the inside out, each with its root. */
+function pathOf(layout: Layout, group: Id): { root: Id; node: Id }[] {
+  const out: { root: Id; node: Id }[] = [];
+  const add = (node: Id): void => {
+    const root = rootOf(layout, node);
+    if (root !== undefined) out.push({ root, node });
+  };
+  add(group);
+  for (const host of hostChain(layout, group)) {
+    const h = holderOf(layout, host);
+    if (h) add(h.id);
+  }
+  return out;
 }
 
 /**
- * The group that covers the others of its root: the maximized one, or in focus
- * mode the active group (`spec-dom.md`, 4: focus mode works like maximizing it).
+ * Each dock has its own maximized group (`diseno-presentaciones.md`, 10, 11).
+ * Focus mode works like maximizing the active group in the whole main dock
+ * (`spec-dom.md`, 4): its hosts fill their docks too. A group maximized
+ * elsewhere in those docks wins over the active one.
  */
-export function coveringGroup(state: DockState): Id | undefined {
+function covers(state: DockState): Covers {
+  let c = coversCache.get(state);
+  if (c) return c;
   const layout = activeLayout(state);
-  if (layout.maximized && layout.nodes[layout.maximized]) return layout.maximized;
-  const g = state.view.activeGroup;
-  if (layout.focusMode && g && layout.nodes[g]?.kind === 'tabs') return g;
-  return undefined;
+  const byRoot = new Map<Id, Id>();
+  let over: Id | undefined;
+  const floating = (root: Id | undefined): void => {
+    const r = layout.nodes[root ?? ''];
+    if (r?.kind === 'root' && r.place.type === 'floating') over = r.id;
+  };
+  if (layout.maximized !== undefined && layout.nodes[layout.maximized]) {
+    const root = rootOf(layout, layout.maximized);
+    if (root !== undefined) byRoot.set(root, layout.maximized);
+    floating(root);
+  }
+  for (const r of rootsOf(layout)) if (r.place.type === 'nested' && r.maximized !== undefined && layout.nodes[r.maximized]) byRoot.set(r.id, r.maximized);
+  const hosts = new Set<Id>();
+  const active = state.view.activeGroup;
+  if (layout.focusMode && active && layout.nodes[active]?.kind === 'tabs') {
+    let path = pathOf(layout, active);
+    const main = layout.maximized;
+    if (main !== undefined && layout.nodes[main] && !path.some((p) => p.node === main)) path = pathOf(layout, main);
+    for (const p of [...path].reverse()) {
+      const max = byRoot.get(p.root);
+      if (max === undefined || max === p.node) continue;
+      path = pathOf(layout, max);
+      break;
+    }
+    for (const p of path) byRoot.set(p.root, p.node);
+    for (const h of hostChain(layout, path[0]?.node ?? active)) hosts.add(h);
+    floating(path[path.length - 1]?.root);
+  }
+  c = { byRoot, over, hosts };
+  coversCache.set(state, c);
+  return c;
+}
+
+/** The group (in focus mode, also the accordion) that fills a root and covers the rest of it, if any. */
+export function coverOf(state: DockState, root: Id): Id | undefined {
+  return covers(state).byRoot.get(root);
+}
+
+/** In focus mode, true for a host between the group that fills the dock and the main dock: only its nested dock shows. */
+export function isPassage(state: DockState, host: Id): boolean {
+  return covers(state).hosts.has(host);
 }
 
 /**
- * True when node `id` is hidden behind the covering group: the others of its
- * root; from a floating window, every other root too (`diseno-presentaciones.md`, 5, 9),
- * except separate windows, which are other windows of the system
- * (`diseno-presentaciones.md`, 6, hueco 2).
+ * True when a node is behind a group that fills a dock: another of its root,
+ * or of any dock its host is in; from a floating window, every other root too
+ * (`diseno-presentaciones.md`, 5, 9), except separate windows, which are other
+ * windows of the system (`diseno-presentaciones.md`, 6, hueco 2).
  */
-export function coveredBy(layout: Layout, cover: Id | undefined, id: Id): boolean {
-  if (cover === undefined || id === cover) return false;
-  const coverRoot = rootOf(layout, cover);
-  const root = rootOf(layout, id);
-  if (root === coverRoot) return true;
-  const cr = coverRoot ? layout.nodes[coverRoot] : undefined;
-  const r = root ? layout.nodes[root] : undefined;
-  return cr?.kind === 'root' && cr.place.type === 'floating' && r?.kind === 'root' && r.place.type !== 'nested' && r.place.type !== 'window';
+export function isCovered(state: DockState, id: Id): boolean {
+  const layout = activeLayout(state);
+  const { byRoot, over, hosts } = covers(state);
+  let at = id;
+  for (let guard = 0; guard < 1000; guard++) {
+    const root = rootOf(layout, at);
+    const r = layout.nodes[root ?? ''];
+    if (r?.kind !== 'root') return false;
+    const cover = byRoot.get(r.id);
+    if (at !== r.id && cover !== undefined && cover !== at) return true;
+    if (r.place.type !== 'nested') return over !== undefined && over !== r.id && r.place.type !== 'window';
+    const host = r.place.host;
+    const holder = holderOf(layout, host);
+    if (!holder) return false;
+    // In focus mode an accordion fills its dock with the host's section only.
+    if (hosts.size > 0 && holder.kind === 'stack' && byRoot.get(rootOf(layout, holder.id) ?? '') === holder.id && !hosts.has(host)) return true;
+    at = holder.id;
+  }
+  return false;
+}
+
+/** True when a host's panel is on screen: placed, not hidden, known, the active tab or an open section, in a holder on screen. */
+export function hostOnScreen(state: DockState, env: Env, host: Id): boolean {
+  const layout = activeLayout(state);
+  const p = panelNode(layout, host);
+  const h = holderOf(layout, host);
+  if (!p || p.hidden || !h || !isKnown(state, env, host)) return false;
+  if (h.kind === 'tabs' ? layout.active[h.id] !== host : !h.expanded[h.children.indexOf(p.id)]) return false;
+  return onScreen(state, env, h.id);
+}
+
+/**
+ * True when a container's place is on screen: not covered, not collapsed, not
+ * in a closed sheet or an unpeeked edge, and with every host above it on
+ * screen. Whether it has something to show is another matter.
+ */
+export function onScreen(state: DockState, env: Env, id: Id): boolean {
+  const layout = activeLayout(state);
+  if (!layout.nodes[id] || isCovered(state, id)) return false;
+  let n: LayoutNode | undefined = layout.nodes[id];
+  let root: RootNode | undefined;
+  for (let guard = 0; n && guard < 10000; guard++) {
+    if (n.kind === 'root') {
+      root = n;
+      break;
+    }
+    if (n.kind === 'sheet' && n.height === 'closed') return false;
+    if (n.kind === 'tabs' && n.autoHide && state.view.peek !== n.id) {
+      const r = layout.nodes[rootOf(layout, n.id) ?? ''];
+      if (r?.kind === 'root' && r.place.type === 'edge') return false;
+    }
+    if (isFolded(state, env, n.id)) return false;
+    n = layout.nodes[n.parent];
+  }
+  if (!root) return false;
+  return root.place.type !== 'nested' || hostOnScreen(state, env, root.place.host);
+}
+
+/**
+ * The active group after a change: one inside a nested dock whose host went out
+ * of sight, closed or got covered passes to the nearest host group still on
+ * screen (`diseno-presentaciones.md`, 10, hueco 50). `before`: the state the
+ * change started from, for a group that is gone.
+ */
+export function settleActive(state: DockState, env: Env, before: DockState = state): DockState {
+  const g = state.view.activeGroup;
+  const layout = state.doc.layouts[state.view.layout];
+  if (g === null || !layout) return state;
+  const here = !!layout.nodes[g];
+  const was = before.doc.layouts[before.view.layout];
+  const source = here ? layout : was?.id === layout.id && was.nodes[g] ? was : undefined;
+  if (!source) return state;
+  const chain = hostChain(source, g);
+  if (!chain.length || (here && hostOnScreen(state, env, chain[0] as Id))) return state;
+  let last: Id | undefined;
+  for (const host of chain) {
+    // A closed host is gone from the layout: its group is the one it had.
+    const h = holderOf(layout, host) ?? holderOf(source, host);
+    if (h?.kind !== 'tabs' || layout.nodes[h.id]?.kind !== 'tabs') continue;
+    last = h.id;
+    if (onScreen(state, env, h.id)) break;
+  }
+  return { ...state, view: { ...state.view, activeGroup: last ?? null } };
 }
 
 /**
  * Instances on screen now: placed, not hidden, known, the active tab of their
  * group (or an expanded stack entry, or a grid widget), in a shown root, not
  * behind a maximized group or one in focus mode, not in a closed sheet, an
- * unpeeked edge or a collapsed part of a split.
+ * unpeeked edge or a collapsed part of a split. Inside a nested dock, only
+ * while its host is one of them.
  */
 export function visiblePanels(state: DockState, env: Env): Id[] {
   const layout = activeLayout(state);
   const out = new Set<Id>();
-  const cover = coveringGroup(state);
 
   const visit = (id: Id, root: RootNode): void => {
     const n = layout.nodes[id];
     if (!n) return;
-    // A group maximized in a floating window covers the other roots whole.
-    if (n.kind === 'root' && cover !== undefined && rootOf(layout, cover) !== n.id && coveredBy(layout, cover, n.id)) return;
+    if (n.kind === 'root' && isCovered(state, n.id)) return;
     switch (n.kind) {
       case 'tabs': {
-        if (coveredBy(layout, cover, n.id)) return;
+        if (isCovered(state, n.id)) return;
         if (root.place.type === 'edge' && n.autoHide && state.view.peek !== n.id) return;
         const act = layout.active[n.id];
         if (act === undefined || !isKnown(state, env, act)) return;
@@ -83,12 +220,16 @@ export function visiblePanels(state: DockState, env: Env): Id[] {
         if (p && !p.hidden) out.add(act);
         return;
       }
-      case 'stack':
+      case 'stack': {
+        if (isCovered(state, n.id)) return;
+        const filled = coverOf(state, root.id) === n.id;
         n.children.forEach((c, i) => {
           const p = layout.nodes[c];
-          if (p?.kind === 'panel' && n.expanded[i] && !p.hidden && isKnown(state, env, p.instance)) out.add(p.instance);
+          if (p?.kind !== 'panel' || (filled && !isPassage(state, p.instance))) return;
+          if (n.expanded[i] && !p.hidden && isKnown(state, env, p.instance)) out.add(p.instance);
         });
         return;
+      }
       case 'sheet':
         if (n.height === 'closed') return;
         break;
@@ -101,17 +242,14 @@ export function visiblePanels(state: DockState, env: Env): Id[] {
   const roots = rootsOf(layout);
   // Outer roots first, then nested roots once their host is known to be visible.
   for (const r of roots) if (r.place.type !== 'nested') visit(r.id, r);
-  let added = true;
-  const done = new Set<Id>();
-  while (added) {
+  const left = new Set(roots.filter((r) => r.place.type === 'nested'));
+  for (let added = true; added; ) {
     added = false;
-    for (const r of roots) {
-      if (r.place.type !== 'nested' || done.has(r.id)) continue;
-      if (rootShown(state, env, layout, r, out)) {
-        done.add(r.id);
-        visit(r.id, r);
-        added = true;
-      }
+    for (const r of left) {
+      if (r.place.type !== 'nested' || !out.has(r.place.host)) continue;
+      left.delete(r);
+      visit(r.id, r);
+      added = true;
     }
   }
   return [...out];
@@ -134,17 +272,24 @@ function rootRank(r: RootNode): [number, number] {
 /**
  * Tab groups in document order across all roots and levels, skipping groups
  * with nothing shown (the documents zone always counts) and groups behind a
- * maximized one or one in focus mode. A nested dock's groups follow the group of its host. F6 walks
+ * maximized one or one in focus mode. The groups of a nested dock follow the
+ * group, section or widget of its host, while the host is on screen. F6 walks
  * this list.
  */
 export function readingOrder(state: DockState, env: Env): OrderedGroup[] {
   const layout = activeLayout(state);
   const roots = rootsOf(layout);
   const nestedByHost = new Map<Id, RootNode>();
-  for (const r of roots) if (r.place.type === 'nested') nestedByHost.set(r.place.host, r);
+  for (const r of roots) if (r.place.type === 'nested' && !nestedByHost.has(r.place.host)) nestedByHost.set(r.place.host, r);
   const out: OrderedGroup[] = [];
-  // Behind a maximized group (or one in focus mode), the other groups of its root are not shown.
-  const cover = coveringGroup(state);
+  const entered = new Set<Id>();
+
+  const into = (host: Id): void => {
+    const nested = nestedByHost.get(host);
+    if (!nested || entered.has(host) || !hostOnScreen(state, env, host)) return;
+    entered.add(host);
+    visit(nested.id);
+  };
 
   const visit = (id: Id): void => {
     const n = layout.nodes[id];
@@ -154,14 +299,16 @@ export function readingOrder(state: DockState, env: Env): OrderedGroup[] {
     if (n.kind === 'tabs') {
       // An auto-hidden edge group counts only while it peeks; the strip is a stop of the DOM layer.
       const unpeeked = n.autoHide && state.view.peek !== n.id;
-      const covered = coveredBy(layout, cover, n.id);
-      if (!covered && !unpeeked && hasShown(state, env, layout, n.id)) out.push({ group: n.id, level: levelOf(layout, n.id) });
-      if (unpeeked) return;
+      if (unpeeked || isCovered(state, n.id)) return;
+      if (hasShown(state, env, layout, n.id)) out.push({ group: n.id, level: levelOf(layout, n.id) });
+      const act = layout.active[n.id];
+      if (act !== undefined) into(act);
+      return;
+    }
+    if (n.kind === 'stack') {
       for (const c of n.children) {
         const p = layout.nodes[c];
-        if (p?.kind !== 'panel' || p.hidden) continue;
-        const nested = nestedByHost.get(p.instance);
-        if (nested) visit(nested.id);
+        if (p?.kind === 'panel') into(p.instance);
       }
       return;
     }
@@ -189,13 +336,20 @@ function shownChild(state: DockState, env: Env, layout: Layout, n: LayoutNode, f
 /**
  * Nearest tab group from `group` in a logical direction, computed from the
  * model without measuring: up to the first split on that axis with a shown
- * sibling on that side, then down to the closest group.
+ * sibling on that side, then down to the closest group. At the edge of a
+ * nested dock it goes on from the group of its host; it never lands inside
+ * one (`diseno-presentaciones.md`, 10, 8).
  */
 export function neighbor(state: DockState, env: Env, group: Id, axis: Axis, side: Side): Id | null {
   const layout = activeLayout(state);
   let cur = layout.nodes[group];
   let guard = 0;
-  while (cur && cur.parent !== null && guard++ < 1000) {
+  while (cur && guard++ < 1000) {
+    if (cur.kind === 'root') {
+      if (cur.place.type !== 'nested') return null;
+      cur = holderOf(layout, cur.place.host);
+      continue;
+    }
     const parent: LayoutNode | undefined = layout.nodes[cur.parent];
     if (!parent) return null;
     if (parent.kind === 'grid') {

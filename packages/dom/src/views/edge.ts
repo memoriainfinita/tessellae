@@ -84,6 +84,8 @@ export class Edges {
   /** The peek opened by the pointer resting on its button, and its timers. */
   private hover: { group: Id; open: number; close: number; byHover: boolean } | null = null;
   private pressing = false;
+  /** Focus is going back to a button because its peek closed. */
+  private returning = false;
   private docListening: Document | null = null;
   /** Strips painted in this render, by side, for F6. */
   readonly strips = new Map<EdgeSide, HTMLElement>();
@@ -585,7 +587,7 @@ export class Edges {
     });
     b.addEventListener('focus', () => {
       // A pointer press opens it with its click; only focus by keyboard opens it here.
-      if (this.pressing) return;
+      if (this.pressing || this.returning) return;
       if (v.dock.state.view.peek !== g) this.open(g, false);
     });
     b.addEventListener('click', () => {
@@ -712,7 +714,17 @@ export class Edges {
     if (r.status === 'rejected' && r.reason !== 'no-change') return;
     this.unwatch();
     v.flush();
-    if (refocus) focusEl(this.buttons.get(g));
+    if (refocus) this.backToButton(g);
+  }
+
+  /** Focus back on the button of a peek that just closed: coming back does not open it again. */
+  private backToButton(g: Id): void {
+    this.returning = true;
+    try {
+      focusEl(this.buttons.get(g));
+    } finally {
+      this.returning = false;
+    }
   }
 
   private watch(g: Id): void {
@@ -736,7 +748,7 @@ export class Edges {
       if (r.status === 'rejected' && r.reason !== 'no-change') this.watch(g);
       else if (back) {
         v.flush();
-        focusEl(this.buttons.get(g));
+        this.backToButton(g);
       }
     };
   }

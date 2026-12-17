@@ -24,6 +24,8 @@ for (let i = 1; i <= 9; i++) tabs[`group.tab.${i}`] = { keys: [`Dock+Digit${i}`]
 export const DEFAULT_SHORTCUTS: Readonly<Record<string, ShortcutDefault>> = {
   'focus.nextGroup': { keys: ['F6', 'Ctrl+F6'], scope: 'dock' },
   'focus.prevGroup': { keys: ['Shift+F6', 'Ctrl+Shift+F6'], scope: 'dock' },
+  // No chord of its own: the user gives it one (`diseno-presentaciones.md`, 10, 7).
+  'focus.parentDock': { keys: [], scope: 'dock' },
   'panel.move': { keys: ['Dock+KeyM'], scope: 'controls' },
   'panel.pin': { keys: ['Dock+KeyP'], scope: 'controls' },
   'window.float': { keys: ['Dock+KeyF'], scope: 'controls' },

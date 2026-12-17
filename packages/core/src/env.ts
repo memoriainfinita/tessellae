@@ -24,6 +24,8 @@ export interface Env {
   readonly prefDefaults: Prefs;
   readonly widths: readonly WidthClass[];
   readonly ids: () => Id;
+  /** Px each host's panel keeps around its nested dock (its label and its own content), as the DOM layer measured them. */
+  readonly around?: ReadonlyMap<Id, { readonly inline: number; readonly block: number }>;
 }
 
 /** Material 3 window size classes, measured on the dock's container. */

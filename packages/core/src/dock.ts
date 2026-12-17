@@ -4,15 +4,16 @@ import { cmd } from './commands/build.ts';
 import { activate, defaultLayoutFor, effectivePrefs } from './commands/layout.ts';
 import { arrangeable } from './commands/mosaic.ts';
 import { reconcile } from './commands/ops.ts';
+import { closeBlocker, closesWith } from './commands/panel.ts';
 import { COMMANDS, type Command, type CommandType, type RejectReason } from './commands/types.ts';
 import { factoryDocument, loadDocument, type AppVersioning, type LoadFailure } from './document/load.ts';
-import { exportPanels, restorePanels, type PartialDocument } from './document/partial.ts';
+import { exportPanels, restorePanels, type ExportOptions, type PartialDocument } from './document/partial.ts';
 import { DEFAULT_WIDTHS, widthClassOf, type Env, type WidthClass } from './env.ts';
 import { Emitter } from './events.ts';
 import * as hist from './history.ts';
 import type { Announcement } from './messages.ts';
 import type { FactoryLayout } from './model/build.ts';
-import { mainRoot, rootsOf } from './model/nodes.ts';
+import { panelNode, rootsOf } from './model/nodes.ts';
 import { mobileFactory } from './model/mobile.ts';
 import { windowsToFloating } from './model/windows.ts';
 import { widgetSize } from './commands/window.ts';
@@ -22,7 +23,8 @@ import { LIBRARY_PREFS } from './prefs.ts';
 import { boardPresentation, fixedPresentation, freePresentation, mobilePresentation, zonesPresentation, type PresentationRules } from './presentation.ts';
 import { foldedAt, mosaicNow, mosaicSpaces, viewMosaic, type MosaicView } from './queries/mosaic.ts';
 import { activeLayout, checkTarget, targets, type Movable, type Placeable, type Target } from './queries/targets.ts';
-import { neighbor, readingOrder, visiblePanels, type OrderedGroup } from './queries/view.ts';
+import { hostAbove, nestedRoot } from './queries/levels.ts';
+import { neighbor, readingOrder, settleActive, visiblePanels, type OrderedGroup } from './queries/view.ts';
 import { migrateState, textOf, typeVersion, type PanelType } from './registry.ts';
 import { effectiveShortcuts, type ShortcutDefault } from './shortcuts.ts';
 import { constraintOf, materializeSizes, resolveSizes, type Space } from './sizing.ts';
@@ -122,13 +124,25 @@ export interface Dock {
   type(id: Id): PanelType | undefined;
   /** Width (and height, when known) of the dock's container, in CSS px. */
   setViewport(viewport: { readonly width: number; readonly height?: number }): void;
-  /** Space of an edge or nested root, measured by the DOM layer, so its proportions become px. */
-  measure(root: Id, space: Space): void;
+  /**
+   * Space of an edge or nested root, measured by the DOM layer, so its
+   * proportions become px. `around`, for a nested one: what its host's panel
+   * keeps for its label and its own content, which counts in the host's least size.
+   */
+  measure(root: Id, space: Space, around?: Space): void;
   setBeforeClose(fn: BeforeClose | null): void;
   targets(what: Placeable): Target[];
   checkTarget(what: Placeable, target: Target): boolean;
-  /** False when the presentation of the main root refuses a command type: menus leave it out. */
-  permits(type: CommandType): boolean;
+  /** False when the presentation of the dock `node` is in (the main one without it) refuses a command type: menus leave it out. */
+  permits(type: CommandType, node?: Id): boolean;
+  /** Instance whose panel hosts the dock an instance is in; null in the main dock, or when it is not placed (`diseno-presentaciones.md`, 10, hueco 52). */
+  hostOf(instance: Id): Id | null;
+  /** Root of the dock inside a host's panel, or null. */
+  nestedIn(host: Id): Id | null;
+  /** Documents that close with an instance, in the order they are asked: those in its dock, from the inside out, and itself last. Empty when closing only hides it. */
+  closesWith(instance: Id): Id[];
+  /** The document whose type keeps an instance from closing, itself or one in its dock; null when it can close. */
+  closeBlocker(instance: Id): Id | null;
   visiblePanels(): Id[];
   readingOrder(): OrderedGroup[];
   neighbor(group: Id, axis: Axis, side: Side): Id | null;
@@ -169,7 +183,8 @@ export interface Dock {
   /** Floating windows that were separate windows: «Reopen N windows». */
   reopenable(): Id[];
   exportDocument(): DockDocument;
-  exportPanels(instances: readonly Id[]): PartialDocument;
+  /** Some panels saved apart; a host takes its dock with it, whole unless `inside` is `listed`. */
+  exportPanels(instances: readonly Id[], options?: ExportOptions): PartialDocument;
   restorePanels(partial: PartialDocument): { instance: Id; group: Id | null }[];
   dispose(): void;
 }
@@ -211,6 +226,7 @@ export function createDock(options: DockOptions): Dock {
   // The mobile view without a factory layout of the app gets one made by the dock (`diseno-presentaciones.md`, 7, D).
   const mobile = mobileFactory(options.layouts, widths, types);
   if (mobile) factories.set(mobile.id, mobile);
+  const around = new Map<Id, Space>();
   const env: Env = {
     types,
     presentations,
@@ -218,6 +234,7 @@ export function createDock(options: DockOptions): Dock {
     prefDefaults: { ...LIBRARY_PREFS, ...options.prefs, shortcuts: {} },
     widths,
     ids: options.ids ?? defaultIds(),
+    around,
   };
   const app: AppVersioning = {
     ...(options.appVersion !== undefined ? { appVersion: options.appVersion } : {}),
@@ -287,7 +304,7 @@ export function createDock(options: DockOptions): Dock {
   const setState = (incoming: DockState, change: Change, save = true): void => {
     const prev = state;
     // One place where proportions become px, whatever activated the layout.
-    const next = materializeAll(incoming, lastViewport);
+    const next = materializeAll(settleActive(incoming, env, prev), lastViewport);
     if (next === prev) return;
     state = next;
     for (const l of [...listeners]) l(next, prev, change);
@@ -398,7 +415,9 @@ export function createDock(options: DockOptions): Dock {
     if (meta.history && !screenOnly(activeLayout(prev), c)) {
       const before = activeLayout(prev);
       const after = next.doc.layouts[before.id];
-      if (shapeChanged(before, after)) history = hist.record(history, before, c.type, opts.merge);
+      const own = 'instance' in c ? c.instance : undefined;
+      const placed = own !== undefined && !panelNode(before, own) && after && panelNode(after, own) ? own : undefined;
+      if (shapeChanged(before, after)) history = hist.record(history, before, c.type, opts.merge, placed);
     }
     setState(next, c);
     announce(out.announce);
@@ -408,26 +427,59 @@ export function createDock(options: DockOptions): Dock {
   /** Closes waiting for the app's answer: another close of the same instance gets the same answer (`spec-dom.md`, 9). */
   const closing = new Map<Id, Promise<DispatchResult>>();
 
+  /**
+   * Asks for the documents in its dock, from the inside out, and for it last;
+   * one «no» stops everything, and nothing closes until every one said yes
+   * (`diseno-presentaciones.md`, 10, 13 and hueco 54).
+   */
   const closeDocument = (c: Extract<Command, { type: 'panel.close' }>, opts: DispatchOptions): DispatchResult => {
     const waiting = closing.get(c.instance);
     if (waiting) return { status: 'pending', result: waiting };
-    const answer = beforeClose ? beforeClose(c.instance) : true;
-    if (typeof answer === 'boolean') return answer ? run(c, opts) : rejected(c, 'intercepted');
+    const blocked = closeBlocker(state, env, c.instance);
+    // Nobody is asked about something that cannot close.
+    if (blocked !== undefined && blocked !== c.instance) return rejected(c, 'not-allowed', `${blocked} cannot close`);
+    const asked = new Set<Id>();
+    // What is there now, also what opened inside while the app was answering.
+    const next = (): Id | undefined => closesWith(state, env, c.instance).find((i) => !asked.has(i));
+    let result: Promise<DispatchResult> | undefined;
+    const ask = (i: Id): boolean | Promise<boolean> => {
+      asked.add(i);
+      const own = closing.get(i);
+      // Being asked about on its own: its answer is the answer.
+      if (own && own !== result) return own.then((r) => r.status === 'applied');
+      return beforeClose ? beforeClose(i) : true;
+    };
+    let pending: Promise<boolean> | undefined;
+    for (let i = next(); i !== undefined; i = next()) {
+      const answer = ask(i);
+      if (answer === false) return rejected(c, 'intercepted');
+      if (answer !== true) {
+        pending = answer;
+        break;
+      }
+    }
+    if (!pending) return run(c, opts);
+    const first = pending;
+    // Closing any of them meanwhile joins this question.
+    const mine = new Set(closesWith(state, env, c.instance).filter((i) => !closing.has(i)));
     events.emit('closePending', { instance: c.instance });
-    const result = answer.finally(() => closing.delete(c.instance)).then(
-      (ok): DispatchResult => {
+    const all = async (): Promise<boolean> => {
+      if (!(await first)) return false;
+      for (let i = next(); i !== undefined; i = next()) if (!(await ask(i))) return false;
+      return true;
+    };
+    const answered: Promise<DispatchResult> = all()
+      .catch(() => false)
+      .then((ok): DispatchResult => {
+        for (const i of mine) if (closing.get(i) === answered) closing.delete(i);
         events.emit('closeResolved', { instance: c.instance, closed: ok });
         if (!ok) return rejected(c, 'intercepted');
         if (!state.doc.instances[c.instance]) return rejected(c, 'missing');
         return run(c, opts);
-      },
-      (): DispatchResult => {
-        events.emit('closeResolved', { instance: c.instance, closed: false });
-        return rejected(c, 'intercepted');
-      },
-    );
-    closing.set(c.instance, result);
-    return { status: 'pending', result };
+      });
+    result = answered;
+    for (const i of mine) closing.set(i, answered);
+    return { status: 'pending', result: answered };
   };
 
   function applyViewport(v: { width: number; height?: number }): void {
@@ -549,8 +601,10 @@ export function createDock(options: DockOptions): Dock {
       if (status === 'loading') return;
       applyViewport(lastViewport);
     },
-    measure(root, space) {
+    measure(root, space, kept) {
       rootSpaces.set(root, space);
+      const r = activeLayout(state).nodes[root];
+      if (kept && r?.kind === 'root' && r.place.type === 'nested') around.set(r.place.host, kept);
       if (status !== 'loading') setState(state, { type: 'system', reason: 'viewport' }, true);
     },
     setBeforeClose(fn) {
@@ -558,7 +612,15 @@ export function createDock(options: DockOptions): Dock {
     },
     targets: (what) => targets(state, env, what),
     checkTarget: (what, t) => checkTarget(state, env, what, t),
-    permits: (type) => presentationAllows(state, env, type),
+    permits: (type, node) => presentationAllows(state, env, type, node),
+    hostOf: (instance) => {
+      const l = activeLayout(state);
+      const p = panelNode(l, instance);
+      return (p && hostAbove(l, p.id)) ?? null;
+    },
+    nestedIn: (host) => nestedRoot(activeLayout(state), host)?.id ?? null,
+    closesWith: (instance) => closesWith(state, env, instance),
+    closeBlocker: (instance) => closeBlocker(state, env, instance) ?? null,
     visiblePanels: () => visiblePanels(state, env),
     readingOrder: () => readingOrder(state, env),
     neighbor: (group, axis, side) => neighbor(state, env, group, axis, side),
@@ -574,7 +636,7 @@ export function createDock(options: DockOptions): Dock {
       return new Map(mosaicSpaces(l, state.doc, env, root, space).map(([id, s]) => [id, viewMosaic(l, state.doc, env, l.nodes[id] as MosaicNode, s)]));
     },
     mosaic: (id) => mosaicNow(state, env, id) ?? null,
-    arrangeable: (node) => presentationAllows(state, env, 'mosaic.arrange') && !('ok' in arrangeable(state, env, node)),
+    arrangeable: (node) => presentationAllows(state, env, 'mosaic.arrange', node) && !('ok' in arrangeable(state, env, node)),
     foldedAt: (node) => foldedAt(state, env, node) ?? null,
     minSpace: (node) => {
       const l = activeLayout(state);
@@ -613,7 +675,7 @@ export function createDock(options: DockOptions): Dock {
         .filter((r) => r.place.type === 'floating' && r.place.wasWindow)
         .map((r) => r.id),
     exportDocument: () => state.doc,
-    exportPanels: (ids) => exportPanels(state, ids),
+    exportPanels: (ids, opts) => exportPanels(state, ids, opts),
     restorePanels(partial) {
       const r = restorePanels(state, env, partial);
       setState(r.state, { type: 'system', reason: 'restore' });

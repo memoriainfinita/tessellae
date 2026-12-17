@@ -132,6 +132,19 @@ function widget(ctx: PanelContext) {
   return { dispose: () => document.removeEventListener('keydown', onKey) };
 }
 
+/** A bar of the app's own over the dock it holds (`diseno-presentaciones.md`, 10, 1). */
+function editor(ctx: PanelContext) {
+  const out = el('output', { textContent: 'Stopped' });
+  const b = el('button', { type: 'button', textContent: 'Play' });
+  b.setAttribute('aria-pressed', 'false');
+  b.addEventListener('click', () => {
+    const on = b.getAttribute('aria-pressed') !== 'true';
+    b.setAttribute('aria-pressed', String(on));
+    out.textContent = on ? 'Playing' : 'Stopped';
+  });
+  ctx.host.append(el('div', { className: 'panel' }, b, ' ', out));
+}
+
 /** A note document: closing with changes asks first. */
 function note(ctx: PanelContext) {
   const state = (ctx.state as { text?: string } | undefined) ?? {};
@@ -161,6 +174,9 @@ const types: DomPanelType[] = [
   { id: 'video', name: 'Video', single: true, create: video },
   { id: 'widget', name: 'Widget', single: true, create: widget },
   { id: 'note', name: 'Note', document: true, rename: true, create: note },
+  // Two that hold a dock: one with content of its own, and one that is only its dock.
+  { id: 'editor', name: 'Editor', single: true, rename: true, hostsDock: true, create: editor },
+  { id: 'tools', name: 'Tools', single: true, hostsDock: true },
   // Never collapses: in a stack its header is plain (`diseno-presentaciones.md`, 2).
   { id: 'arrange', name: 'Arrange', single: true, size: { collapse: false }, create: (ctx) => void ctx.host.append(el('p', { className: 'panel', textContent: 'Always open.' })) },
   {
@@ -247,6 +263,21 @@ const dock = createDock({
       id: 'grid',
       name: 'Grid',
       main: build.mosaic({}, ...['explorer', 'frame', 'video', 'counter', 'widget', 'terminal'].map((t) => build.tabs([t], { id: `m-${t}` }))),
+    },
+    {
+      // Docks inside panels: the editor holds one, and its tools another (`diseno-presentaciones.md`, 10).
+      id: 'nested',
+      name: 'Nested',
+      main: build.split(
+        'inline',
+        [1, build.tabs(['explorer'], { id: 'n-side' })],
+        [4, build.tabs(['editor', 'counter'], { id: 'n-main' })],
+        [1, build.tabs([], { id: 'n-docs', role: 'documents' })],
+      ),
+      nested: [
+        { host: 'editor', node: build.split('inline', [1, build.tabs(['video', 'frame'], { id: 'n-view' })], [1, build.tabs(['tools'], { id: 'n-tools' })]) },
+        { host: 'tools', node: build.split('block', [1, build.tabs(['widget'], { id: 'n-widget' })], [1, build.tabs(['terminal'], { id: 'n-term' })]) },
+      ],
     },
   ],
 });

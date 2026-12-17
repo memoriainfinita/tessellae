@@ -42,7 +42,8 @@ export type SheetHeight = 'closed' | 'peek' | 'half' | 'full';
 export type FloatOrigin =
   | { readonly kind: 'group'; readonly group: Id; readonly index: number }
   | { readonly kind: 'beside'; readonly node: Id; readonly axis: Axis; readonly side: Side }
-  | { readonly kind: 'zone'; readonly zone: string }
+  /** `root`: the nested dock the zone is in; the main dock without it. */
+  | { readonly kind: 'zone'; readonly zone: string; readonly root?: Id }
   | { readonly kind: 'root'; readonly root: Id }
   | { readonly kind: 'stack'; readonly stack: Id; readonly index: number }
   /** Its cell on a board (`diseno-presentaciones.md`, 8, hueco 8). */
@@ -116,6 +117,8 @@ export interface RootNode extends NodeBase {
   readonly place: Place;
   /** Id of the presentation that renders this root. */
   readonly presentation: string;
+  /** Nested roots only: the group that fills this dock. The main dock's is in the layout (`diseno-presentaciones.md`, 10, 11). */
+  readonly maximized?: Id;
 }
 
 /** Leaf: one panel instance. */
@@ -264,7 +267,7 @@ export interface Layout {
   readonly locked?: boolean;
   readonly nodes: Readonly<Record<Id, LayoutNode>>;
   readonly roots: readonly Id[];
-  /** Maximized tab group, if any. */
+  /** Maximized tab group of the main dock, its windows and edges included; a nested dock keeps its own in its root. */
   readonly maximized?: Id;
   readonly focusMode?: boolean;
   /** Active panel instance of each tab group. Outside history snapshots. */

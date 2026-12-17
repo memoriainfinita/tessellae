@@ -7,7 +7,7 @@
  * Collapsed is hidden: its content is created the first time it opens and
  * stays mounted.
  */
-import { allows, type DockState, type Id, type Layout, type PanelNode, type StackNode } from '@tessellae/core';
+import { allows, holderOf, hostChain, isPassage, type DockState, type Id, type Layout, type PanelNode, type StackNode } from '@tessellae/core';
 import { focusEl } from '../focus.ts';
 import { setText } from '../render/reconcile.ts';
 import type { DockView } from '../view.ts';
@@ -16,7 +16,7 @@ let uid = 0;
 
 interface Entry {
   readonly el: HTMLElement;
-  readonly head: HTMLElement;
+  head: HTMLElement;
   readonly toggle: HTMLButtonElement;
   readonly title: HTMLElement;
   readonly name: HTMLElement;
@@ -49,16 +49,46 @@ export class StackView {
     return (inst ? this.v.dock.type(inst.type) : undefined)?.size?.collapse === false;
   }
 
-  update(node: StackNode, l: Layout, _s: DockState, covered: boolean, placed: Set<Id>, concealed = false): void {
+  /**
+   * Level of its headings: the one the app chose at mount (`stackHeadingLevel`),
+   * as in the design canvas, and one more for each accordion it is inside of
+   * (`diseno-presentaciones.md`, 10, hueco 5).
+   */
+  private headingLevel(l: Layout): number {
+    const around = hostChain(l, this.id).filter((h) => holderOf(l, h)?.kind === 'stack').length;
+    return Math.min(6, Math.max(1, Math.round(this.v.options.stackHeadingLevel ?? 3)) + around);
+  }
+
+  /** Another level, as it went into a nested dock or out of it: a new heading around the same button. */
+  private relevel(e: Entry, level: number): void {
+    if (e.head.tagName === `H${level}`) return;
+    const a = e.head.ownerDocument.activeElement as HTMLElement | null;
+    const focus = a && e.head.contains(a) ? a : null;
+    const head = e.head.ownerDocument.createElement(`h${level}`);
+    head.className = e.head.className;
+    head.append(...e.head.childNodes);
+    e.head.replaceWith(head);
+    e.head = head;
+    focusEl(focus);
+  }
+
+  update(node: StackNode, l: Layout, s: DockState, covered: boolean, placed: Set<Id>, concealed = false): void {
     const v = this.v;
     this.el.toggleAttribute('inert', covered);
+    const level = this.headingLevel(l);
+    // In focus mode, only the section on the way to the group that fills the dock (10, 11).
+    const through = node.children.some((c) => isPassage(s, (l.nodes[c] as PanelNode | undefined)?.instance ?? ''));
+    this.el.toggleAttribute('data-tsl-passage', through);
     const els: HTMLElement[] = [];
     const order: Id[] = [];
     node.children.forEach((c, i) => {
       const p = l.nodes[c];
       if (p?.kind !== 'panel' || p.hidden || !v.isKnown(p.instance)) return;
-      const e = this.entry(p);
+      const e = this.entry(p, level);
       e.node = p.id;
+      this.relevel(e, level);
+      const passage = through && isPassage(s, p.instance);
+      e.el.toggleAttribute('data-tsl-passage', passage);
       order.push(p.instance);
       const rec = v.hosts.get(p.instance);
       placed.add(p.instance);
@@ -98,7 +128,7 @@ export class StackView {
       if (!open && rec.panel.contains(rec.panel.ownerDocument.activeElement)) focusEl(e.toggle);
       rec.panel.classList.toggle('tsl-inactive', !open);
       rec.panel.toggleAttribute('inert', !open);
-      v.hosts.setShown(rec, open && !covered && !concealed);
+      v.hosts.setShown(rec, open && !covered && !concealed && (!through || passage));
       if (open) v.tabpanelFocusable(rec);
       v.setChildren(e.el, [e.head.parentElement as HTMLElement, rec.panel], true);
       els.push(e.el);
@@ -114,7 +144,7 @@ export class StackView {
     v.setChildren(this.el, els, false);
   }
 
-  private entry(p: PanelNode): Entry {
+  private entry(p: PanelNode, level: number): Entry {
     const found = this.entries.get(p.instance);
     if (found) return found;
     const v = this.v;
@@ -127,8 +157,6 @@ export class StackView {
     const bar = doc.createElement('div');
     bar.className = 'tsl-entry-bar';
     bar.dataset.tsl = 'entry-bar';
-    // A real heading of the level the app chose at mount (`stackHeadingLevel`), as in the design canvas.
-    const level = Math.min(6, Math.max(1, Math.round(v.options.stackHeadingLevel ?? 3)));
     const head = doc.createElement(`h${level}`);
     head.className = 'tsl-entry-head';
     const toggle = doc.createElement('button');

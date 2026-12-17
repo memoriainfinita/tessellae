@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import type { Env } from '../env.ts';
-import { groupOf, mainRoot } from '../model/nodes.ts';
-import type { DockState, Layout } from '../model/types.ts';
-import { activeLayout } from '../queries/targets.ts';
+import { groupOf, mainRoot, panelNode } from '../model/nodes.ts';
+import type { DockState, Id, Layout } from '../model/types.ts';
+import { dockRoot, nestedRoot } from '../queries/levels.ts';
+import { activeLayout, targetNode } from '../queries/targets.ts';
+import { settleActive } from '../queries/view.ts';
 import * as group from './group.ts';
 import * as layout from './layout.ts';
 import * as mosaic from './mosaic.ts';
@@ -69,6 +71,7 @@ const REDUCERS: { readonly [T in Exclude<CommandType, DockHandled>]: Reducer<T> 
   'focus.group': layout.focusGroup,
   'focus.nextGroup': (s, e) => layout.nextGroup(s, e),
   'focus.prevGroup': (s, e) => layout.prevGroup(s, e),
+  'focus.parentDock': (s, e) => layout.parentDock(s, e),
   'layout.switch': layout.switchLayout,
   'layout.saveAs': layout.saveAs,
   'layout.reset': (s, e) => layout.reset(s, e),
@@ -113,11 +116,35 @@ function widgetRefuses(layout: Layout, c: Command): boolean {
   return parent?.kind === 'grid';
 }
 
-/** True if the presentation of the main root allows a command type. */
-export function presentationAllows(state: DockState, env: Env, type: CommandType): boolean {
-  const main = mainRoot(activeLayout(state));
-  const p = main ? env.presentations.get(main.presentation) : undefined;
+/** True if the presentation of the dock a node is in allows a command type; the main dock without a node. */
+export function presentationAllows(state: DockState, env: Env, type: CommandType, node?: Id): boolean {
+  const layout = activeLayout(state);
+  const root = node !== undefined && layout.nodes[node] ? dockRoot(layout, node) : mainRoot(layout);
+  const p = root ? env.presentations.get(root.presentation) : undefined;
   return p?.commands ? p.commands(type) : true;
+}
+
+/** The nodes a command touches: each one answers to its own dock (`diseno-presentaciones.md`, 10, 4). */
+function touched(layout: Layout, c: Command): Id[] {
+  const out: (Id | undefined)[] = [];
+  const movable = (w: { readonly instance?: Id; readonly group?: Id; readonly root?: Id }): void => {
+    out.push(w.group, w.root, w.instance !== undefined ? panelNode(layout, w.instance)?.id : undefined);
+  };
+  const f = c as { readonly [k: string]: unknown };
+  for (const k of ['group', 'node', 'split', 'mosaic', 'root', 'sheet'] as const) if (typeof f[k] === 'string') out.push(f[k]);
+  if ('instance' in c) movable({ ...(c.instance !== undefined ? { instance: c.instance } : {}) });
+  if ('what' in c) movable(c.what);
+  if ('to' in c) out.push(targetNode(layout, c.to));
+  if (c.type === 'panel.open') {
+    if (c.at) out.push(targetNode(layout, c.at));
+    else if (c.within !== undefined) out.push(nestedRoot(layout, c.within)?.id);
+  }
+  return out.filter((x): x is Id => x !== undefined && !!layout.nodes[x]);
+}
+
+function allowedHere(state: DockState, env: Env, c: Command): boolean {
+  const at = touched(activeLayout(state), c);
+  return at.length ? at.every((n) => presentationAllows(state, env, c.type, n)) : presentationAllows(state, env, c.type);
 }
 
 /**
@@ -145,11 +172,13 @@ export function applyCommand(state: DockState, env: Env, c: Command, options: Ap
   const screen = screenOnly(before, c);
   if (before.locked && meta.layout && !meta.whenLocked && !screen) return reject('locked');
   if (meta.gesture && !options.gesture) return reject('gesture');
-  if (!presentationAllows(state, env, c.type)) return reject('presentation');
+  if (!allowedHere(state, env, c)) return reject('presentation');
   if (widgetRefuses(before, c)) return reject('presentation', 'widget');
   const reducer = REDUCERS[c.type] as Reducer<typeof c.type>;
-  const out = reducer(state, env, c as never);
-  if (!out.ok || !meta.layout || UNTOUCHING.has(c.type) || screen) return out;
+  const raw = reducer(state, env, c as never);
+  // The active group never stays inside a host that is out of sight (`diseno-presentaciones.md`, 10, hueco 50).
+  const out: Outcome = raw.ok ? { ...raw, state: settleActive(raw.state, env, state) } : raw;
+  if (!out.ok ||!meta.layout || UNTOUCHING.has(c.type) || screen) return out;
   const after = out.state.doc.layouts[before.id];
   if (after && after !== before && after.origin && !after.touched && after.nodes !== before.nodes) {
     const touched = { ...after, touched: true };

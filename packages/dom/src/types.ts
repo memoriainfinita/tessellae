@@ -16,7 +16,11 @@ export interface TitleOptions {
 
 /** What the dock gives to `create`. */
 export interface PanelContext {
-  /** Node where the app mounts its panel with its own framework. */
+  /**
+   * Node where the app mounts its panel with its own framework. It fills the
+   * panel; in a type with `hostsDock` it has its natural height, for a toolbar,
+   * and the dock takes the rest (`diseno-presentaciones.md`, 10, 1).
+   */
   readonly host: HTMLElement;
   readonly instance: Id;
   /** Saved state, already migrated to the type's version. */

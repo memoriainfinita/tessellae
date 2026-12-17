@@ -24,6 +24,9 @@ export interface CommandParams {
   readonly share?: number;
   /** Columns shown now, or groups that went in or out of a mosaic. */
   readonly count?: number;
+  /** A host document closed: documents of its dock that closed with it, and panels that lost their place. */
+  readonly documents?: number;
+  readonly hidden?: number;
 }
 
 /** Message keys and the type of their parameters. */

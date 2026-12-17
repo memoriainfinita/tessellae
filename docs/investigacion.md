@@ -972,6 +972,25 @@ Leído el 2026-12-15 en el código y la documentación de cada proyecto, rama pr
 
 Fuentes: https://github.com/rerun-io/egui_crates/tree/main/crates/egui_tiles, https://ref.rerun.io/docs/python/0.16.0/common/blueprint_apis/index.html, https://ref.rerun.io/docs/cpp/main/container__blueprint_8hpp_source.html, https://github.com/microsoft/vscode/blob/main/src/vs/base/browser/ui/grid/gridview.ts, https://grafana.com/docs/grafana/latest/visualizations/dashboards/build-dashboards/create-dashboard/, https://grafana.com/docs/grafana/v12.4/as-code/observability-as-code/schema-v2/layout-schema/, https://github.com/tmux/tmux/blob/master/tmux.1, https://github.com/nathancahill/split/tree/master/packages/split-grid, https://learn.microsoft.com/en-us/dotnet/api/system.windows.controls.gridsplitter, https://www.w3.org/WAI/ARIA/apg/patterns/grid/, https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/, https://www.w3.org/TR/wai-aria-1.2/, https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html
 
+## Docks anidados
+
+Buscado el 2026-12-17, para la séptima ronda (`docs/diseno-presentaciones.md`, 10).
+
+- dockview, página «Nested instances»: son instancias independientes, una dentro de un panel de otra. Para soltar entre ellas, la app hace de puente con `onUnhandledDragOver` y `onDidDrop`
+- FlexLayout:
+  - README y ejemplo `Sublayout.tsx`: los submodelos van en `subLayouts`, dentro del mismo modelo, y una pestaña apunta a uno con `subLayoutId`. El ejemplo dice que se puede arrastrar de fuera a dentro
+  - #497 (2025, cerrado por inactividad): con un FlexLayout dentro de otro, los eventos de arrastre del de fuera tapan los del de dentro
+  - #437 (cerrado por inactividad): propuesta para arrastrar de fuera a dentro y volver con el menú de la pestaña
+- APG, Tabs: la página no menciona pestañas anidadas
+- WebAIM, lista de correo (resumen de búsqueda, sin leer el mensaje): las pestañas de dentro van en su propia `tablist`; si no, el lector cuenta mal
+- Sin encontrar pauta sobre cómo anunciar el nivel de unas pestañas dentro de otras, ni si Qt ADS o KDDockWidgets admiten un dock dentro de un panel
+
+### Valoración
+
+- El mismo árbol para todos los niveles evita el puente entre instancias y el choque de eventos de #497: ya decidido en `spec.md`, 1
+
+Fuentes: https://dockview.dev/docs/core/nested, https://github.com/caplin/FlexLayout/blob/master/README.md, https://github.com/caplin/FlexLayout/blob/master/examples/sublayout/Sublayout.tsx, https://github.com/caplin/FlexLayout/issues/497, https://github.com/caplin/FlexLayout/pull/437, https://www.w3.org/WAI/ARIA/apg/patterns/tabs/, https://webaim.org/discussion/mail_message?id=35803
+
 ## Herramientas de compilación y pruebas
 
 Buscado el 2026-12-12, para el diseño de la implementación (`docs/diseno.md`). Resúmenes de búsqueda; guías secundarias salvo las páginas de Vitest y tsdown.

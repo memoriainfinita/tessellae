@@ -444,6 +444,11 @@
   .tsl-dock[data-tsl-armed] .tsl-panels {
     pointer-events: none;
   }
+  /* A dock inside a panel still takes them, its own panels aside. */
+  .tsl-dock[data-tsl-dragging] .tsl-nested,
+  .tsl-dock[data-tsl-armed] .tsl-nested {
+    pointer-events: auto;
+  }
   .tsl-dock[data-tsl-dragging] {
     user-select: none;
   }
@@ -548,11 +553,20 @@
   .tsl-group[data-header='inline-end'] {
     flex-direction: row-reverse;
   }
-  .tsl-group[data-tsl-dim] .tsl-panels {
+  .tsl-group[data-tsl-dim] > .tsl-panels {
+    opacity: 0.7;
+  }
+  /* With a dock inside, what is dimmed is the rest: the groups inside say it themselves (`diseno-presentaciones.md`, 10). */
+  .tsl-group[data-tsl-dim] > .tsl-panels:has(> [data-tsl-hosting]:not(.tsl-inactive)) {
+    opacity: 1;
+  }
+  .tsl-group[data-tsl-dim] > .tsl-panels > [data-tsl-hosting] > .tsl-host,
+  .tsl-group[data-tsl-dim] > .tsl-panels > [data-tsl-hosting] > .tsl-nested > .tsl-nested-label {
     opacity: 0.7;
   }
   /* A maximized group fills its root's own child, whatever it is nested in. */
-  .tsl-root[data-tsl-maximized] :where(.tsl-split, .tsl-mosaic) {
+  .tsl-split[data-tsl-still],
+  .tsl-mosaic[data-tsl-still] {
     position: static;
   }
   .tsl-root[data-tsl-maximized] > * {
@@ -590,9 +604,9 @@
     border-block-end: 0;
     border-inline-end: 1px solid var(--tsl-border);
   }
-  .tsl-group[data-tsl-noheader] .tsl-tablist,
-  .tsl-group[data-tsl-noheader] .tsl-chips,
-  .tsl-group[data-tsl-noheader] .tsl-more {
+  .tsl-group[data-tsl-noheader] > .tsl-header > .tsl-tablist,
+  .tsl-group[data-tsl-noheader] > .tsl-header > .tsl-chips,
+  .tsl-group[data-tsl-noheader] > .tsl-header > .tsl-more {
     display: none;
   }
   .tsl-group[data-tsl-noheader] > .tsl-header {
@@ -623,18 +637,18 @@
   .tsl-tablist[hidden] {
     display: none;
   }
-  .tsl-group[data-header='inline-start'] .tsl-tablist.tsl-pinned,
-  .tsl-group[data-header='inline-end'] .tsl-tablist.tsl-pinned {
+  .tsl-group[data-header='inline-start'] > .tsl-header > .tsl-tablist.tsl-pinned,
+  .tsl-group[data-header='inline-end'] > .tsl-header > .tsl-tablist.tsl-pinned {
     flex: 0 0 auto;
   }
   .tsl-tablist[aria-orientation='vertical'] {
     flex-direction: column;
     overflow: hidden auto;
   }
-  .tsl-group[data-overflow='scroll'] .tsl-tablist {
+  .tsl-group[data-overflow='scroll'] > .tsl-header > .tsl-tablist {
     scrollbar-width: thin;
   }
-  .tsl-group[data-overflow='wrap'] .tsl-tablist {
+  .tsl-group[data-overflow='wrap'] > .tsl-header > .tsl-tablist {
     flex-wrap: wrap;
     overflow: visible;
   }
@@ -751,6 +765,89 @@
   }
   .tsl-host {
     block-size: 100%;
+  }
+
+  /* A panel that holds a dock: the app's content at its own height, then the dock (`diseno-presentaciones.md`, 10, 1 and 2).
+     Another `flex-direction` here puts them side by side. `--tsl-nested-border: none` takes the frame away,
+     `--tsl-nested-label: none` the label and `--tsl-nested-gap: 0px` the space around. */
+  .tsl-tabpanel[data-tsl-hosting] {
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+  }
+  .tsl-tabpanel[data-tsl-hosting] > .tsl-host {
+    flex: 0 0 auto;
+    block-size: auto;
+  }
+  .tsl-tabpanel[data-tsl-hosting] > .tsl-host[hidden] {
+    display: none;
+  }
+  .tsl-nested {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    /* Under a tall content of the app, it keeps this and the panel scrolls. */
+    min-block-size: var(--tsl-nested-min, 120px);
+    margin: var(--tsl-nested-gap, 6px);
+    border: var(--tsl-nested-border, 1px solid var(--tsl-muted));
+    overflow: hidden;
+  }
+  .tsl-nested-label {
+    display: var(--tsl-nested-label, flex);
+    flex: 0 0 auto;
+    min-inline-size: 0;
+    padding: 3px 8px;
+    font-size: 0.75em;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+    color: var(--tsl-muted);
+    background: var(--tsl-bg);
+    border-block-end: 1px solid var(--tsl-border);
+  }
+  .tsl-nested-body {
+    display: flex;
+    flex: 1 1 auto;
+    position: relative;
+    min-inline-size: 0;
+    min-block-size: 0;
+    overflow: auto;
+  }
+  /* The menu button of a host's group without header: beside the label, which stays for it, or over the app's own content. */
+  .tsl-group[data-tsl-noheader] > .tsl-panels > [data-tsl-hosting] > .tsl-host[hidden] ~ .tsl-nested > .tsl-nested-label {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-block-size: calc(var(--tsl-target) + 4px);
+    padding-inline-end: calc(var(--tsl-target) + 8px);
+  }
+  .tsl-group[data-tsl-noheader] > .tsl-panels > [data-tsl-hosting] > .tsl-host[hidden] ~ .tsl-nested > .tsl-nested-label > .tsl-name {
+    display: var(--tsl-nested-label, block);
+  }
+  /* Where a separator inside and one outside meet, the one inside takes the press (`diseno-presentaciones.md`, 10, hueco 30). */
+  .tsl-nested .tsl-split > .tsl-separator {
+    z-index: 2;
+  }
+  /* Focus mode on a group inside: on the way to it, nothing but its dock (`diseno-presentaciones.md`, 10, 11 and hueco 57). */
+  .tsl-group[data-tsl-passage] > .tsl-header,
+  .tsl-group[data-tsl-passage] > .tsl-widget-resize,
+  .tsl-stack[data-tsl-passage] > .tsl-entry:not([data-tsl-passage]),
+  .tsl-entry[data-tsl-passage] > .tsl-entry-bar,
+  :is(.tsl-group[data-tsl-passage] > .tsl-panels, .tsl-entry[data-tsl-passage]) > [data-tsl-hosting] > :not(.tsl-nested),
+  :is(.tsl-group[data-tsl-passage] > .tsl-panels, .tsl-entry[data-tsl-passage]) > [data-tsl-hosting] > .tsl-nested > .tsl-nested-label {
+    display: none;
+  }
+  .tsl-stack[data-tsl-passage] {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+  }
+  :is(.tsl-group[data-tsl-passage] > .tsl-panels, .tsl-entry[data-tsl-passage]) > [data-tsl-hosting] > .tsl-nested {
+    margin: 0;
+    border: 0;
   }
 
   .tsl-empty,
@@ -1197,29 +1294,29 @@
     border-block-end: 0;
     border-block-start: 1px solid var(--tsl-border);
   }
-  .tsl-group[data-tsl-bar] .tsl-tablist {
+  .tsl-group[data-tsl-bar] > .tsl-header > .tsl-tablist {
     flex-wrap: nowrap;
     overflow: hidden;
   }
-  .tsl-group[data-tsl-bar] .tsl-tab {
+  .tsl-group[data-tsl-bar] > .tsl-header .tsl-tab {
     flex: 1 1 72px;
     min-inline-size: 72px;
     justify-content: center;
   }
-  .tsl-group[data-tsl-bar] .tsl-tab[hidden],
-  .tsl-group[data-tsl-bar] .tsl-more[hidden] {
+  .tsl-group[data-tsl-bar] > .tsl-header .tsl-tab[hidden],
+  .tsl-group[data-tsl-bar] > .tsl-header > .tsl-more[hidden] {
     display: none;
   }
-  .tsl-group[data-tsl-bar] .tsl-tab[aria-selected='true'] {
+  .tsl-group[data-tsl-bar] > .tsl-header .tsl-tab[aria-selected='true'] {
     box-shadow: inset 0 3px 0 var(--tsl-accent);
   }
-  .tsl-group[data-tsl-bar] .tsl-more {
+  .tsl-group[data-tsl-bar] > .tsl-header > .tsl-more {
     flex: 0 0 72px;
     min-inline-size: 72px;
   }
-  .tsl-group[data-tsl-bar] .tsl-groupmenu,
-  .tsl-group[data-tsl-bar] .tsl-chips,
-  .tsl-group[data-tsl-bar] .tsl-close {
+  .tsl-group[data-tsl-bar] > .tsl-header > .tsl-groupmenu,
+  .tsl-group[data-tsl-bar] > .tsl-header > .tsl-chips,
+  .tsl-group[data-tsl-bar] > .tsl-header .tsl-close {
     display: none;
   }
   /* Sheets (decision 4). */
@@ -1290,7 +1387,7 @@
     display: none;
   }
   /* With one panel, no tab strip under the title (decision 4). */
-  .tsl-sheet > .tsl-group:not(:has(.tsl-tablist [role='tab'] + [role='tab'])) > .tsl-header {
+  .tsl-sheet > .tsl-group:not(:has(> .tsl-header > .tsl-tablist [role='tab'] + [role='tab'])) > .tsl-header {
     display: none;
   }
   .tsl-all {
@@ -1317,12 +1414,12 @@
     .tsl-sheet-handle {
       border: 1px solid CanvasText;
     }
-    .tsl-group[data-tsl-bar] .tsl-tab[aria-selected='true'] {
+    .tsl-group[data-tsl-bar] > .tsl-header .tsl-tab[aria-selected='true'] {
       box-shadow: none;
       outline: 2px solid Highlight;
       outline-offset: -2px;
     }
-    .tsl-group[data-tsl-bar] .tsl-more[aria-expanded='true'] {
+    .tsl-group[data-tsl-bar] > .tsl-header > .tsl-more[aria-expanded='true'] {
       outline: 2px solid Highlight;
     }
   }
@@ -1419,7 +1516,7 @@
   .tsl-entry > .tsl-tabpanel.tsl-inactive {
     display: none;
   }
-  .tsl-entry[data-tsl-warning] .tsl-entry-bar {
+  .tsl-entry[data-tsl-warning] > .tsl-entry-bar {
     border-inline-start: 3px solid var(--tsl-group-yellow);
   }
   .tsl-entry-bar > .tsl-rename {
@@ -1487,7 +1584,7 @@
     .tsl-entry-toggle[aria-expanded='true'] {
       border-block-end: 2px solid CanvasText;
     }
-    .tsl-entry[data-tsl-warning] .tsl-entry-bar {
+    .tsl-entry[data-tsl-warning] > .tsl-entry-bar {
       border-inline-start: 3px double CanvasText;
     }
     /* A window's frame is a border; the front one, a thicker one, not only a shadow. */
@@ -1515,6 +1612,7 @@
   @media print {
     .tsl-header,
     .tsl-entry-bar,
+    .tsl-nested-label,
     .tsl-strip,
     .tsl-sep-menu,
     .tsl-separator,
@@ -1555,10 +1653,20 @@
     .tsl-group,
     .tsl-stack,
     .tsl-entry,
+    .tsl-nested,
+    .tsl-nested-body,
     .tsl-panels {
       display: block !important;
       overflow: visible !important;
       position: static !important;
+    }
+    .tsl-nested {
+      margin: 0 !important;
+      border: 0 !important;
+    }
+    .tsl-nested-body > .tsl-root {
+      min-inline-size: 0 !important;
+      min-block-size: 0 !important;
     }
     .tsl-float {
       inline-size: auto !important;
@@ -1569,11 +1677,17 @@
     .tsl-tabpanel {
       display: none !important;
     }
-    .tsl-dock[data-tsl-printing] .tsl-tabpanel[data-tsl-print] {
+    .tsl-dock[data-tsl-printing] .tsl-tabpanel[data-tsl-print],
+    .tsl-dock[data-tsl-printing] .tsl-tabpanel:has([data-tsl-print]) {
       display: block !important;
+      overflow: visible !important;
       content-visibility: visible !important;
       visibility: visible !important;
       break-inside: auto;
+    }
+    /* One the app leaves out, with panels inside that do print: without its own content (`diseno-presentaciones.md`, 10, hueco 24). */
+    .tsl-dock[data-tsl-printing] .tsl-tabpanel:not([data-tsl-print]) > .tsl-host {
+      display: none !important;
     }
   }
 }
@@ -1632,7 +1746,7 @@
     grid-column: 1 / -1;
     grid-row: auto / span var(--tsl-rows, 2);
   }
-  .tsl-board[data-tsl-stacked] .tsl-widget-resize {
+  .tsl-board[data-tsl-stacked] > .tsl-group > .tsl-widget-resize {
     display: none;
   }
   /* Where it lands: a dashed border and a hatch, not only a fill (`prd.md`, Principios). */

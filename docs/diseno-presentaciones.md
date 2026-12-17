@@ -1,6 +1,6 @@
 ---
 created: 2026-12-13
-last_updated: 2026-12-16
+last_updated: 2026-12-17
 ---
 
 # tessellae — diseño concreto de las presentaciones
@@ -1607,3 +1607,324 @@ Fallos anteriores que salieron al construirla, arreglados con su prueba:
 - Un grupo maximizado dentro de una división anidada llenaba solo esa división: 749 de 1000 px en la prueba
 - En Safari, el clic en el botón de menú de un separador no abría nada: el separador perdía el foco y el botón se ocultaba antes
 - Ese botón se quedaba en su sitio de antes al mover el separador con el teclado
+
+## 10. Séptima ronda: docks anidados
+
+Diseño propuesto el 2026-12-17 y aprobado entero por mykl ese día, con los cambios de la A a la F. Salvo donde se da una alternativa, la recomendación de cada punto es lo que el punto dice.
+
+Nombres usados aquí: «panel anfitrión», el que lleva un dock dentro (tipo con `hostsDock`); «dock principal», el de fuera del todo; «cadena de anfitriones», los paneles anfitriones que hay entre un grupo y el dock principal.
+
+### Lo que ya fijan PRD, spec, lienzo, núcleo y rondas anteriores
+
+- PRD, Modelo: un panel puede contener otro dock; F6 y los anuncios saben el nivel; F6 recorre en orden de documento los grupos de todos los niveles, sin encerrar el foco
+- `spec.md`, 1:
+  - Subárbol del mismo estado: una tabla, un historial, una cadena de migraciones. Mover entre niveles es una orden más. El nivel sale del árbol
+  - El anuncio dice el nivel al entrar y al salir
+  - «Subir de nivel» puede existir como orden sin atajo de serie
+  - Cada raíz declara su presentación
+- `diseno-nucleo.md`:
+  - 2: en un dock anidado, los mismos destinos dentro de su subárbol
+  - 5: `dock.measure(raíz, espacio)` para las raíces anidadas
+  - 5: `nested` en el constructor de fábrica; abrir un panel anfitrión crea su raíz anidada
+- Lienzo, tabla «Ventanas aparte y docks anidados»:
+  - El dock de dentro tiene marco y rótulo propios, «Inside Editor»; el rótulo va con `aria-hidden`
+  - Es `role="region"` con nombre, «Editor layout»
+  - Al pasar a un grupo de dentro se dice «Track 1, Tracks group, inside Editor»
+  - F6: del último grupo de dentro se pasa al siguiente de fuera
+- Heredado de otras rondas:
+  - Sección 6, hueco 21: un panel anfitrión lleva su dock a la ventana aparte, con la escucha por documento y los temporizadores de esa ventana
+  - Sección 7, hueco 23: en la vista de móvil, el dock sigue en su panel
+  - Sección 8, hueco 6: un anfitrión puede ser widget del tablero; F6 entra en sus grupos tras el widget
+  - Sección 9, hueco 21: puede estar en una celda de la rejilla; F6 entra en sus grupos tras el suyo
+- Investigación (`investigacion.md`, Docks anidados): dockview deja el puente entre instancias a la app; FlexLayout lo tiene en el mismo modelo. Sin pauta encontrada para anunciar el nivel
+- Hoy, leído en el código el 2026-12-17:
+  - El núcleo guarda las raíces `nested`, calcula el nivel y ofrece sus grupos como destino. La capa DOM no las pinta
+  - `maximized` es un solo grupo por disposición, no uno por raíz
+
+### Decisiones que cambian algo ya aceptado
+
+A. Región con nombre: el PRD la pide «en zonas y ventanas flotantes, no en cada panel»; el lienzo la dibuja también en el dock anidado.
+   - Cambiar el PRD por «en zonas, ventanas flotantes y docks anidados, no en cada panel»
+
+   Recomendación: así. Es un conjunto de grupos con límites propios, como una flotante. Alternativa: sin región; menos anuncios al entrar, pero se pierde el salto de región en región de los lectores
+B. Texto del nivel: el catálogo tiene hoy «Nested dock, level 1» (`messages.ts`), y el lienzo dice «inside Editor».
+   - Al entrar: «inside Editor». A partir del segundo nivel, también el número: «inside Track 1, level 2»
+   - Al salir al dock principal: «in the main dock». Al salir a otro dock anidado, el de ese: «inside Editor»
+   - Solo cuando cambia de dock, no en cada salto. Pasar de un dock anidado a otro del mismo nivel también cuenta como cambio
+
+   Recomendación: así. El nombre sitúa mejor que el número, y cumple «al entrar y al salir»; hoy se repite en cada salto y no se dice al salir
+C. Al cambiar de disposición (`spec.md`, 3): hoy los documentos que la nueva no tiene van a la zona de documentos o al grupo activo, y los demás paneles quedan ocultos. Cambiaría así:
+   - Un documento que estaba dentro de un anfitrión va al dock de ese anfitrión, si la disposición nueva lo tiene
+   - Un anfitrión que es documento llega con una copia de su dock: divisiones, documentos y demás paneles, salvo los que la nueva ya tenga colocados
+
+   Recomendación: así; si no, al cambiar de disposición un proyecto abierto se queda vacío y su contenido, repartido por fuera. Detalle en el hueco 51
+D. Al deshacer (`spec.md`, 4; `diseno-nucleo.md`, 3): hoy el paso repone la foto y solo recoloca los documentos abiertos después; los demás paneles quedan sin sitio. Cambiaría para los docks anidados: el de un anfitrión abierto después del paso se conserva entero. Recomendación: así; si no, deshacer cualquier movimiento vacía un proyecto abierto. Detalle en el hueco 49
+E. Guardado parcial (`spec.md`, 3): «Nunca se rehace el árbol para hacerle sitio» se mantiene para el dock donde entra el panel. Un anfitrión que no está colocado trae su propio dock hecho, que es contenido suyo. Recomendación: así. Detalle en el hueco 17
+F. Nodo de la app (`spec-dom.md`, 1): en un tipo con `hostsDock` y `create`, el nodo `host` deja de llenar el panel; tiene su alto natural y el resto es del dock. Recomendación: así. Detalle en el punto 1
+
+### Decisiones
+
+1. Dónde va el dock dentro del panel:
+   - Sin `create` en el tipo: ocupa todo el panel
+   - Con `create`: el contenido de la app va delante, con su alto natural, y el dock ocupa el resto. Sirve para una barra de herramientas o un transporte
+   - Son dos elementos hermanos en un contenedor flexible. La app puede cambiar la dirección por CSS, por ejemplo para una barra lateral
+   - El dock nunca va dentro del nodo que la app pinta con su marco
+
+   Recomendación: así. Alternativa: que la app dé un hueco propio dentro de su contenido. Da más libertad, pero si su marco quita o rehace ese hueco, arrastra los paneles que hay dentro y recarga sus iframes
+2. Aspecto: marco de 1 px y rótulo «Inside Editor» arriba, como en el lienzo. El rótulo sale con `aria-hidden`, porque la región ya lo dice. La app puede quitar marco y rótulo con una variable CSS
+3. Presentación propia de cada dock anidado:
+   - `nested: [{ host, node, presentation? }]` en la disposición de fábrica, y `nested?: { node, presentation? }` en el tipo para cuando se crea al abrirlo (hueco 48)
+   - Se admiten libre, fija, zonas, tablero y las de la app. Móvil no: la elige el ancho del dock principal
+   - De serie: fija si el dock principal es fija; libre en lo demás
+
+   Recomendación: así. Hoy hereda la del principal: un tablero daría un tablero dentro de un widget
+4. Reglas por dock:
+   - Cada orden se comprueba con la presentación del dock donde está el nodo que toca, no con la del principal
+   - Al mover entre docks tienen que permitirlo los dos: el de salida y el de llegada. Con uno fijo no se mueve nada, ni hacia fuera ni hacia dentro. Siguen valiendo en él abrir paneles en un grupo que ya existe y, si la app lo permite, flotar y volver a su sitio (sección 5, A)
+   - Zona y zona de documentos se buscan en el dock de que se trate. El destino `zone` lleva la raíz; sin ella, el principal
+   - Crear, deshacer, bloquear y restablecer siguen siendo de la disposición entera
+5. Flotantes, bordes, hojas y ventanas aparte son solo del dock principal:
+   - Un panel de dentro se puede sacar a una flotante, a un borde o a una ventana aparte, y «Dock back» lo devuelve a su sitio de dentro
+   - Si su dock ya no existe, va adonde van los paneles nuevos
+
+   Recomendación: así. Alternativa: bordes propios en cada dock anidado; el PRD no lo pide y no se ha mirado cómo cabrían con los del principal
+6. Orden de lectura y F6:
+   - Tras el grupo, la sección de acordeón o el widget del anfitrión, sus grupos de dentro, y luego el siguiente de fuera
+   - Solo si el anfitrión se ve: pestaña activa, sección abierta, sin plegar, sin tapar y, en un borde u hoja, asomado o abierta
+   - En una ventana aparte, F6 recorre los de dentro de los paneles de esa ventana
+7. Subir de nivel: orden `focus.parentDock`, «Go to outer dock», sin combinación de serie. Lleva el foco a la pestaña del anfitrión, o a su título si está en acordeón, widget o sin cabecera. En el dock principal queda con `aria-disabled` y su motivo. También en el menú del grupo, solo dentro de un dock anidado
+8. Vecinos: en el borde del dock anidado, `neighbor` sigue con el vecino del grupo anfitrión. Desde fuera se llega al grupo anfitrión, no a uno de dentro; para entrar, F6
+9. Mostrar o activar un panel de dentro activa la pestaña de su anfitrión, abre su sección, despliega lo plegado y asoma su borde o su hoja, subiendo por toda la cadena. Si el anfitrión está oculto, lo muestra
+10. Avisos de visible y oculto: un panel de dentro se ve si se ve su grupo y toda su cadena de anfitriones. Su contenido no se crea hasta entonces. Al ocultar, plegar o tapar el anfitrión, los de dentro reciben el aviso de oculto
+11. Maximizar y modo enfoque, desde dentro:
+    - «Maximize» llena su dock anidado; los demás grupos de fuera siguen a la vista
+    - El modo enfoque llena el dock principal entero, con todos los niveles: las cabeceras, los rótulos y el contenido propio de los anfitriones no se pintan mientras dura
+    - Maximizar un grupo de fuera tapa también los docks anidados de los demás grupos de su raíz
+    - Cada dock tiene su propio grupo maximizado: con «Editor» maximizado fuera, maximizar «Tracks» dentro no encoge el de fuera. El del principal sigue en la disposición; el de un dock anidado, en su raíz. Hoy hay uno solo por disposición
+    - Restaurar devuelve solo el de su dock. Los dos entran en el historial
+
+    Recomendación: así; quedan las dos posibilidades. Alternativa: que «Maximize» llene siempre el principal, igual en todos los niveles, y entonces no habría forma de ampliar un grupo solo dentro de su panel
+12. Dónde se abre un panel nuevo: en el grupo activo, también si es de un dock anidado, siempre que el tipo lo permita. Un documento busca su zona en el dock activo y, si no la hay, en el de fuera, hasta el principal
+    - Recomendación: así; es donde está trabajando el usuario, y la regla es la misma en todos los niveles. Alternativa: siempre en el principal
+13. Cerrar un anfitrión que es documento:
+    - Antes se pregunta por los documentos de dentro, de más dentro a más fuera, y al final por él. Un «no» detiene todo y no se cierra nada
+    - Después se cierran los documentos de dentro. Los que no lo son quedan ocultos y vuelven desde «Panels…»
+    - Es una sola orden, con un solo anuncio: «Editor closed, 2 documents closed, 1 panel hidden». Como todo cierre de documentos, no entra en el historial (`spec.md`, 4)
+    - Los ocultos pierden su sitio, porque su dock ya no existe: vuelven adonde van los paneles nuevos
+
+    Recomendación: así, como «Close window» (sección 5, punto 16). Alternativa: pasar los de dentro al grupo del anfitrión; no se pierde nada de vista, pero cerrar uno abre varias pestañas
+14. Ocultar un anfitrión no toca lo de dentro: vuelve como estaba
+15. Arrastre:
+    - Manda el grupo más interior bajo el puntero, con su brújula
+    - Sobre la cabecera del grupo anfitrión, el rótulo, el marco o el contenido propio, el grupo anfitrión
+    - Junto a los bordes del dock anidado, «al lado de todo», como en el principal
+    - Al arrastrar un panel anfitrión, su propio dock no es destino: cuenta el grupo que lo contiene
+    - Un dock anidado vacío es un destino entero
+16. «Move…» y «Open in…»:
+    - Los destinos de dentro llevan su sitio en el nombre: «Tracks, inside Editor»; con más niveles, solo el anfitrión más cercano, y la cadena entera si dos nombres coinciden
+    - Salen también los de un anfitrión cuya pestaña no está activa, porque se llega sin abrirlo antes. No salen los de un anfitrión oculto
+    - «Inside Editor, next to everything», que hoy falta
+    - Mover enseña el panel en su sitio nuevo (punto 9)
+17. Tamaños:
+    - La capa DOM mide cada dock anidado con un `ResizeObserver` de su ventana y lo pasa con `dock.measure`
+    - El mínimo del anfitrión es el mayor entre el de su tipo y lo que piden los grupos de dentro más el rótulo y el contenido propio. El máximo de dentro no limita al anfitrión
+    - Si no cabe, se desplaza el dock anidado, no la página
+18. Vista de móvil: el dock anidado sigue en su panel y se queda en un solo grupo con todos sus paneles, en orden de lectura, con sus pestañas arriba y «More». Sus paneles no entran en la barra de abajo del dock principal
+    - Recomendación: así; en 375 px no caben divisiones dentro de un panel. Alternativa: sacar los paneles de dentro a la barra principal, que pierde a qué panel pertenecen
+19. Cuántos niveles: los que la app ponga. Un anfitrión puede ir dentro de otro; nunca dentro de sí mismo
+
+### Huecos cerrados al revisar contra el PRD
+
+Revisión contra el PRD entero, `spec.md`, 1, y el lienzo, hecha el 2026-12-17 al escribirlo.
+
+1. Grupo activo (Grupos): el activo es el de dentro. El grupo anfitrión lleva una marca propia, `data-tsl-within`, y «Dim unfocused groups» no atenúa ningún grupo de la cadena de anfitriones
+2. Foco (Principios): si el anfitrión se oculta, se cierra o cambia de pestaña con el foco dentro, el foco pasa a la pestaña activa del grupo anfitrión más cercano que siga a la vista. También al deshacer y al cambiar de disposición
+3. Tab (Principios, sin trampas): el panel anfitrión sin contenido propio no es parada de Tab; se entra directamente en las pestañas de dentro. Cada lista de pestañas es independiente, con su nombre
+4. Nombres (Anuncios e idiomas): rótulo y nombre de la región llevan el nombre del anfitrión en `<span dir="auto" lang="…">`, y cambian al renombrarlo. Si es largo, se recorta con tooltip
+5. Encabezados del acordeón (Contenedores): una pila dentro de otra usa un nivel más que la de fuera, hasta 6
+6. Tipos y sitios (Modelo, Reglas entre paneles): para los `containers` de un tipo, un grupo de dentro cuenta como `nested` y también como el sitio del dock donde está el anfitrión: `floating`, `window`, `edge` o `sheet`
+7. Afinidades (Modelo): «compartir ventana» cuenta los paneles de todos los niveles de esa ventana. «Compartir zona», solo los de su dock. Al mover un anfitrión a otra ventana, también se comprueban los de dentro
+8. `canMove`, permisos e intercepción (Para la app): al mover un anfitrión se pregunta por él, no por cada panel de dentro, porque no cambian de grupo
+9. Panel anfitrión en una ventana flotante o aparte (Modelo; Ventana aparte): las órdenes de ventana de un grupo de dentro actúan sobre la ventana que lo contiene: «Close window», F6, foco y paradas
+10. Mover un anfitrión sin recargar (Ventana aparte, iframes): se mueve el panel con su dock en un solo movimiento. Donde no hay `moveBefore()`, o al cambiar de ventana, `beforeMove` y `afterMove` llegan también a los de dentro. Prueba con iframe en WebKit
+11. Aviso de cambio de ventana (Modelo): llega a todos los paneles de dentro, no solo al anfitrión
+12. Bloqueos (Grupos; Disposiciones): bloquear el grupo anfitrión no bloquea los de dentro. La disposición bloqueada vale en todos los niveles
+13. Varias disposiciones (Disposiciones): cada una guarda su propio dock anidado para el mismo anfitrión. Si una no lo trae, nace con lo que dé el tipo (hueco 48) y, sin nada, vacío; los demás paneles de dentro quedan en «Panels…». Con un anfitrión que es documento vale el hueco 51
+14. Crear la raíz anidada (Modelo): en cualquier vía por la que un anfitrión entra en una disposición, no solo al abrirlo: fábrica, restaurar algunos paneles y tipos que se registran tarde
+15. Paneles desconocidos (Disposiciones): si el anfitrión es de un tipo sin registrar, su dock se guarda entero y no se pinta. Al registrarse, vuelve. Mientras tanto, mostrar desde «Panels…» un panel de dentro lo saca adonde van los nuevos, porque es una petición expresa del usuario. Quitar el anfitrión desconocido deja los de dentro en «Panels…». Si un tipo deja de llevar dock, sus paneles de dentro quedan en «Panels…»
+16. Comprobaciones al cargar (Guardado; `spec.md`, 1 y 3):
+    - Un anfitrión dentro de su propio dock, también a través de otros, es un ciclo: la carga falla como con los demás, con copia del original y la disposición de fábrica
+    - Dos docks para el mismo anfitrión, o uno sin anfitrión: la limpieza se queda con el primero, suelta lo demás y deja sus paneles en «Panels…»
+17. Guardado parcial (Guardado; `spec.md`, 3):
+    - Guardar un anfitrión lleva su dock y los paneles de dentro que se elijan; de serie, todos. Hoy solo se guarda el grupo de cada panel, no la estructura
+    - Al restaurar, primero los anfitriones. Si el anfitrión no está colocado, entra con su dock entero. Si ya lo está, su dock no se rehace y los de dentro siguen la regla de siempre: su grupo, el antepasado más cercano o adonde van los nuevos
+    - Un panel que ya está en otro sitio pasa al sitio restaurado: nunca está dos veces
+18. Formato guardado: la raíz `nested` ya existe. El formato sigue en la versión 1
+19. «Panels…» (Cerrar y ocultar): los paneles de dentro salen con su sitio, «Track 1, inside Editor». Mostrar uno muestra su anfitrión
+20. Historial (Disposiciones): uno solo, con los anuncios de siempre. Mostrar la cadena de anfitriones no añade pasos, igual que desplegar (sección 9, «Decisiones al construir», 1)
+21. Estado vacío (Grupos): el dock anidado vacío enseña el suyo, enfocable, con «Open panel…», que abre dentro. La función `empty` de la app recibe la raíz anidada
+22. Fallo al crear (Modelo): si falla el contenido propio del anfitrión, el aviso ocupa el sitio de ese contenido y el dock de dentro sigue en uso
+23. Quitar el panel (Reparto de responsabilidades): al cerrar un anfitrión o desmontar el dock, `dispose` llega primero a los de dentro
+24. Impresión: el contenido propio del anfitrión y, tras él, los paneles de dentro que se ven, uno tras otro y una sola vez; sin marco ni rótulo. La app elige cada panel por separado
+25. Atajos (Teclado): actúan sobre el grupo más interior con el foco. `focus.parentDock` entra en el mapa y en la lista de ayuda
+26. Menú con Mayús F10 y clic derecho (Pestañas): el del grupo más interior. Sobre el rótulo, el del panel anfitrión
+27. Derecha a izquierda (Principios): el dock anidado hereda la dirección y se espeja igual que el principal
+28. Alto contraste y movimiento reducido (Principios): marco con borde real, no con sombra; el grupo activo se distingue también dentro
+29. Zoom (Principios, 1.4.10): por debajo del ancho de móvil vale el punto 18. Por encima, los mínimos de dentro empujan al anfitrión antes de desplazarse
+30. Puntero grueso (Principios): los separadores de dentro y de fuera que queden juntos mantienen su agarre de 24 px. Donde se solapan, manda el de dentro; el de fuera queda accesible en el resto de su largo y por su menú
+31. Arrastre por teclado y táctil: los mismos destinos que el puntero y «Move…»; la pulsación larga cuenta para el grupo más interior
+32. Traer algo de fuera (Arrastre): soltar un archivo sobre un dock anidado usa los mismos destinos. El elemento de entrada es uno solo, el del dock principal
+33. Anuncios (Principios): mover entre docks dice el destino con su sitio, «Track 1 moved to Tracks, inside Editor». El nivel se dice también cuando el salto pasa por tiras, plegados o ventanas
+34. Entrar por otra vía (Anuncios): con Tab, clic o lector, el nivel lo da la región; el anuncio del dock es solo para F6 y `focus.parentDock`, para no oírlo dos veces
+35. Estilos y búsquedas en el DOM: lo que hoy alcanza a cualquier descendiente se limita a su propio dock (fallos 16 y 17). Prueba: un anfitrión en un grupo sin cabecera sigue enseñando las pestañas de dentro
+36. Atributos para pruebas (Para la app): `data-tsl="nested"`, con `data-tsl-host` y `data-tsl-level`
+37. Presentaciones de la app (Principios, punto de extensión): su renderizador pinta un dock anidado igual que el principal, con `ctx.node(id)`. No tiene que saber en qué nivel está
+38. Adaptadores y elemento personalizado (Empaquetado): el panel sigue recibiendo un nodo `host`. Cambia que, en un tipo con `hostsDock`, ese nodo ya no llena el panel: tiene su alto natural (punto 1)
+39. Preferencias: ninguna nueva. Desbordamiento, atenuar y asomar valen en todos los niveles
+40. App de ensayo: disposición «Nested», con un panel «Editor» que lleva barra propia, dos grupos dentro, el iframe y el vídeo, y un segundo anfitrión dentro del primero
+
+Segunda revisión, el 2026-12-17, con el PRD leído línea a línea y parte de lo que el diseño da por hecho comprobado en el código:
+
+41. Anchuras (Disposiciones): el dock anidado no tiene anchuras ni disposiciones propias. Cuenta el ancho del principal, aunque el panel anfitrión sea estrecho; si lo es, valen los mínimos y el desplazamiento del punto 17
+42. Borde y hoja (Paneles en el borde; Hoja de móvil): con un anfitrión asomado, tener el foco, un menú o un arrastre en un grupo de dentro lo mantiene abierto. Escape cierra primero lo de dentro (menú, arrastre) y después el borde o la hoja
+43. Grupo anfitrión sin cabecera (Pestañas): su menú sigue alcanzable con su botón, que no tapa el rótulo ni las pestañas de dentro
+44. Acciones de la cabecera (Modelo): la función de la app se llama también para los grupos de dentro, con su id
+45. «Move…» desde dentro (Principios, nombres): los destinos de fuera salen con su nombre de siempre, y con «in the main dock» solo si coincide con uno de dentro
+46. Recarga con ventanas aparte (Ventana aparte): el anfitrión vuelve a la principal con su dock, y «Reabrir N ventanas» lo lleva de nuevo entero
+47. Tablero (Presentaciones): el dock de dentro no cambia las celdas del widget; si no cabe, se desplaza por dentro. El asa del widget mueve el anfitrión; las pestañas de dentro, sus paneles
+
+Tercera revisión, pedida por mykl el 2026-12-17 antes de aprobar, con el PRD, `spec.md` y `spec-dom.md` enteros y el código delante. Corrige además los puntos 3, 4 y 13 y los huecos 13, 15 y 17:
+
+48. Segundo anfitrión del mismo tipo (Modelo; `spec.md`, 2): abrir otro documento con dock lo dejaba vacío, porque solo la disposición de fábrica dice qué lleva dentro.
+    - El tipo puede dar el contenido de partida, `nested`, con el mismo constructor
+    - Cada anfitrión recibe sus propias instancias. Su id sale del anfitrión y del que pone la plantilla, `<anfitrión>/<id>`, igual que el de los grupos: así no chocan dos anfitriones, y el mismo tiene los mismos paneles en todas las disposiciones
+    - Un tipo `single` que ya está en otro sitio no se repite: ese hueco no se crea
+    - Si la disposición de fábrica trae `nested` para ese anfitrión, manda la disposición
+49. Deshacer con un anfitrión abierto después (Historial): el paso guardado no conoce su dock, y al deshacer cualquier otra cosa el dock se perdía, con sus paneles repartidos por fuera (fallo 18).
+    - El dock de un anfitrión que sigue abierto y no está en el paso se conserva como está
+    - Si el anfitrión está en el paso, vuelve como estaba entonces. Un documento abierto después dentro de él vuelve a ese dock, no al principal
+    - Un panel de un anfitrión ya cerrado se queda donde esté ahora
+    - Lo mismo al restablecer
+50. Grupo activo que deja de verse (Grupos; Cerrar y ocultar): al ocultar, cerrar o tapar un anfitrión con el grupo activo dentro, el activo pasa al grupo anfitrión más cercano a la vista. Hoy sigue siendo el de dentro, y un panel nuevo se abre sin que se vea (fallo 19)
+51. Cambio de disposición y de anchura (Disposiciones; `spec.md`, 3), también al pasar a móvil:
+    - Un documento que estaba dentro de un anfitrión va al dock de ese anfitrión en la disposición nueva, si está allí. Si no, adonde van los documentos. Hoy va siempre fuera (fallo 20)
+    - Un anfitrión que es documento y la disposición nueva no conoce llega con una copia de su dock (C). Desde ahí, cada disposición tiene la suya
+    - Los sitios de serie se buscan en el dock principal, porque al cambiar no hay todavía grupo activo
+52. Abrir desde la app en un dock concreto (Para la app): hoy haría falta saber el id de un grupo de dentro.
+    - `panel.open` admite `within`, el id del anfitrión, y sigue en ese dock la regla del punto 12
+    - Consultas `dock.hostOf(instancia)` y `dock.nestedIn(anfitrión)`, la raíz de su dock. Con la primera, `canMove` puede impedir que un panel pase de un proyecto a otro
+53. Permiso de cerrar (Modelo): si un documento de dentro no se puede cerrar, su anfitrión tampoco. «Close» queda con `aria-disabled` y el motivo con el nombre del panel
+54. Cierre pendiente (`spec.md`, 4; `spec-dom.md`, 9): mientras la app responde por varios documentos, nada cambia, y cerrar cualquiera de ellos se une a la misma pregunta. Al final se aplica sobre lo que haya entonces; si entre tanto se abrió otro documento dentro, se pregunta también por él
+55. Interceptar el cierre (Para la app): la app recibe una sola orden, la del anfitrión. Para saber qué lleva dentro, las consultas del hueco 52
+56. Cerrar varios a la vez (Ventana flotante; Ventana aparte): «Close window» con un anfitrión dentro sigue la misma regla, y sus documentos cuentan en la misma pregunta
+57. Modo enfoque desde dentro (Grupos; `spec-dom.md`, 3; precisa el punto 11): los grupos de la cadena de anfitriones no llevan `inert`, porque dejaría sin uso también el de dentro. Lo llevan sus cabeceras, su contenido propio y los demás grupos
+58. Medir lo que no se ve (Cerrar y ocultar): un dock anidado oculto, plegado o en una pestaña inactiva no manda medidas. Una medida de 0 px estropearía los tamaños guardados
+59. Tipos a los que no afecta (Modelo): `containers` sin `nested` deja un tipo fuera de cualquier dock anidado; sin `containers`, entra en todos. Al mover un anfitrión dentro de otro, la regla se mira para él, no para los de dentro, que ya estaban en uno
+
+Recorrido sin más huecos: Principios (licencia, datos), Para quién, Separadores, Temas, Reparto de responsabilidades y No va.
+
+### Fallos encontrados al escribirlo
+
+Reproducidos en el núcleo el 2026-12-17 con pruebas temporales, ya borradas. No se notan hoy, porque los docks anidados no se pintan. Se arreglan en esta ronda:
+
+1. `readingOrder` entra en el dock de un anfitrión cuya pestaña no está activa, y también cuando otro grupo lo tapa por estar maximizado
+2. No entra en el dock de un anfitrión que está en un acordeón: el orden sale vacío, aunque `visiblePanels` da sus paneles
+3. Activar un panel de dentro no activa la pestaña de su anfitrión: el panel queda activo y sin verse
+4. `foldedAt` no pasa de un nivel a otro: con el anfitrión plegado, los de dentro no constan como plegados
+5. Los grupos de un anfitrión oculto salen como destino
+6. «Al lado de todo» solo se ofrece en el dock principal, al contrario de `diseno-nucleo.md`, 2
+7. Una disposición de fábrica sin `nested` deja al anfitrión sin raíz anidada
+8. El dock anidado toma la presentación del principal
+9. Cerrar un anfitrión que es documento solo pregunta por él; los documentos de dentro siguen en el estado, sin sitio
+10. En la vista de móvil queda una división dentro de una raíz con presentación `mobile`
+11. Un anfitrión dentro de su propio dock pasa las comprobaciones sin ningún error
+12. `neighbor` desde el último grupo de dentro no da ninguno, aunque el grupo anfitrión tiene uno a su lado
+
+Solo leídos, en la capa DOM:
+
+13. `paint()`, las medidas y los destinos del puntero no cuentan con raíces anidadas (`view.ts`, `drag/move.ts`)
+14. El recorrido de F6 con tiras o ventanas (`stops`, `view.ts`) no las visita ni anuncia el nivel
+15. La regla de maximizado alcanza a cualquier división descendiente (`styles.css:555`)
+16. Otras reglas de `styles.css` pasan del grupo anfitrión a los de dentro:
+    - Sin cabecera (593 a 595): oculta las pestañas de dentro
+    - Desbordamiento (634 y 637): impone el del grupo anfitrión
+    - Barra de móvil (1200 a 1222, 1320 y 1325)
+    - Fijadas con la cabecera de lado (626 y 627)
+    - Atenuar (551): atenúa también el dock de dentro
+    - Aviso del acordeón (1422 y 1490) y tablero en una columna (1635)
+17. Dos búsquedas dentro de un grupo no se limitan a lo suyo y pueden dar con una pestaña de dentro: la pestaña activa al entrar (`views/group.ts:648`) y la lista de pestañas al arrastrar (`drag/move.ts:279`)
+
+Reproducidos en el núcleo en la tercera revisión, igual que los primeros:
+
+18. Con un documento abierto que lleva un dock, deshacer un movimiento anterior y ajeno a él vacía ese dock: sus documentos salen al principal y los demás paneles se quedan sin sitio. El anfitrión queda sin raíz anidada, como en el 7, porque `reconcile` no la crea (`history.ts`, `rebase`)
+19. Con el anfitrión oculto, el grupo activo sigue siendo el de dentro, y un documento nuevo se abre ahí sin verse
+20. Al cambiar de disposición, un documento de dentro sale al dock principal aunque su anfitrión esté en las dos (`commands/ops.ts`, `reconcile`)
+
+### Archivos
+
+- Núcleo (`packages/core`):
+  - `queries/levels.ts`, nuevo: cadena de anfitriones, raíz de fuera y si un nodo se ve
+  - `queries/view.ts`, `queries/fold.ts`, `queries/targets.ts`
+  - `commands/panel.ts`, `commands/group.ts`, `commands/window.ts`, `commands/ops.ts`; `focus.parentDock` en el catálogo y en `shortcuts.ts`
+  - `model/types.ts`, `model/build.ts`, `model/mobile.ts`, `registry.ts`, `presentation.ts`
+  - `sizing.ts`, `cleanup.ts`, `history.ts`, la comprobación al cargar, `document/partial.ts` y `dock.ts`
+  - `test/nested.test.ts`, nuevo
+- Capa DOM (`packages/dom`):
+  - `views/nested.ts`, nuevo: marco, rótulo, región y medida
+  - `view.ts`, `render/tree.ts`, `views/hosts.ts`, `views/group.ts`, `views/stack.ts`, `views/separate.ts`, `views/float.ts`
+  - `drag/move.ts`, `views/menus.ts`, `print.ts`, `messages.ts`, `styles.css`
+  - `test/nested.test.ts`, nuevo, y `test/media/media.test.ts`
+- Ensayo: disposición «Nested»
+- Docs: `prd.md`, Principios (A); `spec.md`, 1, 3 (documentos al cambiar de disposición; guardado parcial) y 4 (historial); `spec-dom.md`, sección nueva, con el nodo `host` del hueco 38; `diseno-nucleo.md`, 2 y 5; `diseno.md`, lo nuevo de la API pública (`nested[].presentation`, `nested` en el tipo, `focus.parentDock`, `within`, `dock.hostOf` y `dock.nestedIn`)
+- Lienzo: en «Docks anidados», el panel con contenido propio, el dock vacío, la vista de móvil y el anuncio al salir
+- Pruebas: los tres navegadores con axe-core. Con lectores de pantalla, solo con el visto bueno de mykl: cómo se oyen la región y los textos de B
+
+### Construido
+
+Séptima ronda del paso 4, construida el 2026-12-17.
+
+- Núcleo (`packages/core`), con 236 pruebas:
+  - `queries/levels.ts` y `commands/nested.ts`, nuevos: cadena de anfitriones y raíz de fuera; crear, copiar y conservar el dock de un anfitrión
+  - Grupo maximizado por dock, `root` en `group.maximize`, `focus.parentDock`, `within` en `panel.open`, destinos `zone` con raíz y `root`
+  - Consultas `hostOf`, `nestedIn`, `closesWith` y `closeBlocker`; `measure` con lo que rodea al dock
+  - `test/nested.test.ts`, nuevo
+- Capa DOM (`packages/dom`), con 855 pruebas en verde y 9 saltadas:
+  - `views/nested.ts`, nuevo: marco, rótulo, región y medida
+  - `test/nested.test.ts`, nuevo: 39 por navegador, con axe-core y el iframe sin recargar donde hay `moveBefore()`; una en `test/media/media.test.ts` con colores forzados
+- Ensayo: disposición «Nested». Comprobada en el navegador integrado y, con Playwright, en Chromium y Firefox: al arrastrar «Editor» a otro grupo, el iframe conserva lo escrito
+- Lienzo, tabla «Ventanas aparte y docks anidados», de 740 a 940 px de alto: «Play» delante del dock, dock vacío con «Open panel…», vista de móvil y lo que se dice al pasar con F6. Textos cotejados con `messages.ts`. Visto con Playwright fuera del lienzo, con los valores de los cuatro temas; sin ver pintado en el lienzo
+- `[PENDIENTE: lectores de pantalla y dedo real sobre los docks anidados]`
+
+Fallos anteriores que salieron al construirla, arreglados con su prueba:
+
+- Con el foco dentro de un panel asomado, Escape y su botón de esconder lo cerraban y se volvía a abrir
+- Al esconderse un panel con el foco en su contenido, el foco se perdía en `body`
+- Al cerrar un documento se anunciaba «Unknown panel closed» en vez de su nombre
+
+Visto y sin tocar, anterior a esta ronda:
+
+- Al pasar de una disposición con bordes a otra, el primer reparto parte de la medida de la anterior: en el ensayo, «Fixed» sale con 261 y 757 px en vez de 256 y 768
+- «Close window» en una ventana con solo un acordeón no cierra nada
+- Con el puntero no se puede soltar sobre un grupo acoplado en un borde
+
+### Decisiones al construir
+
+Aceptadas todas por mykl el 2026-12-17, como estaban recomendadas.
+
+Del núcleo:
+
+1. Al deshacer, un anfitrión abierto después del paso conserva su sitio; si lo colocó el propio paso que se deshace, se va con él. Recomendación: así
+2. `panel.open` con `within` busca sitio solo en ese dock, y se rechaza si ninguno lo admite. Recomendación: así; la app ha pedido ese dock y no otro
+3. Para restaurar un dock anidado con `group: null`, `group.maximize` necesita `root`; sin ella, restaura el principal. Recomendación: así
+4. En modo enfoque, los anfitriones de camino siguen contando como paneles visibles: no reciben el aviso de oculto. Recomendación: así; ocultarlos pararía lo que hay dentro
+5. En la vista de móvil, el dock anidado lleva por dentro la presentación `mobile`, aunque nadie puede pedirla. Recomendación: así
+6. El dock de un anfitrión de tipo desconocido no admite nada hasta que se registre su tipo. Recomendación: así
+7. Un documento cuyo anfitrión no está en la disposición nueva va al siguiente anfitrión de fuera que sí esté. Recomendación: así
+
+De la capa DOM:
+
+8. Un dock anidado no se pinta hasta que su anfitrión se ve por primera vez; después sigue en su sitio aunque se esconda. Recomendación: así
+9. Al arrastrar sobre un dock anidado, las casillas «al lado de todo» son las suyas. Para ponerlo al lado de todo el principal: desde fuera de él o con «Move…». Recomendación: así
+10. «Hide in edge» no sale en los grupos de dentro de un dock cuyo anfitrión está en un borde. Recomendación: así
+11. Un panel de dentro, oculto, aparece en «Open panel» de cualquier grupo con su sitio en el nombre, y vuelve a su dock. Desde el menú de un dock anidado, uno que no puede estar ahí vuelve donde estaba o va adonde van los nuevos. Recomendación: así
+12. Con la cabecera del anfitrión quitada, su botón de menú queda junto al rótulo «Inside Editor», que le deja sitio. Si la app quita el rótulo, esa fila se mantiene vacía para el botón. Recomendación: así; si no, taparía las pestañas de dentro

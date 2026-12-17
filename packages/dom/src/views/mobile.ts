@@ -6,7 +6,7 @@
  * below (the main group's header at `block-end`), and «More (N)», which opens
  * the dock's own «All panels» sheet.
  */
-import { mainRoot, panelNode, rootOf, type Id, type Layout } from '@tessellae/core';
+import { hostAbove, mainRoot, panelNode, rootOf, type Id, type Layout } from '@tessellae/core';
 import { afterPaint, focusEl } from '../focus.ts';
 import type { Pass } from '../render/tree.ts';
 import type { DockView } from '../view.ts';
@@ -59,7 +59,8 @@ export class MobileView {
     if (group === this.mainGroup) return 'block-end';
     const l = this.v.layout();
     const r = l.nodes[rootOf(l, group) ?? ''];
-    return r?.kind === 'root' && r.place.type === 'sheet' ? 'block-start' : null;
+    // In a dock inside a panel, the tabs go on top (`diseno-presentaciones.md`, 10, 18).
+    return r?.kind === 'root' && (r.place.type === 'sheet' || r.place.type === 'nested') ? 'block-start' : null;
   }
 
   /** The tab bar, for the sheets' space. */
@@ -67,7 +68,11 @@ export class MobileView {
     return this.mainGroup ? (this.v.groups.get(this.mainGroup)?.headerEl ?? null) : null;
   }
 
-  /** The panels «All panels» lists besides the bar's left-out tabs: those in sheets and the hidden ones (decision 3). */
+  /**
+   * The panels «All panels» lists besides the bar's left-out tabs: those in
+   * sheets and the hidden ones (decision 3). Those placed in a dock inside a
+   * panel are in its own tabs, not here (`diseno-presentaciones.md`, 10, 18).
+   */
   private outside(): Entry[] {
     const v = this.v;
     const l = v.layout();
@@ -260,7 +265,7 @@ export class MobileView {
       if (e.hidden) v.act({ type: 'panel.activate', instance: e.instance });
       v.flush();
       const g = v.groupOfInstance(e.instance);
-      if (g && g === this.mainGroup) v.focusTab(e.instance);
+      if (g && (g === this.mainGroup || hostAbove(v.layout(), g) !== undefined)) v.focusTab(e.instance);
     };
     input.addEventListener('input', () => {
       current = 0;

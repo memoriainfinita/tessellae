@@ -12,6 +12,7 @@ Paso 3 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/
 - Capa DOM sin marco: presentaciones, teclado, accesibilidad y arrastre, hechos una vez para todos (`prd.md`, Empaquetado)
 - Sin Shadow DOM (`state.md`, Preferences [empaquetado])
 - El dock da un nodo anfitrión por instancia y la app monta ahí con su marco; los paneles nunca son hijos que el marco pinte dentro del dock (`prd.md`, Empaquetado)
+- En un tipo con `hostsDock` y `create`, el nodo `host` no llena el panel: tiene su alto natural y el resto es del dock de dentro (mykl, 2026-12-17; `diseno-presentaciones.md`, 10, F)
 - El contenido se crea la primera vez que se muestra y desde ahí sigue montado (`prd.md`, Modelo)
 - Mover un anfitrión con `moveBefore()` conserva estado, foco y cursor en los seis marcos (`pruebas.md`, 5)
 - Sin `moveBefore()` (Safari): `appendChild` y el dock devuelve el foco; los iframes se recargan en cada movimiento (mykl; `pruebas.md`, 5)
@@ -130,6 +131,24 @@ Aprobada por mykl el 2026-12-16 (`diseno-presentaciones.md`, 9). «Grid» en la 
 - En la fija: se redimensiona y se pliega, sin «Grid ▸»
 - Si desaparece el separador o la tira con el foco, pasa al separador anterior de ese eje o, si no hay, al primer grupo; nunca a `body` (huecos 1 y 51)
 - Se imprime en bloques, sin lo plegado
+
+### Dock anidado
+
+Decidido en `diseno-presentaciones.md`, 10 (mykl, 2026-12-17).
+
+- Dentro del panel de su anfitrión, después del contenido de la app y nunca dentro de él. Sin `create`, ocupa el panel entero
+- `role="region"` con nombre, «Editor layout». Rótulo «Inside Editor» con `aria-hidden`
+- Variables: `--tsl-nested-border`, `--tsl-nested-label`, `--tsl-nested-gap` y `--tsl-nested-min`. Con `none` en las dos primeras se quitan marco y rótulo
+- F6 entra en sus grupos tras el del anfitrión y sigue con el siguiente de fuera. Solo si cambia de dock se dice «inside Editor», «inside Track 1, level 2» o «in the main dock»
+- «Go to outer dock», en el menú de un grupo de dentro: foco en la pestaña o el título del anfitrión
+- «Move…» nombra los sitios de dentro: «Tracks, inside Editor»; «Inside Editor, next to everything»
+- Arrastre: el grupo más interior bajo el puntero; sobre la cabecera, el rótulo o el contenido del anfitrión, el grupo que lo contiene
+- El grupo del anfitrión lleva `data-tsl-within` cuando el activo está dentro, y no se atenúa
+- Modo enfoque desde dentro: sin cabeceras, rótulos ni contenido de los anfitriones de camino; sus grupos, sin `inert`
+- Si no cabe, se desplaza el dock anidado, no la página
+- Al esconderse el anfitrión con el foco dentro, el foco va a la pestaña activa de su grupo
+- En la vista de móvil, un solo grupo con sus pestañas arriba, fuera de la barra de abajo
+- Se imprime el contenido del anfitrión y después cada panel de dentro, sin marco ni rótulo
 
 ### Grupos
 

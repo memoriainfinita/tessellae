@@ -65,6 +65,13 @@ Paso 2 del TODO de `state.md`, a partir de `docs/prd.md`. Secciones: 1 modelo de
 - Un panel puede contener otro dock; F6 y los anuncios saben en qué nivel están (`prd.md`, Modelo)
 - Subárbol del mismo estado: una tabla, un historial, una cadena de migraciones; mover entre niveles es una orden más; el nivel sale del árbol (mykl)
 - F6 recorre en orden de documento los grupos de todos los niveles, sin dar vueltas dentro de uno; el anuncio dice el nivel al entrar y al salir. «Subir de nivel» puede existir como orden sin atajo de serie (mykl, 2026-12-11)
+- Lo concreto, en `diseno-presentaciones.md`, 10 (mykl, 2026-12-17):
+  - Todo panel de un tipo `hostsDock` tiene su raíz anidada, aunque la disposición no la dé, y cada una su presentación; móvil no se elige para ellas
+  - Cada orden se mira con la presentación del dock del nodo que toca; mover entre dos docks lo permiten los dos
+  - Flotantes, bordes, hojas y ventanas aparte son solo del dock principal
+  - Cada dock tiene su grupo maximizado; el modo enfoque llena el principal
+  - Cerrar un anfitrión que es documento pregunta antes por los documentos de dentro y los cierra con él; los demás quedan ocultos y sin sitio
+  - Un anfitrión no va dentro de su propio dock, tampoco a través de otros
 
 ### Comprobaciones
 
@@ -190,6 +197,7 @@ Aprobada por mykl el 2026-12-16 (`diseno-presentaciones.md`, 9). En el modelo, `
 - El usuario trabaja sobre una copia ligada a la de fábrica, con su id de origen y su versión (mykl)
 - «Restablecer» vuelve a la de fábrica actual (mykl)
 - «Guardar como propia» crea una independiente (mykl)
+- Al cambiar de disposición, un documento de dentro de un anfitrión va al dock de ese anfitrión, si la nueva lo tiene; un anfitrión que es documento y la nueva no conoce llega con una copia de su dock, salvo los paneles que la nueva ya tiene colocados (mykl, 2026-12-17; `diseno-presentaciones.md`, 10, C)
 - Si la app cambia sus diseños de fábrica, la copia tocada se conserva migrada por la cadena de la app; «Restablecer» da la nueva (mykl)
 
 ### Versiones y migraciones
@@ -251,6 +259,7 @@ Versión más nueva que la conocida, migración que lanza un error o comprobacio
 
 - Guardar o restaurar solo algunos paneles (`prd.md`, Guardado)
 - Si el sitio guardado ya no encaja en el árbol actual: a su grupo si sigue existiendo; si no, al antepasado más cercano que quede; si no queda ninguno, adonde van los paneles nuevos (zona de documentos o grupo activo). Nunca se rehace el árbol para hacerle sitio, y se anuncia adónde fue cada panel (mykl, 2026-12-11)
+- Un anfitrión que no está colocado trae su propio dock hecho, porque es contenido suyo (mykl, 2026-12-17; `diseno-presentaciones.md`, 10, E)
 
 ## 4. Órdenes compartidas
 
@@ -287,6 +296,7 @@ Versión más nueva que la conocida, migración que lanza un error o comprobacio
   - Activar pestaña, asomar, cambio automático de disposición por anchura
   - Abrir y cerrar documentos, quitar desconocidos
 - Al deshacer, los pasos que nombran instancias que ya no existen se aplican sin ellas; reabrir un documento cerrado es cosa de la app (mykl)
+- Al deshacer, el dock de un anfitrión abierto después del paso se conserva entero (mykl, 2026-12-17; `diseno-presentaciones.md`, 10, D)
 - Ocultar un panel que no es documento sí entra (mykl)
 - Al deshacer, rehacer o restaurar fuera de un gesto, las órdenes que abren ventana se aplican como ventana flotante en la principal (mykl)
 
@@ -328,6 +338,6 @@ Sale de `prd.md`, Funciones; (R), recomendado y aceptado por mykl sin estar en e
 - Hoja de móvil: pasar a una hoja nueva (destino `sheet`), cambiar de altura (`diseno-presentaciones.md`, 7, A)
 - Disposición: cambiar, guardar como propia, restablecer, bloquear y desbloquear, exportar, importar, renombrar propia (R), quitar propia (R)
 - Historial: deshacer, rehacer
-- Navegación (mykl, 2026-12-12; `diseno-nucleo.md`, 3): grupo siguiente y anterior (F6, siempre activas), ir a la pestaña N, pestaña siguiente y anterior; entrar en un grupo, que la capa DOM da cuando el foco llega a él (mykl, 2026-12-12; `diseno-nucleo.md`, 5)
+- Navegación (mykl, 2026-12-12; `diseno-nucleo.md`, 3): grupo siguiente y anterior (F6, siempre activas), ir a la pestaña N, pestaña siguiente y anterior; entrar en un grupo, que la capa DOM da cuando el foco llega a él (mykl, 2026-12-12; `diseno-nucleo.md`, 5); subir al dock de fuera, `focus.parentDock`, sin combinación de serie (mykl, 2026-12-17; `diseno-presentaciones.md`, 10, 7)
 - Rejilla (mykl, 2026-12-16; `diseno-presentaciones.md`, 9): `mosaic.columns`, número de columnas o automáticas; `mosaic.swap`, cambiar el sitio con el grupo de al lado; `mosaic.arrange`, pasar a rejilla una división o un grupo; `mosaic.split`, volver a divisiones. Las de tamaño actúan sobre la columna del grupo, o sobre su fila con `axis: 'block'`
 - Tablero (mykl, 2026-12-12; `diseno-nucleo.md`, 3): mover y cambiar el tamaño de un widget, una celda por paso, dentro de los límites del tipo; con la disposición bloqueada no se dan (mykl, 2026-12-15; `diseno-presentaciones.md`, 8, decisiones al construir 1)

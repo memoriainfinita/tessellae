@@ -6,7 +6,8 @@ import type { Movable, Target } from '../queries/targets.ts';
 /** Every command: serializable data with a namespaced type. */
 export type Command =
   // Panels
-  | { readonly type: 'panel.open'; readonly panelType: Id; readonly instance?: Id; readonly at?: Target; readonly state?: unknown; readonly title?: string }
+  /** `within`: a host instance; without `at`, the panel opens in that host's dock (`diseno-presentaciones.md`, 10, hueco 52). */
+  | { readonly type: 'panel.open'; readonly panelType: Id; readonly instance?: Id; readonly at?: Target; readonly within?: Id; readonly state?: unknown; readonly title?: string }
   | { readonly type: 'panel.show'; readonly instance: Id }
   | { readonly type: 'panel.hide'; readonly instance: Id }
   | { readonly type: 'panel.close'; readonly instance: Id }
@@ -17,7 +18,8 @@ export type Command =
   | { readonly type: 'panel.removeUnknown'; readonly instance: Id }
   // Groups
   | { readonly type: 'group.move'; readonly group: Id; readonly to: Target }
-  | { readonly type: 'group.maximize'; readonly group: Id | null }
+  /** Fills the dock the group is in. Null restores the main dock, or the nested one whose root is `root` (`diseno-presentaciones.md`, 10, 11). */
+  | { readonly type: 'group.maximize'; readonly group: Id | null; readonly root?: Id }
   | { readonly type: 'group.focusMode'; readonly on: boolean }
   | { readonly type: 'group.lock'; readonly group: Id; readonly locked: boolean }
   | { readonly type: 'group.header'; readonly group: Id; readonly position: HeaderPosition }
@@ -73,6 +75,8 @@ export type Command =
   | { readonly type: 'focus.group'; readonly group: Id }
   | { readonly type: 'focus.nextGroup' }
   | { readonly type: 'focus.prevGroup' }
+  /** From a nested dock to the panel that hosts it (`diseno-presentaciones.md`, 10, 7). */
+  | { readonly type: 'focus.parentDock' }
   // Layouts
   | { readonly type: 'layout.switch'; readonly layout: Id }
   | { readonly type: 'layout.saveAs'; readonly name: string }
@@ -163,6 +167,7 @@ export const COMMANDS: Readonly<Record<CommandType, CommandMeta>> = {
   'focus.group': m(false, false, true),
   'focus.nextGroup': m(false, false, true, false, true),
   'focus.prevGroup': m(false, false, true, false, true),
+  'focus.parentDock': m(false, false, true),
   'layout.switch': m(false, false, true),
   'layout.saveAs': m(false, false, true),
   'layout.reset': m(true, true, false),

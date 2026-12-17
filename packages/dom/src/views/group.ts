@@ -4,7 +4,7 @@
  * focus, Enter or Space activate), roving tabindex, pinned tabs in their own
  * named list, header on any side or none, overflow as menu, wrap or scroll.
  */
-import { allows, type DockState, type Id, type Layout, type Movable, type PanelNode, type TabGroup, type TabsNode } from '@tessellae/core';
+import { allows, hostChain, isPassage, type DockState, type Id, type Layout, type Movable, type PanelNode, type TabGroup, type TabsNode } from '@tessellae/core';
 import { gesture } from '../drag/gesture.ts';
 import { focusEl } from '../focus.ts';
 import { setText } from '../render/reconcile.ts';
@@ -204,7 +204,11 @@ export class GroupView {
     this.el.toggleAttribute('data-tsl-covered', covered);
     this.el.toggleAttribute('data-tsl-max', isMax);
     this.el.toggleAttribute('data-tsl-active', s.view.activeGroup === node.id);
-    this.el.toggleAttribute('data-tsl-dim', v.dock.prefs().dimUnfocused && s.view.activeGroup !== node.id);
+    // The active group is the one inside; those that hold its dock are marked, and not dimmed (`diseno-presentaciones.md`, 10, hueco 1).
+    const chain = s.view.activeGroup !== null && s.view.activeGroup !== node.id ? hostChain(l, s.view.activeGroup) : [];
+    const within = chain.some((h) => node.children.some((c) => (l.nodes[c] as PanelNode | undefined)?.instance === h));
+    this.el.toggleAttribute('data-tsl-within', within);
+    this.el.toggleAttribute('data-tsl-dim', v.dock.prefs().dimUnfocused && s.view.activeGroup !== node.id && !within);
     this.el.dataset.overflow = v.dock.prefs().tabOverflow;
     if (node.zone !== undefined) this.el.dataset.tslZone = node.zone;
     else delete this.el.dataset.tslZone;
@@ -220,6 +224,8 @@ export class GroupView {
     this.visible = panels.filter((p) => !p.hidden && v.isKnown(p.instance));
     const active = l.active[node.id];
     const shownActive = this.visible.some((p) => p.instance === active) ? active : this.visible[0]?.instance;
+    // In focus mode, a group on the way to the one that fills the dock shows only the dock inside its panel (10, 11).
+    this.el.toggleAttribute('data-tsl-passage', shownActive !== undefined && isPassage(s, shownActive));
 
     // Tab lists. Pinned tabs: their own named row, or first in the same list (`prd.md`, Pestañas).
     // Single tab: only the active one shows; the rest are reached with More.
@@ -645,7 +651,7 @@ export class GroupView {
   /** Where focus lands when entering the group: its active tab, or the empty state, or the group menu. */
   focusEntry(): void {
     if (this.widgetHandle && focusEl(this.widgetHandle)) return;
-    const sel = this.el.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    const sel = this.header.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
     if (sel && !this.el.hasAttribute('data-tsl-noheader') && focusEl(sel)) return;
     if (!this.visible.length && focusEl(this.empty)) return;
     if (this.el.hasAttribute('data-tsl-noheader')) {
@@ -654,6 +660,12 @@ export class GroupView {
       if (rec && focusEl(rec.panel)) return;
     }
     focusEl(this.menuBtn);
+  }
+
+  /** Where the menu of a panel opens: its tab, or the menu button when there is no header. */
+  anchorOf(instance: Id): HTMLElement {
+    const tab = this.tabs.get(instance);
+    return tab?.isConnected && !this.el.hasAttribute('data-tsl-noheader') ? tab : this.menuBtn;
   }
 
   focusTab(instance: Id): void {

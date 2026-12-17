@@ -1,16 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import type { Env } from '../env.ts';
 import { ancestors, groupOf, mainRoot, panelNode, rootOf, rootsOf, tabGroups } from '../model/nodes.ts';
-import type { Axis, Cell, DockState, EdgeSide, Id, Layout, MosaicNode, PanelNode, Rect, Side, TabsNode } from '../model/types.ts';
+import type { Axis, Cell, DockState, EdgeSide, Id, Layout, MosaicNode, PanelNode, Rect, RootNode, Side, TabsNode } from '../model/types.ts';
 import { admits, type PresentationRules } from '../presentation.ts';
 import { allows, tagsShare, type PanelType, type Where } from '../registry.ts';
+import { dockRoot, hostChain, outerRoot, panelsInside } from './levels.ts';
 import { shownGroups } from './mosaic.ts';
 
 /** Abstract destination of a move. */
 export type Target =
   | { readonly kind: 'group'; readonly group: Id; readonly index?: number }
   | { readonly kind: 'beside'; readonly node: Id; readonly axis: Axis; readonly side: Side }
-  | { readonly kind: 'zone'; readonly zone: string }
+  /** `root`: the nested dock whose zone it is; the main dock's without it (`diseno-presentaciones.md`, 10, 4). */
+  | { readonly kind: 'zone'; readonly zone: string; readonly root?: Id }
   | { readonly kind: 'float'; readonly rect?: Rect }
   | { readonly kind: 'edge'; readonly side: EdgeSide }
   | { readonly kind: 'window' }
@@ -70,6 +72,43 @@ function presentationOfRoot(layout: Layout, env: Env, root: Id | undefined): Pre
   return r?.kind === 'root' ? env.presentations.get(r.presentation) : undefined;
 }
 
+/** The first stack of a zone, in its own dock: the main one, or that of a nested root. */
+export function zoneStack(layout: Layout, t: { readonly zone: string; readonly root?: Id }): TabsNode | undefined {
+  return tabGroups(layout).find((g) => g.zone === t.zone && nestedIdOf(layout, g.id) === t.root);
+}
+
+/** The nested root a node is in, or undefined in the main dock. */
+function nestedIdOf(layout: Layout, id: Id): Id | undefined {
+  const r = dockRoot(layout, id);
+  return r?.place.type === 'nested' ? r.id : undefined;
+}
+
+/** The node a target is at, if it is in the tree already. */
+export function targetNode(layout: Layout, t: Target): Id | undefined {
+  switch (t.kind) {
+    case 'group':
+      return t.group;
+    case 'beside':
+      return t.node;
+    case 'root':
+      return t.root;
+    case 'cell':
+      return t.grid;
+    case 'tile':
+      return t.mosaic;
+    case 'zone':
+      return zoneStack(layout, t)?.id;
+    default:
+      return undefined;
+  }
+}
+
+/** True if a dock lets things in and out: its presentation moves panels. */
+function dockMoves(env: Env, root: RootNode | undefined, what: Movable): boolean {
+  const p = root ? env.presentations.get(root.presentation) : undefined;
+  return p?.commands ? p.commands('instance' in what ? 'panel.move' : 'group.move') : true;
+}
+
 /** Root and place kind a target lands in. */
 function landing(layout: Layout, t: Target): { root: Id | undefined; place: Where | 'main' } {
   switch (t.kind) {
@@ -81,20 +120,8 @@ function landing(layout: Layout, t: Target): { root: Id | undefined; place: Wher
       return { root: undefined, place: 'window' };
     case 'sheet':
       return { root: undefined, place: 'sheet' };
-    case 'zone': {
-      const g = tabGroups(layout).find((x) => x.zone === t.zone);
-      return landingOfNode(layout, g?.id);
-    }
-    case 'group':
-      return landingOfNode(layout, t.group);
-    case 'beside':
-      return landingOfNode(layout, t.node);
-    case 'root':
-      return landingOfNode(layout, t.root);
-    case 'cell':
-      return landingOfNode(layout, t.grid);
-    case 'tile':
-      return landingOfNode(layout, t.mosaic);
+    default:
+      return landingOfNode(layout, targetNode(layout, t));
   }
 }
 
@@ -112,9 +139,12 @@ function wheres(layout: Layout, t: Target): Where[] {
   const out: Where[] = [];
   const l = landing(layout, t);
   if (l.place !== 'main') out.push(l.place);
-  const nodeId = t.kind === 'group' ? t.group : t.kind === 'beside' ? t.node : t.kind === 'root' ? t.root : t.kind === 'cell' ? t.grid : t.kind === 'tile' ? t.mosaic : undefined;
-  const zoneGroup = t.kind === 'zone' ? tabGroups(layout).find((x) => x.zone === t.zone) : undefined;
-  const g = nodeId ? layout.nodes[nodeId] : zoneGroup;
+  const g = layout.nodes[targetNode(layout, t) ?? ''];
+  // In a nested dock, also the place its outermost host is in (`diseno-presentaciones.md`, 10, hueco 6).
+  if (l.place === 'nested' && g) {
+    const outer = outerRoot(layout, g.id)?.place.type;
+    if (outer !== undefined && outer !== 'main' && outer !== 'nested') out.push(outer);
+  }
   out.push('tabs');
   if (t.kind === 'group' || t.kind === 'zone') {
     if (g?.kind === 'tabs' && g.role === 'documents') out.push('documents');
@@ -153,22 +183,23 @@ function neighbours(layout: Layout, t: Target, landingRoot: Id | undefined): { g
         })
       : [];
   };
-  const groupId =
-    t.kind === 'group' ? t.group : t.kind === 'zone' ? tabGroups(layout).find((x) => x.zone === t.zone)?.id : undefined;
+  const groupId = t.kind === 'group' ? t.group : t.kind === 'zone' ? zoneStack(layout, t)?.id : undefined;
   const group = groupId ? instOf(groupId) : [];
   let window: Id[] = [];
-  const r = landingRoot ? layout.nodes[landingRoot] : undefined;
-  if (r?.kind === 'root' && (r.place.type === 'floating' || r.place.type === 'window')) {
+  // Sharing a window counts every level; sharing a zone, only its own dock (`diseno-presentaciones.md`, 10, hueco 7).
+  const r = landingRoot ? outerRoot(layout, landingRoot) : undefined;
+  if (r && (r.place.type === 'floating' || r.place.type === 'window')) {
     window = tabGroups(layout)
-      .filter((g) => rootOf(layout, g.id) === landingRoot)
+      .filter((g) => outerRoot(layout, g.id)?.id === r.id)
       .flatMap((g) => instOf(g.id));
   }
   const zoneName = groupId ? (layout.nodes[groupId] as { zone?: string } | undefined)?.zone : undefined;
-  const zone = zoneName
-    ? tabGroups(layout)
-        .filter((g) => g.zone === zoneName)
-        .flatMap((g) => instOf(g.id))
-    : [];
+  const zone =
+    zoneName !== undefined && groupId !== undefined
+      ? tabGroups(layout)
+          .filter((g) => g.zone === zoneName && nestedIdOf(layout, g.id) === nestedIdOf(layout, groupId))
+          .flatMap((g) => instOf(g.id))
+      : [];
   return { group, window, zone };
 }
 
@@ -251,7 +282,7 @@ export function checkTarget(
     }
     case 'zone': {
       // It lands in the zone's first stack: never the thing itself, nor where it already is.
-      const g = tabGroups(layout).find((x) => x.zone === t.zone);
+      const g = zoneStack(layout, t);
       if (!g) return false;
       if ('group' in what && g.id === what.group) return false;
       if ('instance' in what && g.id === sourceGroup) return false;
@@ -282,6 +313,20 @@ export function checkTarget(
   if (t.kind === 'edge' && !pres?.edges) return false;
   if (t.kind === 'window' && !pres?.windows) return false;
   if (t.kind === 'sheet' && !pres?.sheets) return false;
+  // Between docks, both have a say: the one it leaves and the one it goes to (`diseno-presentaciones.md`, 10, 4).
+  const sourceAt = 'panelType' in what ? undefined : 'group' in what ? what.group : panelNode(layout, what.instance)?.id;
+  if (sourceAt !== undefined && !('panelType' in what)) {
+    const from = dockRoot(layout, sourceAt);
+    const fromRules = presentationOfRoot(layout, env, from?.id);
+    if (t.kind === 'float' && !fromRules?.floating) return false;
+    if (t.kind === 'edge' && !fromRules?.edges) return false;
+    if (t.kind === 'window' && !fromRules?.windows) return false;
+    if (t.kind === 'sheet' && !fromRules?.sheets) return false;
+    const to = land.root !== undefined ? dockRoot(layout, land.root) : undefined;
+    if (to && to.id !== from?.id && !options.ignoreFilter && !(dockMoves(env, from, what) && dockMoves(env, to, what))) return false;
+  }
+  // Inside a host of an unknown type nothing is painted (`diseno-presentaciones.md`, 10, hueco 15).
+  if (land.root !== undefined && hostChain(layout, land.root).some((h) => !typeOf(state, env, h))) return false;
   // A group in a sheet going to a new sheet changes nothing.
   if (t.kind === 'sheet' && 'group' in what) {
     const r = layout.nodes[rootOf(layout, what.group) ?? ''];
@@ -320,6 +365,15 @@ export function checkTarget(
     // A panel not open yet has no instance to ask about.
     if (inst !== undefined && type?.canMove && !type.canMove({ state, instance: inst, target: t })) return false;
   }
+  // What a host carries in its dock goes to the window with it (`diseno-presentaciones.md`, 10, hueco 7).
+  if (near.window.length) {
+    const inside = new Set(moving.flatMap((i) => panelsInside(layout, i).map((p) => p.instance)));
+    for (const i of inside)
+      for (const other of near.window) {
+        if (movingSet.has(other) || inside.has(other)) continue;
+        if (!tagsShare(typeOf(state, env, i)?.tags?.window, typeOf(state, env, other)?.tags?.window)) return false;
+      }
+  }
   if (!options.ignoreFilter && pres?.filterTargets && !pres.filterTargets(state, what, [t]).length) return false;
   return true;
 }
@@ -348,29 +402,42 @@ export function targets(state: DockState, env: Env, what: Placeable): Target[] {
   if (layout.locked && !('panelType' in what)) return [];
   const out: Target[] = [];
   const own = 'instance' in what ? groupOf(layout, what.instance)?.id : undefined;
-  for (const g of tabGroups(layout)) {
+  // The dock of a hidden host is not offered; that of an inactive tab is (`diseno-presentaciones.md`, 10, 16).
+  const reachable = (id: Id): boolean => hostChain(layout, id).every((h) => panelNode(layout, h)?.hidden !== true);
+  const groups = tabGroups(layout).filter((g) => reachable(g.id));
+  for (const g of groups) {
     if (g.id !== own) out.push({ kind: 'group', group: g.id });
     // Order within its own group, without dragging (`prd.md`, Principios: alternative to every drag).
     else for (let i = 0; i < g.children.length; i++) out.push({ kind: 'group', group: g.id, index: i });
     for (const axis of AXES) for (const side of SIDES) out.push({ kind: 'beside', node: g.id, axis, side });
   }
   // Each zone, also an empty one (`diseno-presentaciones.md`, 2).
-  for (const zone of new Set(tabGroups(layout).flatMap((g) => (g.zone !== undefined ? [g.zone] : [])))) out.push({ kind: 'zone', zone });
+  const zones = new Set<string>();
+  for (const g of groups) {
+    if (g.zone === undefined) continue;
+    const root = nestedIdOf(layout, g.id);
+    const key = `${root ?? ''}|${g.zone}`;
+    if (zones.has(key)) continue;
+    zones.add(key);
+    out.push({ kind: 'zone', zone: g.zone, ...(root !== undefined ? { root } : {}) });
+  }
   for (const r of rootsOf(layout)) {
+    if (!reachable(r.id)) continue;
     const top = r.children[0];
     if (top === undefined) {
       if (r.place.type === 'main' || r.place.type === 'nested') out.push({ kind: 'root', root: r.id });
       continue;
     }
-    if (layout.nodes[top]?.kind === 'split' && r.place.type === 'main') {
+    // Beside everything in its dock, nested ones too.
+    if (layout.nodes[top]?.kind === 'split' && (r.place.type === 'main' || r.place.type === 'nested')) {
       for (const axis of AXES) for (const side of SIDES) out.push({ kind: 'beside', node: top, axis, side });
     }
   }
   // Each board, as a new widget in its first free spot (`diseno-presentaciones.md`, 8, 2).
-  for (const n of Object.values(layout.nodes)) if (n.kind === 'grid') out.push({ kind: 'cell', grid: n.id });
+  for (const n of Object.values(layout.nodes)) if (n.kind === 'grid' && reachable(n.id)) out.push({ kind: 'cell', grid: n.id });
   // Each mosaic: before each group shown, at the end, and beside it whole (`diseno-presentaciones.md`, 9, 12).
   for (const m of Object.values(layout.nodes)) {
-    if (m.kind !== 'mosaic') continue;
+    if (m.kind !== 'mosaic' || !reachable(m.id)) continue;
     const self = ownTile(layout, what, m.id);
     const rest = m.children.filter((c) => c !== self);
     const shown = shownGroups(layout, state.doc, env, m);

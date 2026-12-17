@@ -3,7 +3,9 @@
  * Printing: visible panels one after another, without headers or separators
  * (`@media print` in the stylesheet). Before printing, the panels the app
  * chooses are marked; the app prints their content. Each window prints its
- * own panels (`diseno-presentaciones.md`, 6, 17).
+ * own panels (`diseno-presentaciones.md`, 6, 17). A panel with a dock inside
+ * prints its own content and then the panels in it, each chosen on its own
+ * (10, hueco 24).
  */
 import type { Id } from '@tessellae/core';
 import type { DockView, Surface } from './view.ts';

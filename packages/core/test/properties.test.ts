@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { activeLayout, build, checkDocument, cmd, snapshotOf, tabGroups, type Command, type Dock, type DockOptions, type FactoryLayout } from '../src/index.ts';
+import { activeLayout, build, checkDocument, cmd, hostChain, snapshotOf, tabGroups, type Command, type Dock, type DockOptions, type FactoryLayout, type PanelType } from '../src/index.ts';
 import { DESKTOP, makeDock as plainDock, MOBILE, TYPES } from './helpers.ts';
 
 const MOSAIC: FactoryLayout = {
@@ -12,9 +12,20 @@ const MOSAIC: FactoryLayout = {
     [1, build.tabs(['terminal'], { id: 'below' })],
   ),
 };
-const makeDock = (extra: Partial<DockOptions> = {}): Dock => plainDock({ layouts: [DESKTOP, MOBILE, MOSAIC], ...extra });
+/** A host with a dock, and a document that hosts one, inside it (`diseno-presentaciones.md`, 10). */
+const NESTED: FactoryLayout = {
+  id: 'nested',
+  main: build.split('inline', [1, build.tabs(['explorer', 'host'], { id: 'nouter', active: 'host' })], [1, build.tabs([], { id: 'ndocs', role: 'documents' })]),
+  nested: [{ host: 'host', node: build.split('block', [1, build.tabs(['outline'], { id: 'nin' })], [1, build.mosaic({}, build.tabs(['terminal'], { id: 'nin2' }))]) }],
+};
+const ALL: PanelType[] = [
+  ...TYPES,
+  { id: 'project', name: 'Project', document: true, hostsDock: true, nested: { node: build.split('inline', [1, build.tabs(['editor'], { id: 'a', role: 'documents' })], [1, build.tabs(['tool'], { id: 'b' })]) } },
+  { id: 'tool', name: 'Tool' },
+];
+const makeDock = (extra: Partial<DockOptions> = {}): Dock => plainDock({ types: ALL, layouts: [DESKTOP, MOBILE, MOSAIC, NESTED], ...extra });
 
-const INSTANCES = ['explorer', 'outline', 'terminal', 'd1', 'd2', 'd3'];
+const INSTANCES = ['explorer', 'outline', 'terminal', 'd1', 'd2', 'd3', 'host', 'q1', 'q2', 'q1/editor', 'q1/tool'];
 
 /** Pick a command from the current state using random numbers, so it often applies. */
 function pick(dock: Dock, r: number[]): Command {
@@ -27,7 +38,15 @@ function pick(dock: Dock, r: number[]): Command {
   const mosaics = Object.values(l.nodes).filter((n) => n.kind === 'mosaic').map((n) => n.id);
   const mosaic = mosaics.length ? at(mosaics, 2) : 'none';
   const axis = at(['inline', 'block'] as const, 3);
-  switch (Math.abs(r[0] ?? 0) % 24) {
+  switch (Math.abs(r[0] ?? 0) % 28) {
+    case 24:
+      return cmd.panel.open({ panelType: 'project', instance: at(['q1', 'q2'], 3) });
+    case 25:
+      return cmd.panel.activate({ instance: inst });
+    case 26:
+      return cmd.group.focusMode({ on: (r[3] ?? 0) % 2 === 0 });
+    case 27:
+      return cmd.layout.switch({ layout: 'nested' });
     case 16:
       return cmd.mosaic.columns({ mosaic, columns: at(['auto', 1, 2, 3, 4], 3) });
     case 17:
@@ -96,6 +115,14 @@ describe('properties', () => {
           dock.dispatch(pick(dock, r));
           const problems = checkDocument(dock.state.doc);
           if (problems.length) throw new Error(problems.join('; '));
+          // The active group is never inside a host that is out of sight.
+          const l = activeLayout(dock.state);
+          const g = dock.state.view.activeGroup;
+          const host = g ? hostChain(l, g)[0] : undefined;
+          if (host !== undefined && !dock.visiblePanels().includes(host)) throw new Error(`active group ${g} out of sight`);
+          for (const n of Object.values(l.nodes)) {
+            if (n.kind === 'panel' && ALL.find((t) => t.id === dock.state.doc.instances[n.instance]?.type)?.hostsDock && !dock.nestedIn(n.instance)) throw new Error(`${n.instance} has no dock`);
+          }
         }
       }),
       { numRuns: 300 },
@@ -104,10 +131,10 @@ describe('properties', () => {
 
   it('undoing every step gives back the starting shape when no document opened or closed', () => {
     fc.assert(
-      fc.property(steps, fc.boolean(), (seq, mosaic) => {
+      fc.property(steps, fc.constantFrom('desktop', 'mosaic', 'nested'), (seq, layout) => {
         const dock = makeDock();
         dock.setViewport({ width: 1200, height: 800 });
-        if (mosaic) dock.dispatch(cmd.layout.switch({ layout: 'mosaic' }));
+        dock.dispatch(cmd.layout.switch({ layout }));
         const start = snapshotOf(activeLayout(dock.state));
         for (const r of seq) {
           const c = pick(dock, r);
@@ -128,7 +155,7 @@ describe('properties', () => {
         const dock = makeDock();
         for (const r of seq) dock.dispatch(pick(dock, r));
         const doc = JSON.parse(JSON.stringify(dock.exportDocument()));
-        const other = makeDock({ types: TYPES });
+        const other = makeDock();
         const r = other.dispatch(cmd.layout.import({ document: doc }));
         expect(r.status).toBe('applied');
         // Windows come back floating; everything else is the same.

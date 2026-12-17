@@ -7,19 +7,28 @@
 import {
   activeLayout,
   COMMANDS,
-  coveredBy,
-  coveringGroup,
+  dockRoot,
   foldedChild,
+  holderOf,
+  hostAbove,
+  hostChain,
+  isCovered,
+  isPassage,
   mainRoot,
+  maximizedIn,
   MOBILE_LAYOUT,
+  nestedRoot,
+  outerRoot,
   panelNode,
   readingIndices,
   rootOf,
   rootsOf,
   textOf,
+  type Announcement,
   type Command,
   type DispatchOptions,
   type DispatchResult,
+  type DockState,
   type EdgeSide,
   type Dock,
   type Id,
@@ -54,6 +63,7 @@ import { MobileView } from './views/mobile.ts';
 import { Sheets } from './views/sheet.ts';
 import { Board } from './views/board.ts';
 import { Mosaics } from './views/mosaic.ts';
+import { Nested } from './views/nested.ts';
 import { keepFocusOut, type Fold, type NodeNames } from './views/strip.ts';
 import { SeparateWindows } from './views/separate.ts';
 
@@ -153,6 +163,8 @@ export class DockView implements ViewCtx {
   readonly sheets: Sheets;
   readonly board: Board;
   readonly mosaics: Mosaics;
+  /** Docks inside panels (`diseno-presentaciones.md`, 10). */
+  readonly nested: Nested;
   readonly mobile: MobileView;
   readonly separate: SeparateWindows;
   /** The main window's surface. */
@@ -182,6 +194,8 @@ export class DockView implements ViewCtx {
   private space: Space | null = null;
   private matcher: Matcher | null = null;
   private matcherFor: unknown = null;
+  /** The state before the last change, to say when focus goes from one dock to another. */
+  private before: DockState | null = null;
   private readonly cleanups: (() => void)[] = [];
 
   readonly dock: Dock;
@@ -223,6 +237,7 @@ export class DockView implements ViewCtx {
     this.sheets = new Sheets(this);
     this.board = new Board(this);
     this.mosaics = new Mosaics(this);
+    this.nested = new Nested(this);
     this.mobile = new MobileView(this);
     this.windowDrag = new WindowDrag(this);
     this.mainAnnouncer = new Announcer(container);
@@ -249,8 +264,13 @@ export class DockView implements ViewCtx {
     this.main = { doc: this.doc, win: this.win, container, rootBox: this.rootBox, overlay: this.overlay, parking: this.reconciler.parking, announcer: this.mainAnnouncer, root: null };
     this.cleanups.push(nativeEntry(this, container));
 
-    this.cleanups.push(dock.subscribe(() => this.invalidate()));
-    this.cleanups.push(dock.events.on('announce', (a) => this.announcer.say(this.messages.announce(a.key, this.named(a.params as Record<string, unknown>)))));
+    this.cleanups.push(
+      dock.subscribe((_now, before) => {
+        this.before = before;
+        this.invalidate();
+      }),
+    );
+    this.cleanups.push(dock.events.on('announce', (a) => this.announcer.say(this.messages.announce(a.key, this.namedFor(a)))));
     dock.setBeforeClose((instance) => this.hosts.askClose(instance));
     this.cleanups.push(() => dock.setBeforeClose(null));
 
@@ -387,6 +407,11 @@ export class DockView implements ViewCtx {
     return activeLayout(this.dock.state);
   }
 
+  /** The renderer of a presentation; one with none is painted as free, and the core still applies its rules. */
+  rendererOf(presentation: string | undefined): Renderer {
+    return (presentation !== undefined && this.renderers.get(presentation)) || (this.renderers.get('free') as Renderer);
+  }
+
   keyMap(): Matcher {
     const map = this.dock.shortcuts();
     if (!this.matcher || this.matcherFor !== this.dock.state.doc.prefs) {
@@ -422,7 +447,8 @@ export class DockView implements ViewCtx {
 
   /** Names are in the dock's language unless the app gave another with `setTitle` (`diseno-dom.md`, 6). */
   panelName(instance: Id): { text: string; lang: string | null } {
-    const inst = this.dock.state.doc.instances[instance];
+    // One that just closed still has the name it had, for its announcement.
+    const inst = this.dock.state.doc.instances[instance] ?? this.before?.doc.instances[instance];
     if (inst?.title) return { text: inst.title, lang: this.lang };
     const rec = this.hosts.recs.get(instance);
     const t = titleText(rec?.title ?? null);
@@ -508,15 +534,30 @@ export class DockView implements ViewCtx {
     return !!inst && !inst.migrationFailed && !!this.dock.type(inst.type);
   }
 
+  /** Why a panel that holds a dock cannot close: a document inside that may not (`diseno-presentaciones.md`, 10, hueco 53). */
+  cannotClose(instance: Id): string | null {
+    const stops = this.dock.closeBlocker(instance);
+    return stops === null || stops === instance ? null : this.messages.nested.cannotClose(this.panelName(stops).text);
+  }
+
   closePanel(instance: Id, fromUser: boolean): void {
+    const stopped = fromUser ? this.cannotClose(instance) : null;
+    if (stopped !== null) {
+      this.announcer.say(stopped);
+      return;
+    }
     const group = this.groupOfInstance(instance);
     const stack = this.stackOfInstance(instance);
+    const at = panelNode(this.layout(), instance);
+    const host = at ? hostAbove(this.layout(), at.id) : undefined;
     // A board widget that goes: the next in reading order, or the one before (`diseno-presentaciones.md`, 8, hueco 16).
     const nextWidgets = group ? this.board.neighbours(group) : [];
     const r = fromUser ? this.act({ type: 'panel.close', instance }) : this.dock.dispatch({ type: 'panel.close', instance });
     const after = (): void => {
       if (this.focusDockEmpty()) return;
       const l = this.layout();
+      // The last one of a nested dock: its empty state, inside (`diseno-presentaciones.md`, 10, hueco 21).
+      if (host !== undefined && this.focusEmptyOf(nestedRoot(l, host)?.id)) return;
       if (group && nextWidgets.length && !this.groups.get(group)?.visibleInstances().length) {
         this.flush();
         const next = nextWidgets.find((w) => l.nodes[w] && this.groups.get(w)?.visibleInstances().length);
@@ -535,8 +576,46 @@ export class DockView implements ViewCtx {
     const remembered = this.lastFocus.get(group);
     const gv = this.groups.get(group);
     this.mosaics.reveal(gv?.el);
-    if (remembered?.isConnected && gv?.el.contains(remembered) && !remembered.closest('[inert]') && focusEl(remembered)) return;
+    // Its own, not something in a dock inside it (`diseno-presentaciones.md`, 10, fallo 17).
+    if (remembered?.isConnected && remembered.closest('.tsl-group, .tsl-nested') === gv?.el && !remembered.closest('[inert]') && focusEl(remembered)) return;
     gv?.focusEntry();
+  }
+
+  /** Focus a panel that holds a dock, from what is inside: its tab, its title in an accordion or a board, or itself without a header. */
+  focusHost(host: Id): boolean {
+    this.flush();
+    const l = this.layout();
+    const h = holderOf(l, host);
+    if (!h || isCovered(this.dock.state, h.id) || isPassage(this.dock.state, host) || this.dock.foldedAt(h.id) !== null) return false;
+    if (h.kind === 'stack') return this.stacks.get(h.id)?.focusHeader(host) ?? false;
+    const g = this.groups.get(h.id);
+    if (!g) return false;
+    this.mosaics.reveal(g.el);
+    const here = (): boolean => g.el.contains(g.el.ownerDocument.activeElement);
+    g.focusEntry();
+    return here();
+  }
+
+  /** The host whose dock an element is in; null in the main dock. */
+  hostAround(el: Element | null | undefined): Id | null {
+    return el?.closest<HTMLElement>('.tsl-nested')?.dataset.tslHost ?? null;
+  }
+
+  /** «inside Editor», «inside Track 1, level 2», «in the main dock» (`diseno-presentaciones.md`, 10, B). */
+  dockText(host: Id | null): string {
+    const m = this.messages.nested;
+    const root = host === null ? undefined : nestedRoot(this.layout(), host);
+    if (host === null || !root) return m.main();
+    return m.inside(this.panelName(host).text, hostChain(this.layout(), root.id).length);
+  }
+
+  /** Maximize a group in its dock, or restore it. */
+  toggleMaximize(group: Id): void {
+    const l = this.layout();
+    const root = dockRoot(l, group);
+    if (maximizedIn(l, group) !== group) this.act({ type: 'group.maximize', group });
+    else this.act({ type: 'group.maximize', group: null, ...(root?.place.type === 'nested' ? { root: root.id } : {}) });
+    afterPaint(this.activeWin(), () => this.focusGroup(group));
   }
 
   focusTab(instance: Id): void {
@@ -617,6 +696,28 @@ export class DockView implements ViewCtx {
     return p?.parent && l.nodes[p.parent]?.kind === 'tabs' ? p.parent : null;
   }
 
+  /**
+   * The names of an announcement, with the dock it is about: where something
+   * moved to, if it is a nested one; and for focus, the dock it went into,
+   * only when it changed (`diseno-presentaciones.md`, 10, B and hueco 33).
+   */
+  private namedFor(a: Announcement): NamedParams {
+    const p = a.params as { readonly group?: Id };
+    const out = this.named(a.params as Record<string, unknown>);
+    const l = this.layout();
+    const host = p.group !== undefined ? (hostAbove(l, p.group) ?? null) : null;
+    if (a.key === 'panel.move' || a.key === 'group.move') return host === null ? out : { ...out, dock: this.messages.nested.inside(this.panelName(host).text, 1) };
+    if (a.key === 'focus.parentDock') {
+      const from = (a.params as { readonly instance?: Id }).instance;
+      const at = from !== undefined ? panelNode(l, from) : undefined;
+      return { ...out, dock: this.dockText(at ? (hostAbove(l, at.id) ?? null) : null) };
+    }
+    if (a.key !== 'focus.nextGroup' && a.key !== 'focus.prevGroup') return out;
+    const was = this.before?.view.activeGroup;
+    const from = this.before && was != null ? (hostAbove(activeLayout(this.before), was) ?? null) : null;
+    return from === host ? out : { ...out, dock: this.dockText(host) };
+  }
+
   /** Turn announcement ids into names. */
   named(p: Record<string, unknown>): NamedParams {
     const out: Record<string, unknown> = {};
@@ -626,7 +727,7 @@ export class DockView implements ViewCtx {
     if (typeof p.command === 'string') out.command = this.messages.commandName(p.command as Command['type']);
     if (typeof p.zone === 'string') out.zone = this.messages.zoneName(p.zone);
     if (typeof p.root === 'string' && this.layout().nodes[p.root]) out.window = this.floats.windowName(p.root);
-    for (const k of ['index', 'level', 'value', 'reason', 'width', 'target', 'row', 'column', 'track', 'count'] as const) if (p[k] !== undefined) out[k] = p[k];
+    for (const k of ['index', 'level', 'value', 'reason', 'width', 'target', 'row', 'column', 'track', 'count', 'documents', 'hidden'] as const) if (p[k] !== undefined) out[k] = p[k];
     if (typeof p.value === 'string' && /^(inline|block)-(start|end)$/.test(p.value)) out.edge = edgeDirection(p.value as EdgeSide, this.rtl());
     return out as NamedParams;
   }
@@ -681,6 +782,13 @@ export class DockView implements ViewCtx {
 
   /** The id of a hidden text naming a region, kept beside the announcer. */
   regionLabel(node: string, name: string): string {
+    const span = this.regionSpan(node);
+    if (span.textContent !== name) span.textContent = name;
+    return span.id;
+  }
+
+  /** That hidden text, for a name with parts in other languages. */
+  regionSpan(node: string): HTMLElement {
     let span = this.regionNames.get(node);
     if (!span) {
       span = this.doc.createElement('span');
@@ -691,8 +799,7 @@ export class DockView implements ViewCtx {
       this.regionNames.set(node, span);
     }
     span.lang = this.lang;
-    if (span.textContent !== name) span.textContent = name;
-    return span.id;
+    return span;
   }
 
   /** Focus what a node shows: a group, the header of a panel in a stack, or the first of these inside. */
@@ -723,32 +830,46 @@ export class DockView implements ViewCtx {
     const l = this.layout();
     const order = new Set(this.dock.readingOrder().map((o) => o.group));
     const out: Stop[] = [];
+    const s = this.dock.state;
+    // The dock inside a panel comes right after it, while it shows (`diseno-presentaciones.md`, 10, 6).
+    const into = (instance: Id | undefined): void => {
+      const root = instance !== undefined && this.hosts.recs.get(instance)?.shown ? nestedRoot(l, instance) : undefined;
+      if (root && this.isKnown(instance as Id)) visit(root.id);
+    };
     const visit = (id: Id): void => {
       const n = l.nodes[id];
       if (!n) return;
       if (n.kind === 'tabs') {
-        if (order.has(id)) out.push({ group: id });
+        const act = l.active[id];
+        // In focus mode, a group that only lets the dock inside through has no header to stop at.
+        if (order.has(id) && !(act !== undefined && isPassage(s, act))) out.push({ group: id });
+        if (order.has(id)) into(act);
         return;
       }
       if (n.kind === 'stack') {
         const st = this.stacks.get(id);
-        if (!st || st.el.hasAttribute('inert')) return;
+        if (!st || st.el.closest('[inert]')) return;
         const open = st.openInstances();
+        const through = open.find((i) => isPassage(s, i));
+        if (through !== undefined) return into(through);
         const first = st.instances()[0];
-        for (const instance of open.length ? open : first ? [first] : []) out.push({ stack: id, instance });
+        for (const instance of open.length ? open : first ? [first] : []) {
+          out.push({ stack: id, instance });
+          if (open.length) into(instance);
+        }
         return;
       }
       // A board in reading order (`diseno-presentaciones.md`, 8, 5).
       if (n.kind === 'grid') for (const k of readingIndices(n.cells)) visit(n.children[k] as Id);
       else if (n.kind === 'mosaic') {
-        for (const s of this.mosaics.stops(n)) {
-          if ('fold' in s) out.push(s);
-          else visit(s.group);
+        for (const stop of this.mosaics.stops(n)) {
+          if ('fold' in stop) out.push(stop);
+          else visit(stop.group);
         }
       } else if ('children' in n) {
         for (const c of n.children) {
           if (!foldedChild(l, c)) visit(c);
-          else if (this.folds.has(`${c}|strip`) && !coveredBy(l, coveringGroup(this.dock.state), c)) out.push({ fold: `${c}|strip` });
+          else if (this.folds.has(`${c}|strip`) && !isCovered(s, c)) out.push({ fold: `${c}|strip` });
         }
       }
     };
@@ -781,11 +902,14 @@ export class DockView implements ViewCtx {
   /** F6 when stacks or strips are shown; false when there are none and the core's order does it. */
   private hopStops(from: HTMLElement, forward: boolean): boolean {
     const windows = this.separate.surfaces().length > 0;
-    if (this.stacks.size === 0 && this.edges.strips.size === 0 && this.folds.size === 0 && !windows) return false;
+    const alone = !!this.layout().focusMode;
+    if (this.stacks.size === 0 && this.edges.strips.size === 0 && this.folds.size === 0 && !windows && !alone) return false;
     const stops = this.stops(this.surfaceOf(from));
-    if (!windows && !stops.some((s) => !('group' in s))) return false;
-    const entry = from.closest<HTMLElement>('[data-tsl="entry"]');
-    const group = from.closest<HTMLElement>('.tsl-group')?.dataset.tslNode;
+    if (!windows && !alone && !stops.some((s) => !('group' in s))) return false;
+    // The innermost of the two: a dock inside an accordion has groups in it, and the other way round.
+    const own = from.closest<HTMLElement>('.tsl-group, [data-tsl="entry"]');
+    const entry = own?.dataset.tsl === 'entry' ? own : undefined;
+    const group = own && !entry ? own.dataset.tslNode : undefined;
     const strip = group ? undefined : from.closest<HTMLElement>('[data-tsl="edge-strip"]')?.dataset.side;
     const fold = [...this.folds].find(([, f]) => f.el.contains(from))?.[0];
     const at = stops.findIndex((s) =>
@@ -803,7 +927,37 @@ export class DockView implements ViewCtx {
       if (this.dock.state.view.activeGroup !== next.group) this.dock.dispatch({ type: 'focus.group', group: next.group });
       this.focusGroup(next.group);
     }
+    // The dock it went into, only when it changed (`diseno-presentaciones.md`, 10, B).
+    const to = 'group' in next ? hostAbove(this.layout(), next.group) : 'stack' in next ? hostAbove(this.layout(), next.stack) : 'fold' in next ? this.hostAround(this.folds.get(next.fold)?.el) : null;
+    if ((to ?? null) !== this.hostAround(from)) this.announcer.say(this.dockText(to ?? null));
     return true;
+  }
+
+  /** «Go to outer dock», from the dock the element is in (`diseno-presentaciones.md`, 10, 7). */
+  private toOuterDock(from: HTMLElement): void {
+    const host = this.hostAround(from) ?? this.hostOfActive();
+    const l = this.layout();
+    const at = host !== null ? panelNode(l, host) : undefined;
+    if (host === null || !at) {
+      this.announcer.say(this.messages.nested.main());
+      return;
+    }
+    const g = this.dock.state.view.activeGroup;
+    // From an accordion inside, no group of that dock is the active one: the command would not know where it is asked from.
+    if (g !== null && hostAbove(l, g) === host) this.act({ type: 'focus.parentDock' });
+    else this.announcer.say(this.dockText(hostAbove(l, at.id) ?? null));
+    this.focusHost(host);
+  }
+
+  private hostOfActive(): Id | null {
+    const g = this.dock.state.view.activeGroup;
+    return g !== null ? (hostAbove(this.layout(), g) ?? null) : null;
+  }
+
+  /** «Go to outer dock» from the menu of a group or an accordion. */
+  outerOf(node: Id): void {
+    const el = this.groups.get(node)?.el ?? this.stacks.get(node)?.el;
+    if (el) this.toOuterDock(el);
   }
 
   /** The stack a panel is shown in, if any. */
@@ -819,20 +973,34 @@ export class DockView implements ViewCtx {
     if (this.dock.status === 'loading') return;
     const hadFocus = this.surfaces()
       .filter((s) => s.container.contains(s.doc.activeElement))
-      .map((s) => ({ s, hint: this.mosaics.hint(s.doc.activeElement) }));
+      .map((s) => ({ s, hint: this.mosaics.hint(s.doc.activeElement), hosts: this.hostsAround(s.doc.activeElement) }));
     this.paint();
     const now = this.surfaces();
-    for (const { s, hint } of hadFocus) {
+    for (const { s, hint, hosts } of hadFocus) {
       if (!now.includes(s)) continue;
       const a = s.doc.activeElement;
-      if (a && a !== s.doc.body && s.container.contains(a)) continue;
+      // In a panel that went out of sight it is still here: the browser takes it away later, when nobody looks.
+      if (a && a !== s.doc.body && s.container.contains(a) && !a.closest('.tsl-tabpanel.tsl-inactive')) continue;
       // Its separator or strip went (`diseno-presentaciones.md`, 9, huecos 1 and 51).
       if (hint && this.mosaics.recover(hint)) continue;
       const g = this.dock.state.view.activeGroup;
       const el = g ? this.groups.get(g)?.el : undefined;
-      if (g && el?.isConnected && el.ownerDocument === s.doc && this.dock.foldedAt(g) === null) this.focusGroup(g);
+      const usable = !!g && !!el?.isConnected && el.ownerDocument === s.doc && this.dock.foldedAt(g) === null;
+      // It was in a nested dock: there if it still shows something, else the nearest host in sight (`diseno-presentaciones.md`, 10, hueco 2).
+      if (hosts.length && !(g && usable && !isCovered(this.dock.state, g) && hostAbove(this.layout(), g) === hosts[0])) {
+        if (this.focusEmptyOf(nestedRoot(this.layout(), hosts[0] as Id)?.id)) continue;
+        if (hosts.some((h) => this.hosts.recs.get(h)?.panel.ownerDocument === s.doc && this.focusHost(h))) continue;
+      }
+      if (g && usable) this.focusGroup(g);
       else this.focusFirst(s);
     }
+  }
+
+  /** The hosts of the docks an element is in, nearest first. */
+  private hostsAround(el: Element | null): Id[] {
+    const out: Id[] = [];
+    for (let at = el?.closest<HTMLElement>('.tsl-nested'); at; at = at.parentElement?.closest<HTMLElement>('.tsl-nested')) if (at.dataset.tslHost) out.push(at.dataset.tslHost);
+    return out;
   }
 
   private paint(): void {
@@ -856,8 +1024,7 @@ export class DockView implements ViewCtx {
       sizes,
       seen: new Set<string>(),
       placed: new Set<Id>(),
-      // A presentation with no renderer is painted as free; the core still applies its rules.
-      renderer: (main && this.renderers.get(main.presentation)) || (this.renderers.get('free') as Renderer),
+      renderer: this.rendererOf(main?.presentation),
       regions: new Set<HTMLElement>(),
       labels: new Set<string>(),
       concealed: new Set<Id>(),
@@ -873,16 +1040,17 @@ export class DockView implements ViewCtx {
     this.edges.frame?.toggleAttribute('data-tsl-mobile', mobile);
     // Floating windows over the main root, in a stable order: raising one only changes its z-index.
     if (this.places.has('floating')) {
-      const cover = coveringGroup(s);
       // A window is covered by a group of another root, never by its own (that one fills the dock instead).
-      const covered = (id: Id): boolean => !!cover && rootOf(l, cover) !== id && coveredBy(l, cover, id);
-      kids.push(...this.floats.paint(pass, l, this.areaSpace(), (id) => shownNode(this, l, id), covered));
+      kids.push(...this.floats.paint(pass, l, this.areaSpace(), (id) => shownNode(this, l, id), (id) => isCovered(s, id)));
     }
     r.setChildren(this.rootBox, kids);
     // Each separate window's root in its own document (`diseno-presentaciones.md`, 6, 3).
     if (this.places.has('window')) this.separate.paint(pass, l);
+    // The docks inside panels, once their hosts have their place, and before anything left over is parked.
+    this.nested.paint(pass);
     this.floats.finish();
     r.end();
+    this.nested.finish(pass.seen);
     keepFocusOut(this.folds);
     this.mosaics.finish();
     this.edges.finish();
@@ -905,8 +1073,8 @@ export class DockView implements ViewCtx {
       this.regionNames.delete(key);
     }
 
-    // Created panels no longer placed wait in the parking, still mounted.
-    for (const [id, rec] of this.hosts.recs) {
+    // Created panels no longer placed wait in the parking, still mounted; those inside a dock leave it before its panel goes.
+    for (const [id, rec] of this.hosts.inward()) {
       if (!s.doc.instances[id]) {
         this.hosts.remove(id);
         continue;
@@ -914,7 +1082,7 @@ export class DockView implements ViewCtx {
       if (!pass.placed.has(id)) {
         // A panel hidden in a separate window waits in that window: it does not reload twice (`diseno-presentaciones.md`, 6, 4).
         const node = panelNode(l, id);
-        const home = node ? this.separate.parkingFor(rootOf(l, node.id)) : null;
+        const home = node ? this.separate.parkingFor(outerRoot(l, node.id)?.id) : null;
         const parking = home ?? r.parking;
         if (rec.panel.parentNode !== parking) r.place(parking, rec.panel, null);
         this.hosts.setShown(rec, false);
@@ -969,7 +1137,8 @@ export class DockView implements ViewCtx {
     const gEl = t.closest<HTMLElement>('.tsl-group');
     const group = gEl?.dataset.tslNode;
     if (!group) return;
-    this.lastFocus.set(group, t);
+    // In an accordion of a dock inside, it is not this group's own.
+    if (t.closest('.tsl-group, .tsl-nested') === gEl) this.lastFocus.set(group, t);
     this.floats.noteFocus(group);
     if (this.dock.state.view.activeGroup !== group) this.dock.dispatch({ type: 'focus.group', group });
   }
@@ -1001,7 +1170,7 @@ export class DockView implements ViewCtx {
     const instance = tab?.dataset.tslInstance ?? head?.dataset.tslInstance ?? null;
     const group = t.closest<HTMLElement>('.tsl-group')?.dataset.tslNode ?? this.dock.state.view.activeGroup;
     // A command the presentation refuses is said, not silently dropped (`diseno-presentaciones.md`, 2).
-    if (id === 'panel.move' && instance && !this.dock.permits('panel.move')) {
+    if (id === 'panel.move' && instance && !this.dock.permits('panel.move', panelNode(this.layout(), instance)?.id)) {
       this.announcer.say(this.messages.rejected('presentation'));
       return true;
     }
@@ -1036,8 +1205,10 @@ export class DockView implements ViewCtx {
         return true;
       case 'group.maximize':
         if (!group) return false;
-        this.act({ type: 'group.maximize', group: this.layout().maximized === group ? null : group });
-        afterPaint(this.activeWin(), () => this.focusGroup(group));
+        this.toggleMaximize(group);
+        return true;
+      case 'focus.parentDock':
+        this.toOuterDock(t);
         return true;
       case 'history.undo':
       case 'history.redo': {
@@ -1048,8 +1219,8 @@ export class DockView implements ViewCtx {
         return true;
       }
       case 'window.detach': {
-        // From a tab, the panel; from elsewhere in a floating window, the whole window.
-        const win = rootOf(this.layout(), t.closest<HTMLElement>('[data-tsl-window]')?.dataset.tslWindow ?? group ?? '');
+        // From a tab, the panel; from elsewhere in a floating window, the whole window, also from a dock inside it.
+        const win = outerRoot(this.layout(), t.closest<HTMLElement>('[data-tsl-window]')?.dataset.tslWindow ?? group ?? '')?.id;
         const wr = win ? this.layout().nodes[win] : undefined;
         if (instance) this.separate.detach({ instance });
         else if (wr?.kind === 'root' && wr.place.type === 'floating') this.separate.detach({ root: wr.id });
@@ -1085,9 +1256,8 @@ export class DockView implements ViewCtx {
         this.floats.float({ instance });
         return true;
       case 'window.dock': {
-        const root = rootOf(this.layout(), t.closest<HTMLElement>('[data-tsl-window]')?.dataset.tslWindow ?? group ?? '');
-        const r = root ? this.layout().nodes[root] : undefined;
-        if (r?.kind !== 'root' || r.place.type !== 'floating') return false;
+        const r = outerRoot(this.layout(), t.closest<HTMLElement>('[data-tsl-window]')?.dataset.tslWindow ?? group ?? '');
+        if (!r || r.place.type !== 'floating') return false;
         this.floats.dock(r.id);
         return true;
       }
@@ -1157,9 +1327,14 @@ export class DockView implements ViewCtx {
 
   /** Focus the dock's empty state, if nothing else is on screen. */
   focusDockEmpty(surface: Surface = this.main): boolean {
+    return this.focusEmptyOf(surface.root ?? mainRoot(this.layout())?.id);
+  }
+
+  /** Focus the empty state of a root, if it shows it. */
+  private focusEmptyOf(root: Id | undefined): boolean {
     this.flush();
-    const el = surface.rootBox.querySelector<HTMLElement>('[data-tsl="dock-empty"]');
-    return !!el && focusEl(el);
+    const el = root !== undefined ? this.reconciler.get(`${root}:empty`) : undefined;
+    return !!el?.isConnected && !el.closest('[inert]') && focusEl(el);
   }
 
   /** Focus the first stop of a window: its empty state, or its first group or stack header. */
@@ -1176,16 +1351,15 @@ export class DockView implements ViewCtx {
       return;
     }
     const l = this.layout();
-    const first = this.dock.readingOrder().find((o) => {
-      const r = l.nodes[rootOf(l, o.group) ?? ''];
-      return !(r?.kind === 'root' && r.place.type === 'window');
-    });
+    const first = this.dock.readingOrder().find((o) => outerRoot(l, o.group)?.place.type !== 'window');
     if (first) this.focusGroup(first.group);
   }
 
-  /** The panel has nothing focusable: its tabpanel takes focus (APG). */
+  /** The panel has nothing focusable: its tabpanel takes focus (APG). One that holds a dock always has: the tabs inside, or its empty state. */
   tabpanelFocusable(rec: HostRec): void {
-    rec.panel.tabIndex = focusables(rec.host).length ? -1 : 0;
+    const inst = this.dock.state.doc.instances[rec.instance];
+    const holds = !!(inst && this.dock.type(inst.type)?.hostsDock);
+    rec.panel.tabIndex = holds || focusables(rec.host).length ? -1 : 0;
   }
 
   dispose(): void {
@@ -1199,6 +1373,7 @@ export class DockView implements ViewCtx {
     this.edges.dispose();
     this.sheets.dispose();
     this.board.dispose();
+    this.nested.dispose();
     this.mobile.dispose();
     this.separate.dispose();
     this.hosts.dispose();

@@ -7,7 +7,7 @@
  * per cut, a cross where two meet and a strip for what is collapsed. A change
  * of columns moves no group in the DOM, only its cell.
  */
-import { coveredBy, coveringGroup, foldedTile, nextTile, ownTile, rootOf, type Axis, type Id, type MosaicNode, type MosaicView, type Placeable, type Side, type Target, type Tile, type Tracks } from '@tessellae/core';
+import { coverOf, foldedTile, isCovered, nextTile, ownTile, rootOf, type Axis, type Id, type MosaicNode, type MosaicView, type Placeable, type Side, type Target, type Tile, type Tracks } from '@tessellae/core';
 import { focusEl } from '../focus.ts';
 import type { Direction } from '../messages.ts';
 import { renderNode, type Pass } from '../render/tree.ts';
@@ -25,6 +25,9 @@ export const kindOf = (axis: Axis): TrackKind => (axis === 'inline' ? 'column' :
 const line = (index: number): number => 2 * index + 1;
 /** First grid line of the separator after a track. */
 const cutLine = (index: number): number => 2 * index + 2;
+
+/** What scrolls to show a group: a grid, a nested dock, and the panel that holds one (`diseno-presentaciones.md`, 10, 17). */
+const SCROLLERS = '.tsl-mosaic, .tsl-nested-body, .tsl-tabpanel[data-tsl-hosting]';
 
 interface Cross {
   readonly mosaic: Id;
@@ -86,7 +89,7 @@ export class Mosaics {
     const tall = view.space !== undefined && view.block.sizes.reduce((a, b) => a + b, 0) > view.space.block + 0.5;
     el.style.gridTemplateColumns = template(view.inline, false);
     el.style.gridTemplateRows = template(view.block, tall);
-    this.still(n.id, el, !!coveringGroup(s) && rootOf(l, coveringGroup(s) as Id) === rootOf(l, n.id));
+    this.still(n.id, el, coverOf(s, rootOf(l, n.id) ?? '') !== undefined);
 
     const shape = `${cols}:${view.tiles.map((t) => t.group).join(' ')}`;
     if (this.shapes.has(n.id) && this.shapes.get(n.id) !== shape) this.changed.push(n.id);
@@ -327,7 +330,7 @@ export class Mosaics {
     const view = v.dock.mosaic(m.id);
     const out: ({ readonly group: Id } | { readonly fold: string })[] = [];
     if (!view) return out;
-    const covered = coveredBy(v.layout(), coveringGroup(v.dock.state), m.id);
+    const covered = isCovered(v.dock.state, m.id);
     const said = new Set<string>();
     const fold = (axis: Axis, index: number): void => {
       const key = stripKey(m.id, axis, index);
@@ -371,16 +374,25 @@ export class Mosaics {
     return h.node !== null && v.focusFront(h.node);
   }
 
-  /** Scroll a mosaic as little as needed to show what is inside it. */
+  /** Scroll as little as needed, from the inside out, every mosaic and nested dock something is in, to show it. */
   reveal(target: Element | null | undefined): void {
-    const box = target?.closest<HTMLElement>('.tsl-mosaic');
-    if (!target || !box || box === target || box.hasAttribute('data-tsl-still')) return;
-    const b = box.getBoundingClientRect();
-    const t = target.getBoundingClientRect();
-    const top = b.top + box.clientTop;
-    const bottom = top + box.clientHeight;
-    if (t.top < top || t.height > box.clientHeight) box.scrollTop += t.top - top;
-    else if (t.bottom > bottom) box.scrollTop += t.bottom - bottom;
+    if (!target) return;
+    for (let box = target.parentElement?.closest<HTMLElement>(SCROLLERS); box; box = box.parentElement?.closest<HTMLElement>(SCROLLERS)) {
+      if (box.hasAttribute('data-tsl-still')) continue;
+      const b = box.getBoundingClientRect();
+      const t = target.getBoundingClientRect();
+      const top = b.top + box.clientTop;
+      const bottom = top + box.clientHeight;
+      if (t.top < top || t.height > box.clientHeight) box.scrollTop += t.top - top;
+      else if (t.bottom > bottom) box.scrollTop += t.bottom - bottom;
+      if (box.matches('.tsl-mosaic')) continue;
+      // A nested dock and its panel also scroll sideways; what is wider than them shows from its start.
+      const left = b.left + box.clientLeft;
+      const right = left + box.clientWidth;
+      if (t.width > box.clientWidth) box.scrollLeft += this.v.rtl() ? t.right - right : t.left - left;
+      else if (t.left < left) box.scrollLeft += t.left - left;
+      else if (t.right > right) box.scrollLeft += t.right - right;
+    }
   }
 
   /** While a group covers it, it stays at its start and does not scroll; back where it was afterwards (hueco 42). */

@@ -2,7 +2,9 @@
 /**
  * One host per instance: the `tabpanel` belongs to the dock and holds the
  * app's host node. Content is created the first time it is shown and stays
- * mounted; if `create` throws or rejects, the failure panel shows.
+ * mounted; if `create` throws or rejects, the failure panel shows. A panel
+ * that holds a dock has both: the app's node first, with its natural height,
+ * then the frame of the dock (`views/nested.ts`; `diseno-presentaciones.md`, 10, 1).
  */
 import { textOf, type Id, type Text } from '@tessellae/core';
 import type { Decorations, DomPanelType, MoveInfo, PanelHandle } from '../types.ts';
@@ -114,6 +116,25 @@ export class Hosts {
     }
   }
 
+  /** The panels from the inside out: those in a nested dock come before the one that holds it. */
+  inward(): [Id, HostRec][] {
+    const depth = (r: HostRec): number => {
+      let n = 0;
+      for (let el = r.panel.parentElement?.closest('.tsl-tabpanel'); el; el = el.parentElement?.closest('.tsl-tabpanel')) n++;
+      return n;
+    };
+    return [...this.recs]
+      .map((e) => ({ e, d: depth(e[1]) }))
+      .sort((a, b) => b.d - a.d)
+      .map((x) => x.e);
+  }
+
+  /** The type has content of its own. False for a panel that only holds a dock. */
+  hasOwn(instance: Id): boolean {
+    const inst = this.ctx.dock.state.doc.instances[instance];
+    return !!(inst && (this.ctx.dock.type(inst.type) as DomPanelType | undefined)?.create);
+  }
+
   /** The instance is gone. */
   remove(instance: Id): void {
     const r = this.recs.get(instance);
@@ -125,7 +146,8 @@ export class Hosts {
   }
 
   dispose(): void {
-    for (const id of [...this.recs.keys()]) this.remove(id);
+    // Those inside a dock hear it before the panel that holds it (`diseno-presentaciones.md`, 10, hueco 23).
+    for (const [id] of this.inward()) this.remove(id);
   }
 
   private call(r: HostRec, fn: () => void): void {
@@ -238,7 +260,8 @@ export class Hosts {
     box.append(title, detail, retry, close);
     r.failure = box;
     this.fillFailure(r);
-    r.panel.append(box);
+    // In the place of the app's content: a dock inside stays in use (`diseno-presentaciones.md`, 10, hueco 22).
+    r.host.after(box);
     this.ctx.invalidate();
     this.ctx.report(error);
   }

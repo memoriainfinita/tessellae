@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
-import { activeLayout, build, checkDocument, cmd, coveringGroup, groupOf, panelNode, type DispatchResult, type DockState } from '../src/index.ts';
+import { activeLayout, build, checkDocument, cmd, coverOf, groupOf, panelNode, type DispatchResult, type DockState } from '../src/index.ts';
 import { DESKTOP, flush, makeDock, memoryStorage, MOBILE, TYPES } from './helpers.ts';
 
 const layoutOf = (s: DockState) => activeLayout(s);
@@ -639,12 +639,12 @@ describe('maximized group', () => {
     const dock = makeDock();
     applied(dock.dispatch(cmd.focus.group({ group: 'bottom' })));
     applied(dock.dispatch(cmd.group.focusMode({ on: true })));
-    expect(coveringGroup(dock.state)).toBe('bottom');
+    expect(coverOf(dock.state, 'r:main')).toBe('bottom');
     expect(dock.readingOrder().map((g) => g.group)).toEqual(['bottom']);
     const bottom = activeLayout(dock.state).active.bottom;
     expect(dock.visiblePanels()).toEqual(bottom === undefined ? [] : [bottom]);
     applied(dock.dispatch(cmd.group.focusMode({ on: false })));
-    expect(coveringGroup(dock.state)).toBeUndefined();
+    expect(coverOf(dock.state, 'r:main')).toBeUndefined();
     expect(dock.readingOrder().length).toBeGreaterThan(1);
   });
 });

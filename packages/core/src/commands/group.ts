@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import type { Env } from '../env.ts';
-import { Draft } from '../model/nodes.ts';
+import { Draft, rootOf } from '../model/nodes.ts';
 import type { DockState, Id, Layout, PanelNode, TabGroup, TabsNode } from '../model/types.ts';
+import { hostChain, nestedDockIn } from '../queries/levels.ts';
 import { activeLayout, checkTarget } from '../queries/targets.ts';
 import { isKnown } from '../queries/view.ts';
 import { lastOfZone } from '../cleanup.ts';
 import { tileParams } from './mosaic.ts';
+import { revealHosts } from './nested.ts';
 import { attach, boardHintsOf, commit, unfold } from './ops.ts';
 import { reject, type Applied, type CommandOf, type Outcome } from './types.ts';
 
@@ -37,7 +39,8 @@ export function detachGroup(d: Draft, env: Env, g: TabsNode): void {
   if (g.zone !== undefined) {
     // The documents role stays in its zone, with another stack of it; new documents keep opening there.
     if (g.role === 'documents') {
-      const heir = d.all().find((x): x is TabsNode => x.kind === 'tabs' && x.id !== g.id && x.zone === g.zone);
+      const dock = nestedDockIn(d, g.parent);
+      const heir = d.all().find((x): x is TabsNode => x.kind === 'tabs' && x.id !== g.id && x.zone === g.zone && nestedDockIn(d, x.id) === dock);
       if (heir) d.set({ ...heir, role: 'documents' });
     }
     const { role: _r, zone: _z, ...plain } = d.need(g.id) as TabsNode;
@@ -53,7 +56,7 @@ export function moveGroup(state: DockState, env: Env, c: CommandOf<'group.move'>
   const d = new Draft(layout);
   detachGroup(d, env, g);
   const landed = attach(d, env, d.need(g.id) as TabsNode, c.to, undefined, boardHintsOf(state, env, layout, { group: g.id }));
-  const s = unfold(commit(state, env, d), env, landed);
+  const s = revealHosts(commit(state, env, d), env, landed);
   const zone = c.to.kind === 'zone' ? c.to.zone : (s.doc.layouts[s.view.layout]?.nodes[landed] as TabsNode | undefined)?.zone;
   return done({ ...s, view: { ...s.view, activeGroup: landed } }, 'group.move', { group: landed, target: c.to.kind, ...(zone !== undefined ? { zone } : {}), ...(c.to.kind === 'tile' ? tileParams(s, env, landed) : {}) });
 }
@@ -61,13 +64,23 @@ export function moveGroup(state: DockState, env: Env, c: CommandOf<'group.move'>
 export function maximize(state: DockState, env: Env, c: CommandOf<'group.maximize'>): Outcome {
   const layout = activeLayout(state);
   if (c.group !== null && !groupNode(layout, c.group)) return reject('missing');
-  if ((layout.maximized ?? null) === c.group) return reject('no-change');
-  if (c.group === null) {
+  // Each dock has its own: the nested ones in their root, the main one in the layout (`diseno-presentaciones.md`, 10, 11).
+  const at = layout.nodes[(c.group !== null ? rootOf(layout, c.group) : c.root) ?? ''];
+  if (c.group === null && c.root !== undefined && at?.kind !== 'root') return reject('missing');
+  const nested = at?.kind === 'root' && at.place.type === 'nested' ? at : undefined;
+  if (((nested ? nested.maximized : layout.maximized) ?? null) === c.group) return reject('no-change');
+  let s: DockState;
+  if (nested) {
+    const { maximized: _m, ...rest } = nested;
+    const d = new Draft(layout);
+    d.set(c.group === null ? rest : { ...rest, maximized: c.group });
+    s = commit(state, env, d);
+  } else if (c.group === null) {
     const { maximized: _m, ...rest } = layout;
-    return done(commit(state, env, new Draft(rest)), 'group.maximize', { value: false });
-  }
-  const max = commit(state, env, new Draft(layout), { maximized: c.group });
-  return done(unfold(max, env, c.group), 'group.maximize', { group: c.group, value: true });
+    s = commit(state, env, new Draft(rest));
+  } else s = commit(state, env, new Draft(layout), { maximized: c.group });
+  if (c.group === null) return done(s, 'group.maximize', { value: false });
+  return done(revealHosts(s, env, c.group), 'group.maximize', { group: c.group, value: true });
 }
 
 export function focusMode(state: DockState, env: Env, c: CommandOf<'group.focusMode'>): Outcome {
@@ -142,7 +155,8 @@ function activateIn(state: DockState, env: Env, group: Id, pick: (tabs: Id[], cu
   if (instance === undefined) return reject('missing');
   const d = new Draft(layout);
   d.setActive(g.id, instance);
-  const s = commit(state, env, d);
+  const set = commit(state, env, d);
+  const s = hostChain(layout, g.id).length ? revealHosts(set, env, g.id) : set;
   return done({ ...s, view: { ...s.view, activeGroup: g.id } }, key, { group: g.id, instance, index: i });
 }
 

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { nestedPresentation } from '../queries/levels.ts';
 import type { Text } from '../registry.ts';
+import { oneGroup } from './mobile.ts';
 import { zones, type ZonesOptions } from './zones.ts';
 import type {
   Axis,
@@ -71,8 +73,12 @@ export interface FactoryLayout {
    * `height` is omitted, and only the first one given open stays open (`diseno-presentaciones.md`, 7, A).
    */
   readonly sheets?: readonly { readonly node: BuildNode; readonly height?: SheetHeight }[];
-  /** Nested docks, each hosted by the panel of an instance whose type `hostsDock`. */
-  readonly nested?: readonly { readonly host: Id; readonly node: BuildNode | null }[];
+  /**
+   * Nested docks, each hosted by the panel of an instance whose type `hostsDock`.
+   * `presentation`: any but `mobile`; fixed inside a fixed dock and free
+   * elsewhere when omitted (`diseno-presentaciones.md`, 10, 3).
+   */
+  readonly nested?: readonly { readonly host: Id; readonly node: BuildNode | null; readonly presentation?: string }[];
   /** Width classes for which this is the default layout. */
   readonly widths?: readonly string[];
 }
@@ -211,9 +217,9 @@ export function buildLayout(def: FactoryLayout): Built {
     return id;
   };
 
-  const root = (rid: Id, place: RootNode['place'], b: BuildNode | null, path: string): void => {
+  const root = (rid: Id, place: RootNode['place'], b: BuildNode | null, path: string, rules = presentation): void => {
     const children = b ? [node(b, rid, path)] : [];
-    add({ kind: 'root', id: rid, parent: null, children, place, presentation });
+    add({ kind: 'root', id: rid, parent: null, children, place, presentation: rules });
     roots.push(rid);
   };
 
@@ -227,7 +233,10 @@ export function buildLayout(def: FactoryLayout): Built {
     if (height !== 'closed') open = true;
     root(`r:sheet.${i}`, { type: 'sheet' }, { sheet: sh.node, height }, `sheet.${i}`);
   });
-  def.nested?.forEach((n) => root(`r:nested.${n.host}`, { type: 'nested', host: n.host }, n.node, `nested.${n.host}`));
+  def.nested?.forEach((n) =>
+    // In the mobile view, one group with every panel (`diseno-presentaciones.md`, 10, 18).
+    root(`r:nested.${n.host}`, { type: 'nested', host: n.host }, presentation === 'mobile' ? oneGroup(n.node) : n.node, `nested.${n.host}`, nestedPresentation(presentation, n.presentation)),
+  );
 
   const layout: Layout = {
     id: def.id,

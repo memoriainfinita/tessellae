@@ -3,6 +3,7 @@ import type { Env } from './env.ts';
 import { Draft, childrenOf } from './model/nodes.ts';
 import type { Axis, DockDocument, Id, Layout, LayoutNode, SplitNode } from './model/types.ts';
 import { foldedChild, foldedIn } from './queries/fold.ts';
+import { nestedRoot } from './queries/levels.ts';
 
 /** Size constraints of a node along an axis, in CSS px. */
 export interface Constraint {
@@ -25,10 +26,15 @@ export function constraintOf(layout: Layout, doc: DockDocument, env: Env, id: Id
   if (n.kind === 'panel') {
     if (n.hidden) return NONE;
     const inst = doc.instances[n.instance];
-    const hints = inst ? env.types.get(inst.type)?.size : undefined;
+    const type = inst ? env.types.get(inst.type) : undefined;
+    const hints = type?.size;
+    let min = hints?.min ?? 0;
+    // A host asks at least for what its dock does, with what is around it; the largest size inside does not limit it (`diseno-presentaciones.md`, 10, 17).
+    const dock = type?.hostsDock ? nestedRoot(layout, n.instance) : undefined;
+    if (dock) min = Math.max(min, constraintOf(layout, doc, env, dock.id, axis).min + (env.around?.get(n.instance)?.[axis] ?? 0));
     return {
-      min: hints?.min ?? 0,
-      max: hints?.max ?? Infinity,
+      min,
+      max: Math.max(min, hints?.max ?? Infinity),
       priority: hints?.priority ?? 0,
       snap: hints?.snap ?? false,
       preferred: hints?.default,

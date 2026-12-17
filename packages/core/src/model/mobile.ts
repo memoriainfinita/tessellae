@@ -26,12 +26,22 @@ function collect(b: BuildNode | null | undefined, out: PanelRef[]): void {
   else collect(b.sheet, out);
 }
 
+/** Every panel of a description in one tab group, in reading order; null when there is none. A group that is the whole of it stays as it is. */
+export function oneGroup(b: BuildNode | null, fits: (r: PanelRef) => boolean = () => true): BuildNode | null {
+  const refs: PanelRef[] = [];
+  collect(b, refs);
+  const tabs = refs.filter(fits);
+  if (!tabs.length) return null;
+  return b && 'tabs' in b ? { ...b, tabs } : { tabs };
+}
+
 /**
  * The mobile layout for the mobile width classes no factory layout claims
  * (`diseno-presentaciones.md`, 7, D): every panel of the default layout of the
  * next width, in reading order, in the tabs of the main root, with the mobile
  * presentation. Edges, floating windows and sheets come in too; nested docks
- * stay in their panel. Types that never live in tabs stay out (hidden).
+ * stay in their panel, each as one group (`diseno-presentaciones.md`, 10, 18).
+ * Types that never live in tabs stay out (hidden).
  */
 export function mobileFactory(
   layouts: readonly FactoryLayout[],
@@ -54,21 +64,33 @@ export function mobileFactory(
   for (const n of edges('block-end')) collect(n, refs);
   for (const f of src.floating ?? []) collect(f.node, refs);
   const seen = new Set<Id>();
-  const tabs = refs.filter((r) => {
+  const fits = (r: PanelRef): boolean => {
+    const containers = types.get(refType(r))?.containers;
+    return !containers || containers.includes('tabs');
+  };
+  const tabs =refs.filter((r) => {
     const id = refId(r);
     if (seen.has(id)) return false;
     seen.add(id);
-    const containers = types.get(refType(r))?.containers;
-    return !containers || containers.includes('tabs');
+    return fits(r);
   });
-  const nested = src.nested?.filter((n) => seen.has(n.host));
+  // The docks of the hosts that come, and of the hosts inside those.
+  const nested: { host: Id; node: BuildNode | null }[] = [];
+  const hosts = new Set(tabs.map(refId));
+  for (const host of hosts) {
+    const n = src.nested?.find((x) => x.host === host);
+    if (!n) continue;
+    const node = oneGroup(n.node, fits);
+    nested.push({ host, node });
+    if (node && 'tabs' in node) for (const r of node.tabs) hosts.add(refId(r));
+  }
   return {
     id: MOBILE_LAYOUT,
     version: src.version ?? 1,
     name: 'Mobile',
     presentation: 'mobile',
     main: tabs.length ? { tabs } : null,
-    ...(nested?.length ? { nested } : {}),
+    ...(nested.length ? { nested } : {}),
     widths: missing,
   };
 }

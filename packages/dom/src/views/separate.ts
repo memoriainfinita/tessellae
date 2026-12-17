@@ -8,7 +8,7 @@
  * open windows (hueco 11): a root without its window becomes a floating
  * window to reopen, and a window without its root closes.
  */
-import { panelNode, rootOf, rootsOf, type Id, type Layout, type Movable, type Rect, type RootNode, type TabsNode } from '@tessellae/core';
+import { outerRoot, panelNode, rootsOf, type Id, type Layout, type Movable, type Rect, type RootNode, type TabsNode } from '@tessellae/core';
 import { Announcer } from '../announce.ts';
 import { nativeEntry } from '../drag/entry.ts';
 import { afterPaint, focusEl } from '../focus.ts';
@@ -144,12 +144,11 @@ export class SeparateWindows {
     return sw && !sw.closing ? sw.surface.parking : null;
   }
 
-  /** The panel is in a separate window's root. */
+  /** The panel is in a separate window's root, also from a dock inside one of its panels. */
   holds(instance: Id): boolean {
     const l = this.v.layout();
     const node = panelNode(l, instance);
-    const r = node ? l.nodes[rootOf(l, node.id) ?? ''] : undefined;
-    return r?.kind === 'root' && r.place.type === 'window';
+    return !!node && outerRoot(l, node.id)?.place.type === 'window';
   }
 
   /** The window whose title bar is this group's header. */
@@ -680,7 +679,9 @@ export class SeparateWindows {
   private drop(sw: SepWin, close: boolean): void {
     const v = this.v;
     sw.closing = true;
-    for (const rec of v.hosts.recs.values()) if (rec.panel.ownerDocument === sw.surface.doc) v.parkInMain(rec.panel);
+    // Those in a dock inside go with the panel that holds it, in one move (`diseno-presentaciones.md`, 10, hueco 10).
+    for (const rec of v.hosts.recs.values())
+      if (rec.panel.ownerDocument === sw.surface.doc && !rec.panel.parentElement?.closest('.tsl-tabpanel')) v.parkInMain(rec.panel);
     for (const c of sw.cleanups.splice(0)) c();
     if (this.open.get(sw.root) === sw) this.open.delete(sw.root);
     if (close && !sw.win.closed) sw.win.close();
@@ -775,7 +776,7 @@ export class SeparateWindows {
       v.announcer.say(v.messages.rejected('locked'));
       return;
     }
-    const back = v.floats.lastMainGroup;
+    const last = v.floats.lastMainGroup;
     const asks: Promise<unknown>[] = [];
     for (const g of v.floats.groupsIn(root))
       for (const instance of v.floats.instancesOf(g)) {
@@ -797,7 +798,8 @@ export class SeparateWindows {
       } catch {
         /* hueco 16 */
       }
-      if (back && v.layout().nodes[back]) v.focusGroup(back);
+      const back = v.floats.backTo(last);
+      if (back) v.focusGroup(back);
       else v.focusFirst();
     };
     if (asks.length) void Promise.allSettled(asks).then(then);

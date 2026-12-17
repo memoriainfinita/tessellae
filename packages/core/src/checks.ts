@@ -2,8 +2,21 @@
 import { childrenOf } from './model/nodes.ts';
 import { hiddenWidgets, overlaps } from './model/board.ts';
 import { hiddenGroup, normalMosaic } from './model/mosaic.ts';
-import type { DockDocument, Id, Layout } from './model/types.ts';
+import type { DockDocument, Id, Layout, LayoutNode } from './model/types.ts';
 import { baseAdmits } from './presentation.ts';
+
+/** The last node going up from one; stops at what is missing or repeated. */
+function topOf(layout: Layout, id: Id): Id {
+  let at = id;
+  for (let guard = 0; guard < 10000; guard++) {
+    const up = layout.nodes[at]?.parent;
+    if (up === null || up === undefined) return at;
+    at = up;
+  }
+  return at;
+}
+
+const within = (layout: Layout, id: Id, root: Id): boolean => topOf(layout, id) === root;
 
 /**
  * Checks that hold in any presentation: no orphans or cycles, each panel once,
@@ -72,6 +85,31 @@ export function checkLayout(layout: Layout): string[] {
     visit(r, null, new Set());
   }
   for (const id of Object.keys(layout.nodes)) if (!seen.has(id)) problems.push(`orphan node ${id}`);
+  // One dock per host, its host placed, and never inside itself, through others either (`diseno-presentaciones.md`, 10, hueco 16).
+  const docks = new Map<Id, Id>();
+  for (const r of layout.roots) {
+    const n = layout.nodes[r];
+    if (n?.kind !== 'root') continue;
+    const main = n.maximized;
+    if (main !== undefined && (n.place.type !== 'nested' || layout.nodes[main]?.kind !== 'tabs' || !within(layout, main, r))) problems.push(`root ${r} has an invalid maximized group`);
+    if (n.place.type !== 'nested') continue;
+    if (docks.has(n.place.host)) problems.push(`instance ${n.place.host} hosts two docks`);
+    else docks.set(n.place.host, r);
+    if (!instances.has(n.place.host)) problems.push(`the host ${n.place.host} of root ${r} is not placed`);
+  }
+  for (const host of docks.keys()) {
+    const path = new Set<Id>();
+    for (let at: Id | undefined = host; at !== undefined; ) {
+      if (path.has(at)) {
+        problems.push(`the dock of ${host} is inside itself`);
+        break;
+      }
+      path.add(at);
+      const p = Object.values(layout.nodes).find((n) => n.kind === 'panel' && n.instance === at);
+      const root: LayoutNode | undefined = p ? layout.nodes[topOf(layout, p.id)] : undefined;
+      at = root?.kind === 'root' && root.place.type === 'nested' ? root.place.host : undefined;
+    }
+  }
   for (const [g, inst] of Object.entries(layout.active)) {
     const grp = layout.nodes[g];
     if (grp?.kind !== 'tabs') {

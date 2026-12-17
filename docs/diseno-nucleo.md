@@ -72,7 +72,7 @@ Lo que devuelve `destinos()` (mykl; `spec.md`, 4):
 - Flotar
 - El borde, por lado lógico
 - Una ventana aparte
-- En un dock anidado, los mismos destinos dentro de su subárbol
+- En un dock anidado, los mismos destinos dentro de su subárbol, menos flotar, borde, hoja y ventana aparte, que son del principal. `zone` lleva la raíz, y `root` es el sitio entero de un dock vacío (mykl, 2026-12-17; `diseno-presentaciones.md`, 10, 4 y 5)
 
 ### Ids
 
@@ -163,7 +163,7 @@ Surgidas al construir `packages/core` y aceptadas por mykl el 2026-12-12.
 - «Guardar como propia» deja activa la disposición nueva (mykl, 2026-12-12)
 - Un tipo con reparto «entrar oculta» deja el panel oculto en su sitio desde el principio (mykl, 2026-12-12)
 - Tablero: al mover o agrandar un widget, los que se solapan bajan (mykl, 2026-12-12)
-- `nested` en el constructor de fábrica; abrir un panel anfitrión crea su raíz anidada (mykl, 2026-12-12)
+- `nested` en el constructor de fábrica; abrir un panel anfitrión crea su raíz anidada (mykl, 2026-12-12). Desde el 2026-12-17 la tiene siempre, también si la disposición de fábrica no la da (`diseno-presentaciones.md`, 10, fallo 7)
 - Si no se puede leer lo guardado, o falla la copia de seguridad, el dock queda en `failed`: trabaja con la disposición de fábrica y no guarda hasta una importación buena (mykl, 2026-12-12; `spec.md`, 3)
 - Surgidas al construir la capa DOM, aceptadas por mykl el 2026-12-12 (`diseno-dom.md`, 9):
   - La zona de documentos vacía cuenta como grupo visible: entra en F6 y en el grupo vecino, y conserva su espacio al repartir tamaños (mykl, 2026-12-12)

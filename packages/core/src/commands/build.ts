@@ -76,6 +76,7 @@ export const cmd = {
     group: make('focus.group'),
     nextGroup: make('focus.nextGroup'),
     prevGroup: make('focus.prevGroup'),
+    parentDock: make('focus.parentDock'),
   },
   layout: {
     switch: make('layout.switch'),

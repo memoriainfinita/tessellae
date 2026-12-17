@@ -8,7 +8,7 @@
  * the arrow keys; the window menu gives position, size and docking without
  * dragging (WCAG 2.5.7).
  */
-import { allows, coveringGroup, mainRoot, panelNode, rootOf, rootsOf, type Id, type Layout, type LayoutNode, type Movable, type Rect, type RootNode, type Target, type TabsNode } from '@tessellae/core';
+import { allows, coverOf, hostChain, holderOf, mainRoot, outerRoot, panelNode, rootsOf, type Id, type Layout, type LayoutNode, type Movable, type Rect, type RootNode, type Target, type TabsNode } from '@tessellae/core';
 import { gesture } from '../drag/gesture.ts';
 import { afterPaint, focusEl } from '../focus.ts';
 import type { MenuItem } from '../menu/menu.ts';
@@ -187,7 +187,8 @@ export class FloatView {
     const el = this.el.getBoundingClientRect();
     const body = this.body.getBoundingClientRect();
     let header = 0;
-    for (const h of this.body.querySelectorAll<HTMLElement>('.tsl-group > .tsl-header')) header = Math.max(header, h.getBoundingClientRect().height);
+    // Its own groups: what a dock inside a panel takes is already in that panel's least size.
+    for (const h of this.body.querySelectorAll<HTMLElement>('.tsl-group > .tsl-header')) if (!h.closest('.tsl-nested')) header = Math.max(header, h.getBoundingClientRect().height);
     return { inline: Math.round(el.width - body.width), block: Math.round(el.height - body.height + header) };
   }
 
@@ -222,8 +223,7 @@ export class FloatView {
     const headerOnTop = !!this.single && ((top as TabsNode).header ?? 'block-start') === 'block-start';
     this.titled = headerOnTop ? this.single : null;
     // Maximized, or in focus mode: its group covers every root, so the window fills the dock (decision 9).
-    const cover = coveringGroup(p.s);
-    this.maximized = !!cover && rootOf(l, cover) === root.id;
+    this.maximized = coverOf(p.s, root.id) !== undefined;
     this.el.toggleAttribute('data-tsl-maximized', this.maximized);
     this.el.toggleAttribute('data-tsl-covered', covered);
     this.el.toggleAttribute('inert', covered);
@@ -360,9 +360,9 @@ export class Floats {
     return null;
   }
 
-  /** The window a group or element is in. */
+  /** The window a group is in, also from a dock inside one of its panels. */
   windowOf(group: Id): FloatView | undefined {
-    const root = rootOf(this.v.layout(), group);
+    const root = outerRoot(this.v.layout(), group)?.id;
     return root ? this.views.get(root) : undefined;
   }
 
@@ -404,14 +404,25 @@ export class Floats {
     return v.messages.groupLabel(names.slice(0, 3), Math.max(0, names.length - 3));
   }
 
-  /** The last group focused in the main root. */
+  /** The last group focused in the main root. Read it before closing anything: what closes may move focus on its way. */
   get lastMainGroup(): Id | null {
     return this.lastMain;
   }
 
+  /** Where focus goes back to: that group or, from a dock inside that no longer shows, the nearest one around it that does. */
+  backTo(g: Id | null): Id | null {
+    const l = this.v.layout();
+    if (!g || !l.nodes[g]) return null;
+    const chain = hostChain(l, g);
+    if (!chain.length) return g;
+    const shown = new Set(this.v.dock.readingOrder().map((o) => o.group));
+    if (shown.has(g)) return g;
+    return chain.map((h) => holderOf(l, h)?.id).find((h) => h !== undefined && shown.has(h)) ?? null;
+  }
+
   noteFocus(group: Id): void {
     const l = this.v.layout();
-    if (rootOf(l, group) === mainRoot(l)?.id) this.lastMain = group;
+    if (outerRoot(l, group)?.id === mainRoot(l)?.id) this.lastMain = group;
   }
 
   raise(root: Id): void {
@@ -545,9 +556,7 @@ export class Floats {
   }
 
   toggleMaximize(group: Id): void {
-    const v = this.v;
-    v.act({ type: 'group.maximize', group: v.layout().maximized === group ? null : group });
-    afterPaint(v.activeWin(), () => v.focusGroup(group));
+    this.v.toggleMaximize(group);
   }
 
   /** «Close window»: each panel closes or hides as from its tab, documents asking first (decision 16). */
@@ -558,12 +567,13 @@ export class Floats {
       v.announcer.say(v.messages.rejected('locked'));
       return;
     }
-    const back = this.lastMain;
+    const last = this.lastMainGroup;
     for (const g of this.groupsIn(root)) for (const instance of this.instancesOf(g)) v.closePanel(instance, true);
     afterPaint(v.activeWin(), () => {
       // Still on screen (a document kept open): focus stays where it is.
       if (this.views.get(root)?.el.isConnected) return;
-      if (back && v.layout().nodes[back]) v.focusGroup(back);
+      const back = this.backTo(last);
+      if (back) v.focusGroup(back);
       else v.focusFirst();
     });
   }
@@ -689,7 +699,7 @@ export class Floats {
     items.push({ label: m.dockItem(), disabled: why !== null, whyDisabled: () => why && v.announcer.say(v.messages.rejected(why)), run: () => this.dock(fv.id) });
     // Where nothing moves (fixed), only «Dock» (decision A).
     const first = this.groupsIn(fv.id)[0];
-    if (first && v.dock.permits('group.move')) {
+    if (first && v.dock.permits('group.move', first)) {
       const l = v.layout();
       const all = v.dock.targets({ group: first }).filter((t) => t.kind !== 'float' && v.menuBuilders.paintable(t) && !this.inRoot(l, t, fv.id));
       if (all.length)
@@ -732,8 +742,8 @@ export class Floats {
   }
 
   private inRoot(l: Layout, t: Target, root: Id): boolean {
-    const id = t.kind === 'group' ? t.group : t.kind === 'beside' ? t.node : t.kind === 'root' ? t.root : t.kind === 'tile' ? t.mosaic : null;
-    return id !== null && rootOf(l, id) === root;
+    const id = t.kind === 'group' ? t.group : t.kind === 'beside' ? t.node : t.kind === 'root' ? t.root : t.kind === 'tile' ? t.mosaic : t.kind === 'cell' ? t.grid : t.kind === 'zone' ? (t.root ?? null) : null;
+    return id !== null && outerRoot(l, id)?.id === root;
   }
 
   groupsIn(root: Id): Id[] {

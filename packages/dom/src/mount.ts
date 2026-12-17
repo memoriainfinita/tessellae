@@ -32,7 +32,8 @@ export interface MountOptions {
   readonly renderers?: readonly Renderer[];
   /**
    * The app's own empty state for a group, or for the whole dock (given the
-   * root's id) when nothing is left on screen; may return a cleanup.
+   * root's id) when nothing is left on screen, also for a dock inside a panel
+   * (its nested root's id); may return a cleanup.
    */
   readonly empty?: (group: Id, slot: HTMLElement) => (() => void) | void;
   /** Which of the visible panels print; all by default. */

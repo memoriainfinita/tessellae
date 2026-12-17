@@ -37,7 +37,8 @@ export type { Constraint, Space } from './sizing.ts';
 
 export { activeLayout, checkTarget, EDGE_SIDES, ownTile, targets } from './queries/targets.ts';
 export type { MoveContext, Movable, Placeable, Target } from './queries/targets.ts';
-export { coveredBy, coveringGroup, isKnown, neighbor, readingOrder, visiblePanels } from './queries/view.ts';
+export { coverOf, isCovered, isKnown, isPassage, neighbor, onScreen, readingOrder, visiblePanels } from './queries/view.ts';
+export { dockRoot, holderOf, hostAbove, hostChain, maximizedIn, nestedRoot, outerRoot, panelsInside } from './queries/levels.ts';
 export type { OrderedGroup } from './queries/view.ts';
 export { foldedChild, foldedIn } from './queries/fold.ts';
 export { foldedAt, foldedTile, isFolded, mosaicNow, shownGroups, viewMosaic } from './queries/mosaic.ts';
@@ -58,7 +59,7 @@ export type { History, Snapshot } from './history.ts';
 export { factoryDocument, FORMAT, loadDocument } from './document/load.ts';
 export type { AppVersioning, LoadFailure, LoadResult } from './document/load.ts';
 export { exportPanels, restorePanels } from './document/partial.ts';
-export type { PartialDocument } from './document/partial.ts';
+export type { ExportOptions, PartialDocument } from './document/partial.ts';
 
 export { effectivePrefs, LIBRARY_PREFS, prefsDiff } from './prefs.ts';
 export {

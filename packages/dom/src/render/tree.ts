@@ -6,7 +6,7 @@
  * views here (`render/renderers.ts`). Nodes no view paints get a named
  * placeholder.
  */
-import { coveredBy, coveringGroup, foldedIn, mainRoot, rootOf, type DockState, type Id, type Layout, type LayoutNode, type SplitNode, type StackNode, type TabsNode } from '@tessellae/core';
+import { coverOf, foldedIn, isCovered, mainRoot, rootOf, type DockState, type Id, type Layout, type LayoutNode, type SplitNode, type StackNode, type TabsNode } from '@tessellae/core';
 import type { DockView } from '../view.ts';
 import { paintEmpty } from '../views/empty.ts';
 import { GroupView } from '../views/group.ts';
@@ -26,6 +26,7 @@ export interface Pass {
   readonly seen: Set<string>;
   /** Instances placed in a group in this render. */
   readonly placed: Set<Id>;
+  /** The renderer of the main root, and of its windows, edges and sheets; a nested dock has its own (`diseno-presentaciones.md`, 10, 3). */
   readonly renderer: Renderer;
   /** Elements made regions in this render. */
   readonly regions: Set<HTMLElement>;
@@ -63,7 +64,9 @@ export function renderNode(p: Pass, id: Id): HTMLElement {
       p.regions.add(el);
     },
   };
-  return p.renderer.paint(ctx, id);
+  const root = p.l.nodes[rootOf(p.l, id) ?? ''];
+  const renderer = root?.kind === 'root' && root.place.type === 'nested' ? p.v.rendererOf(root.presentation) : p.renderer;
+  return renderer.paint(ctx, id);
 }
 
 /** Painted: it holds a panel the user sees, or it is the documents stack, which shows its empty state. */
@@ -106,13 +109,13 @@ function builtin(p: Pass, id: Id): HTMLElement {
   switch (n.kind) {
     case 'root': {
       const el = r.el(id, () => r.make('div', 'tsl-root', id));
-      const cover = coveringGroup(s);
-      el.toggleAttribute('data-tsl-maximized', !!cover && rootOf(l, cover) === n.id);
+      el.toggleAttribute('data-tsl-maximized', coverOf(s, n.id) !== undefined);
       const kids = n.children.map((c) => renderNode(p, c));
       // Nothing left on screen (every panel hidden): the dock's own empty state,
       // with the command to open panels. The children stay painted, out of sight.
       // A separate window with every panel hidden stays open and shows it too (`diseno-presentaciones.md`, 6, hueco 3).
-      const nothing = (mainRoot(l)?.id === n.id || n.place.type === 'window') && !n.children.some((c) => shownNode(v, l, c));
+      // So does a nested dock, whose empty state opens panels inside it (`diseno-presentaciones.md`, 10, hueco 21).
+      const nothing = (mainRoot(l)?.id === n.id || n.place.type === 'window' || n.place.type === 'nested') && !n.children.some((c) => shownNode(v, l, c));
       el.toggleAttribute('data-tsl-empty', nothing);
       const key = `${id}:empty`;
       if (nothing) kids.push(dockEmpty(p, key, id));
@@ -129,9 +132,9 @@ function builtin(p: Pass, id: Id): HTMLElement {
         v.groups.set(id, g);
         r.set(id, g.el);
       }
-      // A group maximized in a floating window covers every root (`diseno-presentaciones.md`, 5, 9).
-      const cover = coveringGroup(s);
-      g.update(n as TabsNode, l, s, coveredBy(l, cover, id), cover === id, p.placed, p.concealed.has(id) || v.dock.foldedAt(id) !== null);
+      // A group maximized in a floating window covers every root (`diseno-presentaciones.md`, 5, 9);
+      // each nested dock has its own maximized group (10, 11).
+      g.update(n as TabsNode, l, s, isCovered(s, id), coverOf(s, rootOf(l, id) ?? '') === id, p.placed, p.concealed.has(id) || v.dock.foldedAt(id) !== null);
       return g.el;
     }
     case 'stack': {
@@ -141,7 +144,7 @@ function builtin(p: Pass, id: Id): HTMLElement {
         v.stacks.set(id, st);
         r.set(id, st.el);
       }
-      st.update(n as StackNode, l, s, coveredBy(l, coveringGroup(s), id), p.placed, v.dock.foldedAt(id) !== null);
+      st.update(n as StackNode, l, s, isCovered(s, id), p.placed, p.concealed.has(id) || v.dock.foldedAt(id) !== null);
       return st.el;
     }
     case 'grid':
@@ -164,6 +167,8 @@ function renderSplit(p: Pass, n: SplitNode): HTMLElement {
   const { v, r, l } = p;
   const el = r.el(n.id, () => r.make('div', 'tsl-split', n.id));
   el.dataset.axis = n.axis;
+  // Under a group that fills its own root, as a grid does (`views/mosaic.ts`); the splits of other docks go on as they are.
+  el.toggleAttribute('data-tsl-still', coverOf(p.s, rootOf(l, n.id) ?? '') !== undefined);
   const px = p.sizes.get(n.id) ?? n.sizes;
   const list: HTMLElement[] = [];
   let prev = -1;

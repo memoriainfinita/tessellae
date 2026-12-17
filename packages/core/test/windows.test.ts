@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Separate windows (`diseno-presentaciones.md`, 6).
 import { describe, expect, it } from 'vitest';
-import { activeLayout, cmd, coveredBy, type DispatchResult, type Id, type RootNode } from '../src/index.ts';
+import { activeLayout, cmd, isCovered, type DispatchResult, type Id, type RootNode } from '../src/index.ts';
 import { flush, makeDock, memoryStorage } from './helpers.ts';
 
 function applied(r: DispatchResult): void {
@@ -168,7 +168,7 @@ describe('maximize does not cross windows (hueco 2)', () => {
     const id = windows(dock)[0]?.id as Id;
     applied(dock.dispatch(cmd.window.float({ what: { group: 'bottom' } })));
     applied(dock.dispatch(cmd.group.maximize({ group: 'bottom' })));
-    expect(coveredBy(activeLayout(dock.state), 'bottom', id)).toBe(false);
+    expect(isCovered(dock.state, id)).toBe(false);
     expect(dock.visiblePanels()).toContain('outline');
   });
 });

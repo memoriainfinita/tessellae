@@ -4,7 +4,7 @@ import { build, cmd, type FactoryLayout } from '@tessellae/core';
 import { describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import '../../src/styles.css';
-import { frames, q, setup, tab, until, created } from '../helpers.ts';
+import { frames, q, setup, tab, TYPES, until, created } from '../helpers.ts';
 
 const forced = matchMedia('(forced-colors: active)').matches;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -112,6 +112,21 @@ describe('edges and sheets under the media preferences', () => {
     await userEvent.click(q('[data-tsl="edge-button"]'));
     await until(() => !!document.querySelector('[data-tsl="peek"]:popover-open'));
     expect(border(q('[data-tsl="edge-button"]'))).toBe(true);
+  });
+});
+
+/** Nested docks (`diseno-presentaciones.md`, 10, 2). */
+describe('nested docks', () => {
+  it.runIf(forced)('the frame and its label are told apart in forced colours', async () => {
+    const { container } = setup({
+      types: TYPES.map((t) => (t.id === 'explorer' ? { ...t, hostsDock: true } : t)),
+      layouts: [{ id: 'nest', main: build.tabs(['explorer'], { id: 'm' }), nested: [{ host: 'explorer', node: build.split('inline', [1, build.tabs(['outline'])], [1, build.tabs(['terminal'])]) }] }],
+    });
+    await frames(4);
+    const s = getComputedStyle(q('[data-tsl="nested"]'));
+    expect([s.borderTopStyle, parseFloat(s.borderTopWidth) > 0, s.borderTopColor === getComputedStyle(container).backgroundColor]).toEqual(['solid', true, false]);
+    const r = await axe.run(container, { rules: { region: { enabled: false } } });
+    expect(r.violations.map((v) => v.id)).toEqual([]);
   });
 });
 

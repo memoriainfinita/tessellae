@@ -70,7 +70,7 @@ Paso 4 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/
   1. Núcleo: modelo, órdenes, destinos, historial, guardado y migraciones, con sus pruebas; diseño concreto en `diseno-nucleo.md`
   2. Capa DOM con la presentación de árbol libre (pestañas y divisiones), la que Simulacrum usa hoy de dockview (`investigacion.md`, Simulacrum); con el estado vacío, el panel de fallo y la impresión; diseño concreto en `diseno-dom.md`
   3. Arrastre con puntero y con dedo, y traer desde fuera con su orden «abrir aquí»
-  4. Las demás presentaciones y contenedores: fija, zonas, móvil, tablero, flotantes, borde y hoja; y los docks anidados. Diseño concreto en `diseno-presentaciones.md`; primera ronda (fija y zonas) construida el 2026-12-13; segunda (flotantes), el 2026-12-14. La ventana aparte pasa a ronda propia, la tercera (mykl, 2026-12-14; `diseno-presentaciones.md`, 5, 19)
+  4. Las demás presentaciones y contenedores: fija, zonas, móvil, tablero, flotantes, borde y hoja; y los docks anidados. Diseño concreto en `diseno-presentaciones.md`; primera ronda (fija y zonas) construida el 2026-12-13; segunda (flotantes), el 2026-12-14; séptima y última (docks anidados), el 2026-12-17. La ventana aparte pasa a ronda propia, la tercera (mykl, 2026-12-14; `diseno-presentaciones.md`, 5, 19)
   5. Ventanas aparte (con otra pantalla y siempre encima donde exista) y guardado en IndexedDB; con el menú de disposiciones (guardar como, renombrar, borrar, bloquear, restablecer), exportar e importar, guardado parcial, la ventana de preferencias y el editor de atajos
   6. Adaptadores y elemento personalizado
 - La app de ensayo crece con cada paso; los paneles de cada marco, con los adaptadores (mykl; `prd.md`, App de ensayo)
@@ -124,7 +124,10 @@ Lo ya fijado en `spec.md` no se repite aquí: órdenes como datos y métodos que
 - Id de instancia: lo puede dar la app; si no, lo genera el dock. Un tipo marcado `single` usa su id como id de instancia (mykl; `spec.md`, 2)
 - Nombre del tipo y título de la instancia: texto, o función sin argumentos que la capa DOM vuelve a llamar al cambiar de idioma (mykl; `spec.md`, 2)
 - `create` puede devolver una promesa, para cargar el código del panel cuando haga falta. Si lanza o la promesa falla, la capa DOM muestra el panel de fallo; «reintentar» vuelve a llamar a `create` (mykl; `prd.md`, Modelo)
-- Un tipo marcado `hostsDock` contiene un dock anidado: el mismo objeto dock, como subárbol del mismo estado (mykl; `spec.md`, 1)
+- Un tipo marcado `hostsDock` contiene un dock anidado: el mismo objeto dock, como subárbol del mismo estado (mykl; `spec.md`, 1). En la API pública (mykl, 2026-12-17; `diseno-presentaciones.md`, 10):
+  - `nested: [{ host, node, presentation? }]` en la disposición de fábrica, y `nested?: { node, presentation? }` en el tipo, para cuando se abre
+  - Órdenes: `focus.parentDock`; `within`, el id del anfitrión, en `panel.open`
+  - Consultas: `dock.hostOf(instancia)` y `dock.nestedIn(anfitrión)`
 
 ### Presentaciones
 
