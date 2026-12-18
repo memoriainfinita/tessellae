@@ -261,7 +261,28 @@ export class Menus {
         },
       });
     }
-    return items;
+    return this.withRemoveAll(items);
+  }
+
+  /** With two or more unavailable panels, one item removes them all (`diseno-ajustes.md`, P). */
+  private withRemoveAll(items: MenuItem[]): MenuItem[] {
+    const v = this.v;
+    const unknown = Object.keys(v.dock.state.doc.instances).filter((id) => !v.isKnown(id));
+    if (unknown.length < 2) return items;
+    return [
+      ...items,
+      {
+        label: v.messages.removeUnavailable(unknown.length),
+        separatorBefore: true,
+        run: () => {
+          // One announcement for all: each removal would say its own.
+          const [, said] = v.holdSay(() => {
+            for (const id of unknown) v.act({ type: 'panel.removeUnknown', instance: id });
+          });
+          v.announcer.say(said.join(', '));
+        },
+      },
+    ];
   }
 
   /** Menu of a separator: of a split, or of a column or row of a grid, which says its number (`diseno-presentaciones.md`, 9, hueco 38). */
@@ -513,7 +534,7 @@ export class Menus {
         },
       });
     }
-    return items;
+    return this.withRemoveAll(items);
   }
 
   /**

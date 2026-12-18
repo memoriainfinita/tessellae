@@ -28,6 +28,12 @@ export interface MenuItem {
   readonly separatorBefore?: boolean;
   /** Choosing it runs it and leaves the menu open, to repeat. */
   readonly keepOpen?: boolean;
+  /**
+   * Name of the group it belongs to: consecutive items with the same name go
+   * in one `role="group"` with that name, shown above them («Factory», «My
+   * layouts»; `diseno-ajustes.md`, E).
+   */
+  readonly group?: string;
 }
 
 interface Open {
@@ -79,9 +85,10 @@ export class MenuHost {
   }
 
   /** Open a menu next to `anchor`; focus goes to the first item (or the last with `last`). */
-  open(anchor: HTMLElement, items: readonly MenuItem[], options: { label: string; last?: boolean; at?: { x: number; y: number } } = { label: '' }): void {
+  open(anchor: HTMLElement, items: readonly MenuItem[], options: { label: string; last?: boolean; at?: { x: number; y: number }; note?: string } = { label: '' }): void {
     this.close(false);
-    this.container = this.containerFor(anchor.ownerDocument);
+    // From inside one of the dock's windows, the menu goes in it: outside a modal dialog everything is inert.
+    this.container = anchor.closest<HTMLElement>('dialog[open]') ?? this.containerFor(anchor.ownerDocument);
     this.returnTo = anchor;
     // A menu button (APG) says it is open; other openers (a tab, a separator) do not.
     if (anchor.getAttribute('aria-haspopup') === 'menu') {
@@ -89,7 +96,7 @@ export class MenuHost {
       this.button = anchor;
     }
     anchor.ownerDocument.addEventListener('pointerdown', this.onDocPointer, true);
-    this.push(anchor, items, options.label, null, options.last ?? false, options.at);
+    this.push(anchor, items, options.label, null, options.last ?? false, options.at, options.note);
   }
 
   /** Close every level; focus goes back to the opener unless `refocus` is false. */
@@ -122,7 +129,7 @@ export class MenuHost {
     } else collapse();
   }
 
-  private push(opener: HTMLElement, items: readonly MenuItem[], label: string, parent: Open | null, last: boolean, at?: { x: number; y: number }): void {
+  private push(opener: HTMLElement, items: readonly MenuItem[], label: string, parent: Open | null, last: boolean, at?: { x: number; y: number }, note?: string): void {
     const doc = this.box().ownerDocument;
     const el = doc.createElement('div');
     el.className = 'tsl-menu';
@@ -134,12 +141,33 @@ export class MenuHost {
     el.setAttribute('popover', 'manual');
     el.dir = this.isRtl() ? 'rtl' : 'ltr';
     const buttons: HTMLElement[] = [];
+    let box: HTMLElement = el;
+    let boxGroup: string | undefined;
     items.forEach((item, i) => {
       if (item.separatorBefore && i > 0) {
         const sep = doc.createElement('div');
         sep.setAttribute('role', 'separator');
         sep.className = 'tsl-menu-sep';
         el.append(sep);
+        box = el;
+        boxGroup = undefined;
+      }
+      if (item.group !== boxGroup) {
+        boxGroup = item.group;
+        box = el;
+        if (item.group !== undefined) {
+          box = doc.createElement('div');
+          box.setAttribute('role', 'group');
+          box.className = 'tsl-menu-group';
+          // The group's name: shown here for the eye, given to assistive technology as the group's name.
+          box.setAttribute('aria-label', item.group);
+          const head = doc.createElement('div');
+          head.className = 'tsl-menu-heading';
+          head.setAttribute('aria-hidden', 'true');
+          head.textContent = item.group;
+          box.append(head);
+          el.append(box);
+        }
       }
       const b = doc.createElement('div');
       b.className = 'tsl-menuitem';
@@ -173,9 +201,18 @@ export class MenuHost {
       b.addEventListener('focus', () => {
         open.current = i;
       });
-      el.append(b);
+      box.append(b);
       buttons.push(b);
     });
+    if (note) {
+      // Said with the menu, shown under it.
+      const n = doc.createElement('div');
+      n.className = 'tsl-menu-note';
+      n.id = `${el.id}-note`;
+      n.textContent = note;
+      el.append(n);
+      el.setAttribute('aria-describedby', n.id);
+    }
     const open: Open = { el, items, buttons, parent, opener, current: -1 };
     el.addEventListener('keydown', (e) => this.onKey(e, open));
     this.box().append(el);

@@ -21,7 +21,8 @@ export interface AppVersioning {
   readonly migrations?: Readonly<Record<number, (doc: DockDocument) => DockDocument>>;
 }
 
-export type LoadFailure = 'invalid' | 'newer' | 'migration' | 'checks';
+/** `presentation`: an imported layout needs a presentation the app does not have (`diseno-ajustes.md`, S). */
+export type LoadFailure = 'invalid' | 'newer' | 'migration' | 'checks' | 'presentation';
 
 export type LoadResult =
   | { readonly ok: true; readonly doc: DockDocument }
@@ -105,6 +106,17 @@ function syncFactories(doc: DockDocument, env: Env): DockDocument {
  * registers. Never migrates backwards.
  */
 export function loadDocument(raw: unknown, app: AppVersioning, env: Env): LoadResult {
+  const r = migrateDocument(raw, app);
+  if (!r.ok) return r;
+  return { ok: true, doc: fillWidths(syncFactories(windowsToFloating(r.doc), env), env) };
+}
+
+/**
+ * The shape check, both migration chains and the checks, without what loading
+ * adds (factory layouts, widths): what an imported file goes through
+ * (`diseno-ajustes.md`, A).
+ */
+export function migrateDocument(raw: unknown, app: AppVersioning): LoadResult {
   if (!isRecord(raw) || typeof raw.format !== 'number' || !isRecord(raw.layouts) || !isRecord(raw.instances)) {
     return { ok: false, reason: 'invalid' };
   }
@@ -150,6 +162,5 @@ export function loadDocument(raw: unknown, app: AppVersioning, env: Env): LoadRe
     return { ok: false, reason: 'checks', error };
   }
   if (problems.length) return { ok: false, reason: 'checks', problems };
-  doc = fillWidths(syncFactories(windowsToFloating(doc), env), env);
   return { ok: true, doc };
 }

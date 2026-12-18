@@ -25,6 +25,26 @@ function keyText(code: string, layout: ReadonlyMap<string, string> | null, names
   return names[code] ?? code;
 }
 
+/** A key sequence as the user sees it (see `Matcher.displayKeys`); null if it is not one. */
+export function sequenceText(
+  text: string,
+  platform: Platform,
+  layout: ReadonlyMap<string, string> | null,
+  names: Readonly<Record<string, string>>,
+): string | null {
+  const r = resolveSequence(text, platform);
+  if (!r) return null;
+  return r
+    .split(' ')
+    .map((chord) => {
+      const parts = chord.split('+');
+      const key = keyText(parts.pop() as string, layout, names);
+      if (platform === 'mac') return parts.map((p) => MAC_MODS[p] ?? p).join('') + key;
+      return [...parts.map((p) => names[p] ?? p), key].join('+');
+    })
+    .join(' ');
+}
+
 /** Platform from the browser; Mac for the Dock modifier family. */
 export function platformOf(win: Window): Platform {
   const nav = win.navigator as Navigator & { userAgentData?: { platform?: string } };
@@ -107,17 +127,7 @@ export class Matcher {
   ): string | null {
     const k = map[id]?.keys[0];
     if (!k) return null;
-    const r = resolveSequence(k, platform);
-    if (!r) return null;
-    return r
-      .split(' ')
-      .map((chord) => {
-        const parts = chord.split('+');
-        const key = keyText(parts.pop() as string, layout, names);
-        if (platform === 'mac') return parts.map((p) => MAC_MODS[p] ?? p).join('') + key;
-        return [...parts.map((p) => names[p] ?? p), key].join('+');
-      })
-      .join(' ');
+    return sequenceText(k, platform, layout, names);
   }
 
   static ariaKeys(map: Readonly<Record<string, ShortcutDefault>>, id: string, platform: Platform): string | null {

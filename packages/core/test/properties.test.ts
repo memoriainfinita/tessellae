@@ -2,7 +2,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { activeLayout, build, checkDocument, cmd, hostChain, snapshotOf, tabGroups, type Command, type Dock, type DockOptions, type FactoryLayout, type PanelType } from '../src/index.ts';
-import { DESKTOP, makeDock as plainDock, MOBILE, TYPES } from './helpers.ts';
+import { DESKTOP, makeDock as plainDock, memoryStorage, MOBILE, TYPES } from './helpers.ts';
 
 const MOSAIC: FactoryLayout = {
   id: 'mosaic',
@@ -149,15 +149,14 @@ describe('properties', () => {
     );
   });
 
-  it('saving and loading gives back the same document', () => {
-    fc.assert(
-      fc.property(steps, (seq) => {
+  it('saving and loading gives back the same document', async () => {
+    await fc.assert(
+      fc.asyncProperty(steps, async (seq) => {
         const dock = makeDock();
         for (const r of seq) dock.dispatch(pick(dock, r));
         const doc = JSON.parse(JSON.stringify(dock.exportDocument()));
-        const other = makeDock();
-        const r = other.dispatch(cmd.layout.import({ document: doc }));
-        expect(r.status).toBe('applied');
+        const other = makeDock({ storage: memoryStorage(doc) });
+        expect(await other.ready).toMatchObject({ ok: true });
         // Windows come back floating; everything else is the same.
         const strip = (d: unknown) => JSON.parse(JSON.stringify(d).replace(/"type":"window"/g, '"type":"floating"'));
         if (!JSON.stringify(doc).includes('"type":"window"')) expect(other.state.doc).toEqual(doc);

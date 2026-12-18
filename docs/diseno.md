@@ -85,6 +85,7 @@ Lo ya fijado en `spec.md` no se repite aquí: órdenes como datos y métodos que
 - `mountDock(dock, nodo, opciones)` en `@tessellae/dom`: lo pinta y devuelve un manejador con `dispose()` (mykl)
   - El manejador cambia idioma y textos en marcha con `setLanguage(idioma, textos?)` y `setMessages(textos)` (mykl, 2026-12-12; `diseno-dom.md`, 9)
   - `openIn(ancla, elemento)`: «abrir aquí» sin arrastre, con el mismo menú que «Mover…» (mykl, 2026-12-12; `diseno-arrastre.md`, 2)
+  - `layoutButton()`, el botón «Layout» que la app coloca; `openLayoutMenu(ancla)`, el menú desde un elemento suyo; `requestPersistence()`; `restorePanels(parcial)` (mykl, 2026-12-18; `diseno-ajustes.md`, B, D, K)
 - Opciones de `createDock` (mykl):
   - Tipos de panel
   - Disposiciones de fábrica
@@ -105,7 +106,8 @@ Lo ya fijado en `spec.md` no se repite aquí: órdenes como datos y métodos que
   - Estado vacío propio de la app (`prd.md`, Grupos)
   - Entrada desde fuera: función que convierte lo soltado, o la orden «abrir aquí», en un panel nuevo, o lo rechaza (`prd.md`, Arrastre). Como `entry`, con `typeOf` y `open` (mykl, 2026-12-13; `diseno-arrastre.md`, 4)
   - Qué paneles se imprimen (`prd.md`, Impresión)
-  - Qué preferencias se ocultan (`prd.md`, Preferencias del usuario)
+  - Qué preferencias se ocultan (`prd.md`, Preferencias del usuario), como `hiddenPrefs` (mykl, 2026-12-18; `diseno-ajustes.md`, L)
+  - Nombre del archivo exportado, `exportName`, y qué estado de cada panel sale en él, `exportState` (mykl, 2026-12-18; `diseno-ajustes.md`, J, S)
 
 ### Órdenes y estado
 
@@ -139,7 +141,9 @@ Lo ya fijado en `spec.md` no se repite aquí: órdenes como datos y métodos que
 ### Guardado
 
 - Adaptador `{ load, save, persisted? }` con promesas (mykl; `spec.md`, 3)
-- El de IndexedDB, de serie en `@tessellae/dom`, porque es del navegador; el núcleo acepta cualquiera (mykl; `prd.md`, Guardado)
+- Añadidos en el paso 5: `persist?`, `backups?`, `markSeen?`, `watch?` (mykl, 2026-12-18; `diseno-ajustes.md`, B, G, H2); `update?`, leer, mezclar y escribir sin otra pestaña en medio (al construir, aceptado por mykl el 2026-12-18; `diseno-ajustes.md`, AD)
+- El de IndexedDB, de serie en `@tessellae/dom`, porque es del navegador; el núcleo acepta cualquiera (mykl; `prd.md`, Guardado). Como `indexedDbStorage({ name, database? })`, con `name` obligatorio (mykl, 2026-12-18; `diseno-ajustes.md`, H)
+- En el dock: `exportLayout(exportState?)`, `requestPersistence()`, `backups()`, `markBackupSeen(id)`, `defaultShortcuts()`, `defaultPrefs()`; la opción `mobileName` de `createDock` (`diseno-ajustes.md`, A, B, G, M, U)
 
 ### Textos
 

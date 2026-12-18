@@ -412,7 +412,7 @@ export class Edges {
           const w = this.rootOfSep(el);
           if (!w) return false;
           if (v.lockedOut('edge.size')) {
-            v.announcer.say(v.messages.rejected('locked'));
+            v.lockedRefusal({ x: e.clientX, y: e.clientY }, el.ownerDocument);
             return false;
           }
           const ax = thickness(w.side);

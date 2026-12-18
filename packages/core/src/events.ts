@@ -8,6 +8,8 @@ import type { Id } from './model/types.ts';
 export interface DockEvents {
   /** Loading failed: the original was backed up and the factory layout loaded. */
   readonly loadFailed: { readonly reason: LoadFailure; readonly problems?: readonly string[]; readonly error?: unknown };
+  /** Importing a file failed; nothing changed (`diseno-ajustes.md`, T). */
+  readonly importFailed: { readonly reason: LoadFailure; readonly problems?: readonly string[]; readonly error?: unknown };
   /** Whether persistent storage was granted (`navigator.storage.persist()`); telling the user is up to the app. */
   readonly persisted: { readonly granted: boolean };
   /** A document's close waits for the panel's answer. */

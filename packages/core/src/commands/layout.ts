@@ -7,7 +7,7 @@ import { holderOf, hostAbove, hostChain } from '../queries/levels.ts';
 import { activeLayout } from '../queries/targets.ts';
 import { readingOrder } from '../queries/view.ts';
 import { windowsToFloating } from '../model/windows.ts';
-import { typeVersion } from '../registry.ts';
+import { textOf, typeVersion } from '../registry.ts';
 import { revealHosts } from './nested.ts';
 import { reconcile } from './ops.ts';
 import { reject, type Applied, type CommandOf, type Outcome } from './types.ts';
@@ -16,6 +16,26 @@ import { settleLayout } from '../model/settle.ts';
 function done(state: DockState, key: Applied['announce']['key'], params: Record<string, unknown>): Applied {
   return { ok: true, state, announce: { key, params } as Applied['announce'] };
 }
+
+const same = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/**
+ * Who already has a name, compared without case and outer spaces
+ * (`diseno-ajustes.md`, C): a factory layout, never replaced, or an own one
+ * other than `except`.
+ */
+export function nameOwner(state: DockState, env: Env, name: string, except?: Id): { kind: 'factory' | 'own'; layout: Id } | undefined {
+  for (const [id, f] of env.factories) if (same(textOf(f.name ?? ''), name)) return { kind: 'factory', layout: id };
+  for (const l of Object.values(state.doc.layouts)) {
+    if (l.origin || l.id === except || l.name === undefined) continue;
+    if (same(l.name, name)) return { kind: 'own', layout: l.id };
+  }
+  return undefined;
+}
+
+/** Details a refused name carries, for the DOM layer to say why. */
+export const NAME_TAKEN = 'name-taken';
+export const FACTORY_NAME = 'factory-name';
 
 /** Add instance records a built layout needs and the table lacks. */
 export function ensureInstances(doc: DockDocument, built: Built, env: Env): DockDocument {
@@ -94,12 +114,24 @@ export function saveAs(state: DockState, env: Env, c: CommandOf<'layout.saveAs'>
   const name = c.name.trim();
   if (!name) return reject('invalid', 'empty name');
   const cur = activeLayout(state);
-  const id = env.ids();
+  // Replacing: only an own layout, which keeps its id and so its widths (`diseno-ajustes.md`, C).
+  if (c.replace !== undefined) {
+    const old = state.doc.layouts[c.replace];
+    if (!old) return reject('missing');
+    if (old.origin) return reject('not-allowed', 'factory layouts are not replaced');
+  }
+  const owner = nameOwner(state, env, name, c.replace);
+  if (owner) return reject('invalid', owner.kind === 'factory' ? FACTORY_NAME : NAME_TAKEN);
+  const id = c.replace ?? env.ids();
   const { origin: _o, touched: _t, locked: _l, ...rest } = cur;
   const copy: Layout = { ...rest, id, name };
   const s: DockState = {
     ...state,
-    doc: { ...state.doc, layouts: { ...state.doc.layouts, [id]: copy }, order: [...state.doc.order, id] },
+    doc: {
+      ...state.doc,
+      layouts: { ...state.doc.layouts, [id]: copy },
+      order: state.doc.order.includes(id) ? state.doc.order : [...state.doc.order, id],
+    },
   };
   // The copy takes over the windows open now.
   return done(activate(s, env, id, true), 'layout.saveAs', { layout: id, value: name });
@@ -129,13 +161,15 @@ export function lockLayout(state: DockState, _env: Env, c: CommandOf<'layout.loc
   );
 }
 
-export function renameLayout(state: DockState, _env: Env, c: CommandOf<'layout.rename'>): Outcome {
+export function renameLayout(state: DockState, env: Env, c: CommandOf<'layout.rename'>): Outcome {
   const l = state.doc.layouts[c.layout];
   if (!l) return reject('missing');
   if (l.origin) return reject('not-allowed', 'only own layouts are renamed');
   const name = c.name.trim();
   if (!name) return reject('invalid', 'empty name');
   if (l.name === name) return reject('no-change');
+  const owner = nameOwner(state, env, name, l.id);
+  if (owner) return reject('invalid', owner.kind === 'factory' ? FACTORY_NAME : NAME_TAKEN);
   return done(
     { ...state, doc: { ...state.doc, layouts: { ...state.doc.layouts, [l.id]: { ...l, name } } } },
     'layout.rename',
@@ -171,7 +205,8 @@ export function removeLayout(state: DockState, env: Env, c: CommandOf<'layout.re
     if (!next) return reject('invalid');
     s = activate(s, env, next, false, l);
   }
-  return done(s, 'layout.remove', { layout: l.id });
+  // Its name goes with it: once removed, the id names nothing (`diseno-ajustes.md`, U).
+  return done(s, 'layout.remove', { layout: l.id, value: l.name ?? '' });
 }
 
 /** Differences of preferences from the defaults. */
@@ -180,10 +215,12 @@ export function prefsDiff(prefs: Prefs, defaults: Prefs): Partial<Prefs> {
   for (const k of Object.keys(prefs) as (keyof Prefs)[]) {
     if (k === 'shortcuts') {
       const sc: Record<string, readonly string[] | null> = {};
+      // No keys, removed or never given, is one state: the editor's «Remove» and «Reset to default» leave nothing behind.
+      const empty = (x: readonly string[] | null | undefined): boolean => !x || x.length === 0;
       for (const [id, chords] of Object.entries(prefs.shortcuts)) {
         const def = defaults.shortcuts[id];
         const same =
-          (chords === null && def === null) ||
+          (empty(chords) && empty(def)) ||
           (!!chords && !!def && chords.length === def.length && chords.every((x, i) => x === def[i]));
         if (!same) sc[id] = chords;
       }

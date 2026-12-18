@@ -38,6 +38,44 @@ describe('forced colours', () => {
   });
 });
 
+/** The Layout button, notices and windows (`diseno-ajustes.md`, 3). */
+describe('settings', () => {
+  it.runIf(forced)('the locked Layout button, the notice and the key capture frame keep a border', async () => {
+    const { dock, view } = setup();
+    await dock.ready;
+    const b = view.layoutButton();
+    document.body.prepend(b);
+    try {
+      const border = (el: Element): boolean => {
+        const s = getComputedStyle(el);
+        return ['top', 'right', 'bottom', 'left'].some((side) => s.getPropertyValue(`border-${side}-style`) !== 'none' && parseFloat(s.getPropertyValue(`border-${side}-width`)) > 0);
+      };
+      dock.dispatch(cmd.layout.lock({ locked: true }));
+      await until(() => b.hasAttribute('data-tsl-locked'));
+      expect(border(b)).toBe(true);
+      dock.dispatch({ type: 'layout.import', document: { format: 1 }, name: 'Imported' });
+      await until(() => !!document.querySelector('[data-tsl="notice"]'));
+      expect(border(q('[data-tsl="notice"]'))).toBe(true);
+      view.openLayoutMenu(b);
+      [...document.querySelectorAll<HTMLElement>('[role^="menuitem"]')].find((m) => m.firstElementChild?.textContent === 'Keyboard shortcuts…')!.click();
+      await until(() => !!document.querySelector('dialog[data-tsl="shortcut-help"][open]'));
+      [...q('dialog[data-tsl="shortcut-help"][open]').querySelectorAll('button')].find((x) => x.textContent === 'Edit shortcuts…')!.click();
+      await until(() => !!document.querySelector('dialog[data-tsl="shortcut-editor"][open]'));
+      const editor = q<HTMLDialogElement>('dialog[data-tsl="shortcut-editor"][open]');
+      editor.querySelector<HTMLButtonElement>('button[aria-label^="Change shortcut for"]')!.click();
+      await until(() => !!editor.querySelector('.tsl-capture'));
+      const capture = q('.tsl-capture', editor);
+      expect(getComputedStyle(capture).borderTopStyle).toBe('dashed');
+      expect(border(capture)).toBe(true);
+      const r = await axe.run(editor, { rules: { region: { enabled: false } } });
+      expect(r.violations.map((v) => v.id)).toEqual([]);
+      editor.close();
+    } finally {
+      b.remove();
+    }
+  });
+});
+
 /** The grid (`diseno-presentaciones.md`, 9). */
 describe('grid', () => {
   const GRID: FactoryLayout = { id: 'grid', main: build.mosaic({ columns: 2 }, ...['explorer', 'outline', 'terminal'].map((t) => build.tabs([t]))) };

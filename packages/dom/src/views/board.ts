@@ -379,7 +379,7 @@ export class Board {
     const board = this.el(s.grid.id);
     if (!board) return false;
     if (v.lockedOut(mode === 'move' ? 'grid.move' : 'grid.resize')) {
-      v.announcer.say(v.messages.rejected('locked'));
+      v.lockedRefusal({ x: e.clientX, y: e.clientY }, board.ownerDocument);
       return false;
     }
     if (this.stacked(group)) return false;

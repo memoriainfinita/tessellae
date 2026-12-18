@@ -17,6 +17,7 @@ export type {
   Listener,
   LoadOutcome,
   StorageAdapter,
+  StoredBackup,
 } from './dock.ts';
 
 export type * from './model/types.ts';
@@ -28,6 +29,7 @@ export { ancestors, groupOf, levelOf, mainRoot, panelIndex, panelNode, rootOf, r
 export { COMMANDS } from './commands/types.ts';
 export type { Command, CommandMeta, CommandOf, CommandType, Outcome, RejectReason } from './commands/types.ts';
 export { applyCommand } from './commands/apply.ts';
+export { FACTORY_NAME, NAME_TAKEN, nameOwner } from './commands/layout.ts';
 export { cmd } from './commands/build.ts';
 
 export { checkDocument, checkLayout } from './checks.ts';
@@ -35,7 +37,7 @@ export { cleanup } from './cleanup.ts';
 export { constraintOf, distribute, materializeSizes, resizeChild, resolveSizes } from './sizing.ts';
 export type { Constraint, Space } from './sizing.ts';
 
-export { activeLayout, checkTarget, EDGE_SIDES, ownTile, targets } from './queries/targets.ts';
+export { activeLayout, checkTarget, EDGE_SIDES, ownTile, placeFits, targets } from './queries/targets.ts';
 export type { MoveContext, Movable, Placeable, Target } from './queries/targets.ts';
 export { coverOf, isCovered, isKnown, isPassage, neighbor, onScreen, readingOrder, visiblePanels } from './queries/view.ts';
 export { dockRoot, holderOf, hostAbove, hostChain, maximizedIn, nestedRoot, outerRoot, panelsInside } from './queries/levels.ts';
@@ -56,7 +58,10 @@ export type { PresentationRules } from './presentation.ts';
 export { canRedo, canUndo, emptyHistory, rebase, record, redo, seal, snapshotOf, undo } from './history.ts';
 export type { History, Snapshot } from './history.ts';
 
-export { factoryDocument, FORMAT, loadDocument } from './document/load.ts';
+export { factoryDocument, FORMAT, loadDocument, migrateDocument } from './document/load.ts';
+export { exportLayout, fixRules, freeName, importLayouts, layoutName } from './document/transfer.ts';
+export type { ExportState, ImportResult } from './document/transfer.ts';
+export { mergeDocuments, mergeExternal } from './document/merge.ts';
 export type { AppVersioning, LoadFailure, LoadResult } from './document/load.ts';
 export { exportPanels, restorePanels } from './document/partial.ts';
 export type { ExportOptions, PartialDocument } from './document/partial.ts';
@@ -64,6 +69,7 @@ export type { ExportOptions, PartialDocument } from './document/partial.ts';
 export { effectivePrefs, LIBRARY_PREFS, prefsDiff } from './prefs.ts';
 export {
   ALWAYS_ACTIVE,
+  baseShortcuts,
   chordProblems,
   chordText,
   conflicts,

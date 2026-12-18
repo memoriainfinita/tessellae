@@ -1,26 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Rehearsal app, step 2: the free presentation (tabs and splits) with plain
- * HTML panels. Saves to localStorage until the IndexedDB adapter (step 5).
+ * Rehearsal app: every presentation with plain HTML panels. Saves in
+ * IndexedDB, with the Layout button and menu (step 5).
  */
-import { build, cmd, createDock, type StorageAdapter } from '@tessellae/core';
-import { mountDock, type DomPanelType, type Entry, type PanelContext } from '@tessellae/dom';
+import { build, cmd, createDock } from '@tessellae/core';
+import { en, indexedDbStorage, mountDock, type DomPanelType, type Entry, type PanelContext } from '@tessellae/dom';
 import '@tessellae/dom/styles.css';
 
-const KEY = 'tessellae-ensayo';
-
-const storage: StorageAdapter = {
-  async load() {
-    const raw = localStorage.getItem(KEY);
-    return raw ? JSON.parse(raw) : null;
-  },
-  async save(doc) {
-    localStorage.setItem(KEY, JSON.stringify(doc));
-  },
-  async backup(original, reason) {
-    localStorage.setItem(`${KEY}-backup-${Date.now()}`, JSON.stringify({ reason, original }));
-  },
-};
+const storage = indexedDbStorage({ name: 'ensayo' });
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...kids: (Node | string)[]): HTMLElementTagNameMap[K] => {
   const e = Object.assign(document.createElement(tag), props);
@@ -194,6 +181,7 @@ const types: DomPanelType[] = [
 const dock = createDock({
   types,
   storage,
+  mobileName: en.mobile.layoutName,
   layouts: [
     {
       id: 'desktop',
@@ -312,7 +300,8 @@ const entry: Entry = {
     return { title: file.name, state: { text: await file.text() } };
   },
 };
-const view = mountDock(dock, container, { entry });
+const view = mountDock(dock, container, { entry, exportName: 'ensayo-layouts' });
+document.getElementById('layout-slot')?.replaceWith(view.layoutButton());
 
 const snippet = document.getElementById('snippet') as HTMLButtonElement;
 snippet.addEventListener('dragstart', (e) => {
@@ -333,22 +322,13 @@ const overflow = document.getElementById('overflow') as HTMLSelectElement;
 overflow.addEventListener('change', () => dock.dispatch(cmd.prefs.set({ prefs: { tabOverflow: overflow.value as 'menu' | 'wrap' | 'scroll' } })));
 const pinned = document.getElementById('pinned') as HTMLSelectElement;
 pinned.addEventListener('change', () => dock.dispatch(cmd.prefs.set({ prefs: { pinnedTabs: pinned.value as 'row' | 'inline' } })));
-const lock = document.getElementById('lock') as HTMLButtonElement;
-lock.addEventListener('click', () => {
-  const locked = lock.getAttribute('aria-pressed') !== 'true';
-  dock.dispatch(cmd.layout.lock({ locked }));
-  lock.setAttribute('aria-pressed', String(locked));
-});
-document.getElementById('reset')?.addEventListener('click', () => dock.dispatch(cmd.layout.reset()));
-const layoutSel = document.getElementById('layout') as HTMLSelectElement;
-layoutSel.addEventListener('change', () => dock.dispatch(cmd.layout.switch({ layout: layoutSel.value })));
-dock.subscribe(() => {
-  if (layoutSel.value !== dock.state.view.layout) layoutSel.value = dock.state.view.layout;
-});
-void dock.ready.then(() => {
-  layoutSel.value = dock.state.view.layout;
+// The header's quick controls follow the preferences, also when changed in the Layout preferences window.
+const syncPrefs = (): void => {
   overflow.value = dock.prefs().tabOverflow;
   pinned.value = dock.prefs().pinnedTabs;
   resize.value = dock.prefs().resize;
-  lock.setAttribute('aria-pressed', String(!!dock.state.doc.layouts[dock.state.view.layout]?.locked));
+};
+dock.subscribe((now, before) => {
+  if (now.doc.prefs !== before.doc.prefs) syncPrefs();
 });
+void dock.ready.then(syncPrefs);

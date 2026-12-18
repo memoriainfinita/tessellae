@@ -133,7 +133,9 @@ export class MoveDrag {
     const v = this.v;
     const fresh = 'panelType' in what;
     if (!fresh && v.lockedOut('instance' in what ? 'panel.move' : 'group.move')) {
-      v.announcer.say(v.messages.rejected('locked'));
+      // The pointer's window: a drag can start in a separate one.
+      const from = (at as Partial<Event>).target as Node | null | undefined;
+      v.lockedRefusal({ x: at.clientX, y: at.clientY }, from?.ownerDocument ?? v.doc);
       return false;
     }
     // Where nothing moves (fixed), a press on a tab does not start a drag.

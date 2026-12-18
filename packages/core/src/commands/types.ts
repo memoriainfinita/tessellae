@@ -79,12 +79,18 @@ export type Command =
   | { readonly type: 'focus.parentDock' }
   // Layouts
   | { readonly type: 'layout.switch'; readonly layout: Id }
-  | { readonly type: 'layout.saveAs'; readonly name: string }
+  /** `replace`: an own layout to put this one in place of, keeping its id (`diseno-ajustes.md`, C). */
+  | { readonly type: 'layout.saveAs'; readonly name: string; readonly replace?: Id }
   | { readonly type: 'layout.reset' }
   | { readonly type: 'layout.lock'; readonly locked: boolean }
   | { readonly type: 'layout.rename'; readonly layout: Id; readonly name: string }
   | { readonly type: 'layout.remove'; readonly layout: Id }
-  | { readonly type: 'layout.import'; readonly document: unknown }
+  /**
+   * Add the layouts of a file as own ones and make the first active
+   * (`diseno-ajustes.md`, A). `name`: for a layout with no name of its own
+   * whose factory layout the app does not have.
+   */
+  | { readonly type: 'layout.import'; readonly document: unknown; readonly name?: string }
   // Preferences
   | { readonly type: 'prefs.set'; readonly prefs: Partial<Prefs> }
   // History

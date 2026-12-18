@@ -11,3 +11,6 @@ export type { RenderCtx, Renderer } from './render/renderers.ts';
 export type { DeepPartial, Direction, Messages, NamedParams } from './messages.ts';
 export type { Decorations, DomPanelType, MoveInfo, PanelContext, PanelHandle, TitleOptions } from './types.ts';
 export { eventChord, platformOf } from './keys.ts';
+export { indexedDbStorage } from './storage/indexeddb.ts';
+export type { IndexedDbOptions } from './storage/indexeddb.ts';
+export type { ShownPref } from './dialogs/preferences.ts';

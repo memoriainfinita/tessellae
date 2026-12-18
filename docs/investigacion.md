@@ -991,6 +991,20 @@ Buscado el 2026-12-17, para la séptima ronda (`docs/diseno-presentaciones.md`, 
 
 Fuentes: https://dockview.dev/docs/core/nested, https://github.com/caplin/FlexLayout/blob/master/README.md, https://github.com/caplin/FlexLayout/blob/master/examples/sublayout/Sublayout.tsx, https://github.com/caplin/FlexLayout/issues/497, https://github.com/caplin/FlexLayout/pull/437, https://www.w3.org/WAI/ARIA/apg/patterns/tabs/, https://webaim.org/discussion/mail_message?id=35803
 
+## Guardado persistente
+
+Buscado el 2026-12-17, para el paso 5 (`docs/diseno-ajustes.md`). Resúmenes de búsqueda, sin leer las páginas enteras.
+
+- Firefox: `persist()` pregunta al usuario con una ventana propia; llegó en Firefox 55 (Mozilla 1309123)
+- Chrome y la mayoría de los basados en Chromium deciden solos, sin preguntar (web.dev)
+- web.dev aconseja pedirlo tras un gesto del usuario y no al cargar la página, porque el navegador puede preguntar
+- Safari: sin fuente sobre si pregunta; desde Safari 15.2
+- `persist()` da `true` si se concede y el almacenamiento pasa a persistente (MDN)
+- IndexedDB con varias pestañas: una conexión abierta bloquea el cambio de versión de otra (`blocked`); se evita cerrando la conexión al recibir `versionchange` (MDN; W3C IndexedDB). Sin fuente sobre escrituras de dos pestañas al mismo registro
+- `[PENDIENTE: comprobar en el Firefox real de mykl cómo sale la pregunta de persist() y si necesita gesto]`
+
+Fuentes: https://web.dev/articles/persistent-storage, https://bugzilla.mozilla.org/show_bug.cgi?id=1309123, https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/persist, https://developer.mozilla.org/en-US/docs/Web/API/IDBOpenDBRequest/blocked_event, https://www.w3.org/TR/2025/WD-IndexedDB-3-20250731/
+
 ## Herramientas de compilación y pruebas
 
 Buscado el 2026-12-12, para el diseño de la implementación (`docs/diseno.md`). Resúmenes de búsqueda; guías secundarias salvo las páginas de Vitest y tsdown.

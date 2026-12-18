@@ -249,11 +249,28 @@ Versión más nueva que la conocida, migración que lanza un error o comprobacio
 - Por un adaptador: la app elige dónde (`prd.md`, Guardado)
 - Por defecto IndexedDB, pidiendo `navigator.storage.persist()` (`prd.md`, Guardado)
 - Dice a la app si `persist()` se concedió; avisar al usuario (Safari borra lo guardado tras 7 días sin uso) es cosa de la app (mykl, 2026-12-11)
+- Al cargar, solo `navigator.storage.persisted()`, que no pregunta; `persist()` se pide la primera vez que el usuario guarda una propia o importa, o cuando la app llama a `requestPersistence()` (`diseno-ajustes.md`, B)
+- Copias de lo que no se pudo cargar: el adaptador las lista con fecha y motivo y guarda si el usuario las vio; tessellae no las borra (`diseno-ajustes.md`, G)
+
+### Dos pestañas
+
+- Tras cada guardado, aviso a las otras pestañas con el nombre del dock (`diseno-ajustes.md`, H2)
+- La que lo recibe relee y mezcla: de lo que cambió cada lado desde su última lectura, gana quien lo cambió; su disposición activa se queda como la tiene (`diseno-ajustes.md`, H2)
+- Si la otra borró la activa, se conserva mientras se muestre (`diseno-ajustes.md`, H2)
+- Cambio de sistema fuera del historial, `reason: 'external'` (`diseno-ajustes.md`, H2)
+- Con `update` en el adaptador, el guardado lee, mezcla y escribe sin que otra pestaña escriba en medio; IndexedDB lo hace en una transacción (al construir, aceptado por mykl el 2026-12-18; `diseno-ajustes.md`, AD)
 
 ### Exportar e importar
 
-- El mismo documento en JSON, con sus versiones (mykl; `prd.md`, Guardado)
+- El archivo lleva la disposición activa con la forma del documento: versiones, tabla de instancias y esa disposición sola (mykl, 2026-12-18; `diseno-ajustes.md`, A)
 - Al importar pasa por las migraciones y las comprobaciones (mykl)
+- Importar la añade como propia y la activa, sin tocar las demás ni las preferencias; fuera del historial, que no se vacía (mykl, 2026-12-18; `diseno-ajustes.md`, A)
+- Los documentos no viajan; los demás paneles, con su estado, que la app puede recortar con `exportState` (`diseno-ajustes.md`, S)
+- Nombre: el suyo; si era copia de una de fábrica, el de esa de fábrica aquí; si no, «Imported layout»; con un nombre que ya existe, « (2)» (`diseno-ajustes.md`, A, S)
+- Ids de instancia que ya existen reciben uno nuevo; un tipo `single` usa la instancia de aquí (`diseno-ajustes.md`, A)
+- Una presentación que esta app no tiene, una versión más nueva o un archivo que no es una disposición: no cambia nada y lo dice un aviso (`diseno-ajustes.md`, S, T)
+- Un panel en un sitio que su tipo no admite va adonde van los nuevos y se anuncia; lo mismo al cargar (`diseno-ajustes.md`, R) y al activar una disposición (`diseno-ajustes.md`, AN, mykl, 2026-12-18)
+- «Guardar como» con el nombre de una propia la sustituye conservando su id; con el de una de fábrica, se rechaza (`diseno-ajustes.md`, C)
 
 ### Guardado parcial
 

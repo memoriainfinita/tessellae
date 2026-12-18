@@ -193,6 +193,7 @@ Nodos del árbol.
 - Por un adaptador: la app elige dónde
 - Por defecto IndexedDB, pidiendo `navigator.storage.persist()`; tessellae dice a la app si se concedió, y avisar al usuario es cosa de la app (mykl, 2026-12-11)
 - Exportar e importar la disposición como archivo. Safari borra lo guardado por scripts tras 7 días sin uso, salvo en apps instaladas
+- El archivo lleva la disposición activa; importarla la añade como propia, sin tocar las demás (mykl, 2026-12-18)
 - Guardar o restaurar solo algunos paneles (KDDockWidgets)
 
 ### Ventana aparte

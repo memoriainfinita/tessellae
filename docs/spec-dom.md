@@ -227,6 +227,19 @@ Decidido en `diseno-presentaciones.md`, 10 (mykl, 2026-12-17).
 - Documento de la ventana: hojas de la principal rehechas como hojas construidas, y tema copiado del contenedor del dock; `syncWindowStyles()` las vuelve a copiar y `windowSetup(win)` deja a la app añadir lo suyo, como sus elementos personalizados (`diseno-presentaciones.md`, 6, 2 y hueco 14)
 - `create` de un panel que se crea dentro de una ventana aparte recibe un anfitrión que ya está en el documento de esa ventana; la app monta con `host.ownerDocument` (`diseno-presentaciones.md`, 6, hueco 13)
 
+### Disposiciones, ajustes y avisos
+
+Diseño en `diseno-ajustes.md`, aprobado por mykl el 2026-12-18.
+
+- Botón «Layout» que coloca la app; «Layout · Locked» con candado y borde; `aria-disabled` mientras carga (D, Z)
+- Menú: «Factory» y «My layouts» como `menuitemradio`; la de móvil del dock solo en las anchuras `mobile`; nota al pie con más de una anchura; lo que el bloqueo rechaza, desactivado (E, V)
+- Ventanas `<dialog>` modales dentro del contenedor del dock, en la ventana desde donde se pidieron; hasta 620 px y nunca más que la pantalla menos 16 px; con una abierta, el dock no atiende sus atajos, tampoco F6 (D, Q, Y)
+- «Save as», «My layouts», confirmación, preferencias, lista de ayuda y editor de atajos (C, F, L, M, N, W)
+- Aviso arriba del dock: copia sin ver de lo que no se pudo cargar, con «Export saved layout…»; «Changes aren't being saved» en estado `failed`; importación fallida, anunciada (G, T)
+- Nota junto al puntero al arrastrar o redimensionar con la disposición bloqueada, 4 s o hasta la siguiente acción (O)
+- «Remove N unavailable panels» en «Open panel» con más de uno (P)
+- Exportar con `showSaveFilePicker` donde existe; si no, enlace de descarga. Importar con `<input type="file">` (J)
+
 ## 10. Adaptadores y elemento personalizado
 
 - Adaptadores para React, Preact, Vue, Svelte, Solid y Angular: montar en el anfitrión y avisos de ciclo de vida (mykl; `prd.md`, Empaquetado)

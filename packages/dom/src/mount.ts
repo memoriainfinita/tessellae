@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import type { Dock, Id, Target } from '@tessellae/core';
+import type { Dock, ExportState, Id, PartialDocument, Target } from '@tessellae/core';
+import type { ShownPref } from './dialogs/preferences.ts';
 import type { DeepPartial, Messages } from './messages.ts';
 import type { Renderer } from './render/renderers.ts';
 import { DockView } from './view.ts';
 
 /** The dock's own icons an app may replace (`prd.md`, «iconos cambiables»). */
-export type DockIcon = 'close' | 'groupMenu' | 'separatorMenu' | 'chevron' | 'move' | 'dock' | 'maximize' | 'restore' | 'resize' | 'keep' | 'hide' | 'sheetHandle' | 'more' | 'cross';
+export type DockIcon = 'close' | 'groupMenu' | 'separatorMenu' | 'chevron' | 'move' | 'dock' | 'maximize' | 'restore' | 'resize' | 'keep' | 'hide' | 'sheetHandle' | 'more' | 'cross' | 'lock';
 
 export interface MountOptions {
   /** Replacements for the English texts. */
@@ -16,7 +17,7 @@ export interface MountOptions {
   readonly icons?: Readonly<Record<string, () => Element>>;
   /**
    * The dock's own icons, replacing its characters: tab close (×), group and separator menus (⋯), and a floating
-   * window's handle (✥), Dock (⤓), Maximize (□), Restore (❐) and resize grip (◢); and the mark where two separators of a grid cross (`cross`). Decorative: names come from the dock.
+   * window's handle (✥), Dock (⤓), Maximize (□), Restore (❐) and resize grip (◢); and the mark where two separators of a grid cross (`cross`); the Layout button's padlock while locked (`lock`). Decorative: names come from the dock.
    */
   readonly dockIcons?: Readonly<Partial<Record<DockIcon, () => Element>>>;
   /** Mount the app's actions in the header of each group; may return a cleanup. */
@@ -48,6 +49,12 @@ export interface MountOptions {
    * that depends on ancestors outside the dock. May return a cleanup.
    */
   readonly windowSetup?: (win: Window) => (() => void) | void;
+  /** Start of the name of an exported layout file, before the date: `layouts` by default (`diseno-ajustes.md`, J). */
+  readonly exportName?: string;
+  /** Change or drop each panel's state before it goes into an exported file; `undefined` drops it (`diseno-ajustes.md`, S). */
+  readonly exportState?: ExportState;
+  /** Preferences the app does not use, left out of the preferences window (`diseno-ajustes.md`, L). */
+  readonly hiddenPrefs?: readonly ShownPref[];
 }
 
 /**
@@ -89,6 +96,18 @@ export interface MountedDock {
    * with `insertRule` are not seen otherwise (`diseno-presentaciones.md`, 6, 2).
    */
   syncWindowStyles(): void;
+  /**
+   * A new Layout button for the app to place (`diseno-ajustes.md`, D): it
+   * opens the Layout menu and says when the layout is locked. Style it with
+   * the `--tsl-*` variables; it carries their defaults.
+   */
+  layoutButton(): HTMLButtonElement;
+  /** Open the Layout menu by an element of the app's own, such as an item of its menu bar. */
+  openLayoutMenu(anchor: HTMLElement): void;
+  /** Ask the browser to keep what is saved; the dock asks by itself the first time the user saves or imports a layout (`diseno-ajustes.md`, B). */
+  requestPersistence(): Promise<boolean>;
+  /** Put saved panels back, each where it was if it can be, and say where each went (`diseno-ajustes.md`, K). */
+  restorePanels(partial: PartialDocument): readonly { readonly instance: Id; readonly group: Id | null }[];
   /** Render now if a change is pending (tests). */
   flush(): void;
   /** Unmount: panels get `dispose`, the container is emptied. */
@@ -103,6 +122,10 @@ export function mountDock(dock: Dock, container: HTMLElement, options: MountOpti
     setMessages: (messages) => view.setMessages(messages),
     openIn: (anchor, item) => view.menuBuilders.openHere(anchor, item),
     syncWindowStyles: () => view.separate.syncStyles(),
+    layoutButton: () => view.layouts.button(),
+    openLayoutMenu: (anchor) => view.layouts.openMenu(anchor),
+    requestPersistence: () => dock.requestPersistence(),
+    restorePanels: (partial) => dock.restorePanels(partial),
     flush: () => view.flush(),
     dispose: () => view.dispose(),
   };

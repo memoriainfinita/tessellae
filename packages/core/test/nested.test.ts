@@ -539,7 +539,7 @@ describe('saving', () => {
     const storage = memoryStorage(doc);
     const dock = make({ storage });
     expect(await dock.ready).toEqual({ ok: false, reason: 'checks' });
-    expect(storage.backups).toHaveLength(1);
+    expect(storage.kept).toHaveLength(1);
     expect(dock.hostOf('tracks')).toBe('editor');
   });
 

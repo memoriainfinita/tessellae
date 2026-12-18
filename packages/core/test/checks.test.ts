@@ -70,11 +70,10 @@ describe('checks catch what they must', () => {
 });
 
 describe('saved format 1', () => {
-  it('the golden document still loads unchanged', () => {
+  it('the golden document still loads unchanged', async () => {
     const raw = JSON.parse(JSON.stringify(golden));
-    const dock = makeDock();
-    const r = dock.dispatch(cmd.layout.import({ document: raw }));
-    expect(r.status).toBe('applied');
+    const dock = makeDock({ storage: memoryStorage(raw) });
+    expect(await dock.ready).toMatchObject({ ok: true });
     expect(dock.state.doc.instances.doc1).toMatchObject({ type: 'editor', state: { path: 'a.txt' } });
     expect(dock.prefs().dimUnfocused).toBe(true);
   });

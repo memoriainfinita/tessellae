@@ -323,6 +323,118 @@ export interface Messages {
     /** Why a host cannot close: a document inside that cannot. */
     readonly cannotClose: (panel: string) => string;
   };
+  /** The Layout button and menu, its dialogs and notices (`diseno-ajustes.md`, D to K, O and T). */
+  readonly layouts: {
+    readonly button: () => string;
+    /** Added to the button's text while the layout is locked: «Layout · Locked». */
+    readonly locked: () => string;
+    readonly factory: () => string;
+    readonly mine: () => string;
+    /** Under the menu when the app has more than one width class. */
+    readonly widthNote: () => string;
+    readonly saveAs: () => string;
+    readonly manage: () => string;
+    readonly lock: () => string;
+    readonly reset: () => string;
+    readonly undo: () => string;
+    readonly redo: () => string;
+    readonly export: () => string;
+    readonly import: () => string;
+    readonly preferences: () => string;
+    readonly shortcuts: () => string;
+    /** Shown near the pointer when something is tried with the layout locked. */
+    readonly lockedNote: () => string;
+    readonly close: (title: string) => string;
+    readonly cancel: () => string;
+    readonly save: () => string;
+    readonly done: () => string;
+    readonly saveAsTitle: () => string;
+    readonly name: () => string;
+    readonly emptyName: () => string;
+    readonly exists: (name: string) => string;
+    readonly replace: () => string;
+    readonly factoryName: (name: string) => string;
+    readonly manageTitle: () => string;
+    readonly inUse: () => string;
+    readonly rename: () => string;
+    readonly renameLabel: (name: string) => string;
+    readonly newName: (name: string) => string;
+    readonly remove: () => string;
+    readonly removeLabel: (name: string) => string;
+    readonly removeConfirm: (name: string) => string;
+    readonly cannotUndo: () => string;
+    readonly none: () => string;
+    /** A layout imported with no name of its own and no factory layout here to take one from. */
+    readonly imported: () => string;
+    /** Notice at the top of the dock: what was saved could not be opened. */
+    readonly loadFailed: () => string;
+    readonly notSaving: () => string;
+    readonly exportBackup: () => string;
+    readonly dismiss: () => string;
+    /** Why a file could not be imported: `invalid`, `newer`, `presentation`, or another reason the core gives. */
+    readonly importFailed: (reason: string) => string;
+  };
+  /** The preferences window (`diseno-ajustes.md`, L). */
+  readonly prefs: {
+    readonly title: () => string;
+    readonly panels: () => string;
+    readonly peek: () => string;
+    readonly delay: () => string;
+    /** The delay field's name, with its unit; it starts with `delay`'s text. */
+    readonly delayLabel: () => string;
+    readonly seconds: () => string;
+    readonly dim: () => string;
+    readonly overflow: () => string;
+    readonly overflowMenu: () => string;
+    readonly overflowWrap: () => string;
+    readonly overflowScroll: () => string;
+    readonly pinned: () => string;
+    readonly pinnedRow: () => string;
+    readonly pinnedInline: () => string;
+    readonly resizing: () => string;
+    readonly resizeLive: () => string;
+    readonly resizeRelease: () => string;
+    readonly reset: () => string;
+  };
+  /** The shortcut editor and the help list (`diseno-ajustes.md`, M, N and W). */
+  readonly shortcuts: {
+    readonly title: () => string;
+    readonly helpTitle: () => string;
+    readonly edit: () => string;
+    readonly find: () => string;
+    /** Commands the search shows, in a status region. */
+    readonly count: (n: number) => string;
+    readonly command: () => string;
+    readonly shortcut: () => string;
+    /** The column of the buttons, said by screen readers only. */
+    readonly actions: () => string;
+    readonly change: () => string;
+    readonly changeLabel: (command: string) => string;
+    readonly moreLabel: (command: string) => string;
+    readonly remove: () => string;
+    readonly resetOne: () => string;
+    readonly secondKey: () => string;
+    readonly alwaysOn: () => string;
+    readonly notSet: () => string;
+    readonly press: () => string;
+    /** After the first chord of two: waiting for the second. */
+    readonly pressSecond: (first: string) => string;
+    readonly problem: (problem: 'invalid' | 'single-character' | 'reserved' | 'editor') => string;
+    readonly usedBy: (command: string) => string;
+    readonly useFor: (command: string) => string;
+    readonly startsWith: (command: string) => string;
+    readonly useAnyway: () => string;
+    readonly resetAll: () => string;
+    /** Name of a shortcut by its id (a command id, `group.tab.N` or a menu action); `''` for one the app names itself. */
+    readonly name: (id: string) => string;
+    /** Name of a group of shortcuts. */
+    readonly group: (group: string) => string;
+    /** Keys that are fixed, for the help list: their description by id. */
+    readonly fixed: (id: string) => string;
+    readonly arrows: () => string;
+  };
+  /** «Open panel» menu: remove every panel the app no longer has (`diseno-ajustes.md`, P). */
+  readonly removeUnavailable: (count: number) => string;
   readonly unknownPanel: () => string;
   /** Number in the dock's language. */
   readonly percent: (value: number, lang: string) => string;
@@ -403,7 +515,12 @@ const ANNOUNCE: Partial<Record<MessageKey, (p: NamedParams) => string>> = {
   'layout.switch': (p) => `Layout ${p.layout}`,
   'layout.reset': () => 'Layout reset',
   'layout.lock': (p) => (p.value ? 'Layout locked' : 'Layout unlocked'),
-  'layout.import': () => 'Layout imported',
+  'layout.import': (p) => (p.value ? `Layout imported as ${p.value}` : 'Layout imported'),
+  'layout.saveAs': (p) => `Layout saved as ${p.value}`,
+  'layout.rename': (p) => `Layout renamed to ${p.value}`,
+  'layout.remove': (p) => `Layout ${p.value} deleted`,
+  // Preference changes are seen where they are made (`diseno-ajustes.md`, U).
+  'prefs.set': () => '',
   'history.undone': (p) => `Undone: ${p.command}`,
   'history.redone': (p) => `Redone: ${p.command}`,
   'restore.placed': (p) => (p.group ? `${p.panel} restored in ${p.group}` : `${p.panel} restored`),
@@ -508,6 +625,56 @@ const plural = (n: number): Intl.LDMLPluralRule => enPlural.select(n);
 /** «Inside Track 1, inside Editor». */
 const insideAll = (hosts: readonly string[]): string => hosts.map((h, i) => `${i === 0 ? 'Inside' : 'inside'} ${h}`).join(', ');
 const columnsText =(n: number): string => `${num(n)} ${plural(n) === 'one' ? 'column' : 'columns'}`;
+
+/** Names of the shortcuts, as the editor and the help list show them. */
+const SHORTCUT_NAMES: Readonly<Record<string, string>> = {
+  'focus.nextGroup': 'Focus next group',
+  'focus.prevGroup': 'Focus previous group',
+  'focus.parentDock': 'Go to outer dock',
+  'panel.move': 'Move panel…',
+  'panel.pin': 'Pin tab',
+  'panel.close': 'Close tab',
+  'panel.rename': 'Rename tab',
+  'window.float': 'Float',
+  'window.dock': 'Dock window',
+  'window.detach': 'Open in new window',
+  'window.attach': 'Bring window back',
+  'edge.dock': 'Dock to edge…',
+  'edge.autoHide': 'Auto hide',
+  'sheet.height': 'Sheet height',
+  'mosaic.columns': 'Grid columns…',
+  'mosaic.swap': 'Move in the grid…',
+  'mosaic.arrange': 'Arrange as grid',
+  'panels.all': 'All panels…',
+  'group.maximize': 'Maximize group',
+  'group.nextTab': 'Next tab',
+  'group.prevTab': 'Previous tab',
+  'history.undo': 'Undo layout change',
+  'history.redo': 'Redo layout change',
+  'layout.menu': 'Open Layout menu',
+  'layout.saveAs': 'Save layout as…',
+  'layout.lock': 'Lock layout',
+  'prefs.open': 'Layout preferences…',
+  'shortcuts.help': 'Shortcut help',
+};
+
+const SHORTCUT_GROUPS: Readonly<Record<string, string>> = {
+  groups: 'Groups',
+  tabs: 'Tabs and separators',
+  windows: 'Windows and edges',
+  layout: 'Layout',
+  app: 'App',
+};
+
+/** Keys the help list shows that cannot be changed. */
+const FIXED_KEYS: Readonly<Record<string, string>> = {
+  menu: 'Open menu',
+  tabs: 'Next or previous tab',
+  resize: 'Resize with focus on a separator',
+  collapse: 'Collapse or expand',
+  extremes: 'Smallest or largest',
+  close: 'Close a menu or window',
+};
 
 /** English catalog, the default. */
 export const en: Messages = {
@@ -741,6 +908,112 @@ export const en: Messages = {
     outer: () => 'Go to outer dock',
     cannotClose: (panel) => `${panel}, inside it, cannot be closed`,
   },
+  layouts: {
+    button: () => 'Layout',
+    locked: () => 'Locked',
+    factory: () => 'Factory',
+    mine: () => 'My layouts',
+    widthNote: () => 'Applies at this window width',
+    saveAs: () => 'Save as…',
+    manage: () => 'My layouts…',
+    lock: () => 'Lock layout',
+    reset: () => 'Reset layout',
+    undo: () => 'Undo layout change',
+    redo: () => 'Redo layout change',
+    export: () => 'Export to file…',
+    import: () => 'Import from file…',
+    preferences: () => 'Preferences…',
+    shortcuts: () => 'Keyboard shortcuts…',
+    lockedNote: () => 'Layout is locked. Unlock it from the Layout menu.',
+    close: (title) => `Close ${title}`,
+    cancel: () => 'Cancel',
+    save: () => 'Save',
+    done: () => 'Done',
+    saveAsTitle: () => 'Save layout as',
+    name: () => 'Name',
+    emptyName: () => 'Enter a name',
+    exists: (name) => `A layout named ${name} already exists.`,
+    replace: () => 'Replace it',
+    factoryName: (name) => `A factory layout is named ${name}. Choose another name.`,
+    manageTitle: () => 'My layouts',
+    inUse: () => 'in use',
+    rename: () => 'Rename',
+    renameLabel: (name) => `Rename ${name}`,
+    newName: (name) => `New name for ${name}`,
+    remove: () => 'Delete',
+    removeLabel: (name) => `Delete ${name}`,
+    removeConfirm: (name) => `Delete ${name}?`,
+    cannotUndo: () => "This can't be undone.",
+    none: () => 'No layouts of your own yet. Use Save as… to make one.',
+    imported: () => 'Imported layout',
+    loadFailed: () => "Your saved layout couldn't be opened, so the factory layout is showing. The saved one has been kept.",
+    notSaving: () => "Changes aren't being saved.",
+    exportBackup: () => 'Export saved layout…',
+    dismiss: () => 'Dismiss',
+    importFailed: (reason) =>
+      reason === 'newer' ? 'This layout was made with a newer version' : reason === 'presentation' ? "This layout uses a presentation this app doesn't have" : "This file isn't a layout",
+  },
+  prefs: {
+    title: () => 'Layout preferences',
+    panels: () => 'Panels',
+    peek: () => 'Show edge panels on hover',
+    delay: () => 'Delay',
+    delayLabel: () => 'Delay in seconds',
+    seconds: () => 's',
+    dim: () => 'Dim unfocused groups',
+    overflow: () => "When tabs don't fit",
+    overflowMenu: () => '“More” menu',
+    overflowWrap: () => 'Several rows',
+    overflowScroll: () => 'Scroll',
+    pinned: () => 'Pinned tabs',
+    pinnedRow: () => 'In their own row',
+    pinnedInline: () => 'In the same row',
+    resizing: () => 'Resizing',
+    resizeLive: () => 'Live, while dragging',
+    resizeRelease: () => 'On release',
+    reset: () => 'Reset preferences',
+  },
+  shortcuts: {
+    title: () => 'Keyboard shortcuts',
+    helpTitle: () => 'Shortcut help',
+    edit: () => 'Edit shortcuts…',
+    find: () => 'Find command',
+    count: (n) => `${num(n)} ${plural(n) === 'one' ? 'command' : 'commands'}`,
+    command: () => 'Command',
+    shortcut: () => 'Shortcut',
+    actions: () => 'Actions',
+    change: () => 'Change',
+    changeLabel: (command) => `Change shortcut for ${command}`,
+    moreLabel: (command) => `More options for ${command}`,
+    remove: () => 'Remove',
+    resetOne: () => 'Reset to default',
+    secondKey: () => 'Add second key',
+    alwaysOn: () => 'Always on',
+    notSet: () => 'Not set',
+    press: () => 'Press keys…',
+    pressSecond: (first) => `${first}, then…`,
+    problem: (p) =>
+      p === 'reserved'
+        ? 'Reserved by the browser. Try another.'
+        : p === 'single-character'
+          ? 'A single key types text. Add Ctrl, Alt or Shift.'
+          : p === 'editor'
+            ? 'Used for editing text. Try another.'
+            : 'This key cannot be a shortcut. Try another.',
+    usedBy: (command) => `Already used by ${command}.`,
+    useFor: (command) => `Use for ${command}`,
+    startsWith: (command) => `Starts with the shortcut of ${command}.`,
+    useAnyway: () => 'Use anyway',
+    resetAll: () => 'Reset all',
+    name: (id) => {
+      const tab = /^group\.tab\.(\d)$/.exec(id);
+      return tab ? `Go to tab ${tab[1]}` : (SHORTCUT_NAMES[id] ?? '');
+    },
+    group: (g) => SHORTCUT_GROUPS[g] ?? g,
+    fixed: (id) => FIXED_KEYS[id] ?? '',
+    arrows: () => 'Arrow keys',
+  },
+  removeUnavailable: (count) => `Remove ${num(count)} unavailable ${plural(count) === 'one' ? 'panel' : 'panels'}`,
   unknownPanel: () => 'Unknown panel',
   percent: (value, lang) => new Intl.NumberFormat(lang, { style: 'percent', maximumFractionDigits: 0 }).format(value),
   keyNames: {
@@ -767,6 +1040,9 @@ export function withMessages(base: Messages, over: DeepPartial<Messages> | undef
     board: { ...base.board, ...over.board },
     mosaic: { ...base.mosaic, ...over.mosaic },
     nested: { ...base.nested, ...over.nested },
+    layouts: { ...base.layouts, ...over.layouts },
+    prefs: { ...base.prefs, ...over.prefs },
+    shortcuts: { ...base.shortcuts, ...over.shortcuts },
     keyNames: { ...base.keyNames, ...over.keyNames },
   } as Messages;
 }

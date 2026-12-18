@@ -379,6 +379,33 @@ export function checkTarget(
 }
 
 /**
+ * Whether a placed panel is where its type's rules let it be: its containers,
+ * floating and edge permissions, and the affinity tags of its group, window
+ * and zone. Unknown types and panels not placed always fit. `canMove` is not
+ * asked: it judges moves, not places (`diseno-ajustes.md`, R).
+ */
+export function placeFits(state: DockState, env: Env, instance: Id): boolean {
+  const layout = activeLayout(state);
+  const g = groupOf(layout, instance);
+  const type = typeOf(state, env, instance);
+  if (!g || !type) return true;
+  const t: Target = { kind: 'group', group: g.id };
+  const places = wheres(layout, t);
+  if (type.containers && !places.every((w) => type.containers?.includes(w))) return false;
+  const land = landing(layout, t);
+  if ((land.place === 'floating' || land.place === 'window') && !allows(type, 'float')) return false;
+  if (land.place === 'edge' && !allows(type, 'edge')) return false;
+  const near = neighbours(layout, t, land.root);
+  for (const [scope, list] of [['group', near.group], ['window', near.window], ['zone', near.zone]] as const) {
+    for (const other of list) {
+      if (other === instance) continue;
+      if (!tagsShare(type.tags?.[scope], typeOf(state, env, other)?.tags?.[scope])) return false;
+    }
+  }
+  return true;
+}
+
+/**
  * A panel moved within its own group: `index` counts the other tabs. It must
  * change the order and keep pinned tabs first.
  */

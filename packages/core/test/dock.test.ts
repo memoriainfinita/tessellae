@@ -378,7 +378,7 @@ describe('saving and loading', () => {
     const outcome = await dock.ready;
     expect(outcome).toEqual({ ok: false, reason: 'newer' });
     expect(failed).toEqual(['newer']);
-    expect(storage.backups).toHaveLength(1);
+    expect(storage.kept).toHaveLength(1);
     expect(dock.state.view.layout).toBe('desktop');
     await flush();
     expect(storage.saved).toHaveLength(0);
@@ -416,25 +416,33 @@ describe('saving and loading', () => {
     expect(second.state.doc.layouts.mobile?.nodes['new']).toBeDefined();
   });
 
-  it('exports and imports through the same checks', () => {
+  it('imports a layout as an own one, keeping history, through the same checks', () => {
     const dock = makeDock();
-    const doc = JSON.parse(JSON.stringify(dock.exportDocument()));
+    const file = JSON.parse(JSON.stringify(dock.exportLayout()));
     applied(dock.dispatch(cmd.panel.hide({ instance: 'outline' })));
-    applied(dock.dispatch(cmd.layout.import({ document: doc })));
+    applied(dock.dispatch(cmd.layout.import({ document: file })));
+    const id = dock.state.view.layout;
+    expect(id).not.toBe('desktop');
+    expect(dock.state.doc.layouts[id]?.origin).toBeUndefined();
+    expect(dock.layoutName(id)).toBe('Imported layout');
     expect(panelNode(layoutOf(dock.state), 'outline')?.hidden).toBeUndefined();
+    // History is per layout: the new one has none, the one before keeps its own.
     expect(dock.history.canUndo()).toBe(false);
+    applied(dock.dispatch(cmd.layout.switch({ layout: 'desktop' })));
+    expect(dock.history.canUndo()).toBe(true);
     expect(dock.dispatch(cmd.layout.import({ document: { nope: true } }))).toMatchObject({ status: 'rejected' });
   });
 });
 
 describe('types', () => {
-  it('migrates instance state when the type registers, and marks failures unknown', () => {
-    const dock = makeDock({ types: TYPES.filter((t) => t.id !== 'editor') });
+  it('migrates instance state when the type registers, and marks failures unknown', async () => {
+    const types = TYPES.filter((t) => t.id !== 'editor');
     // Simulate a saved instance of an unregistered type with old state.
-    const doc = JSON.parse(JSON.stringify(dock.exportDocument()));
+    const doc = JSON.parse(JSON.stringify(makeDock({ types }).exportDocument()));
     doc.instances.d1 = { type: 'editor', state: { v: 1 }, stateVersion: 1 };
     doc.instances.d2 = { type: 'editor', state: 'bad', stateVersion: 1 };
-    applied(dock.dispatch(cmd.layout.import({ document: doc })));
+    const dock = makeDock({ types, storage: memoryStorage(doc) });
+    expect(await dock.ready).toMatchObject({ ok: true });
     const failures: string[] = [];
     dock.events.on('migrationFailed', (e) => failures.push(e.instance));
     dock.registerType({

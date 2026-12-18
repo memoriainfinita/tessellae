@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import type { WidthClass } from '../env.ts';
-import type { PanelType } from '../registry.ts';
+import type { PanelType, Text } from '../registry.ts';
 import type { BuildNode, FactoryLayout, PanelRef } from './build.ts';
 import type { Id } from './types.ts';
 
@@ -47,6 +47,8 @@ export function mobileFactory(
   layouts: readonly FactoryLayout[],
   widths: readonly WidthClass[],
   types: ReadonlyMap<Id, PanelType>,
+  /** Its name, from the DOM layer's catalog (`diseno-ajustes.md`, U). */
+  name: Text = 'Mobile',
 ): FactoryLayout | undefined {
   const missing = widths.filter((w) => w.mobile && !layouts.some((f) => f.widths?.includes(w.id))).map((w) => w.id);
   if (!missing.length) return undefined;
@@ -87,7 +89,7 @@ export function mobileFactory(
   return {
     id: MOBILE_LAYOUT,
     version: src.version ?? 1,
-    name: 'Mobile',
+    name,
     presentation: 'mobile',
     main: tabs.length ? { tabs } : null,
     ...(nested.length ? { nested } : {}),

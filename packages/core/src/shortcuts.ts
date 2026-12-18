@@ -51,6 +51,12 @@ export const DEFAULT_SHORTCUTS: Readonly<Record<string, ShortcutDefault>> = {
   'group.prevTab': { keys: ['Dock+PageUp'], scope: 'controls' },
   'panel.close': { keys: ['Delete'], scope: 'controls' },
   'panel.rename': { keys: ['F2'], scope: 'controls' },
+  // Layout menu actions: no chord of their own, reachable from anywhere once given one (`diseno-ajustes.md`, M).
+  'layout.menu': { keys: [], scope: 'dock' },
+  'layout.saveAs': { keys: [], scope: 'dock' },
+  'layout.lock': { keys: [], scope: 'dock' },
+  'prefs.open': { keys: [], scope: 'dock' },
+  'shortcuts.help': { keys: [], scope: 'dock' },
 };
 
 /** Shortcuts the app may reassign but not remove. */
@@ -168,13 +174,36 @@ export function effectiveShortcuts(
   return out;
 }
 
-/** A chord used by more than one shortcut in overlapping scopes. */
+/**
+ * Every shortcut id the dock knows, with the app's keys before the user's
+ * changes: the defaults, then the app's changes. Ids without keys are listed
+ * too, for the editor (`diseno-ajustes.md`, M).
+ */
+export function baseShortcuts(app: Readonly<Record<string, readonly string[] | null>> = {}): Record<string, ShortcutDefault> {
+  const out: Record<string, ShortcutDefault> = {};
+  for (const id of new Set([...Object.keys(DEFAULT_SHORTCUTS), ...Object.keys(app)])) {
+    const def = DEFAULT_SHORTCUTS[id];
+    const keys = id in app ? (app[id] ?? []) : (def?.keys ?? []);
+    out[id] = { keys: keys.length === 0 && ALWAYS_ACTIVE.has(id) && def ? def.keys : keys, scope: def?.scope ?? 'controls' };
+  }
+  return out;
+}
+
+/**
+ * A chord used by more than one shortcut in overlapping scopes. `prefix`: the
+ * first id's sequence is the start of the others', so they never run
+ * (`diseno-ajustes.md`, W); `chord` is then the shorter one.
+ */
 export interface Conflict {
   readonly chord: string;
   readonly ids: readonly string[];
+  readonly prefix?: boolean;
 }
 
-/** Conflicts for a platform: the same resolved sequence where scopes overlap (`dock` overlaps everything). */
+/**
+ * Conflicts for a platform: the same resolved sequence, or one that starts
+ * with another, where scopes overlap (`dock` overlaps everything).
+ */
 export function conflicts(map: Readonly<Record<string, ShortcutDefault>>, platform: Platform): Conflict[] {
   const by = new Map<string, { id: string; scope: ShortcutScope }[]>();
   for (const [id, s] of Object.entries(map)) {
@@ -190,6 +219,13 @@ export function conflicts(map: Readonly<Record<string, ShortcutDefault>>, platfo
   for (const [chord, list] of by) {
     const ids = [...new Set(list.map((x) => x.id))];
     if (ids.length > 1) out.push({ chord, ids });
+  }
+  for (const [short, a] of by) {
+    const longer = new Set<string>();
+    for (const [long, b] of by) if (long.startsWith(`${short} `)) for (const x of b) longer.add(x.id);
+    const own = new Set(a.map((x) => x.id));
+    const others = [...longer].filter((id) => !own.has(id));
+    for (const id of own) if (others.length) out.push({ chord: short, ids: [id, ...others], prefix: true });
   }
   return out;
 }

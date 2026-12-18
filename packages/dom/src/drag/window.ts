@@ -61,7 +61,7 @@ export class WindowDrag {
     const fv = v.floats.views.get(root);
     if (!fv || fv.maximized) return false;
     if (v.lockedOut('window.setRect')) {
-      v.announcer.say(v.messages.rejected('locked'));
+      v.lockedRefusal({ x: e.clientX, y: e.clientY }, (e.target as Node | null)?.ownerDocument ?? v.doc);
       return false;
     }
     if (v.menus.isOpen) v.menus.close(false);

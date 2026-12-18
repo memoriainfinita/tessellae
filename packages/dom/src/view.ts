@@ -66,6 +66,7 @@ import { Mosaics } from './views/mosaic.ts';
 import { Nested } from './views/nested.ts';
 import { keepFocusOut, type Fold, type NodeNames } from './views/strip.ts';
 import { SeparateWindows } from './views/separate.ts';
+import { Layouts } from './views/layouts.ts';
 
 /**
  * A document the dock paints in: the main window's, or a separate window's
@@ -105,6 +106,8 @@ export interface ViewCtx {
   readonly moveDrag: MoveDrag;
   /** Says in the window that has focus (`diseno-presentaciones.md`, 6, 5). */
   readonly announcer: { say(text: string): void };
+  /** Run something holding back what it announces; returns what it would have said. */
+  holdSay<T>(fn: () => T): [T, string[]];
   readonly options: MountOptions;
   /** Text direction at the container. */
   rtl(): boolean;
@@ -167,6 +170,10 @@ export class DockView implements ViewCtx {
   readonly nested: Nested;
   readonly mobile: MobileView;
   readonly separate: SeparateWindows;
+  /** The Layout button and menu, its dialogs and notices (`diseno-ajustes.md`). */
+  readonly layouts: Layouts;
+  /** Dialogs of the dock open now: the dock's shortcuts wait while there is one. */
+  private dialogCount = 0;
   /** The main window's surface. */
   readonly main: Surface;
   /** The surface the user acted in last: announcements and frames go there. */
@@ -276,6 +283,7 @@ export class DockView implements ViewCtx {
 
     this.cleanups.push(this.listen(this.main));
     this.separate = new SeparateWindows(this);
+    this.layouts = new Layouts(this);
 
     this.cleanups.push(
       measure(dock, container, (space) => {
@@ -1143,8 +1151,37 @@ export class DockView implements ViewCtx {
     if (this.dock.state.view.activeGroup !== group) this.dock.dispatch({ type: 'focus.group', group });
   }
 
+  /** The dock's container in a document: dialogs and notes go there. */
+  containerOf(doc: Document): HTMLElement {
+    return this.surfaceOfDoc(doc).container;
+  }
+
+  dialogOpened(on: boolean): void {
+    this.dialogCount = Math.max(0, this.dialogCount + (on ? 1 : -1));
+  }
+
+  closeIcon(el: HTMLElement): void {
+    this.icon(el, 'close', '×');
+  }
+
+  /** A layout's name as shown; the mobile one from the catalog (`diseno-ajustes.md`, U). */
+  layoutLabel(id: Id): string {
+    return id === MOBILE_LAYOUT ? this.messages.mobile.layoutName() : (this.dock.layoutName(id) ?? '');
+  }
+
+  say(text: string): void {
+    this.announcer.say(text);
+  }
+
+  /** Refused because the layout is locked: said, and a note near the pointer (`diseno-ajustes.md`, O). */
+  lockedRefusal(at: { x: number; y: number } | null, doc: Document): void {
+    this.announcer.say(this.messages.rejected('locked'));
+    if (at) this.layouts.lockedNote(at, doc);
+  }
+
   private onKeyCapture(e: KeyboardEvent): void {
-    if (e.defaultPrevented || this.menus.isOpen) return;
+    // In one of the dock's windows, keys are the window's: no shortcut runs, F6 neither (`diseno-ajustes.md`, D and M).
+    if (e.defaultPrevented || this.menus.isOpen || this.dialogCount > 0) return;
     const chord = eventChord(e);
     if (!chord) return;
     const t = e.target as HTMLElement;
@@ -1198,6 +1235,27 @@ export class DockView implements ViewCtx {
       return true;
     }
     switch (id) {
+      // The Layout menu's actions (`diseno-ajustes.md`, M): by a Layout button on the page, else by what has focus.
+      case 'layout.menu': {
+        // In a separate window, there: the button is in the main one (`diseno-ajustes.md`, Y).
+        const button = t.ownerDocument === this.doc ? this.layouts.shownButton() : null;
+        this.layouts.openMenu(button ?? t);
+        return true;
+      }
+      case 'layout.saveAs':
+        this.layouts.saveAs(t);
+        return true;
+      case 'layout.lock': {
+        const locked = !!this.layout().locked;
+        this.act({ type: 'layout.lock', locked: !locked });
+        return true;
+      }
+      case 'prefs.open':
+        this.layouts.preferences(t);
+        return true;
+      case 'shortcuts.help':
+        this.layouts.help(t);
+        return true;
       case 'group.nextTab':
       case 'group.prevTab':
         if (!group) return false;
@@ -1366,6 +1424,10 @@ export class DockView implements ViewCtx {
     if (this.disposed) return;
     this.disposed = true;
     this.menus.close(false);
+    // Open dialogs go with the dock.
+    for (const s of this.surfaces()) for (const d of s.container.querySelectorAll('dialog.tsl-dialog')) (d as HTMLDialogElement).close(), d.remove();
+    this.dialogCount = 0;
+    this.layouts.dispose();
     for (const c of this.cleanups.splice(0)) c();
     for (const g of this.groups.values()) g.dispose();
     this.groups.clear();

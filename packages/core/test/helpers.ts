@@ -36,11 +36,11 @@ export function makeDock(extra: Partial<DockOptions> = {}) {
 }
 
 /** In-memory storage that records calls. */
-export function memoryStorage(initial: unknown = null): StorageAdapter & { saved: unknown[]; backups: { original: unknown; reason: string }[]; value: unknown } {
+export function memoryStorage(initial: unknown = null): StorageAdapter & { saved: unknown[]; kept: { original: unknown; reason: string }[]; value: unknown } {
   const s = {
     value: initial,
     saved: [] as unknown[],
-    backups: [] as { original: unknown; reason: string }[],
+    kept: [] as { original: unknown; reason: string }[],
     async load() {
       return s.value;
     },
@@ -49,7 +49,7 @@ export function memoryStorage(initial: unknown = null): StorageAdapter & { saved
       s.value = JSON.parse(JSON.stringify(doc));
     },
     async backup(original: unknown, reason: string) {
-      s.backups.push({ original, reason });
+      s.kept.push({ original, reason });
     },
     async persisted() {
       return true;

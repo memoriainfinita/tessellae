@@ -8,6 +8,8 @@ import { closeBlocker, closesWith } from './commands/panel.ts';
 import { COMMANDS, type Command, type CommandType, type RejectReason } from './commands/types.ts';
 import { factoryDocument, loadDocument, type AppVersioning, type LoadFailure } from './document/load.ts';
 import { exportPanels, restorePanels, type ExportOptions, type PartialDocument } from './document/partial.ts';
+import { exportLayout, fixRules, importLayouts, layoutName, type ExportState } from './document/transfer.ts';
+import { mergeDocuments, mergeExternal } from './document/merge.ts';
 import { DEFAULT_WIDTHS, widthClassOf, type Env, type WidthClass } from './env.ts';
 import { Emitter } from './events.ts';
 import * as hist from './history.ts';
@@ -25,8 +27,8 @@ import { foldedAt, mosaicNow, mosaicSpaces, viewMosaic, type MosaicView } from '
 import { activeLayout, checkTarget, targets, type Movable, type Placeable, type Target } from './queries/targets.ts';
 import { hostAbove, nestedRoot } from './queries/levels.ts';
 import { neighbor, readingOrder, settleActive, visiblePanels, type OrderedGroup } from './queries/view.ts';
-import { migrateState, textOf, typeVersion, type PanelType } from './registry.ts';
-import { effectiveShortcuts, type ShortcutDefault } from './shortcuts.ts';
+import { migrateState, typeVersion, type PanelType, type Text } from './registry.ts';
+import { baseShortcuts, effectiveShortcuts, type ShortcutDefault } from './shortcuts.ts';
 import { constraintOf, materializeSizes, resolveSizes, type Space } from './sizing.ts';
 
 /** Where the dock document is kept. The app chooses; the DOM layer offers IndexedDB. */
@@ -35,14 +37,40 @@ export interface StorageAdapter {
   save(doc: DockDocument): Promise<void>;
   /** Keep the original apart when loading it failed. */
   backup(original: unknown, reason: string): Promise<void>;
-  /** Whether persistent storage was granted. */
+  /** Whether persistent storage was granted; never asks the user. */
   persisted?(): Promise<boolean>;
+  /** Ask for persistent storage; some browsers ask the user (`diseno-ajustes.md`, B). */
+  persist?(): Promise<boolean>;
+  /** The originals kept apart, newest first, with whether the user saw them (`diseno-ajustes.md`, G). */
+  backups?(): Promise<readonly StoredBackup[]>;
+  markSeen?(id: string): Promise<void>;
+  /** Called when another tab saved this dock; returns the function that stops it (`diseno-ajustes.md`, H2). */
+  watch?(changed: () => void): () => void;
+  /**
+   * Read what is stored, hand it to `change` and write what it returns, with no
+   * other tab writing in between (`diseno-ajustes.md`, H2). `change` is
+   * synchronous. Without it the dock saves with `save` and may lose what
+   * another tab wrote at the same moment.
+   */
+  update?(change: (stored: unknown) => DockDocument): Promise<void>;
+}
+
+/** An original kept apart by `backup`. */
+export interface StoredBackup {
+  readonly id: string;
+  /** ISO date. */
+  readonly date: string;
+  readonly reason: string;
+  readonly original: unknown;
+  readonly seen: boolean;
 }
 
 export interface DockOptions extends AppVersioning {
   readonly types?: readonly PanelType[];
   /** Factory layouts, written by the app in its code. */
   readonly layouts: readonly FactoryLayout[];
+  /** Name of the mobile layout the dock makes, when the app has none; the DOM layer gives it from its catalog. */
+  readonly mobileName?: Text;
   /** Extra presentations; `free` is always there. */
   readonly presentations?: readonly PresentationRules[];
   readonly storage?: StorageAdapter;
@@ -72,7 +100,7 @@ export type DispatchResult =
   | { readonly status: 'pending'; readonly result: Promise<DispatchResult> };
 
 /** What caused a state change. */
-export type Change = Command | { readonly type: 'system'; readonly reason: 'load' | 'register' | 'unregister' | 'viewport' | 'restore' | 'instance-state' | 'windows' };
+export type Change = Command | { readonly type: 'system'; readonly reason: 'load' | 'register' | 'unregister' | 'viewport' | 'restore' | 'instance-state' | 'windows' | 'external' };
 
 export type Listener = (next: DockState, prev: DockState, change: Change) => void;
 
@@ -175,14 +203,26 @@ export interface Dock {
    */
   closeWindows(roots?: readonly Id[]): void;
   prefs(): Prefs;
+  /** The preferences before the user's changes: the library's, then the app's. */
+  defaultPrefs(): Prefs;
   /** Shown name of a layout: its own name, or the factory's. */
   layoutName(id: Id): string | undefined;
   /** The width classes, narrowest first; `mobile` marks those painted as a phone (`diseno-presentaciones.md`, 7, D). */
   widths(): readonly WidthClass[];
   shortcuts(): Record<string, ShortcutDefault>;
+  /** Every shortcut id with the app's keys, before the user's changes, ids without keys too (`diseno-ajustes.md`, M). */
+  defaultShortcuts(): Record<string, ShortcutDefault>;
   /** Floating windows that were separate windows: «Reopen N windows». */
   reopenable(): Id[];
   exportDocument(): DockDocument;
+  /** The active layout as a file, documents left out; `exportState` may change or drop each state (`diseno-ajustes.md`, A and S). */
+  exportLayout(exportState?: ExportState): DockDocument;
+  /** Ask for persistent storage now, through the adapter; the `persisted` event says the answer. */
+  requestPersistence(): Promise<boolean>;
+  /** What the adapter kept apart because it could not be read, newest first; none without `backups` (`diseno-ajustes.md`, G). */
+  backups(): Promise<readonly StoredBackup[]>;
+  /** The user saw it: the notice stops showing it. Nothing is deleted. */
+  markBackupSeen(id: string): Promise<void>;
   /** Some panels saved apart; a host takes its dock with it, whole unless `inside` is `listed`. */
   exportPanels(instances: readonly Id[], options?: ExportOptions): PartialDocument;
   restorePanels(partial: PartialDocument): { instance: Id; group: Id | null }[];
@@ -224,14 +264,19 @@ export function createDock(options: DockOptions): Dock {
   if (!factories.size) throw new Error('tessellae: at least one factory layout is needed');
   const widths = options.widths ?? DEFAULT_WIDTHS;
   // The mobile view without a factory layout of the app gets one made by the dock (`diseno-presentaciones.md`, 7, D).
-  const mobile = mobileFactory(options.layouts, widths, types);
+  const mobile = mobileFactory(options.layouts, widths, types, options.mobileName);
   if (mobile) factories.set(mobile.id, mobile);
   const around = new Map<Id, Space>();
   const env: Env = {
     types,
     presentations,
     factories,
-    prefDefaults: { ...LIBRARY_PREFS, ...options.prefs, shortcuts: {} },
+    // The user's shortcuts are saved as differences from the app's (`diseno-ajustes.md`, M).
+    prefDefaults: {
+      ...LIBRARY_PREFS,
+      ...options.prefs,
+      shortcuts: Object.fromEntries(Object.entries(baseShortcuts(options.shortcuts)).map(([id, s]) => [id, s.keys])),
+    },
     widths,
     ids: options.ids ?? defaultIds(),
     around,
@@ -293,22 +338,105 @@ export function createDock(options: DockOptions): Dock {
       saveQueued = false;
       if (!dirty || history.open || disposed || !options.storage) return;
       dirty = false;
+      const storage = options.storage;
+      const sent = state.doc;
       try {
-        await options.storage.save(state.doc);
+        if (!storage.update) {
+          await storage.save(sent);
+          synced = sent;
+          return;
+        }
+        // Merged with what another tab may have written since this one last read (`diseno-ajustes.md`, H2).
+        let written = sent;
+        const before = synced;
+        const shown = state.view.layout;
+        const width = state.view.widthClass;
+        await storage.update((stored) => {
+          const r = stored === null || stored === undefined ? null : loadDocument(stored, app, env);
+          written = r?.ok ? mergeDocuments(before, sent, r.doc, shown, width) : sent;
+          return written;
+        });
+        synced = written;
+        // What the other tab wrote comes in, over whatever this one did meanwhile.
+        if (written !== sent && !disposed) takeIn(written, sent);
       } catch (error) {
         events.emit('saveFailed', { error });
       }
     });
   };
 
-  const setState = (incoming: DockState, change: Change, save = true): void => {
+  /** The document last read from or written to storage: the base of each merge. */
+  let synced: DockDocument | undefined;
+
+  /** Take a stored document into the state, against `base` (`diseno-ajustes.md`, H2). */
+  const takeIn = (theirs: DockDocument, base: DockDocument | undefined): void => {
+    // Removed by the other tab, not new here and still unsaved.
+    const shown = state.view.layout;
+    orphan = theirs.layouts[shown] ? undefined : base?.layouts[shown] ? shown : orphan;
+    const merged = mergeExternal(state, theirs, base);
+    if (merged === state) return;
+    let s = merged;
+    for (const t of types.values()) s = migrateType(s, t);
+    setState(s, { type: 'system', reason: 'external' }, false);
+  };
+
+  // Another tab saved: take what it changed without moving what this one shows (`diseno-ajustes.md`, H2).
+  let stopWatching: (() => void) | undefined;
+  /** The shown layout another tab removed: kept while shown, gone once this tab switches away. */
+  let orphan: Id | undefined;
+  const takeExternal = async (): Promise<void> => {
+    if (!options.storage || status !== 'ready' || disposed) return;
+    let raw: unknown;
+    try {
+      raw = await options.storage.load();
+    } catch {
+      return;
+    }
+    const r = raw === null || raw === undefined ? null : loadDocument(raw, app, env);
+    if (!r?.ok || disposed) return;
+    const base = synced;
+    synced = r.doc;
+    takeIn(r.doc, base);
+  };
+
+  // Persistent storage is asked once, when the user first has something of their own to lose (`diseno-ajustes.md`, B).
+  let persistAsked = false;
+  const askPersist = async (): Promise<boolean> => {
+    persistAsked = true;
+    const st = options.storage;
+    if (!st?.persist) return false;
+    let granted = false;
+    try {
+      granted = (await st.persisted?.()) ? true : await st.persist();
+    } catch {
+      granted = false;
+    }
+    events.emit('persisted', { granted });
+    return granted;
+  };
+
+  const setState = (arriving: DockState, change: Change, save = true): void => {
     const prev = state;
+    let incoming = arriving;
+    if (orphan !== undefined && incoming.view.layout !== orphan) {
+      const { [orphan]: _gone, ...layouts } = incoming.doc.layouts;
+      const gone = orphan;
+      orphan = undefined;
+      const byWidth = Object.fromEntries(Object.entries(incoming.doc.byWidth).filter(([, id]) => id !== gone));
+      incoming = { ...incoming, doc: { ...incoming.doc, layouts, byWidth, order: incoming.doc.order.filter((id) => id !== gone) } };
+    }
+    // A layout coming on screen: panels its types' rules no longer allow where they are go
+    // where new panels go, announced (`diseno-ajustes.md`, R).
+    let moved: { instance: Id; group: Id | null }[] = [];
+    const showing = incoming.view.layout !== prev.view.layout || ('reason' in change && change.reason === 'load');
+    if (showing) ({ state: incoming, moved } = fixRules(incoming, env));
     // One place where proportions become px, whatever activated the layout.
     const next = materializeAll(settleActive(incoming, env, prev), lastViewport);
     if (next === prev) return;
     state = next;
     for (const l of [...listeners]) l(next, prev, change);
-    if (save && next.doc !== prev.doc) scheduleSave();
+    for (const m of moved) events.emit('announce', { key: 'restore.placed', params: m });
+    if (save && (next.doc !== prev.doc || moved.length)) scheduleSave();
   };
 
   const ready: Promise<LoadOutcome> = options.storage
@@ -329,8 +457,10 @@ export function createDock(options: DockOptions): Dock {
         let held = false;
         if (raw !== null && raw !== undefined) {
           const r = loadDocument(raw, app, env);
-          if (r.ok) setState(fromDoc(r.doc), { type: 'system', reason: 'load' }, false);
-          else {
+          if (r.ok) {
+            setState(fromDoc(r.doc), { type: 'system', reason: 'load' }, false);
+            synced = r.doc;
+          } else {
             try {
               await storage.backup(raw, r.reason);
             } catch (error) {
@@ -348,7 +478,10 @@ export function createDock(options: DockOptions): Dock {
           }
         }
         status = held ? 'failed' : 'ready';
+        // Nothing stored, or the factory document over what could not be read: both tabs start from it.
+        synced ??= state.doc;
         if (lastViewport) applyViewport(lastViewport);
+        if (storage.watch && !disposed) stopWatching = storage.watch(() => void takeExternal());
         if (storage.persisted) {
           storage.persisted().then(
             (granted) => events.emit('persisted', { granted }),
@@ -389,21 +522,25 @@ export function createDock(options: DockOptions): Dock {
     }
 
     if (c.type === 'layout.import') {
-      const r = loadDocument(c.document, app, env);
+      const r = importLayouts(state, env, app, c.document, c.name ?? 'Imported layout');
       if (!r.ok) {
-        events.emit('loadFailed', {
+        events.emit('importFailed', {
           reason: r.reason,
           ...(r.problems ? { problems: r.problems } : {}),
           ...(r.error !== undefined ? { error: r.error } : {}),
         });
         return rejected(c, 'invalid', r.reason);
       }
-      history = hist.clear(history);
-      // A good import replaces what could not be read: saving resumes.
+      // A good import gives something to save over what could not be read: saving resumes.
       if (status === 'failed') status = 'ready';
-      const a: Announcement = { key: 'layout.import', params: {} };
-      setState(fromDoc(r.doc), c);
+      let s = r.state;
+      for (const t of types.values()) s = migrateType(s, t);
+      const first = r.layouts[0] as Id;
+      const a: Announcement = { key: 'layout.import', params: { layout: first, value: s.doc.layouts[first]?.name ?? '' } };
+      setState(s, c);
       announce(a);
+      for (const m of r.moved) announce({ key: 'restore.placed', params: m });
+      if (!persistAsked) void askPersist();
       return { status: 'applied', state, announce: a };
     }
 
@@ -421,6 +558,7 @@ export function createDock(options: DockOptions): Dock {
     }
     setState(next, c);
     announce(out.announce);
+    if (c.type === 'layout.saveAs' && !persistAsked) void askPersist();
     return { status: 'applied', state, announce: out.announce };
   };
 
@@ -662,19 +800,22 @@ export function createDock(options: DockOptions): Dock {
       setState({ ...state, doc: { ...state.doc, layouts: { ...state.doc.layouts, [l.id]: next } } }, { type: 'system', reason: 'windows' });
     },
     prefs: () => effectivePrefs(state.doc, env.prefDefaults),
+    defaultPrefs: () => env.prefDefaults,
     widths: () => env.widths,
-    layoutName: (id) => {
-      const l = state.doc.layouts[id];
-      if (l?.name) return l.name;
-      const f = env.factories.get(l?.origin?.factory ?? id);
-      return f?.name === undefined ? undefined : textOf(f.name);
-    },
+    layoutName: (id) => layoutName(state, env, id),
     shortcuts: () => effectiveShortcuts(options.shortcuts, state.doc.prefs.shortcuts),
+    defaultShortcuts: () => baseShortcuts(options.shortcuts),
     reopenable: () =>
       rootsOf(activeLayout(state))
         .filter((r) => r.place.type === 'floating' && r.place.wasWindow)
         .map((r) => r.id),
     exportDocument: () => state.doc,
+    exportLayout: (exportState) => exportLayout(state, env, exportState),
+    requestPersistence: () => askPersist(),
+    backups: async () => (options.storage?.backups ? options.storage.backups() : []),
+    markBackupSeen: async (id) => {
+      await options.storage?.markSeen?.(id);
+    },
     exportPanels: (ids, opts) => exportPanels(state, ids, opts),
     restorePanels(partial) {
       const r = restorePanels(state, env, partial);
@@ -684,6 +825,7 @@ export function createDock(options: DockOptions): Dock {
     },
     dispose() {
       disposed = true;
+      stopWatching?.();
       listeners.clear();
       events.clear();
     },
