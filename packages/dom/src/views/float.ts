@@ -14,6 +14,7 @@ import { afterPaint, focusEl } from '../focus.ts';
 import type { MenuItem } from '../menu/menu.ts';
 import type { Space } from '../measure.ts';
 import { renderNode, type Pass } from '../render/tree.ts';
+import { writeNames, type NodeNames } from './strip.ts';
 import type { DockView } from '../view.ts';
 
 /** Size of a new window before its content's minimums (`diseno-presentaciones.md`, 5, 11). */
@@ -248,9 +249,8 @@ export class FloatView {
     const tree = renderNode(p, root.id);
     v.setChildren(this.body, [tree]);
 
-    const name = this.name();
     this.bar.lang = v.lang;
-    this.title.textContent = name;
+    const name = v.floats.writeTitle(this.title, this.id);
     this.title.dataset.tslTip = name;
     this.title.dataset.tslTipCut = '';
     const label = (b: HTMLElement, text: string): void => {
@@ -391,20 +391,31 @@ export class Floats {
   }
 
   windowName(root: Id): string {
+    const { names, more } = this.windowNames(root);
+    return this.v.messages.groupLabel(names.map((x) => x.text), more);
+  }
+
+  /** The names in a window's title, each with its language, and how many more. */
+  windowNames(root: Id): NodeNames {
     const v = this.v;
     const l = v.layout();
-    const names: string[] = [];
+    const names: NodeNames['names'][number][] = [];
     const visit = (id: Id): void => {
       const n = l.nodes[id];
       if (!n) return;
       if (n.kind === 'panel') {
-        if (!n.hidden && v.isKnown(n.instance)) names.push(v.panelName(n.instance).text);
+        if (!n.hidden && v.isKnown(n.instance)) names.push(v.panelName(n.instance));
         return;
       }
       if ('children' in n) for (const c of n.children) visit(c);
     };
     visit(root);
-    return v.messages.groupLabel(names.slice(0, 3), Math.max(0, names.length - 3));
+    return { names: names.slice(0, 3), more: Math.max(0, names.length - 3) };
+  }
+
+  /** Write a window's title: each name in its own language, cut at its own end. Returns the whole text. */
+  writeTitle(el: HTMLElement, root: Id): string {
+    return writeNames(el, this.windowNames(root), (names, more) => this.v.messages.groupLabel(names, more), { said: true });
   }
 
   /** The last group focused in the main root. Read it before closing anything: what closes may move focus on its way. */

@@ -85,10 +85,17 @@ export class Tooltip {
     const t = el.closest<HTMLElement>('[data-tsl-tip]');
     if (!t || !t.dataset.tslTip) return null;
     if (t.dataset.tslTipCut !== undefined) {
-      const name = t.querySelector<HTMLElement>('.tsl-name') ?? t;
-      if (name.scrollWidth <= name.clientWidth + 1) return null;
+      // A text in parts is cut when any part is; one in vertical text, along its height.
+      const parts = [...t.querySelectorAll<HTMLElement>('.tsl-part')];
+      if (!parts.length) parts.push(t.querySelector<HTMLElement>('.tsl-name') ?? t);
+      if (!parts.some((x) => this.isCut(x))) return null;
     }
     return t;
+  }
+
+  private isCut(el: HTMLElement): boolean {
+    const vertical = (el.ownerDocument.defaultView ?? this.win).getComputedStyle(el).writingMode !== 'horizontal-tb';
+    return vertical ? el.scrollHeight > el.clientHeight + 1 : el.scrollWidth > el.clientWidth + 1;
   }
 
   private schedule(t: HTMLElement): void {

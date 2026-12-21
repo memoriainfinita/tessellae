@@ -704,6 +704,70 @@ describe('other places', () => {
     expect(nameOf(nest('studio'))).toBe('Disposición de Studio');
   });
 
+  describe('the label: the host name and the words, each cut at its own end', () => {
+    const arabic = 'مُسْتَكْشِفُ الْمِلَفَّاتِ والمجلدات والمشاريع المفتوحة في هذا المكان الطويل، وكل ما فيه من أصوات وصور ونصوص';
+    const english = 'A studio of sounds with a name far too long for any label of a nested dock';
+    const named = (name: string): DomPanelType[] => NESTED_TYPES.map((t) => (t.id === 'studio' ? { ...t, name } : t));
+    const parts = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('[data-tsl="nested-label"] .tsl-part')];
+    const cut = (el: HTMLElement): boolean => el.scrollWidth > el.clientWidth + 1;
+    const box = (el: HTMLElement): DOMRect => el.getBoundingClientRect();
+
+    it('left to right, an Arabic name: the words whole before it, its start in sight', async () => {
+      start(L, { types: named(arabic) }, {}, { width: 700, height: 500 });
+      await until(() => parts().length === 2);
+      const [words, name] = parts() as [HTMLElement, HTMLElement];
+      expect(words.textContent).toBe('Inside ');
+      expect(cut(words)).toBe(false);
+      expect(name.matches(':dir(rtl)')).toBe(true);
+      expect(cut(name)).toBe(true);
+      expect(box(words).right).toBeLessThanOrEqual(box(name).left + 1);
+      // Hidden from readers as a whole (the region says it): no copy.
+      expect(document.querySelector('[data-tsl="nested-label"] .tsl-visually-hidden')).toBeNull();
+    });
+
+    it('right to left, an English name: the words whole at the right, its start in sight', async () => {
+      const { view, container } = start(L, { types: named(english) }, {}, { width: 700, height: 500 });
+      container.dir = 'rtl';
+      view.setLanguage('ar', { nested: { label: (h: string) => `داخل ${h}` } });
+      await frames(3);
+      const [words, name] = parts() as [HTMLElement, HTMLElement];
+      expect(words.textContent).toBe('داخل ');
+      expect(cut(words)).toBe(false);
+      expect(name.matches(':dir(ltr)')).toBe(true);
+      expect(cut(name)).toBe(true);
+      expect(box(words).left).toBeGreaterThanOrEqual(box(name).right - 1);
+    });
+
+    it('a message with the name first keeps the words after it', async () => {
+      const { view } = start(L, { types: named(english) }, {}, { width: 700, height: 500 });
+      view.setLanguage('ja', { nested: { label: (h: string) => `${h}の中` } });
+      await frames(3);
+      const [name, words] = parts() as [HTMLElement, HTMLElement];
+      expect(name.textContent).toBe(english);
+      expect(cut(name)).toBe(true);
+      expect(words.textContent).toBe('の中');
+      expect(cut(words)).toBe(false);
+      expect(box(name).right).toBeLessThanOrEqual(box(words).left + 1);
+    });
+
+    it('with the text spacing of WCAG 1.4.12, the parts keep their order and the words stay whole', async () => {
+      start(L, { types: named(arabic) }, {}, { width: 700, height: 500 });
+      const st = document.createElement('style');
+      st.textContent = '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }';
+      document.head.append(st);
+      try {
+        await until(() => parts().length === 2);
+        await frames(2);
+        const [words, name] = parts() as [HTMLElement, HTMLElement];
+        expect(cut(words)).toBe(false);
+        expect(cut(name)).toBe(true);
+        expect(box(words).right).toBeLessThanOrEqual(box(name).left + 1);
+      } finally {
+        st.remove();
+      }
+    });
+  });
+
   it('from right to left, the first group inside is at the right', async () => {
     const { container } = start();
     container.dir = 'rtl';

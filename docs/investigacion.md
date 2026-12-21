@@ -372,7 +372,7 @@ Comprobado después, el 2026-12-21, con un test de navegador temporal en los tre
 
 - «More» con pestañas acortadas: su cifra coincide con las pestañas que salen de la caja de la tira, contadas aparte; con 8 documentos en una tira de unos 655 px (pestañas de 256 px, «6 more») y en una de 55 a 62 px (pestañas del ancho de la tira, «9 more»)
 - Botón de borde inferior con un nombre árabe cortado (botón de 696 px): el principio del nombre a la derecha, puntos suspensivos al final y diacríticos enteros
-- Etiqueta del dock anidado con un anfitrión de nombre árabe largo: se ve «Inside» y el final del nombre; su principio queda oculto. Igual con el `overflow: hidden` de antes, así que no viene del arreglo: la etiqueta es una sola línea de izquierda a derecha, «Inside {nombre}» (`packages/dom/src/messages.ts`), sin aislar el nombre (alreq A.5). `[PENDIENTE: diseño del arreglo]`
+- Etiqueta del dock anidado con un anfitrión de nombre árabe largo: se ve «Inside» y el final del nombre; su principio queda oculto. Igual con el `overflow: hidden` de antes, así que no viene del arreglo: la etiqueta es una sola línea de izquierda a derecha, «Inside {nombre}» (`packages/dom/src/messages.ts`), sin aislar el nombre (alreq A.5). Arreglado después (abajo, «Textos con nombres»)
 - Nastaliq, con «فائلوں کا منتظم» en Noto Nastaliq Urdu (https://github.com/google/fonts/tree/main/ofl/notonastaliqurdu, bajada con permiso de mykl solo para el test y borrada después), comparando cada captura con otra sin ningún recorte (`overflow: visible` en nombre, botón, pestaña, tira y cabecera):
   - Pestaña: igual con recorte que sin él en los tres; la cola de la «م» final llega al borde inferior de la pestaña en los dos casos
   - Botón de borde lateral: igual con recorte que sin él en los tres, con 0,5em y con 0,75em. Una primera pasada daba en WebKit unos 2 px de menos en el trazo largo de «منتظم»; venía de cambiar el zoom de la prueba con el dock ya pintado (WebKit no rehace el corte del nombre); con el zoom puesto antes de pintar, ninguna diferencia en ninguna variante (sin puntos suspensivos, botón sin recorte, nombre sin recorte)
@@ -384,6 +384,59 @@ Efectos de paso, aceptados los tres por mykl el 2026-12-21:
 - En una tira estrecha, un nombre corto que antes se veía entero, cortado por el borde de la tira, sale acortado con puntos suspensivos («Ex…» en una tira de 56 px junto a «3 more»). El tooltip lo enseña entero. El test «a cut tab name shows the whole name; a whole one shows none» pasó de un dock de 600 px a uno de 1000 px para que «Explorer» quepa entero
 - Con `border-box`, el tope de 16em incluye relleno y borde: una pestaña topada mide 256 px en vez de 268 px. La altura no cambia (25 a 27 px, medida en los tres navegadores con y sin color de grupo)
 - El nombre del botón de borde no recorta solo a lo largo, como decía el diseño aprobado, sino a lo largo y a media letra por cada lado, por la falta de puntos suspensivos de WebKit con `clip`
+
+### Textos con nombres (2026-12-21, diseño aprobado por mykl tras revisarlo contra el PRD)
+
+Fallo: cada nombre ya iba en su `<span dir="auto" lang>` (`writeNames`, `packages/dom/src/views/strip.ts`), pero el texto entero se cortaba como una sola línea, con los puntos suspensivos al final de esa línea. Un nombre en la dirección contraria a la de la interfaz perdía su principio, en los dos sentidos. Con el nombre delante en el mensaje, como en «{nombre}の中», se perdían además las palabras del mensaje. Lugares afectados:
+
+- Etiqueta del dock anidado
+- Tiras de las partes plegadas: en vertical, además, sin el giro de los nombres de derecha a izquierda ni margen para los trazos
+- Botón de borde con varias pestañas: el texto «Outline and 2 more» iba entero como si fuera el nombre, con su idioma, y al cortarse perdía «and 2 more»
+- Título de la ventana flotante y de la ventana aparte: texto plano, sin el idioma de cada nombre (WCAG 3.1.2)
+
+Huecos que salieron al revisar el diseño contra el PRD, probados en una página mínima en los tres navegadores:
+
+- Cada trozo con sus propios puntos suspensivos tiene que ser una caja, y las cajas meten espacios en el nombre accesible: Chromium da «Studio の中» y «Meters , Notes and 2 more» (árbol de accesibilidad por CDP). El PRD pide que el nombre accesible coincida con lo que se ve (control por voz, WCAG 2.5.3) y el idioma de cada nombre en lo visible (`docs/pruebas.md`, 13)
+- En una fila flexible, un mensaje largo («Innerhalb von {nombre} und 2 weitere Bereiche») encogía el nombre hasta dejarlo en nada
+
+Arreglo:
+
+- `writeNames` con `cut`: cada nombre y cada tramo del mensaje es un trozo (`.tsl-part`) dentro de una rejilla (`.tsl-names`, `grid-auto-columns: minmax(0, max-content)`). Cada trozo recibe una parte igual del sitio, hasta su largo natural, y se corta con puntos suspensivos en su propio final lógico. Lo corto queda entero, y ningún trozo desaparece mientras quede sitio
+- Con `said`, los trozos van con `aria-hidden` y una copia fuera de la vista (`.tsl-visually-hidden`), con cada nombre en su `<span dir="auto" lang>`, da el nombre. Así se usan los botones de tira y de borde y los títulos de ventana. La etiqueta del dock anidado ya estaba oculta para los lectores (su región se nombra aparte), así que va sin copia
+- Cada trozo lleva el margen de recorte del botón de borde (0,75em por cada lado de la línea). Los contenedores recortan solo a lo largo: tira `overflow: clip visible`, `visible clip` en vertical; título `clip visible`
+- Los trozos van con `pointer-events: none`. Ese margen se sale de la caja, y sin esa regla, 2 px por encima del título de una ventana flotante tomaban el clic que iba al dock de debajo (prueba temporal en los tres navegadores con `elementFromPoint` a 2 y 5 px de cada lado de la tira vertical, del título y de la etiqueta; después de la regla, ningún punto cae en un trozo). Los clics sobre el texto van a su contenedor, cuyos manejadores y el tooltip lo encuentran con `closest()`
+- En vertical, en los bordes laterales y en las tiras verticales, los trozos de derecha a izquierda van `text-orientation: sideways`; las palabras del mensaje también, si la interfaz es de derecha a izquierda
+- El botón de borde ya no lleva `dir="auto"` en el contenedor, que no estaba en el diseño: la dirección de la rejilla tiene que ser la de la interfaz, y `dir="auto"` la toma del primer carácter fuerte del texto, que en «{nombre árabe} and 2 more» es árabe (HTML, atributo `dir`). No probado con el atributo puesto
+- El tooltip decide que un texto está cortado si lo está alguno de sus trozos, mirando el alto en vertical (`packages/dom/src/tooltip.ts`). Antes miraba el ancho del botón, y el botón de borde lateral sacaba tooltip aunque el nombre cupiera entero, porque el margen de los trazos sobresale del botón a lo ancho. El test «whole, it shows none» falla con todo el código fuente del commit `556c94c`, así que el fallo ya estaba
+- La marca de modificado del botón de borde (`::after`, « •») pasa a ser otra columna de la rejilla, con `white-space: pre` para conservar su espacio
+
+Decisiones al construir, aceptadas las tres por mykl el 2026-12-21: `pointer-events: none` en los trozos, quitar `dir="auto"` del contenedor del botón de borde, y el reparto igual aunque corte también las palabras del mensaje (abajo, 182 px).
+
+Efecto de paso: `textContent` lleva el texto dos veces (trozos y copia). Buscar en la página con Ctrl+F puede encontrarlo dos veces. Las siete pruebas que leían el texto de una tira, un borde o un título con `textContent` leen ahora la copia.
+
+Comprobado en los tres navegadores con tests de navegador (`edges.test.ts`, `collapse.test.ts`, `nested.test.ts`):
+
+- Interfaz de izquierda a derecha con un anfitrión de nombre árabe: «Inside» entero delante y el nombre cortado, de derecha a izquierda
+- Interfaz de derecha a izquierda con un nombre inglés: «داخل» entero a la derecha
+- «{nombre}の中»: el nombre cortado y «の中» entero detrás
+- Espaciado de texto de WCAG 1.4.12: trozos en orden y palabras enteras
+- Borde lateral con tres pestañas y un nombre árabe largo: el nombre de lado y cortado, « and 2 more» entero, y el nombre accesible igual al texto
+- Tooltip con el texto entero si se corta, y ninguno si cabe
+- Mensaje alemán largo con un nombre corto: el nombre entero y las palabras cortadas. Al cambiar de idioma en marcha se reescriben los trozos y la copia
+- Tira vertical con un nombre árabe: de lado y cortado; «Outline» y la coma enteros
+
+Comprobado aparte, con pruebas temporales borradas después:
+
+- En los tres navegadores:
+  - texto al 200 % en la etiqueta: palabras enteras y en orden;
+  - interfaz de derecha a izquierda con nombres ingleses: en el borde, el nombre `ltr` cortado y de pie, y las palabras árabes de lado y enteras; en la tira vertical, el nombre `ltr` cortado;
+  - título flotante con un nombre árabe: cada nombre con su `lang` en los trozos y en la copia, y el árabe cortado
+- Nombre accesible calculado por el propio navegador (árbol de Chromium por CDP, sobre una página temporal del ensayo): «Log and 2 more» en el botón de borde y «مستكشف الملفات, Meters» en la tira, sin espacios de más. Los tests usan el cálculo de Playwright, no el del navegador. `[PENDIENTE: el árbol de accesibilidad de Firefox y WebKit, sin vía probada desde aquí]`
+- Las palabras del mensaje también se cortan si no hay sitio para las dos partes iguales. En el borde lateral, con un nombre árabe largo, « and 2 more» mide 85 px y queda entero desde unos 182 px de botón; con 166 px se ven 76 px de 85
+
+En el ensayo, disposición «Nested», con el anfitrión renombrado con F2 a una frase árabe larga, a 1100 px: «INSIDE» a la izquierda y el principio del nombre a la derecha, con los puntos suspensivos al final. Visto en Chromium (navegador integrado) y en Firefox (Playwright).
+
+Baterías: capa DOM con 1044 pasadas y 9 saltadas, y los 123 recorridos del ensayo en verde, las dos con el código final. Typecheck de todos los paquetes sin errores, y núcleo, batería común, elemento personalizado y adaptadores en verde, antes de añadir `pointer-events: none`, que solo toca CSS. La prueba de ventana aparte de React falló una vez en WebKit y después pasó (`state.md`, fallos sin causa).
 
 Fuentes: https://github.com/dockview/dockview/issues/388, https://github.com/dockview/dockview/pull/412, https://github.com/caplin/FlexLayout/issues/225, https://github.com/ticlo/rc-dock/issues/26, https://github.com/golden-layout/golden-layout/issues/864, https://github.com/microsoft/vscode/issues/11770, https://lists.w3.org/Archives/Public/public-i18n-archive/2021JanMar/0745.html, https://developer.mozilla.org/en-US/docs/Web/CSS/:dir
 

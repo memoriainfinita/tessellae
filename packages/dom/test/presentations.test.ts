@@ -216,7 +216,7 @@ describe('fixed: accordion', () => {
     await until(() => !!container.querySelector('.tsl-strip'));
     const strip = q<HTMLButtonElement>('.tsl-strip');
     expect(strip.dataset.axis).toBe('inline');
-    expect(strip.textContent).toBe('Outline, Terminal');
+    expect(q('.tsl-visually-hidden', strip).textContent).toBe('Outline, Terminal');
     expect(strip.getAttribute('aria-expanded')).toBe('false');
     expect(Math.round(strip.getBoundingClientRect().width)).toBe(32);
     expect(await violations(container)).toEqual([]);
@@ -290,7 +290,7 @@ describe('zones', () => {
     await until(() => !!container.querySelector('.tsl-strip'));
     const bar = q('.tsl-strip');
     expect(bar.dataset.axis).toBe('block');
-    expect(bar.textContent).toBe('Terminal');
+    expect(q('.tsl-visually-hidden', bar).textContent).toBe('Terminal');
     expect(Math.round(bar.getBoundingClientRect().height)).toBe(32);
   });
 

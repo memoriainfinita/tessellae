@@ -103,7 +103,8 @@ export class Nested {
     f.el.dataset.tslRegion = '';
     p.regions.add(f.el);
     f.label.lang = v.lang;
-    f.label.dataset.tslTip = writeNames(f.name, { names: [name], more: 0 }, (n) => m.label(n[0] as string));
+    // The label is hidden from readers (the region says it): parts alone, no copy.
+    f.label.dataset.tslTip = writeNames(f.name, { names: [name], more: 0 }, (n) => m.label(n[0] as string), { said: false });
 
     if (!shown) for (const id of groupsUnder(l, root.id)) p.concealed.add(id);
 

@@ -93,7 +93,7 @@ describe('floating windows', () => {
     await until(() => !q('[data-tsl="titlebar"]').hidden);
     const bar = q('[data-tsl="titlebar"]');
     expect(bar.contains(handle())).toBe(true);
-    expect(q('[data-tsl="float-title"]').textContent).toBe('Outline, Terminal');
+    expect(q('[data-tsl="float-title"] > .tsl-visually-hidden').textContent).toBe('Outline, Terminal');
     expect(regionName(win())).toBe('Floating window Outline Terminal');
   });
 

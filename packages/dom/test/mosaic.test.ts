@@ -205,7 +205,7 @@ describe('grid: separators', () => {
     await userEvent.keyboard('{Enter}');
     await frames();
     expect(strips().length).toBe(1);
-    expect(strips()[0]?.textContent).toBe('Meters and 1 more');
+    expect(strips()[0]?.querySelector('.tsl-visually-hidden')?.textContent).toBe('Meters and 1 more');
     expect(getComputedStyle(group('g-notes')).visibility).toBe('hidden');
     expect(document.activeElement).toBe(sep);
     await until(() => notes.includes('Column 1 collapsed'));
@@ -236,7 +236,7 @@ describe('grid: separators', () => {
     tab('scope').focus();
     dock.dispatch(cmd.size.collapse({ node: 'g-scope', axis: 'block' }));
     await frames();
-    expect(strips().map((s) => s.textContent)).toEqual(['Meters and 2 more']);
+    expect(strips().map((s) => s.querySelector('.tsl-visually-hidden')?.textContent)).toEqual(['Meters and 2 more']);
     expect(document.activeElement).toBe(strips()[0]);
     expect(strips()[0]?.getBoundingClientRect().width).toBeGreaterThan(990);
   });

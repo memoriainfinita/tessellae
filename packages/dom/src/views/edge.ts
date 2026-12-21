@@ -14,6 +14,7 @@ import { afterPaint, focusEl } from '../focus.ts';
 import type { MenuItem } from '../menu/menu.ts';
 import { edgeDirection, type Direction } from '../messages.ts';
 import { hiddenInEdge, renderNode, shownNode, type Pass } from '../render/tree.ts';
+import { writeNames, type NodeNames } from './strip.ts';
 import type { Space } from '../measure.ts';
 import type { DockView } from '../view.ts';
 
@@ -542,16 +543,18 @@ export class Edges {
   }
 
   /** Its visible text is its name (hueco 12): the active panel, and how many more. */
-  private buttonName(g: Id): { text: string; lang: string | null } {
+  /** The button's text: the active panel's name, how many more, or the group's own name. */
+  private buttonName(g: Id): { label: NodeNames; say: (names: readonly string[], more: number) => string; text: string } {
     const v = this.v;
     const l = v.layout();
     const n = l.nodes[g] as TabsNode | undefined;
     const visible = (n?.children ?? []).map((c) => l.nodes[c]).filter((x): x is Extract<typeof x, { kind: 'panel' }> => x?.kind === 'panel' && !x.hidden && v.isKnown(x.instance));
     const act = l.active[g];
     const first = visible.find((x) => x.instance === act) ?? visible[0];
-    if (!first) return { text: v.groupName(g), lang: v.lang };
-    const name = v.panelName(first.instance);
-    return visible.length > 1 ? { text: v.messages.groupLabel([name.text], visible.length - 1), lang: name.lang } : name;
+    const group = v.groupName(g);
+    const label: NodeNames = { names: first ? [v.panelName(first.instance)] : [], more: Math.max(0, visible.length - 1) };
+    const say = (names: readonly string[], more: number): string => (!names[0] ? group : more ? v.messages.groupLabel(names, more) : names[0]);
+    return { label, say, text: say(label.names.map((x) => x.text), label.more) };
   }
 
   private button(p: Pass, g: Id, side: EdgeSide): HTMLButtonElement {
@@ -567,17 +570,15 @@ export class Edges {
       e.dataset.tslControl = '';
       const span = v.doc.createElement('span');
       span.className = 'tsl-edge-name';
-      span.dir = 'auto';
       e.append(span);
       return e;
     }) as HTMLButtonElement;
     b.dataset.tslGroup = g;
     b.dataset.side = side;
     const name = this.buttonName(g);
-    const span = b.firstElementChild as HTMLElement;
-    if (span.textContent !== name.text) span.textContent = name.text;
-    if (name.lang) span.lang = name.lang;
-    b.dataset.tslTip = name.text;
+    // Its name is the visible text, for voice control: each name in its own language, cut at its own end.
+    b.lang = v.lang;
+    b.dataset.tslTip = writeNames(b.firstElementChild as HTMLElement, name.label, name.say, { said: true });
     b.dataset.tslTipCut = '';
     b.setAttribute('aria-expanded', String(s.view.peek === g));
     // A mark for a modified panel in the group, said in the description (hueco 33).

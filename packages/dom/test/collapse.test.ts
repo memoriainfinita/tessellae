@@ -2,7 +2,7 @@
 // A part collapsed in a split: hidden notice, its strip, F6, focus and `snap` (`docs/diseno-presentaciones.md`, 9).
 import { activeLayout, build, cmd, type FactoryLayout, type SplitNode } from '@tessellae/core';
 import { describe, expect, it } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import type { DomPanelType } from '../src/index.ts';
 import { events, frames, q, setup, tab, TYPES, until } from './helpers.ts';
 
@@ -52,12 +52,38 @@ describe('collapsed in a split', () => {
     await frames();
     dock.dispatch(cmd.size.collapse({ node: 'side' }));
     await until(() => strips().length === 1);
-    const names = [...(strips()[0] as HTMLElement).querySelectorAll<HTMLElement>('.tsl-strip-name > span')];
-    expect(names.map((n) => [n.textContent, n.dir, n.lang])).toEqual([
+    // Seen: parts hidden from readers; said: the copy out of sight.
+    const seen = [...(strips()[0] as HTMLElement).querySelectorAll<HTMLElement>('.tsl-strip-name > .tsl-part')];
+    expect(seen.map((n) => [n.textContent, n.dir, n.lang, n.getAttribute('aria-hidden')])).toEqual([
+      ['Explorer', 'auto', 'en', 'true'],
+      [', ', '', '', 'true'],
+      ['Outline', 'auto', 'en', 'true'],
+    ]);
+    const said = q('.tsl-strip-name > .tsl-visually-hidden', strips()[0]);
+    expect([...said.querySelectorAll<HTMLElement>('span')].map((n) => [n.textContent, n.dir, n.lang])).toEqual([
       ['Explorer', 'auto', 'en'],
       ['Outline', 'auto', 'en'],
     ]);
-    expect(strips()[0]?.textContent).toBe('Explorer, Outline');
+    expect(said.textContent).toBe('Explorer, Outline');
+    expect(page.getByRole('button', { name: 'Explorer, Outline', exact: true }).elements()).toContain(strips()[0]);
+  });
+
+  it('a long right-to-left name in an upright strip lies on its side, cut at its own end; the comma stays', async () => {
+    const arabic = 'مُسْتَكْشِفُ الْمِلَفَّاتِ والمجلدات والمشاريع المفتوحة في هذا المكان';
+    const { dock } = setup({ types: TYPES.map((t) => (t.id === 'explorer' ? { ...t, name: arabic } : t)) }, {}, { width: 1000, height: 300 });
+    await frames();
+    dock.dispatch(cmd.size.collapse({ node: 'side' }));
+    await until(() => strips().length === 1);
+    const s = strips()[0] as HTMLElement;
+    expect(s.dataset.axis).toBe('inline');
+    const [name, comma, other] = [...s.querySelectorAll<HTMLElement>('.tsl-part')] as [HTMLElement, HTMLElement, HTMLElement];
+    expect(name.matches(':dir(rtl)')).toBe(true);
+    expect(getComputedStyle(name).textOrientation).toBe('sideways');
+    expect(getComputedStyle(other).textOrientation).toBe('mixed');
+    expect(name.scrollHeight).toBeGreaterThan(name.clientHeight + 1);
+    expect(comma.scrollHeight).toBeLessThanOrEqual(comma.clientHeight + 1);
+    expect(other.textContent).toBe('Outline');
+    expect(other.scrollHeight).toBeLessThanOrEqual(other.clientHeight + 1);
   });
 });
 

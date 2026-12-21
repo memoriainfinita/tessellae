@@ -171,13 +171,12 @@
   .tsl-titlebar[hidden] {
     display: none;
   }
+  /* Its parts cut themselves (`.tsl-names`); the title only cuts along the line, for tall marks. */
   .tsl-float-title {
     flex: 1 1 0;
     min-inline-size: 0;
     padding-inline: 4px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow: clip visible;
   }
   .tsl-winslot {
     display: flex;
@@ -691,6 +690,40 @@
     text-overflow: ellipsis;
     min-inline-size: 0;
   }
+  /* A text of the dock made with names of the app (`writeNames`): each name and each run of the
+     message is cut at its own end, so a name against the line's direction keeps its start and the
+     words after it stay. Every part gets an equal share up to its length: short parts stay whole,
+     and no part is lost while any room is left. */
+  .tsl-names {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, max-content);
+    justify-content: start;
+    position: relative;
+    min-inline-size: 0;
+    white-space: nowrap;
+  }
+  /* Room for tall marks, as on the edge names (Arabic, Nastaliq: alreq 7.4). Not `overflow: clip`:
+     WebKit then draws no ellipsis in vertical text. */
+  .tsl-part {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-block: 0.75em;
+    margin-block: -0.75em;
+    /* That room reaches past its box (2 px above a floating window's title): presses go to what is
+       there, and on the text to its box, whose handlers find it with `closest()`. */
+    pointer-events: none;
+  }
+  /* The message's own spaces stay at the ends of its runs. */
+  .tsl-part:not([dir]) {
+    white-space: pre;
+  }
+  /* In vertical text, right-to-left parts lie on their side, joined, never stacked upright letter
+     by letter (alreq 3.1.1); left-to-right ones keep the mixed orientation, so CJK stays upright. */
+  :is(.tsl-edge[data-side^='inline'], .tsl-strip[data-axis='inline']) .tsl-part:dir(rtl) {
+    text-orientation: sideways;
+  }
   .tsl-mark {
     inline-size: 8px;
   }
@@ -833,7 +866,7 @@
     padding-inline-end: calc(var(--tsl-target) + 8px);
   }
   .tsl-group[data-tsl-noheader] > .tsl-panels > [data-tsl-hosting] > .tsl-host[hidden] ~ .tsl-nested > .tsl-nested-label > .tsl-name {
-    display: var(--tsl-nested-label, block);
+    display: var(--tsl-nested-label, grid);
   }
   /* Where a separator inside and one outside meet, the one inside takes the press (`diseno-presentaciones.md`, 10, hueco 30). */
   .tsl-nested .tsl-split > .tsl-separator {
@@ -1077,10 +1110,14 @@
     writing-mode: vertical-rl;
     max-block-size: 100%;
   }
+  /* Its parts cut themselves (`.tsl-names`); strip and name only cut along the line, for tall marks. */
+  .tsl-strip,
   .tsl-strip-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow: clip visible;
+  }
+  .tsl-strip[data-axis='inline'],
+  .tsl-strip[data-axis='inline'] .tsl-strip-name {
+    overflow: visible clip;
   }
 
   /* Drop strips of the edges while dragging (decision 9). */
@@ -1205,17 +1242,9 @@
     outline: 2px solid var(--tsl-accent);
     outline-offset: -2px;
   }
-  /* Arabic marks reach far past Latin ones (W3C alreq 7.4): the clip box reaches past the line on
-     both sides, with padding the margin takes back. Not `overflow: clip`: WebKit then draws no
-     ellipsis in vertical text. */
+  /* Its parts cut themselves, with room for tall marks (`.tsl-names`, `.tsl-part`). */
   .tsl-edge-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
     min-inline-size: 0;
-    /* Room for tall marks: Noto Nastaliq Urdu stays whole here in the three browsers. */
-    padding-block: 0.75em;
-    margin-block: -0.75em;
   }
   /* Vertical text on the side edges, turned toward the edge it is on (hueco 7). */
   .tsl-edge[data-side^='inline'] .tsl-edge-btn {
@@ -1225,15 +1254,13 @@
     writing-mode: vertical-rl;
     padding: 6px 4px;
   }
-  /* Right-to-left names lie on their side, joined, never stacked upright letter by letter (alreq 3.1.1). */
-  .tsl-edge[data-side^='inline'] .tsl-edge-name:dir(rtl) {
-    text-orientation: sideways;
-  }
   .tsl-edge[data-side='inline-start'] .tsl-edge-btn {
     transform: rotate(180deg);
   }
   .tsl-edge-btn[data-tsl-modified] .tsl-edge-name::after {
     content: ' •';
+    /* A part of its own in the grid: its space stays. */
+    white-space: pre;
   }
   @media (pointer: coarse) {
     .tsl-edge-btn {

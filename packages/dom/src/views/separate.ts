@@ -610,11 +610,10 @@ export class SeparateWindows {
     const tree = renderNode(p, r.id);
     v.setChildren(sw.body, [tree]);
 
-    const name = v.floats.windowName(r.id);
-    sw.title.textContent = name;
+    sw.bar.lang = v.lang;
+    const name = v.floats.writeTitle(sw.title, r.id);
     sw.title.dataset.tslTip = name;
     sw.title.dataset.tslTipCut = '';
-    sw.bar.lang = v.lang;
     sw.backBtn.textContent = m.back();
     sw.backBtn.lang = v.lang;
     // Named by its visible text (WCAG 2.5.3): one per window.

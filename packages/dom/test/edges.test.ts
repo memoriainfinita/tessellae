@@ -3,7 +3,7 @@
 import axe from 'axe-core';
 import { activeLayout, build, rootOf, type FactoryLayout, type RootNode } from '@tessellae/core';
 import { describe, expect, it } from 'vitest';
-import { commands, userEvent } from 'vitest/browser';
+import { commands, page, userEvent } from 'vitest/browser';
 import type { Step } from './commands.ts';
 import { created, frames, group, q, setup, tab, TYPES, until } from './helpers.ts';
 
@@ -181,7 +181,7 @@ describe('strip and peek', () => {
     expect(s.getAttribute('aria-label')).toBe('Right edge');
     expect(s.getAttribute('aria-orientation')).toBe('vertical');
     const b = peekButton('right');
-    expect(b.textContent).toBe('Outline');
+    expect(q('.tsl-visually-hidden', b).textContent).toBe('Outline');
     expect(b.getAttribute('aria-expanded')).toBe('false');
     // Its content is not made until it first peeks (hueco 29).
     expect(created.some((c) => c.includes('outline') || false)).toBe(false);
@@ -202,7 +202,8 @@ describe('strip and peek', () => {
     await frames(2);
     for (const g of ['left', 'right']) {
       const b = peekButton(g);
-      const n = q('.tsl-edge-name', b);
+      // The name's own part: the text in parts (`writeNames`).
+      const n = q('.tsl-edge-name > .tsl-part[dir]', b);
       expect(n.textContent).toBe(arabic);
       expect(n.matches(':dir(rtl)')).toBe(true);
       const sn = getComputedStyle(n);
@@ -223,9 +224,76 @@ describe('strip and peek', () => {
   it('a left-to-right name keeps the mixed orientation, so CJK stays upright', async () => {
     setup({ layouts: [EDGES] });
     await frames();
-    const n = q('.tsl-edge-name', peekButton('right'));
+    const n = q('.tsl-edge-name > .tsl-part[dir]', peekButton('right'));
     expect(n.matches(':dir(ltr)')).toBe(true);
     expect(getComputedStyle(n).textOrientation).toBe('mixed');
+  });
+
+  describe('a group with more panels: the name and how many more, each cut at its own end', () => {
+    const long = 'مُسْتَكْشِفُ الْمِلَفَّاتِ والمجلدات والمشاريع المفتوحة';
+    const types = TYPES.map((t) => (t.id === 'outline' ? { ...t, name: long } : t));
+    const several: FactoryLayout = {
+      id: 'several',
+      main: build.tabs(['explorer'], { id: 'side' }),
+      edges: [{ side: 'inline-end', node: build.tabs(['outline', 'terminal', 'editor'], { id: 'right', autoHide: true, active: 'outline' }) }],
+    };
+    const parts = (b: HTMLElement): HTMLElement[] => [...b.querySelectorAll<HTMLElement>('.tsl-edge-name > .tsl-part')];
+    const cut = (el: HTMLElement): boolean => el.scrollHeight > el.clientHeight + 1;
+
+    it('the name in its own language shows its start; the words stay whole; the name to readers is the text', async () => {
+      // Tall enough for the words in their share (half the button).
+      setup({ layouts: [several], types }, {}, { width: 700, height: 300 });
+      await frames(2);
+      const b = peekButton('right');
+      const [name, words] = parts(b) as [HTMLElement, HTMLElement];
+      expect([name.textContent, name.lang, name.dir]).toEqual([long, 'en', 'auto']);
+      expect(name.matches(':dir(rtl)')).toBe(true);
+      expect(getComputedStyle(name).textOrientation).toBe('sideways');
+      expect(cut(name)).toBe(true);
+      expect(words.textContent).toBe(' and 2 more');
+      expect(words.hasAttribute('dir')).toBe(false);
+      expect(cut(words)).toBe(false);
+      // Parts are boxes and would put spaces in the name: hidden, and a copy says it (WCAG 2.5.3).
+      expect(parts(b).every((x) => x.getAttribute('aria-hidden') === 'true')).toBe(true);
+      expect(page.getByRole('button', { name: `${long} and 2 more`, exact: true }).elements()).toContain(b);
+      expect(q('.tsl-visually-hidden > [dir]', b).lang).toBe('en');
+    });
+
+    it('cut, it shows the whole text in its tooltip', async () => {
+      setup({ layouts: [several], types }, {}, { width: 700, height: 300 });
+      await frames(2);
+      const b = peekButton('right');
+      await userEvent.hover(b);
+      // Past the tooltip's 500 ms delay.
+      await until(() => q('[data-tsl="tooltip"]').matches(':popover-open'), 90);
+      expect(q('[data-tsl="tooltip"]').textContent).toBe(`${long} and 2 more`);
+    });
+
+    it('whole, it shows none, though the room for tall marks reaches past the button', async () => {
+      setup({ layouts: [EDGES] }, {}, { width: 1000, height: 400 });
+      await frames(2);
+      const b = peekButton('right');
+      await userEvent.hover(b);
+      await new Promise((r) => setTimeout(r, 800));
+      expect(q('[data-tsl="tooltip"]').matches(':popover-open')).toBe(false);
+    });
+
+    it('a long message leaves room for the name; a change of language rewrites parts and copy', async () => {
+      const { view } = setup({ layouts: [several] }, {}, { width: 700, height: 170 });
+      await frames(2);
+      view.setLanguage('de', { groupLabel: (n: readonly string[], m: number) => `${n.join(', ')} und ${m} weitere Bereiche in diesem Rand` });
+      await frames(2);
+      const b = peekButton('right');
+      const [name, words] = parts(b) as [HTMLElement, HTMLElement];
+      expect(name.textContent).toBe('Outline');
+      expect(words.textContent).toBe(' und 2 weitere Bereiche in diesem Rand');
+      // Every part an equal share: the name, the shorter, stays whole; the words are cut.
+      expect(cut(words)).toBe(true);
+      expect(cut(name)).toBe(false);
+      expect(name.clientHeight).toBeGreaterThan(0);
+      expect(q('.tsl-visually-hidden', b).textContent).toBe('Outline und 2 weitere Bereiche in diesem Rand');
+      expect(b.lang).toBe('de');
+    });
   });
 
   it('peeks on click, Escape closes it and focus goes back to the button', async () => {
