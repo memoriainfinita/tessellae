@@ -114,6 +114,24 @@ afterEach(() => {
 });
 
 describe('painting', () => {
+  it('in another layout of the same size, the dock inside is measured again: each layout keeps its own', async () => {
+    const TWIN: FactoryLayout = { ...L, id: 'n2' };
+    const { dock } = setup({ types: NESTED_TYPES, layouts: [L, TWIN], widths: [{ id: 'wide' }] }, {}, { width: 1200, height: 600 });
+    await until(() => created.includes('mixer'));
+    const inner = (): unknown => {
+      const l = activeLayout(dock.state);
+      const r = nestedRoot(l, 'studio');
+      const s = Object.values(l.nodes).find((n) => n.kind === 'split' && n.parent === r?.id);
+      return s?.kind === 'split' ? s.basis : 'none';
+    };
+    await until(() => typeof inner() === 'number');
+    for (const layout of ['n2', 'n']) {
+      dock.dispatch({ type: 'layout.switch', layout });
+      await frames(6);
+      expect(inner(), layout).toBeTypeOf('number');
+    }
+  });
+
   it('a frame after the app content: region with the host name, label for the eye, level; no axe violations', async () => {
     const { container } = start();
     await until(() => created.includes('mixer'));

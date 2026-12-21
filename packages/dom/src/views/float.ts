@@ -83,6 +83,9 @@ export class FloatView {
   z = 0;
   maximized = false;
   private bodySpace: Space | null = null;
+  /** The layout its space was told in: the core keeps each layout's measurements apart. */
+  private toldIn: Id | null = null;
+  private paintedIn: Id | null = null;
 
   private readonly v: DockView;
   readonly id: Id;
@@ -160,8 +163,10 @@ export class FloatView {
     this.ro = new v.win.ResizeObserver(() => {
       const r = this.body.getBoundingClientRect();
       const s = { inline: Math.round(r.width), block: Math.round(r.height) };
-      if (!this.bodySpace || s.inline !== this.bodySpace.inline || s.block !== this.bodySpace.block) {
+      const layout = v.layout().id;
+      if (!this.bodySpace || s.inline !== this.bodySpace.inline || s.block !== this.bodySpace.block || this.toldIn !== layout) {
         this.bodySpace = s;
+        this.toldIn = layout;
         // A grid inside works out its columns from what is seen, not from the stored rect (`diseno-presentaciones.md`, 9, hueco 36).
         if (s.inline > 0 && s.block > 0) v.dock.measure(id, s);
         v.invalidate();
@@ -216,6 +221,12 @@ export class FloatView {
     const v = this.v;
     const m = v.messages.window;
     const l = p.l;
+    // Another layout: its observer tells the core again, even if nothing resized.
+    if (l.id !== this.paintedIn) {
+      this.paintedIn = l.id;
+      this.ro.unobserve(this.body);
+      this.ro.observe(this.body);
+    }
     const place = root.place as Extract<RootNode['place'], { type: 'floating' }>;
     this.z = place.z;
     const top = l.nodes[root.children[0] ?? ''];
@@ -280,15 +291,7 @@ export class FloatView {
     this.el.setAttribute('role', 'region');
     this.el.dataset.tslRegion = '';
     // In the model's order: the DOM may still be settling in this pass.
-    const names = v.floats
-      .groupsIn(root.id)
-      .flatMap((g) => v.floats.instancesOf(g))
-      .flatMap((i) => {
-        const n = this.el.querySelector<HTMLElement>(`[role="tab"][data-tsl-instance="${CSS.escape(i)}"] .tsl-name`);
-        return n ? [n.id] : [];
-      })
-      .slice(0, 3);
-    this.el.setAttribute('aria-labelledby', [v.regionLabel(root.id, m.region()), ...names].join(' '));
+    this.el.setAttribute('aria-labelledby', [v.regionLabel(root.id, m.region()), ...v.floats.nameIds(this.el, root.id)].join(' '));
     return this.el;
   }
 
@@ -540,16 +543,23 @@ export class Floats {
   /** «Dock to ▸»: the first group goes to the target; the others join the group it landed in, one history step. */
   dockTo(root: Id, t: Target): void {
     const v = this.v;
-    const groups = this.groupsIn(root);
-    const first = groups[0];
-    if (!first) return;
+    const first = this.groupsIn(root)[0];
     const key = `dock-to:${root}`;
-    const firstPanel = this.instancesOf(first)[0];
-    const r = v.act({ type: 'group.move', group: first, to: t }, { merge: key });
-    if (r.status !== 'applied') return;
-    const landing = (firstPanel ? v.groupOfInstance(firstPanel) : null) ?? (v.layout().nodes[first] ? first : null);
-    for (const g of groups.slice(1))
-      for (const instance of this.instancesOf(g)) if (landing) v.act({ type: 'panel.move', instance, to: { kind: 'group', group: landing } }, { merge: key });
+    let landing: Id | null;
+    if (first) {
+      const firstPanel = this.instancesOf(first)[0];
+      const r = v.act({ type: 'group.move', group: first, to: t }, { merge: key });
+      if (r.status !== 'applied') return;
+      landing = (firstPanel ? v.groupOfInstance(firstPanel) : null) ?? (v.layout().nodes[first] ? first : null);
+    } else {
+      // Only accordions: the core moves groups, not them; their panels arrive as tabs of one group.
+      const lead = this.panelsIn(root)[0];
+      if (!lead) return;
+      const r = v.act({ type: 'panel.move', instance: lead, to: t }, { merge: key });
+      if (r.status !== 'applied') return;
+      landing = v.groupOfInstance(lead);
+    }
+    if (landing) for (const instance of this.panelsIn(root)) v.act({ type: 'panel.move', instance, to: { kind: 'group', group: landing } }, { merge: key });
     v.dock.history.seal();
     v.preview(null);
     if (landing) afterPaint(v.activeWin(), () => v.focusGroup(landing));
@@ -568,7 +578,7 @@ export class Floats {
       return;
     }
     const last = this.lastMainGroup;
-    for (const g of this.groupsIn(root)) for (const instance of this.instancesOf(g)) v.closePanel(instance, true);
+    for (const instance of this.panelsIn(root)) v.closePanel(instance, true);
     afterPaint(v.activeWin(), () => {
       // Still on screen (a document kept open): focus stays where it is.
       if (this.views.get(root)?.el.isConnected) return;
@@ -699,15 +709,20 @@ export class Floats {
     items.push({ label: m.dockItem(), disabled: why !== null, whyDisabled: () => why && v.announcer.say(v.messages.rejected(why)), run: () => this.dock(fv.id) });
     // Where nothing moves (fixed), only «Dock» (decision A).
     const first = this.groupsIn(fv.id)[0];
-    if (first && v.dock.permits('group.move', first)) {
+    // A window of accordions only: where its first panel can go.
+    const lead = first ? undefined : this.panelsIn(fv.id)[0];
+    const what = first ? { group: first } : lead ? { instance: lead } : null;
+    const kind = first ? 'group.move' : 'panel.move';
+    const node = first ?? (lead ? panelNode(v.layout(), lead)?.id : undefined);
+    if (what && node && v.dock.permits(kind, node)) {
       const l = v.layout();
-      const all = v.dock.targets({ group: first }).filter((t) => t.kind !== 'float' && v.menuBuilders.paintable(t) && !this.inRoot(l, t, fv.id));
+      const all = v.dock.targets(what).filter((t) => t.kind !== 'float' && v.menuBuilders.paintable(t) && !this.inRoot(l, t, fv.id));
       if (all.length)
         items.push({
           label: m.dockTo(),
-          disabled: v.lockedOut('group.move'),
+          disabled: v.lockedOut(kind),
           whyDisabled: () => v.announcer.say(v.messages.rejected('locked')),
-          submenu: () => v.menuBuilders.targetItems({ group: first }, all, (t) => () => this.dockTo(fv.id, t)),
+          submenu: () => v.menuBuilders.targetItems(what, all, (t) => () => this.dockTo(fv.id, t)),
         });
     }
     // The whole window to a window of the system (`diseno-presentaciones.md`, 6, 7).
@@ -757,6 +772,32 @@ export class Floats {
     };
     visit(root);
     return out;
+  }
+
+  /** The visible panels of a window, in order: in its groups and in its accordions alike. */
+  panelsIn(root: Id): Id[] {
+    const l = this.v.layout();
+    const out: Id[] = [];
+    const visit = (id: Id): void => {
+      const n: LayoutNode | undefined = l.nodes[id];
+      if (n?.kind === 'panel') {
+        if (!n.hidden) out.push(n.instance);
+      } else if (n && 'children' in n) for (const c of n.children) visit(c);
+    };
+    visit(root);
+    return out;
+  }
+
+  /** Ids of the visible names of a window's first three panels, on their tabs or accordion headers, for the window's name (gap 6). */
+  nameIds(el: HTMLElement, root: Id): string[] {
+    // In the model's order: the DOM may still be settling in this pass.
+    return this.panelsIn(root)
+      .flatMap((i) => {
+        const at = CSS.escape(i);
+        const n = el.querySelector<HTMLElement>(`[role="tab"][data-tsl-instance="${at}"] .tsl-name, [data-tsl="entry"][data-tsl-instance="${at}"] > .tsl-entry-bar .tsl-name`);
+        return n ? [n.id] : [];
+      })
+      .slice(0, 3);
   }
 
   instancesOf(group: Id): Id[] {

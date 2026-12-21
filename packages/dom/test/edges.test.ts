@@ -3,7 +3,8 @@
 import axe from 'axe-core';
 import { activeLayout, build, rootOf, type FactoryLayout, type RootNode } from '@tessellae/core';
 import { describe, expect, it } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { commands, userEvent } from 'vitest/browser';
+import type { Step } from './commands.ts';
 import { created, frames, group, q, setup, tab, until } from './helpers.ts';
 
 const EDGES: FactoryLayout = {
@@ -80,6 +81,94 @@ describe('docked edge', () => {
     const main = q('.tsl-frame > .tsl-root').getBoundingClientRect();
     const min = dock.minSpace(activeLayout(dock.state).roots[0] as string).block;
     expect(main.height).toBeGreaterThanOrEqual(min - 1);
+  });
+
+  it('the layout shown next shares its own area, not what the edges of the one before left', async () => {
+    // Outline and Terminal are in the edges of EDGES.
+    // One to three: what the edges took, shared out in equal parts afterwards, would show (not with halves).
+    const parts = (prefix: string) => build.split('inline', [1, build.tabs(['explorer'], { id: `${prefix}-a` })], [3, build.tabs([], { id: `${prefix}-b`, role: 'documents' })]);
+    const PLAIN: FactoryLayout = { id: 'plain', main: parts('p') };
+    // The same edges as EDGES: the main root measures the same, and nothing resizes to tell.
+    const SAME: FactoryLayout = { id: 'same', main: parts('s'), edges: EDGES.edges ?? [] };
+    const { dock } = setup({ layouts: [EDGES, PLAIN, SAME] });
+    await frames();
+    const widths = (prefix: string): number[] => [group(`${prefix}-a`), group(`${prefix}-b`)].map((g) => Math.round(g.getBoundingClientRect().width));
+    for (const [layout, prefix] of [['plain', 'p'], ['edges', ''], ['same', 's']] as const) {
+      dock.dispatch({ type: 'layout.switch', layout });
+      await frames(6);
+      if (!prefix) continue;
+      const [a, b] = widths(prefix);
+      expect(Math.abs((a ?? 0) * 3 - (b ?? 0)), `${layout}: ${a} and ${b}`).toBeLessThanOrEqual(4);
+      // In px, so it was measured: proportions would look the same.
+      const split = Object.values(activeLayout(dock.state).nodes).find((n) => n.kind === 'split' && n.parent === 'r:main');
+      expect(split?.kind === 'split' ? split.basis : 'none', layout).toBeTypeOf('number');
+    }
+  });
+});
+
+describe('dropping with the pointer', () => {
+  const mouse = (steps: Step[]): Promise<void> => commands.mouse(steps, window.innerWidth);
+  const center = (el: Element): { x: number; y: number } => {
+    const r = el.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  };
+
+  it('a tab dropped on a group docked in an edge goes into it', async () => {
+    const { dock } = setup({ layouts: [EDGES] });
+    await frames(2);
+    const p = center(tab('explorer'));
+    await mouse([{ type: 'down', ...p }, { type: 'move', x: p.x + 20, y: p.y + 10, n: 3 }]);
+    const target = center(group('bottom'));
+    await mouse([{ type: 'move', ...target, n: 5 }]);
+    await frames(2);
+    expect(q('.tsl-compass-cell[data-side="center"]').hasAttribute('data-on')).toBe(true);
+    await mouse([{ type: 'up', ...target }]);
+    await frames(3);
+    const l = activeLayout(dock.state);
+    expect(l.nodes['bottom']?.kind === 'tabs' && l.nodes['bottom'].children).toContain('p:explorer');
+  });
+
+  it('on the button of a hidden group, never peeked: it lights, takes the tab, and focus goes to the button', async () => {
+    const { dock } = setup({ layouts: [EDGES] });
+    await frames(2);
+    const p = center(tab('explorer'));
+    await mouse([{ type: 'down', ...p }, { type: 'move', x: p.x + 20, y: p.y + 10, n: 3 }]);
+    const target = center(peekButton('right'));
+    await mouse([{ type: 'move', ...target, n: 5 }]);
+    await frames(2);
+    expect(peekButton('right').hasAttribute('data-on')).toBe(true);
+    // It does not peek: what peeks is drawn above the compass and the copy.
+    expect(peekOpen()).toBeNull();
+    await mouse([{ type: 'up', ...target }]);
+    await frames(3);
+    const l = activeLayout(dock.state);
+    expect(l.nodes['right']?.kind === 'tabs' && l.nodes['right'].children).toContain('p:explorer');
+    expect(peekButton('right').hasAttribute('data-on')).toBe(false);
+    await until(() => document.activeElement === peekButton('right'));
+    dock.dispatch({ type: 'history.undo' });
+    const back = activeLayout(dock.state);
+    expect(back.nodes['right']?.kind === 'tabs' && back.nodes['right'].children).not.toContain('p:explorer');
+  });
+
+  it('on the button of its own group: nothing lights and nothing moves', async () => {
+    const two: FactoryLayout = { ...EDGES, edges: [{ side: 'inline-end', node: build.tabs(['outline', 'terminal'], { id: 'right', autoHide: true }) }] };
+    const { dock } = setup({ layouts: [two] });
+    await frames(2);
+    await userEvent.click(peekButton('right'));
+    await until(() => !!peekOpen());
+    const p = center(tab('outline'));
+    await mouse([{ type: 'down', ...p }, { type: 'move', x: p.x - 30, y: p.y + 10, n: 3 }]);
+    await frames(2);
+    // The drag started.
+    expect(document.querySelector('.tsl-ghost')).not.toBeNull();
+    const target = center(peekButton('right'));
+    await mouse([{ type: 'move', ...target, n: 5 }]);
+    await frames(2);
+    expect(peekButton('right').hasAttribute('data-on')).toBe(false);
+    await mouse([{ type: 'up', ...target }]);
+    await frames(3);
+    const l = activeLayout(dock.state);
+    expect(l.nodes['right']?.kind === 'tabs' && l.nodes['right'].children).toEqual(['p:outline', 'p:terminal']);
   });
 });
 
@@ -251,6 +340,32 @@ describe('getting to the edge', () => {
     const back = activeLayout(dock.state);
     expect(back.nodes['side']?.kind).toBe('tabs');
     expect(rootOf(back, 'side')).toBe('r:main');
+  });
+
+  it('«To group» offers a hidden group never peeked; it peeks with focus on the tab, as for any group', async () => {
+    const { dock } = setup({ layouts: [EDGES] });
+    await frames();
+    const errors: unknown[] = [];
+    const onError = (e: ErrorEvent): void => void errors.push(e.error);
+    window.addEventListener('error', onError);
+    tab('explorer').focus();
+    await userEvent.keyboard('{Shift>}{F10}{/Shift}');
+    await until(() => !!document.querySelector('.tsl-menu'));
+    const item = (label: string): HTMLElement =>
+      [...document.querySelectorAll<HTMLElement>('.tsl-menuitem')].find((x) => x.textContent?.startsWith(label)) as HTMLElement;
+    await userEvent.click(item('Move'));
+    await until(() => !!item('To group'));
+    await userEvent.click(item('To group'));
+    await until(() => !!item('Outline'));
+    await userEvent.hover(item('Outline'));
+    await userEvent.click(item('Outline'));
+    await frames(3);
+    window.removeEventListener('error', onError);
+    expect(errors).toEqual([]);
+    const l = activeLayout(dock.state);
+    expect(l.nodes['right']?.kind === 'tabs' && l.nodes['right'].children).toContain('p:explorer');
+    await until(() => document.activeElement === tab('explorer'));
+    expect(peekOpen()?.contains(tab('explorer'))).toBe(true);
   });
 
   it('Alt+Shift+B opens the sides as a menu', async () => {

@@ -27,6 +27,8 @@ interface Frame {
   /** What the core was told last: the space inside, and what there is around it in the host's panel. */
   space: Space | null;
   around: Space | null;
+  /** The layout it was told in: the core keeps each layout's measurements apart. */
+  layout: Id | null;
 }
 
 const same = (a: Space | null, b: Space | null): boolean => a?.inline === b?.inline && a?.block === b?.block;
@@ -125,10 +127,12 @@ export class Nested {
   private tell(f: Frame, rec: HostRec, root: Id, space: Space, seen: Space): void {
     const { panel } = rec;
     const around = { inline: Math.max(0, panel.scrollWidth - seen.inline), block: Math.max(0, panel.scrollHeight - seen.block) };
-    if (same(f.space, space) && same(f.around, around)) return;
+    const v = this.v;
+    const layout = v.layout().id;
+    if (f.layout === layout && same(f.space, space) && same(f.around, around)) return;
     f.space = space;
     f.around = around;
-    const v = this.v;
+    f.layout = layout;
     queueMicrotask(() => {
       if (!this.disposed && v.layout().nodes[root]) v.dock.measure(root, space, around);
     });
@@ -162,7 +166,7 @@ export class Nested {
       if (!v.menus.isOpen) v.menuBuilders.openHost(host, e.button === 2 || e.clientX || e.clientY ? { x: e.clientX, y: e.clientY } : undefined);
     });
     f?.ro.disconnect();
-    f = { el, label, name, body, ro: this.observe(v.win, body, host), win: v.win, space: null, around: null };
+    f = { el, label, name, body, ro: this.observe(v.win, body, host), win: v.win, space: null, around: null, layout: null };
     this.frames.set(host, f);
     return f;
   }

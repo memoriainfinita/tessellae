@@ -897,7 +897,8 @@ export class Menus {
     if (hosts.length) return hosts.every((h) => v.isKnown(h));
     if (t.kind === 'group' || t.kind === 'beside') {
       const id = t.kind === 'group' ? t.group : t.node;
-      return !!v.groups.get(id) || !!v.nodeEl(id)?.isConnected;
+      // A group hidden in an edge, never peeked, has its button (`diseno-presentaciones.md`, 10, «Construido»).
+      return !!v.groups.get(id) || !!v.nodeEl(id)?.isConnected || (t.kind === 'group' && !!v.edges.buttonOf(id));
     }
     if (t.kind === 'zone') return true;
     if (t.kind === 'float') return v.places.has('floating');

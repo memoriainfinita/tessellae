@@ -304,7 +304,9 @@ export function createDock(options: DockOptions): Dock {
   const listeners = new Set<Listener>();
   let history = hist.emptyHistory(options.historyLimit ?? 100);
   let beforeClose: BeforeClose | null = null;
-  const rootSpaces = new Map<Id, Space>();
+  // What the DOM layer measured, per layout: the main root has the same id in all of them, and with edges its area differs.
+  const rootSpaces = new Map<string, Space>();
+  const spaceKey = (layout: Id, root: Id): string => `${layout}\u0000${root}`;
   let status: DockStatus = options.storage ? 'loading' : 'ready';
   const setStatus = (next: DockStatus): void => {
     if (status === next) return;
@@ -665,17 +667,21 @@ export function createDock(options: DockOptions): Dock {
     let next = l;
     const mosaics = Object.values(l.nodes).some((n) => n.kind === 'mosaic');
     const found: [Id, Space][] = [];
-    for (const r of rootsOf(l)) {
+    const roots = rootsOf(l);
+    const edged = roots.some((r) => r.place.type === 'edge');
+    for (const r of roots) {
       let space: Space | undefined;
-      // With docked edges, the DOM layer measures the main root's own area (`diseno-presentaciones.md`, 7, hueco 25).
-      if (r.place.type === 'main') space = rootSpaces.get(r.id) ?? (v?.height !== undefined ? { inline: v.width, block: v.height } : undefined);
+      const measured = rootSpaces.get(spaceKey(l.id, r.id));
+      // With docked edges, the DOM layer measures the main root's own area (`diseno-presentaciones.md`, 7, hueco 25):
+      // until it has, the whole dock would be too big. Without them the main root fills the dock.
+      if (r.place.type === 'main') space = measured ?? (!edged && v?.height !== undefined ? { inline: v.width, block: v.height } : undefined);
       else if (r.place.type === 'floating' || (r.place.type === 'window' && r.place.rect)) {
         const rect = r.place.rect as { width: number; height: number };
         space = { inline: rect.width, block: rect.height };
-      } else space = rootSpaces.get(r.id);
+      } else space = measured;
       if (space) next = materializeSizes(next, s.doc, env, r.id, space);
       // What the DOM layer measured counts over the stored rect (`diseno-presentaciones.md`, 9, hueco 36).
-      const box = rootSpaces.get(r.id) ?? space;
+      const box = measured ?? space;
       if (mosaics && box) found.push(...mosaicSpaces(next, s.doc, env, r.id, box));
     }
     const spaces = sameSpaces(s.view.spaces, found) ? s.view.spaces : Object.fromEntries(found);
@@ -762,7 +768,7 @@ export function createDock(options: DockOptions): Dock {
       applyViewport(lastViewport);
     },
     measure(root, space, kept) {
-      rootSpaces.set(root, space);
+      rootSpaces.set(spaceKey(state.view.layout, root), space);
       const r = activeLayout(state).nodes[root];
       if (kept && r?.kind === 'root' && r.place.type === 'nested') around.set(r.place.host, kept);
       if (status !== 'loading') setState(state, { type: 'system', reason: 'viewport' }, true);

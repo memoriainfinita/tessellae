@@ -1,6 +1,6 @@
 ---
 created: 2026-12-13
-last_updated: 2026-12-17
+last_updated: 2026-12-21
 ---
 
 # tessellae — diseño concreto de las presentaciones
@@ -1901,11 +1901,18 @@ Fallos anteriores que salieron al construirla, arreglados con su prueba:
 - Al esconderse un panel con el foco en su contenido, el foco se perdía en `body`
 - Al cerrar un documento se anunciaba «Unknown panel closed» en vez de su nombre
 
-Visto y sin tocar, anterior a esta ronda:
+Visto al construirla, anterior a esta ronda; arreglado el 2026-12-21 con su prueba, diseño aprobado por mykl ese día:
 
 - Al pasar de una disposición con bordes a otra, el primer reparto parte de la medida de la anterior: en el ensayo, «Fixed» sale con 261 y 757 px en vez de 256 y 768
+  - Causa: el área principal se llama `r:main` en todas las disposiciones, y el núcleo repartía con la medida que dejó la anterior antes de que la capa DOM volviera a medir; la diferencia se repartía después a partes iguales (1243 px de ancho en «Desktop», 249 + 12 = 261)
+  - Arreglo: el núcleo guarda lo medido por disposición, y una con bordes espera a su medida; la capa DOM vuelve a dar sus medidas al cambiar de disposición, también las de ventanas flotantes, ventanas aparte y docks anidados (`dock.ts`, `views/edge.ts`, `float.ts`, `separate.ts`, `nested.ts`)
 - «Close window» en una ventana con solo un acordeón no cierra nada
+  - Causa: los paneles de la ventana se buscaban solo en grupos de pestañas. Fallaban igual «Dock to» y el nombre de la ventana, también en las ventanas aparte
+  - Arreglo: se buscan también en los acordeones. «Dock to» lleva sus paneles al destino como pestañas de un grupo, en un paso del historial: el núcleo no mueve un acordeón entero (`views/float.ts`, `views/separate.ts`)
 - Con el puntero no se puede soltar sobre un grupo acoplado en un borde
+  - Causa: al arrastrar solo se buscaban grupos de la raíz bajo el puntero, la principal, y los de un borde cuelgan de la suya. El núcleo sí los daba como destino
+  - Arreglo: sobre la ventana principal se buscan también los grupos de sus bordes (`drag/move.ts`)
+  - Un grupo escondido en un borde se alcanza soltando sobre su botón: se marca al pasar, el panel entra como pestaña y el foco queda en el botón. No se abre lo que asoma: es un `<dialog popover>`, en la capa superior, y taparía la brújula y la copia (leído en `views/edge.ts`, no visto en pantalla). Por el menú «To group» sí se abre, con el foco en la pestaña movida, como en cualquier grupo. Decidido por mykl el 2026-12-21 (`drag/move.ts`, `views/edge.ts`). El menú también lo ofrece antes de haberse abierto nunca (`views/menus.ts`)
 
 ### Decisiones al construir
 

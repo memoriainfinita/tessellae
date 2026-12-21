@@ -1,6 +1,6 @@
 ---
 created: 2026-11-26
-last_updated: 2026-12-18
+last_updated: 2026-12-21
 ---
 
 # tessellae — state
@@ -89,7 +89,8 @@ Aparte:
   - [ ] `[PENDIENTE: dedo real en el cruce y los separadores, y lectores de pantalla sobre la rejilla construida]`
 - [ ] Ronda 7, docks anidados: diseño aprobado entero por mykl el 2026-12-17 (`docs/diseno-presentaciones.md`, 10) y construido ese día. Commiteado ese día, sin push. Núcleo con 236 pruebas; capa DOM con 855 en verde y 9 saltadas. Ensayo con la disposición «Nested», comprobada en el navegador integrado y en Chromium y Firefox de Playwright. Lienzo actualizado, sin ver pintado
   - [x] 12 decisiones al construir, aceptadas todas por mykl el 2026-12-17 (`docs/diseno-presentaciones.md`, 10, «Decisiones al construir»)
-  - [ ] Tres fallos anteriores vistos y sin tocar (`docs/diseno-presentaciones.md`, 10, «Construido»)
+  - [x] Tres fallos anteriores vistos al construirla: arreglados el 2026-12-21, con diseño aprobado por mykl ese día (`docs/diseno-presentaciones.md`, 10, «Construido»)
+  - [x] Soltar con el puntero en un grupo escondido en un borde: sobre su botón, decidido por mykl el 2026-12-21 (`docs/diseno-presentaciones.md`, 10, «Construido»)
   - [ ] `[PENDIENTE: lectores de pantalla y dedo real sobre los docks anidados]`
 - [ ] Paso 5, guardado, disposiciones y ajustes: diseño en `docs/diseno-ajustes.md`, revisado contra el PRD a petición de mykl y aprobado entero por mykl el 2026-12-18; en A, el archivo lleva la disposición activa e importarla la añade como propia. Construido y commiteado el 2026-12-18, sin push (`docs/diseno-ajustes.md`, 4); las 12 decisiones surgidas al construir (AD a AO), aceptadas todas por mykl ese día (`docs/diseno-ajustes.md`, 5). Núcleo con 261 pruebas; capa DOM con 915 en verde y 9 saltadas. Ensayo con el botón «Layout» e IndexedDB, comprobado en el navegador integrado y en Firefox de Playwright. Lienzo actualizado, sin ver pintado
   - [ ] Visto una vez y no repetido: «the sheet and its handle… keep a border» agotó los 15 s en `webkit-media` en una pasada completa; solo, y en las dos pasadas siguientes, pasa

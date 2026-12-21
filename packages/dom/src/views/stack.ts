@@ -176,6 +176,8 @@ export class StackView {
     title.dataset.tsl = 'entry-title';
     const name = doc.createElement('span');
     name.className = 'tsl-name';
+    // A window that holds the accordion is named by it.
+    name.id = `tsl-entry-${++uid}`;
     name.dir = 'auto';
     const extra = doc.createElement('span');
     extra.className = 'tsl-extra tsl-visually-hidden';

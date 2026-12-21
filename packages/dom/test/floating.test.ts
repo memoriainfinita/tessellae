@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Floating windows (`docs/diseno-presentaciones.md`, 5).
 import axe from 'axe-core';
-import { activeLayout, build, cmd, fixedPresentation, groupOf, rootOf, zonesPresentation, type DockState, type FactoryLayout, type Rect, type RootNode } from '@tessellae/core';
+import { activeLayout, build, cmd, fixedPresentation, groupOf, panelNode, rootOf, zonesPresentation, type DockState, type FactoryLayout, type Rect, type RootNode } from '@tessellae/core';
 import { describe, expect, it } from 'vitest';
 import { commands, userEvent } from 'vitest/browser';
 import type { DomPanelType } from '../src/index.ts';
@@ -392,6 +392,43 @@ describe('floating windows', () => {
     expect(floats(dock.state)).toHaveLength(1);
     dock.dispatch(cmd.panel.show({ instance: 'outline' }));
     await until(() => !!document.querySelector('[data-tsl="float"]'));
+  });
+
+  describe('a window that holds only an accordion', () => {
+    const ACCORDION: FactoryLayout = {
+      id: 'accordion',
+      main: build.split('inline', [1, build.tabs(['explorer'], { id: 'side' })], [3, build.tabs([], { id: 'docs', role: 'documents' })]),
+      floating: [{ rect: { x: 200, y: 80, width: 320, height: 300 }, node: build.stack(['outline', 'terminal']) }],
+    };
+
+    it('is named by its panels, and «Close window» closes them', async () => {
+      const { dock } = setup({ layouts: [ACCORDION] });
+      await until(() => created.includes('terminal'));
+      expect(regionName(win())).toBe('Floating window Outline Terminal');
+      q('[data-tsl="float-close"]').click();
+      await until(() => !document.querySelector('[data-tsl="float"]'));
+      expect(dock.visiblePanels().sort()).toEqual(['explorer']);
+    });
+
+    it('«Dock to» takes its panels there, in one history step', async () => {
+      const { dock } = setup({ layouts: [ACCORDION] });
+      await until(() => created.includes('terminal'));
+      q('[data-tsl="float-menu"]').click();
+      await until(() => !!menuItem('Dock to'));
+      menuItem('Dock to')?.click();
+      await until(() => !!menuItem('To group'));
+      menuItem('To group')?.click();
+      await until(() => !!menuItem('Explorer'));
+      menuItem('Explorer')?.click();
+      await until(() => floats(dock.state).length === 0);
+      const l = activeLayout(dock.state);
+      expect(['outline', 'terminal'].map((i) => groupOf(l, i)?.id)).toEqual(['side', 'side']);
+      dock.dispatch({ type: 'history.undo' });
+      const back = activeLayout(dock.state);
+      const win = floats(dock.state)[0]?.id;
+      expect(['outline', 'terminal'].map((i) => rootOf(back, panelNode(back, i)?.id ?? ''))).toEqual([win, win]);
+      expect(win).toBeTruthy();
+    });
   });
 
   it('«Move…» names the groups of a window; «Dock to» lists the main ones', async () => {

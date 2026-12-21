@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Separate windows (`docs/diseno-presentaciones.md`, 6).
 import axe from 'axe-core';
-import { activeLayout, cmd, groupOf, rootOf, type DockState, type RootNode } from '@tessellae/core';
+import { activeLayout, build, cmd, groupOf, rootOf, type DockState, type RootNode } from '@tessellae/core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import type { DomPanelType, MoveInfo } from '../src/index.ts';
@@ -540,6 +540,30 @@ describe('separate windows', () => {
     expect(roots(dock.state, 'window')[0]?.id).toBe(root);
     await until(() => !!popup().document.querySelector('[data-test="outline-input"]'));
     expect(document.querySelector('[data-tsl="float"]')).toBeNull();
+  });
+
+  it('a window that holds only an accordion: named by its panels, and «Close window» closes them', async () => {
+    const { dock } = setup({
+      layouts: [
+        {
+          id: 'accordion',
+          main: build.split('inline', [1, build.tabs(['explorer'], { id: 'side' })], [3, build.tabs([], { id: 'docs', role: 'documents' })]),
+          floating: [{ rect: { x: 200, y: 80, width: 320, height: 300 }, node: build.stack(['outline', 'terminal']) }],
+        },
+      ],
+    });
+    await until(() => created.includes('terminal'));
+    await userEvent.click(q('[data-tsl="float-menu"]'));
+    await frames();
+    await userEvent.click(menuItem('Open in new window') as HTMLElement);
+    await until(() => opened.some((w) => !w.closed && !!w.document.querySelector('[data-tsl="window"] [data-tsl="entry"]')));
+    const w = popup();
+    await until(() => regionName(q('[data-tsl="window"]', w.document)) === 'Separate window Outline Terminal');
+    q<HTMLButtonElement>('[data-tsl="window-menu"]', w.document).click();
+    await frames();
+    menuItem('Close window', w.document)?.click();
+    await until(() => w.closed);
+    expect(dock.visiblePanels().sort()).toEqual(['explorer']);
   });
 
   it('a whole group by «Move…» of its menu', async () => {

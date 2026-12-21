@@ -1196,6 +1196,11 @@
     background: var(--tsl-tab-active-bg);
     border-color: var(--tsl-border);
   }
+  /* Where a dragged tab will land: the hidden group of this button. */
+  .tsl-edge-btn[data-on] {
+    outline: 2px solid var(--tsl-accent);
+    outline-offset: -2px;
+  }
   .tsl-edge-name {
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1573,6 +1578,9 @@
     .tsl-compass-cell[data-on]::after,
     .tsl-insert {
       background: Highlight;
+    }
+    .tsl-edge-btn[data-on] {
+      outline-color: Highlight;
     }
     .tsl-menuitem:focus,
     .tsl-option[aria-selected='true'] {

@@ -72,6 +72,9 @@ export class Edges {
   private readonly v: DockView;
   /** Spaces measured for the main root and the docked edge roots, given to the core (hueco 25). */
   private readonly spaces = new Map<Id, Space>();
+  /** What the core was told, for the layout it was told in: each layout keeps its own measurements. */
+  private readonly reported = new Map<Id, Space>();
+  private reportedFor: Id | null = null;
   private readonly observed = new Map<Element, Id>();
   private ro: ResizeObserver | null = null;
   /** Hidden groups peeked at least once: painted since, in their closed dialog (huecos 29 and 30). */
@@ -119,6 +122,15 @@ export class Edges {
     r.setChildren(frame, kids);
     const mr = mainRoot(l);
     if (main && mr) this.observe(main, mr.id);
+    // Another layout: tell the core again what is measured, even if it did not change.
+    if (l.id !== this.reportedFor) {
+      this.reportedFor = l.id;
+      this.reported.clear();
+      for (const el of this.observed.keys()) {
+        this.ro?.unobserve(el);
+        this.ro?.observe(el);
+      }
+    }
     return frame;
   }
 
@@ -149,7 +161,10 @@ export class Edges {
       if (el.isConnected) continue;
       this.ro?.unobserve(el);
       this.observed.delete(el);
-      if (![...this.observed.values()].includes(id)) this.spaces.delete(id);
+      if (![...this.observed.values()].includes(id)) {
+        this.spaces.delete(id);
+        this.reported.delete(id);
+      }
     }
   }
 
@@ -241,10 +256,11 @@ export class Edges {
           const rid = this.observed.get(e.target);
           const box = e.contentBoxSize?.[0];
           if (!rid || !box) continue;
-          const was = this.spaces.get(rid);
+          const was = this.reported.get(rid);
           const now = { inline: box.inlineSize, block: box.blockSize };
           if (was && Math.abs(was.inline - now.inline) < 0.5 && Math.abs(was.block - now.block) < 0.5) continue;
           this.spaces.set(rid, now);
+          this.reported.set(rid, now);
           v.dock.measure(rid, now);
           v.invalidate();
         }
@@ -855,6 +871,17 @@ export class Edges {
     const strip = this.strips.get(side);
     const b = strip?.querySelector<HTMLElement>(':scope > .tsl-edge-btn[tabindex="0"]') ?? strip?.querySelector<HTMLElement>(':scope > .tsl-edge-btn');
     return focusEl(b);
+  }
+
+  /** The button of a hidden group on a strip, if painted: a drop there goes into its group. */
+  buttonOf(g: Id): HTMLButtonElement | null {
+    const b = this.buttons.get(g);
+    return b?.isConnected ? b : null;
+  }
+
+  /** The buttons painted in a document, by group, for dropping on them. */
+  buttonsIn(doc: Document): [Id, HTMLButtonElement][] {
+    return [...this.buttons].filter(([, b]) => b.isConnected && b.ownerDocument === doc);
   }
 
   /** The strip with a button for a group, for focus after hiding. */

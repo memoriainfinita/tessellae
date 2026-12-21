@@ -7,7 +7,7 @@
  * follows the pointer. The drop is the same command as «Move…», announced
  * the same way. Escape cancels.
  */
-import { hostAbove, nestedRoot, outerRoot, panelNode, type Id, type Movable, type Placeable, type Target } from '@tessellae/core';
+import { hostAbove, mainRoot, nestedRoot, outerRoot, panelNode, rootsOf, type Id, type Movable, type Placeable, type Target } from '@tessellae/core';
 import { afterPaint } from '../focus.ts';
 import { edgeDirection } from '../messages.ts';
 import type { DockView, Surface } from '../view.ts';
@@ -53,6 +53,8 @@ export class MoveDrag {
   private edgeDock: Id | undefined;
   private edgeSpots: Spot[] = [];
   private groupSpots: Spot[] = [];
+  /** The buttons of groups hidden in the edges: a drop there goes into the group, without peeking it, whose top layer would cover the compass and the copy. */
+  private buttonSpots: Spot[] = [];
   private chosen: Spot | null = null;
   /** The window the drag happens in: pointer events do not cross windows (`diseno-presentaciones.md`, 6, 6). */
   private surf: Surface;
@@ -212,9 +214,11 @@ export class MoveDrag {
     if (!to || !what || 'panelType' in what) return;
     const r = 'instance' in what ? v.act({ type: 'panel.move', instance: what.instance, to }, { gesture: true }) : v.act({ type: 'group.move', group: what.group, to }, { gesture: true });
     if (r.status !== 'applied') return;
+    // Into a group hidden in an edge: focus on its button, as when hiding one.
+    const hidden = to.kind === 'group' && v.dock.state.view.peek !== to.group ? v.edges.buttonOf(to.group) : null;
     if ('instance' in what) {
       v.act({ type: 'panel.activate', instance: what.instance });
-      afterPaint(v.activeWin(), () => v.focusTab(what.instance));
+      afterPaint(v.activeWin(), () => (hidden ? v.edges.focusButton(to.kind === 'group' ? to.group : '') : v.focusTab(what.instance)));
     } else afterPaint(v.activeWin(), () => v.focusGroup(what.group));
   }
 
@@ -227,6 +231,8 @@ export class MoveDrag {
     this.targets = [];
     this.edgeSpots = [];
     this.groupSpots = [];
+    for (const s of this.buttonSpots) s.cell?.removeAttribute('data-on');
+    this.buttonSpots = [];
     this.chosen = null;
     this.over = null;
     this.edgeRoot = null;
@@ -259,9 +265,12 @@ export class MoveDrag {
     const v = this.v;
     const root = this.rootAt(x, y);
     const dock = this.docks[this.docks.length - 1];
+    // Over the main root, the groups docked in its edges too: they hang from roots of their own.
+    const l = v.layout();
+    const roots = root !== null && root === mainRoot(l)?.id ? [root, ...rootsOf(l).flatMap((r) => (r.place.type === 'edge' ? [r.id] : []))] : [root];
     for (const [id, g] of v.groups) {
       if (!g.el.isConnected || g.el.hasAttribute('inert') || g.el.ownerDocument !== this.surf.doc) continue;
-      if (!this.isIn(id, root, dock)) continue;
+      if (!roots.some((r) => this.isIn(id, r, dock))) continue;
       const r = g.el.getBoundingClientRect();
       if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return id;
     }
@@ -385,7 +394,12 @@ export class MoveDrag {
   private choose(x: number, y: number): void {
     const v = this.v;
     const inRect = (r: DOMRect): boolean => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
-    const all = [...this.groupSpots, ...this.edgeSpots];
+    // The buttons move with the strips: read where they are now.
+    this.buttonSpots = v.edges.buttonsIn(this.surf.doc).flatMap(([g, b]) => {
+      const t = this.has({ kind: 'group', group: g });
+      return t ? [{ rect: b.getBoundingClientRect(), target: t, el: b, cell: b }] : [];
+    });
+    const all = [...this.buttonSpots, ...this.groupSpots, ...this.edgeSpots];
     // Compass cells first; a tab strip last, so a cell over it wins.
     const cell = all.find((s) => !s.strip && inRect(s.rect));
     const strip = cell ? undefined : all.find((s) => s.strip && inRect(s.rect));

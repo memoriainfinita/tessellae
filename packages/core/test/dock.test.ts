@@ -244,6 +244,39 @@ describe('sizes and history steps', () => {
     expect(dock.history.canUndo()).toBe(false);
   });
 
+  describe('after a layout with docked edges', () => {
+    const plain = build.split('inline', [1, build.tabs(['explorer'], { id: 'p-side' })], [3, build.tabs([], { id: 'p-docs', role: 'documents' })]);
+    const edged = build.split('inline', [1, build.tabs(['outline'], { id: 'e-side' })], [3, build.tabs([], { id: 'e-docs', role: 'documents' })]);
+    const layouts = [
+      { id: 'a', main: build.tabs(['terminal'], { id: 'a-main' }), edges: [{ side: 'inline-end' as const, node: build.tabs(['editor'], { id: 'a-end' }) }] },
+      { id: 'b', main: plain },
+      { id: 'c', main: edged, edges: [{ side: 'inline-end' as const, node: build.tabs(['editor'], { id: 'c-end' }) }] },
+    ];
+    const split = (dock: ReturnType<typeof makeDock>) => Object.values(layoutOf(dock.state).nodes).find((n) => n.kind === 'split' && n.parent === 'r:main');
+
+    it('a layout without them shares the whole dock, not what the edges left', () => {
+      const dock = makeDock({ layouts });
+      dock.setViewport({ width: 1200, height: 800 });
+      // The DOM layer measures the main root's own area, smaller with the edge.
+      dock.measure('r:main', { inline: 900, block: 800 });
+      applied(dock.dispatch(cmd.layout.switch({ layout: 'b' })));
+      const s = split(dock);
+      expect(s?.kind === 'split' && [s.basis, s.sizes]).toEqual([1200, [300, 900]]);
+    });
+
+    it('another one with edges waits for its own measurement', () => {
+      const dock = makeDock({ layouts });
+      dock.setViewport({ width: 1000, height: 800 });
+      dock.measure('r:main', { inline: 1000, block: 800 });
+      applied(dock.dispatch(cmd.layout.switch({ layout: 'c' })));
+      // Neither the whole dock nor what layout a measured.
+      expect(split(dock)).toMatchObject({ basis: null });
+      dock.measure('r:main', { inline: 800, block: 600 });
+      const s = split(dock);
+      expect(s?.kind === 'split' && [s.basis, s.sizes]).toEqual([800, [200, 600]]);
+    });
+  });
+
   it('keeps the minimum of a type on the first measurement', () => {
     const main = build.split('inline', [1, build.tabs(['explorer'], { id: 'side' })], [9, build.tabs([], { id: 'docs', role: 'documents' })]);
     const dock = makeDock({ layouts: [{ id: 'narrow', main }] });

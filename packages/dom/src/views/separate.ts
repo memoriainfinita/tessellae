@@ -67,6 +67,8 @@ class SepWin {
   titled: Id | null = null;
   /** The space of its tree, as told to the core last. */
   space: Space | null = null;
+  /** The layout it was told in: the core keeps each layout's measurements apart. */
+  spaceLayout: Id | null = null;
   /** Closed by the dock: its `pagehide` brings nothing back. */
   closing = false;
   /** Timer that reads its place on the screen after a resize. */
@@ -600,8 +602,9 @@ export class SeparateWindows {
     for (const [k, val] of v.dock.sizes(r.id, space)) sizes.set(k, val);
     // For the columns of a grid inside (`diseno-presentaciones.md`, 9, hueco 36); after this render, which it may repeat.
     const was = sw.space;
-    if (!was || was.inline !== space.inline || was.block !== space.block) {
+    if (!was || was.inline !== space.inline || was.block !== space.block || sw.spaceLayout !== l.id) {
       sw.space = space;
+      sw.spaceLayout = l.id;
       queueMicrotask(() => !this.disposed && v.dock.measure(r.id, space));
     }
     const tree = renderNode(p, r.id);
@@ -629,15 +632,7 @@ export class SeparateWindows {
     p.regions.add(sw.el);
     sw.el.setAttribute('role', 'region');
     sw.el.dataset.tslRegion = '';
-    const names = v.floats
-      .groupsIn(r.id)
-      .flatMap((g) => v.floats.instancesOf(g))
-      .flatMap((i) => {
-        const n = sw.el.querySelector<HTMLElement>(`[role="tab"][data-tsl-instance="${CSS.escape(i)}"] .tsl-name`);
-        return n ? [n.id] : [];
-      })
-      .slice(0, 3);
-    sw.el.setAttribute('aria-labelledby', [v.regionLabel(`${r.id}|sep`, m.region()), ...names].join(' '));
+    sw.el.setAttribute('aria-labelledby', [v.regionLabel(`${r.id}|sep`, m.region()), ...v.floats.nameIds(sw.el, r.id)].join(' '));
 
     const html = sw.surface.doc.documentElement;
     if (html.lang !== v.lang) html.lang = v.lang;
@@ -713,7 +708,7 @@ export class SeparateWindows {
     const sw = this.open.get(root);
     if (sw) this.readSpot(sw);
     const first = v.floats.groupsIn(root)[0];
-    const tab = first ? (v.layout().active[first] ?? v.floats.instancesOf(first)[0]) : undefined;
+    const tab = first ? (v.layout().active[first] ?? v.floats.instancesOf(first)[0]) : v.floats.panelsIn(root)[0];
     const r = v.act({ type: 'window.attach', root });
     if (r.status !== 'applied') return;
     v.flush();
@@ -742,7 +737,7 @@ export class SeparateWindows {
     if (sw.closing || this.mainClosing || this.disposed) return;
     this.readSpot(sw);
     const first = v.floats.groupsIn(sw.root)[0];
-    const tab = first ? v.floats.instancesOf(first)[0] : undefined;
+    const tab = first ? v.floats.instancesOf(first)[0] : v.floats.panelsIn(sw.root)[0];
     this.drop(sw, false);
     // Allowed while locked: nothing is lost (point C).
     v.dock.dispatch({ type: 'window.attach', root: sw.root });
@@ -778,16 +773,15 @@ export class SeparateWindows {
     }
     const last = v.floats.lastMainGroup;
     const asks: Promise<unknown>[] = [];
-    for (const g of v.floats.groupsIn(root))
-      for (const instance of v.floats.instancesOf(g)) {
-        const r = v.act({ type: 'panel.close', instance });
-        if (r.status === 'pending') asks.push(r.result);
-      }
+    for (const instance of v.floats.panelsIn(root)) {
+      const r = v.act({ type: 'panel.close', instance });
+      if (r.status === 'pending') asks.push(r.result);
+    }
     const then = (): void => {
       const l = v.layout();
       const node = l.nodes[root];
       if (node?.kind !== 'root' || node.place.type !== 'window') return;
-      const shown = v.floats.groupsIn(root).some((g) => v.floats.instancesOf(g).length > 0);
+      const shown = v.floats.panelsIn(root).length > 0;
       if (shown) return;
       const sw = this.open.get(root);
       if (sw) this.readSpot(sw);
