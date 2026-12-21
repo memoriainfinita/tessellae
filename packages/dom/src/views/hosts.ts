@@ -2,11 +2,13 @@
 /**
  * One host per instance: the `tabpanel` belongs to the dock and holds the
  * app's host node. Content is created the first time it is shown and stays
- * mounted; if `create` throws or rejects, the failure panel shows. A panel
+ * mounted; if `create` throws or rejects, or the content calls `fail` later,
+ * the failure panel shows. A panel
  * that holds a dock has both: the app's node first, with its natural height,
  * then the frame of the dock (`views/nested.ts`; `diseno-presentaciones.md`, 10, 1).
  */
 import { textOf, type Id, type Text } from '@tessellae/core';
+import { focusEl } from '../focus.ts';
 import type { Decorations, DomPanelType, MoveInfo, PanelHandle } from '../types.ts';
 import type { ViewCtx } from '../view.ts';
 
@@ -14,8 +16,8 @@ export interface HostRec {
   readonly instance: Id;
   /** `role="tabpanel"`, owned by the dock. */
   readonly panel: HTMLElement;
-  /** Node the app mounts into. */
-  readonly host: HTMLElement;
+  /** Node the app mounts into; a new one after a failure, so nothing half made stays in it. */
+  host: HTMLElement;
   created: boolean;
   creating: boolean;
   handle: PanelHandle | null;
@@ -26,6 +28,23 @@ export interface HostRec {
   deco: Decorations;
   failure: HTMLElement | null;
   shown: boolean;
+  /** Nothing to paint it with was given yet: it is created as soon as `refresh` finds something. */
+  missing: boolean;
+  /** «Try again» was pressed and the content is not there yet. */
+  retrying: boolean;
+  /** Focus was in the app's content, and nothing else took it: true also when the focused element was removed. */
+  focused: boolean;
+  /** Watches what the app paints, for whether the panel itself takes focus. */
+  watcher: MutationObserver | null;
+}
+
+/** A type with neither `create` nor content: a message of the dock's own, translated. */
+class MissingContent extends Error {
+  readonly type: Id;
+  constructor(type: Id) {
+    super(`tessellae: no component for panels of type "${type}"`);
+    this.type = type;
+  }
 }
 
 let uid = 0;
@@ -49,9 +68,7 @@ export class Hosts {
     panel.setAttribute('role', 'tabpanel');
     panel.dataset.tsl = 'panel';
     panel.dataset.tslInstance = instance;
-    const host = doc.createElement('div');
-    host.className = 'tsl-host';
-    host.dataset.tsl = 'host';
+    const host = newHost(doc);
     panel.append(host);
     r = {
       instance,
@@ -67,7 +84,24 @@ export class Hosts {
       deco: {},
       failure: null,
       shown: false,
+      missing: false,
+      retrying: false,
+      focused: false,
+      watcher: null,
     };
+    const rec = r;
+    const inContent = (t: EventTarget | null): boolean => !!t && rec.host.contains(t as Node);
+    panel.addEventListener('focusin', (e) => {
+      rec.focused = inContent(e.target);
+    });
+    panel.addEventListener('focusout', (e) => {
+      const t = e.target as Node;
+      if (e.relatedTarget) rec.focused = inContent(e.relatedTarget);
+      // Nothing takes it: let go by the user, or lost because the element is being removed.
+      else queueMicrotask(() => {
+        if (t.isConnected) rec.focused = false;
+      });
+    });
     this.recs.set(instance, r);
     return r;
   }
@@ -88,6 +122,7 @@ export class Hosts {
     }
     if (r.shown === shown) return;
     r.shown = shown;
+    this.watch(r);
     if (r.created) this.call(r, () => r.handle?.visible?.(shown));
   }
 
@@ -131,8 +166,49 @@ export class Hosts {
 
   /** The type has content of its own. False for a panel that only holds a dock. */
   hasOwn(instance: Id): boolean {
+    return !!this.creator(instance);
+  }
+
+  /** What makes the content of an instance: its type's `create`, or what the app gives for that type. */
+  private creator(instance: Id): DomPanelType['create'] | null {
     const inst = this.ctx.dock.state.doc.instances[instance];
-    return !!(inst && (this.ctx.dock.type(inst.type) as DomPanelType | undefined)?.create);
+    const type = inst ? (this.ctx.dock.type(inst.type) as DomPanelType | undefined) : undefined;
+    if (!type) return null;
+    return type.create ?? this.ctx.options.content?.(type) ?? null;
+  }
+
+  /** The app may give more content now: panels that were missing theirs get it (`diseno-adaptadores.md`, hueco 7). */
+  refresh(): void {
+    for (const r of [...this.recs.values()]) {
+      if (!r.missing || !this.creator(r.instance)) continue;
+      r.missing = false;
+      r.created = false;
+      this.clearFailure(r);
+      // A panel that holds a dock shows its own part now.
+      this.ctx.invalidate();
+      if (r.shown) void this.create(r);
+    }
+  }
+
+  /**
+   * Whether the panel itself takes focus follows what is in it, and the app
+   * paints when it wants: it is looked at again after each batch of changes
+   * (`diseno-adaptadores.md`, hueco 6). Only while shown.
+   */
+  private watch(r: HostRec): void {
+    r.watcher?.disconnect();
+    r.watcher = null;
+    const win = this.ctx.win;
+    if (!r.shown || typeof win.MutationObserver !== 'function') return;
+    let timer = 0;
+    r.watcher = new win.MutationObserver(() => {
+      if (timer) return;
+      timer = win.setTimeout(() => {
+        timer = 0;
+        if (r.shown && this.recs.get(r.instance) === r) this.ctx.tabpanelFocusable(r);
+      }, 50);
+    });
+    r.watcher.observe(r.host, { childList: true, subtree: true, attributes: true, attributeFilter: ['tabindex', 'disabled', 'contenteditable', 'href'] });
   }
 
   /** The instance is gone. */
@@ -140,6 +216,7 @@ export class Hosts {
     const r = this.recs.get(instance);
     if (!r) return;
     this.recs.delete(instance);
+    r.watcher?.disconnect();
     r.abort.abort();
     if (r.created) this.call(r, () => r.handle?.dispose?.());
     r.panel.remove();
@@ -163,13 +240,18 @@ export class Hosts {
     const inst = this.ctx.dock.state.doc.instances[r.instance];
     const type = inst ? (this.ctx.dock.type(inst.type) as DomPanelType | undefined) : undefined;
     if (!inst || !type) return;
-    r.creating = true;
-    r.failure?.remove();
-    r.failure = null;
-    r.host.hidden = false;
     const ctx = this.ctx;
+    const create = this.creator(r.instance);
+    r.missing = !create && !!ctx.options.content;
+    r.creating = true;
+    this.clearFailure(r);
+    r.host.hidden = false;
+    // One per attempt: what is left of the one before has been told to stop.
+    if (r.abort.signal.aborted) r.abort = new AbortController();
+    const { signal } = r.abort;
     try {
-      const result = await type.create?.({
+      if (r.missing && !type.hostsDock) throw new MissingContent(type.id);
+      const result = await create?.({
         host: r.host,
         instance: r.instance,
         state: inst.state,
@@ -187,22 +269,62 @@ export class Hosts {
           r.deco = { ...r.deco, ...deco };
           ctx.invalidate();
         },
-        signal: r.abort.signal,
+        signal,
+        fail: (error) => {
+          // Late news from content that already went.
+          if (!signal.aborted) this.fail(r, error);
+        },
         dock: ctx.dock,
       });
-      if (r.abort.signal.aborted) {
-        result?.dispose?.();
+      if (signal.aborted) {
+        if (result) this.call(r, () => result.dispose?.());
         return;
       }
       r.handle = result ?? null;
       r.created = true;
-      if (!r.shown) this.call(r, () => r.handle?.visible?.(false));
-    } catch (error) {
-      if (r.abort.signal.aborted) return;
-      this.showFailure(r, error);
-    } finally {
       r.creating = false;
+      r.retrying = false;
+      if (r.shown) ctx.tabpanelFocusable(r);
+      else this.call(r, () => r.handle?.visible?.(false));
+    } catch (error) {
+      if (!signal.aborted) this.fail(r, error);
     }
+  }
+
+  /**
+   * The content cannot go on, while being made or later: it is told to stop,
+   * and the failure panel takes its place until «Try again».
+   */
+  private fail(r: HostRec, error: unknown): void {
+    if (this.recs.get(r.instance) !== r) return;
+    const active = r.panel.ownerDocument.activeElement;
+    // A framework may have taken the failed content away already, and the focus with it.
+    const hadFocus = active === r.panel || r.host.contains(active) || (r.focused && (!active || active === r.panel.ownerDocument.body));
+    r.focused = false;
+    const { handle } = r;
+    const wasRetry = r.retrying;
+    r.handle = null;
+    r.created = false;
+    r.creating = false;
+    r.retrying = false;
+    r.abort.abort();
+    if (handle) this.call(r, () => handle.dispose?.());
+    const fresh = newHost(this.ctx.doc);
+    r.host.replaceWith(fresh);
+    r.host = fresh;
+    this.watch(r);
+    this.showFailure(r, error);
+    // Focus goes to what is there now, never to `body` (`spec-dom.md`, 4); from elsewhere, it is said (hueco 7).
+    if (hadFocus) focusEl(r.failure);
+    else if (r.shown && !wasRetry) this.ctx.announcer.say(this.ctx.messages.failure.title(this.ctx.panelName(r.instance).text));
+  }
+
+  private clearFailure(r: HostRec): void {
+    if (!r.failure) return;
+    r.failure.remove();
+    r.failure = null;
+    r.deco = { ...r.deco, warning: null };
+    this.ctx.invalidate();
   }
 
   /** Language or texts changed: refill the failure panels. */
@@ -223,7 +345,7 @@ export class Hosts {
       if (el) el.textContent = text;
     };
     set('.tsl-failure-title', m.failure.title(name));
-    set('.tsl-failure-detail', m.failure.detail(error instanceof Error ? error.message : String(error)));
+    set('.tsl-failure-detail', error instanceof MissingContent ? m.failure.missing(error.type) : m.failure.detail(error instanceof Error ? error.message : String(error)));
     set('[data-tsl="retry"]', m.failure.retry());
     set('[data-tsl="failure-close"]', m.failure.close());
   }
@@ -249,8 +371,8 @@ export class Hosts {
     retry.type = 'button';
     retry.dataset.tsl = 'retry';
     retry.addEventListener('click', () => {
-      r.deco = { ...r.deco, warning: null };
-      ctxFocusAfter(this.ctx, r);
+      r.retrying = true;
+      ctxFocusAfter(r);
       void this.create(r);
     });
     const close = doc.createElement('button');
@@ -267,15 +389,22 @@ export class Hosts {
   }
 }
 
-/** After a retry, keep focus inside the panel instead of losing it with the failure box. */
-function ctxFocusAfter(ctx: ViewCtx, r: HostRec): void {
+/** After a retry, keep focus inside the panel instead of losing it with the failure box; on the new one if it failed again. */
+function ctxFocusAfter(r: HostRec): void {
   const doc = r.panel.ownerDocument;
   const win = doc.defaultView;
   if (!win) return;
   win.requestAnimationFrame(() => {
     const a = doc.activeElement;
-    if (!a || a === doc.body || !a.isConnected) r.panel.focus();
+    if (!a || a === doc.body || !a.isConnected) (r.failure ?? r.panel).focus();
   });
+}
+
+function newHost(doc: Document): HTMLElement {
+  const host = doc.createElement('div');
+  host.className = 'tsl-host';
+  host.dataset.tsl = 'host';
+  return host;
 }
 
 /** Text of an app title. */

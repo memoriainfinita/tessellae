@@ -1,0 +1,552 @@
+{
+  "id": "22-portales",
+  "date": "2026-12-18T17:30:20.281Z",
+  "results": {
+    "chromium": {
+      "version": "159.0.8154.110",
+      "result": {
+        "react": {
+          "antes": [
+            true,
+            true,
+            true
+          ],
+          "moveBeforeFoco": true,
+          "moveBefore": [
+            true,
+            true
+          ],
+          "controlFocoPerdido": true,
+          "appendChild": [
+            true,
+            true,
+            true
+          ],
+          "ventanaClic": true,
+          "ventana": [
+            true,
+            true,
+            true
+          ],
+          "vuelta": [
+            true,
+            true
+          ],
+          "desmontadoAlli": true,
+          "creadoAlli": true,
+          "errores": []
+        },
+        "preact": {
+          "antes": [
+            true,
+            true,
+            true
+          ],
+          "moveBeforeFoco": true,
+          "moveBefore": [
+            true,
+            true
+          ],
+          "controlFocoPerdido": true,
+          "appendChild": [
+            true,
+            true,
+            true
+          ],
+          "ventanaClic": true,
+          "ventana": [
+            true,
+            true,
+            true
+          ],
+          "vuelta": [
+            true,
+            true
+          ],
+          "desmontadoAlli": true,
+          "creadoAlli": true,
+          "errores": []
+        },
+        "preact10": {
+          "antes": [
+            true,
+            true,
+            true
+          ],
+          "moveBeforeFoco": true,
+          "moveBefore": [
+            true,
+            true
+          ],
+          "controlFocoPerdido": true,
+          "appendChild": [
+            true,
+            true,
+            true
+          ],
+          "ventanaClic": true,
+          "ventana": [
+            true,
+            true,
+            true
+          ],
+          "vuelta": [
+            true,
+            true
+          ],
+          "desmontadoAlli": true,
+          "creadoAlli": true,
+          "errores": []
+        },
+        "vue": {
+          "antes": [
+            true,
+            true,
+            true
+          ],
+          "moveBeforeFoco": true,
+          "moveBefore": [
+            true,
+            true
+          ],
+          "controlFocoPerdido": true,
+          "appendChild": [
+            true,
+            true,
+            true
+          ],
+          "ventanaClic": true,
+          "ventana": [
+            true,
+            true,
+            true
+          ],
+          "vuelta": [
+            true,
+            true
+          ],
+          "desmontadoAlli": true,
+          "creadoAlli": true,
+          "errores": []
+        },
+        "solid": {
+          "antes": [
+            true,
+            true,
+            true
+          ],
+          "moveBeforeFoco": true,
+          "moveBefore": [
+            true,
+            true
+          ],
+          "controlFocoPerdido": true,
+          "appendChild": [
+            true,
+            true,
+            true
+          ],
+          "ventanaClic": true,
+          "ventana": [
+            true,
+            true,
+            true
+          ],
+          "vuelta": [
+            true,
+            true
+          ],
+          "desmontadoAlli": true,
+          "creadoAlli": true,
+          "errores": []
+        },
+        "solid1": {
+          "antes": [
+            true,
+            true,
+            true
+          ],
+          "moveBeforeFoco": true,
+          "moveBefore": [
+            true,
+            true
+          ],
+          "controlFocoPerdido": true,
+          "appendChild": [
+            true,
+            true,
+            true
+          ],
+          "ventanaClic": "cuenta=4, no 5",
+          "ventanaClicTrasEscuchar": true,
+          "ventana": [
+            true,
+            true,
+            true
+          ],
+          "vuelta": [
+            true,
+            true
+          ],
+          "desmontadoAlli": true,
+          "creadoAlli": true,
+          "errores": []
+        }
+      }
+    },
+    "firefox": {
+      "version": "155.0",
+      "result": {
+        "react": {
+          "antes": [
+            true,
+            true,
+            true
+          ],
+          "moveBeforeFoco": true,
+          "moveBefore": [
+            true,
+            true
+          ],
+          "controlFocoPerdido": true,
+          "appendChild": [
+            true,
+            true,
+            true
+          ],
+          "ventanaClic": true,
+          "ventana": [
+            true,
+            true,
+            true
+          ],
+          "vuelta": [
+            true,
+            true
+          ],
+          "desmontadoAlli": true,
+          "creadoAlli": true,
+          "errores": []
+        },
+        "preact": {
+          "antes": [
+            true,
+            true,
+            true
+          ],
+          "moveBeforeFoco": true,
+          "moveBefore": [
+            true,
+            true
+          ],
+          "controlFocoPerdido": true,
+          "appendChild": [
+            true,
+            true,
+            true
+          ],
+          "ventanaClic": true,
+          "ventana": [
+            true,
+            true,
+            true
+          ],
+          "vuelta": [
+            true,
+            true
+          ],
+          "desmontadoAlli": true,
+          "creadoAlli": true,
+          "errores": []
+        },
+        "preact10": {
+          "antes": [
+            true,
+            true,
+            true
+          ],
+          "moveBeforeFoco": true,
+          "moveBefore": [
+            true,
+            true
+          ],
+          "controlFocoPerdido": true,
+          "appendChild": [
+            true,
+            true,
+            true
+          ],
+          "ventanaClic": true,
+          "ventana": [
+            true,
+            true,
+            true
+          ],
+          "vuelta": [
+            true,
+            true
+          ],
+          "desmontadoAlli": true,
+          "creadoAlli": true,
+          "errores": []
+        },
+        "vue": {
+          "antes": [
+            true,
+            true,
+            true
+          ],
+          "moveBeforeFoco": true,
+          "moveBefore": [
+            true,
+            true
+          ],
+          "controlFocoPerdido": true,
+          "appendChild": [
+            true,
+            true,
+            true
+          ],
+          "ventanaClic": true,
+          "ventana": [
+            true,
+            true,
+            true
+          ],
+          "vuelta": [
+            true,
+            true
+          ],
+          "desmontadoAlli": true,
+          "creadoAlli": true,
+          "errores": []
+        },
+        "solid": {
+          "antes": [
+            true,
+            true,
+            true
+          ],
+          "moveBeforeFoco": true,
+          "moveBefore": [
+            true,
+            true
+          ],
+          "controlFocoPerdido": true,
+          "appendChild": [
+            true,
+            true,
+            true
+          ],
+          "ventanaClic": true,
+          "ventana": [
+            true,
+            true,
+            true
+          ],
+          "vuelta": [
+            true,
+            true
+          ],
+          "desmontadoAlli": true,
+          "creadoAlli": true,
+          "errores": []
+        },
+        "solid1": {
+          "antes": [
+            true,
+            true,
+            true
+          ],
+          "moveBeforeFoco": true,
+          "moveBefore": [
+            true,
+            true
+          ],
+          "controlFocoPerdido": true,
+          "appendChild": [
+            true,
+            true,
+            true
+          ],
+          "ventanaClic": "cuenta=4, no 5",
+          "ventanaClicTrasEscuchar": true,
+          "ventana": [
+            true,
+            true,
+            true
+          ],
+          "vuelta": [
+            true,
+            true
+          ],
+          "desmontadoAlli": true,
+          "creadoAlli": true,
+          "errores": []
+        }
+      }
+    },
+    "webkit": {
+      "version": "26.6",
+      "result": {
+        "react": {
+          "antes": [
+            true,
+            true,
+            true
+          ],
+          "controlFocoPerdido": true,
+          "appendChild": [
+            true,
+            true,
+            true
+          ],
+          "ventanaClic": true,
+          "ventana": [
+            true,
+            true,
+            true
+          ],
+          "vuelta": [
+            true,
+            true
+          ],
+          "desmontadoAlli": true,
+          "creadoAlli": true,
+          "errores": []
+        },
+        "preact": {
+          "antes": [
+            true,
+            true,
+            true
+          ],
+          "controlFocoPerdido": true,
+          "appendChild": [
+            true,
+            true,
+            true
+          ],
+          "ventanaClic": true,
+          "ventana": [
+            true,
+            true,
+            true
+          ],
+          "vuelta": [
+            true,
+            true
+          ],
+          "desmontadoAlli": true,
+          "creadoAlli": true,
+          "errores": []
+        },
+        "preact10": {
+          "antes": [
+            true,
+            true,
+            true
+          ],
+          "controlFocoPerdido": true,
+          "appendChild": [
+            true,
+            true,
+            true
+          ],
+          "ventanaClic": true,
+          "ventana": [
+            true,
+            true,
+            true
+          ],
+          "vuelta": [
+            true,
+            true
+          ],
+          "desmontadoAlli": true,
+          "creadoAlli": true,
+          "errores": []
+        },
+        "vue": {
+          "antes": [
+            true,
+            true,
+            true
+          ],
+          "controlFocoPerdido": true,
+          "appendChild": [
+            true,
+            true,
+            true
+          ],
+          "ventanaClic": true,
+          "ventana": [
+            true,
+            true,
+            true
+          ],
+          "vuelta": [
+            true,
+            true
+          ],
+          "desmontadoAlli": true,
+          "creadoAlli": true,
+          "errores": []
+        },
+        "solid": {
+          "antes": [
+            true,
+            true,
+            true
+          ],
+          "controlFocoPerdido": true,
+          "appendChild": [
+            true,
+            true,
+            true
+          ],
+          "ventanaClic": true,
+          "ventana": [
+            true,
+            true,
+            true
+          ],
+          "vuelta": [
+            true,
+            true
+          ],
+          "desmontadoAlli": true,
+          "creadoAlli": true,
+          "errores": []
+        },
+        "solid1": {
+          "antes": [
+            true,
+            true,
+            true
+          ],
+          "controlFocoPerdido": true,
+          "appendChild": [
+            true,
+            true,
+            true
+          ],
+          "ventanaClic": "cuenta=4, no 5",
+          "ventanaClicTrasEscuchar": true,
+          "ventana": [
+            true,
+            true,
+            true
+          ],
+          "vuelta": [
+            true,
+            true
+          ],
+          "desmontadoAlli": true,
+          "creadoAlli": true,
+          "errores": []
+        }
+      }
+    }
+  }
+}

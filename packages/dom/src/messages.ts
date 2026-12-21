@@ -42,6 +42,7 @@ export interface NamedParams {
 /** Physical direction words for a logical side, already resolved for the text direction. */
 export type Direction = 'left' | 'right' | 'above' | 'below';
 
+/** Every text of the dock, as functions from their data to the text. */
 export interface Messages {
   /** Announcement of a message key; `''` to stay silent. */
   readonly announce: (key: MessageKey, p: NamedParams) => string;
@@ -199,6 +200,8 @@ export interface Messages {
   readonly failure: {
     readonly title: (panel: string) => string;
     readonly detail: (error: string) => string;
+    /** Nothing was given to paint panels of a type. */
+    readonly missing: (type: string) => string;
     readonly retry: () => string;
     readonly close: () => string;
   };
@@ -811,6 +814,7 @@ export const en: Messages = {
   failure: {
     title: (panel) => `${panel} could not be opened`,
     detail: (error) => error,
+    missing: (type) => `No component for panels of type “${type}”`,
     retry: () => 'Try again',
     close: () => 'Close',
   },
@@ -1047,6 +1051,7 @@ export function withMessages(base: Messages, over: DeepPartial<Messages> | undef
   } as Messages;
 }
 
+/** Any part of `T`, at any depth. */
 export type DeepPartial<T> = { readonly [K in keyof T]?: T[K] extends (...a: never[]) => unknown ? T[K] : DeepPartial<T[K]> };
 
 /** Physical direction of a logical side for a text direction. */

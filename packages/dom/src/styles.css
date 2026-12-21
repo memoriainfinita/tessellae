@@ -1,7 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* tessellae: neutral defaults inside @layer tessellae, so the app overrides them without fighting specificity. */
 @layer tessellae {
-  .tsl-dock {
+  /* The defaults sit on the root, not on the dock: what an app sets on the root, on
+     anything around the dock or on its own element all reach it, the Layout button included. */
+  :where(:root) {
     --tsl-font: system-ui, sans-serif;
     --tsl-bg: Canvas;
     --tsl-fg: CanvasText;
@@ -16,7 +18,6 @@
     --tsl-target: 24px;
     --tsl-grip: 8px;
     --tsl-menu-bg: Canvas;
-    --tsl-preview: color-mix(in srgb, var(--tsl-accent) 25%, transparent);
     /* Tab group colours: at least 3:1 against the dock's background in light and dark (WCAG 1.4.11). */
     --tsl-group-blue: light-dark(#2563eb, #60a5fa);
     --tsl-group-red: light-dark(#dc2626, #f87171);
@@ -26,7 +27,20 @@
     --tsl-group-purple: light-dark(#7c3aed, #a78bfa);
     --tsl-group-cyan: light-dark(#0e7490, #22d3ee);
     --tsl-group-grey: light-dark(#4b5563, #9ca3af);
+    --tsl-float-grip: 8px;
+    --tsl-strip: 28px;
+    --tsl-board-gap: 8px;
+  }
+  @media (pointer: coarse) {
+    :where(:root) {
+      --tsl-grip: 24px;
+      --tsl-float-grip: 44px;
+      --tsl-strip: 44px;
+    }
+  }
 
+  /* By attribute, not by class: a framework that rewrites the element's class takes nothing away. */
+  [data-tsl='dock'] {
     position: relative;
     display: flex;
     flex-direction: column;
@@ -64,7 +78,6 @@
     isolation: isolate;
   }
   .tsl-float {
-    --tsl-float-grip: 8px;
     position: absolute;
     box-sizing: border-box;
     display: flex;
@@ -98,7 +111,7 @@
     flex: 1 1 auto;
   }
   /* A separate window: the dock fills its document (`diseno-presentaciones.md`, 6, 3). */
-  .tsl-dock[data-tsl-separate] {
+  [data-tsl='dock'][data-tsl-separate] {
     block-size: 100vh;
     block-size: 100dvh;
   }
@@ -265,9 +278,6 @@
     display: none;
   }
   @media (pointer: coarse) {
-    .tsl-float {
-      --tsl-float-grip: 44px;
-    }
     .tsl-winbtn,
     .tsl-float-corner {
       min-inline-size: 44px;
@@ -299,7 +309,7 @@
     background: var(--tsl-bg);
     border: 1px solid var(--tsl-accent);
   }
-  .tsl-dock[data-tsl-window-drag] {
+  [data-tsl='dock'][data-tsl-window-drag] {
     cursor: move;
   }
 
@@ -410,7 +420,7 @@
   .tsl-mosaic-cross:hover > .tsl-mosaic-cross-mark {
     border-color: var(--tsl-accent);
   }
-  .tsl-dock[data-tsl-locked='true'] .tsl-mosaic-cross {
+  [data-tsl='dock'][data-tsl-locked='true'] .tsl-mosaic-cross {
     cursor: default;
   }
   @media (forced-colors: active) {
@@ -440,16 +450,16 @@
   }
   /* While dragging, panels take no pointer events: an iframe would swallow the drag.
      Armed: a drag from outside the dock is on its way (`drag/entry.ts`). */
-  .tsl-dock[data-tsl-dragging] .tsl-panels,
-  .tsl-dock[data-tsl-armed] .tsl-panels {
+  [data-tsl='dock'][data-tsl-dragging] .tsl-panels,
+  [data-tsl='dock'][data-tsl-armed] .tsl-panels {
     pointer-events: none;
   }
   /* A dock inside a panel still takes them, its own panels aside. */
-  .tsl-dock[data-tsl-dragging] .tsl-nested,
-  .tsl-dock[data-tsl-armed] .tsl-nested {
+  [data-tsl='dock'][data-tsl-dragging] .tsl-nested,
+  [data-tsl='dock'][data-tsl-armed] .tsl-nested {
     pointer-events: auto;
   }
-  .tsl-dock[data-tsl-dragging] {
+  [data-tsl='dock'][data-tsl-dragging] {
     user-select: none;
   }
   /* Resize on release: a dashed line follows the pointer. */
@@ -484,12 +494,7 @@
   :is(.tsl-split, .tsl-mosaic) > .tsl-separator[data-axis='block']::before {
     inset-block: calc(var(--tsl-grip) / -2);
   }
-  @media (pointer: coarse) {
-    .tsl-dock {
-      --tsl-grip: 24px;
-    }
-  }
-  .tsl-dock[data-tsl-locked='true'] .tsl-separator {
+  [data-tsl='dock'][data-tsl-locked='true'] .tsl-separator {
     cursor: default;
   }
   .tsl-tooltip {
@@ -946,7 +951,7 @@
     position: absolute;
     z-index: 5;
     pointer-events: none;
-    background: var(--tsl-preview);
+    background: var(--tsl-preview, color-mix(in srgb, var(--tsl-accent) 25%, transparent));
     outline: 2px dashed var(--tsl-accent);
     outline-offset: -2px;
   }
@@ -990,7 +995,7 @@
     content: '';
     position: absolute;
     inset: 6px;
-    background: var(--tsl-preview);
+    background: var(--tsl-preview, color-mix(in srgb, var(--tsl-accent) 25%, transparent));
   }
   .tsl-compass-cell[data-side='inline-start']::after {
     inset-inline-end: 50%;
@@ -1153,7 +1158,6 @@
   }
   /* The strip of groups hidden in an edge (decision 7). It grows with the text (hueco 17). */
   .tsl-edge-strip {
-    --tsl-strip: 28px;
     display: flex;
     gap: 2px;
     padding: 2px;
@@ -1209,9 +1213,6 @@
     content: ' •';
   }
   @media (pointer: coarse) {
-    .tsl-edge-strip {
-      --tsl-strip: 44px;
-    }
     .tsl-edge-btn {
       min-inline-size: 44px;
       min-block-size: 44px;
@@ -1536,7 +1537,7 @@
     }
   }
 
-  .tsl-dock :focus-visible {
+  [data-tsl='dock'] :focus-visible {
     outline: var(--tsl-focus-width) solid var(--tsl-focus-color);
     outline-offset: var(--tsl-focus-offset);
   }
@@ -1601,7 +1602,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .tsl-dock *,
+    [data-tsl='dock'] *,
     .tsl-menu,
     .tsl-picker {
       transition: none !important;
@@ -1641,7 +1642,7 @@
     .tsl-float-body,
     .tsl-sep,
     .tsl-sep-body,
-    .tsl-dock,
+    [data-tsl='dock'],
     .tsl-roots,
     .tsl-frame,
     .tsl-edge,
@@ -1677,8 +1678,8 @@
     .tsl-tabpanel {
       display: none !important;
     }
-    .tsl-dock[data-tsl-printing] .tsl-tabpanel[data-tsl-print],
-    .tsl-dock[data-tsl-printing] .tsl-tabpanel:has([data-tsl-print]) {
+    [data-tsl='dock'][data-tsl-printing] .tsl-tabpanel[data-tsl-print],
+    [data-tsl='dock'][data-tsl-printing] .tsl-tabpanel:has([data-tsl-print]) {
       display: block !important;
       overflow: visible !important;
       content-visibility: visible !important;
@@ -1686,7 +1687,7 @@
       break-inside: auto;
     }
     /* One the app leaves out, with panels inside that do print: without its own content (`diseno-presentaciones.md`, 10, hueco 24). */
-    .tsl-dock[data-tsl-printing] .tsl-tabpanel:not([data-tsl-print]) > .tsl-host {
+    [data-tsl='dock'][data-tsl-printing] .tsl-tabpanel:not([data-tsl-print]) > .tsl-host {
       display: none !important;
     }
   }
@@ -1695,7 +1696,6 @@
 /* The board (`diseno-presentaciones.md`, 8). */
 @layer tessellae {
   .tsl-board {
-    --tsl-board-gap: 8px;
     position: relative;
     flex: 1 1 auto;
     display: grid;
@@ -1848,15 +1848,8 @@
 
   /* Layout button, menu groups, dialogs and notices (`diseno-ajustes.md`, D to Q, X and AC). */
 
-  /* The button lives where the app puts it, outside the dock: it carries the defaults it uses. */
+  /* The button lives where the app puts it, outside the dock. */
   .tsl-layout-button {
-    --tsl-font: system-ui, sans-serif;
-    --tsl-fg: CanvasText;
-    --tsl-border: color-mix(in srgb, CanvasText 20%, Canvas);
-    --tsl-accent: #2563eb;
-    --tsl-focus-color: #2563eb;
-    --tsl-focus-width: 2px;
-    --tsl-target: 24px;
     display: inline-flex;
     align-items: center;
     gap: 6px;

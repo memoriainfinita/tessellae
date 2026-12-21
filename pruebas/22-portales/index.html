@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><title>22 portales</title></head>
+<body>
+<div id="app"></div>
+<div id="a"></div>
+<div id="b"></div>
+<button id="abrir">Abrir ventana</button>
+<script type="module">
+const marco = new URLSearchParams(location.search).get('marco');
+const errores = [];
+addEventListener('error', (e) => errores.push(String(e.message)));
+addEventListener('unhandledrejection', (e) => errores.push(String(e.reason)));
+const $ = (id) => document.getElementById(id);
+const { montarApp } = await import(`./dist/${marco}.js`);
+const app = montarApp($('app'));
+let host = null;
+let win = null;
+$('abrir').onclick = () => {
+  win = open('', '', 'width=500,height=300');
+  win.document.body.innerHTML = '<div id="w"></div>';
+};
+window.prueba = {
+  errores: () => errores.slice(),
+  moveBefore: () => typeof Element.prototype.moveBefore === 'function',
+  crear(donde) {
+    const doc = donde === 'w' ? win.document : document;
+    host = doc.createElement('div');
+    host.id = 'host';
+    doc.getElementById(donde).append(host);
+    app.poner({ host });
+  },
+  mover(donde, metodo) {
+    const destino = (donde === 'w' ? win.document : document).getElementById(donde);
+    if (metodo === 'moveBefore') destino.moveBefore(host, null);
+    else destino.appendChild(host);
+  },
+  contexto: (contexto) => app.poner({ contexto }),
+  escuchar: () => app.escucharEn?.(win.document),
+  desmontar: () => app.poner({ host: null }),
+  restos: () => host.textContent,
+  cerrar: () => win.close(),
+};
+</script>
+</body>
+</html>

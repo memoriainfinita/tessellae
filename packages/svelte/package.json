@@ -1,0 +1,37 @@
+{
+  "name": "@tessellae/svelte",
+  "version": "0.0.0",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "description": "Svelte adapter of tessellae",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "tessellae-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run && vitest run --config vitest.lowest.config.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "@tessellae/core": "workspace:*",
+    "@tessellae/dom": "workspace:*",
+    "svelte": "^5.29.0"
+  },
+  "devDependencies": {
+    "@tessellae/conformance": "workspace:*",
+    "@tessellae/core": "workspace:*",
+    "@tessellae/dom": "workspace:*",
+    "svelte": "5.61.1",
+    "svelte-5-29": "npm:svelte@5.29.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
+  }
+}

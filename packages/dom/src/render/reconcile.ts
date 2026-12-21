@@ -19,6 +19,18 @@ export class Reconciler {
   private readonly els = new Map<string, HTMLElement>();
   private readonly doc: Document;
   private readonly moves: MoveListener;
+  private inserting = 0;
+  /** Called after each insertion: what waited for `busy` may go on. */
+  onInserted: () => void = () => {};
+
+  /**
+   * Inside an insertion. Chromium sends the blur of what is moved from inside
+   * it, and an app may render then: a field that saves when left, with zone.js
+   * running the microtasks as the event ends. The node cannot move twice at once.
+   */
+  get busy(): boolean {
+    return this.inserting > 0;
+  }
 
   constructor(doc: Document, moves: MoveListener) {
     this.doc = doc;
@@ -57,7 +69,13 @@ export class Reconciler {
     // Into another document the node is adopted: iframes reload there too (`pruebas.md`, 6).
     const toWindow = from !== parent.ownerDocument;
     if (wasConnected) this.moves.notifyMove(el, 'before', { toWindow });
-    parent.insertBefore(el, before);
+    this.inserting++;
+    try {
+      parent.insertBefore(el, before);
+    } finally {
+      this.inserting--;
+    }
+    if (!this.inserting) this.onInserted();
     if (wasConnected) this.moves.notifyMove(el, 'after', { toWindow });
     if (active?.isConnected) focusEl(active);
     return true;

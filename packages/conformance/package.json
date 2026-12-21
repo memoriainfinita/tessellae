@@ -1,0 +1,31 @@
+{
+  "name": "@tessellae/conformance",
+  "version": "0.0.0",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "description": "The same tests for every framework adapter of tessellae and for the custom element; not published",
+  "type": "module",
+  "exports": {
+    ".": "./src/battery.ts",
+    "./config": "./src/config.ts",
+    "./server": "./src/server.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@tessellae/core": "workspace:*",
+    "@tessellae/dom": "workspace:*",
+    "@vitest/browser": "5.1.2",
+    "@vitest/browser-playwright": "5.1.2",
+    "axe-core": "4.14.1",
+    "playwright": "1.66.0",
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "typescript": "7.0.2"
+  }
+}

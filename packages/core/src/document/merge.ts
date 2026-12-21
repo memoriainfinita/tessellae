@@ -24,6 +24,7 @@ function pick<T>(base: Readonly<Record<string, T>> | undefined, mine: Readonly<R
   return out;
 }
 
+/** Join what this tab changed with what another one saved since `base`, the last document both had. The layout on screen stays as it is here. */
 export function mergeDocuments(base: DockDocument | undefined, mine: DockDocument, theirs: DockDocument, shown: Id, widthClass: string): DockDocument {
   const cur = mine.layouts[shown];
   const layouts: Record<Id, Layout> = pick(base?.layouts, mine.layouts, theirs.layouts);

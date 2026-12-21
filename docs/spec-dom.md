@@ -1,6 +1,6 @@
 ---
 created: 2026-12-11
-last_updated: 2026-12-16
+last_updated: 2026-12-18
 ---
 
 # tessellae — spec de la capa DOM
@@ -244,6 +244,12 @@ Diseño en `diseno-ajustes.md`, aprobado por mykl el 2026-12-18.
 
 - Adaptadores para React, Preact, Vue, Svelte, Solid y Angular: montar en el anfitrión y avisos de ciclo de vida (mykl; `prd.md`, Empaquetado)
 - `<tessellae-dock>` sin sombra, con `connectedMoveCallback`: conserva estado y foco al moverlo con `moveBefore()` (mykl; `pruebas.md`, 12)
+- Diseño aprobado por mykl el 2026-12-18 y construido ese día: `diseno-adaptadores.md`
+- Los paneles cuelgan del árbol de la app y ven sus contextos; con `panel(componente)`, raíz propia para un solo tipo (`diseno-adaptadores.md`, A)
+- La capa DOM reconoce el dock por `data-tsl="dock"`, no por su clase, y los valores de serie de `--tsl-*` están en `:where(:root)` (`diseno-adaptadores.md`, Ñ y hueco 1)
+- `ctx.fail(error)`: panel de fallo también después de montado (`diseno-adaptadores.md`, E)
+- `mounted(dock)` y `onMounted(dock, fn)`: del dock a su manejador; montar dos veces a la vez el mismo dock lanza un error (`diseno-adaptadores.md`, J)
+- Un repintado pedido en mitad de un traslado espera a que acabe (`render/reconcile.ts`, `view.ts`)
 
 ## 11. Atajos de serie
 

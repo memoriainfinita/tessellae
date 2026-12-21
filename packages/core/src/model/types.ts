@@ -30,6 +30,7 @@ export interface Rect {
 
 /** Container kinds a node can have. `root` holds one tree; `panel` is a leaf. */
 export type ContainerKind = 'tabs' | 'split' | 'grid' | 'mosaic' | 'stack' | 'sheet';
+/** Every kind of node of a layout. */
 export type NodeKind = 'root' | 'panel' | ContainerKind;
 
 /** Mobile sheet heights. */
@@ -109,6 +110,7 @@ interface NodeBase {
   readonly parent: Id | null;
 }
 
+/** The top of a tree: the main one, a floating or separate window, an edge, a sheet or a nested dock. */
 export interface RootNode extends NodeBase {
   readonly kind: 'root';
   readonly parent: null;
@@ -163,6 +165,7 @@ export interface TabsNode extends NodeBase {
   readonly autoHide?: boolean;
 }
 
+/** Children side by side along an axis. */
 export interface SplitNode extends NodeBase {
   readonly kind: 'split';
   readonly parent: Id;
@@ -246,8 +249,11 @@ export interface SheetNode extends NodeBase {
   readonly height: SheetHeight;
 }
 
+/** A node that arranges others. */
 export type ContainerNode = TabsNode | SplitNode | GridNode | MosaicNode | StackNode | SheetNode;
+/** Any node of a layout. */
 export type LayoutNode = RootNode | PanelNode | ContainerNode;
+/** A node that can have children. */
 export type ParentNode = RootNode | ContainerNode;
 
 /** Where a factory layout came from. */

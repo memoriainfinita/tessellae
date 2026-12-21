@@ -10,6 +10,7 @@
   "scripts": {
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
-    "build": "pnpm -r build"
+    "build": "pnpm -r build",
+    "guides": "node docs/guias/check.mjs"
   }
 }

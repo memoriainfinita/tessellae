@@ -1,0 +1,46 @@
+{
+  "name": "@tessellae/angular",
+  "version": "0.0.0",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "description": "Angular adapter of tessellae",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "tessellae-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run && vitest run --config vitest.lowest.config.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "@angular/core": ">=20.0.0",
+    "@tessellae/core": "workspace:*",
+    "@tessellae/dom": "workspace:*"
+  },
+  "devDependencies": {
+    "@angular/common": "22.3.4",
+    "@angular/compiler": "22.3.4",
+    "@angular/core": "22.3.4",
+    "@angular/platform-browser": "22.3.4",
+    "@angular/platform-server": "22.3.4",
+    "@tessellae/conformance": "workspace:*",
+    "@tessellae/core": "workspace:*",
+    "@tessellae/dom": "workspace:*",
+    "ng-common-20": "npm:@angular/common@20.0.0",
+    "ng-compiler-20": "npm:@angular/compiler@20.0.0",
+    "ng-core-20": "npm:@angular/core@20.0.0",
+    "ng-platform-browser-20": "npm:@angular/platform-browser@20.0.0",
+    "rxjs": "7.8.2",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

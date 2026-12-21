@@ -12,6 +12,11 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./adapter": {
+      "tessellae-source": "./src/adapter.ts",
+      "types": "./dist/adapter.d.ts",
+      "default": "./dist/adapter.js"
+    },
     "./styles.css": "./src/styles.css"
   },
   "files": ["dist", "src/styles.css"],

@@ -42,6 +42,7 @@ export type MessageParams = { readonly [K in CommandType]: CommandParams } & {
   readonly 'layout.byWidth': { readonly layout: Id; readonly width: string };
 };
 
+/** Keys of the announcements. */
 export type MessageKey = keyof MessageParams;
 
 /** An announcement: a key with its parameters; the DOM layer translates and announces it. */

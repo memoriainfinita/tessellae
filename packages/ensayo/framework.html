@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>tessellae: ensayo</title>
+    <style>
+      html, body { height: 100%; margin: 0; }
+      body { display: flex; flex-direction: column; font-family: system-ui, sans-serif; }
+      nav, .bar { display: flex; gap: 8px 12px; align-items: center; padding: 4px 8px; border-block-end: 1px solid #ccc; flex-wrap: wrap; }
+      nav a { padding: 4px; }
+      nav a[aria-current] { font-weight: bold; color: inherit; }
+      #app, main { flex: 1 1 auto; display: flex; flex-direction: column; min-block-size: 0; }
+      .dock { flex: 1 1 auto; min-block-size: 0; }
+      .panel { padding: 8px; display: grid; gap: 8px; align-content: start; justify-items: start; }
+      .panel p { margin: 0; }
+      .panel textarea { min-block-size: 8em; inline-size: 100%; box-sizing: border-box; font: inherit; }
+      button, input { min-block-size: 24px; font: inherit; }
+    </style>
+  </head>
+  <body>
+    <nav aria-label="Frameworks"><a href="/">All in one dock</a></nav>
+    <div id="app"></div>
+    <script type="module" src="/src/frameworks/main.ts"></script>
+  </body>
+</html>

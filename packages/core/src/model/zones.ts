@@ -8,11 +8,13 @@
  */
 import type { BuildNode } from './build.ts';
 
+/** The sides of the zones presentation. */
 export type ZoneSide = 'start' | 'end' | 'top' | 'bottom';
 
 /** A side zone: its size as a fraction of the dock along its axis, and its content. */
 export type ZoneSpec = readonly [fraction: number, node: BuildNode];
 
+/** What `build.zones` takes. */
 export interface ZonesOptions {
   readonly start?: ZoneSpec;
   readonly end?: ZoneSpec;

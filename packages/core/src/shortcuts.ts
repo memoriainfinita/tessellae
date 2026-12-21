@@ -7,11 +7,13 @@
  * separated by a space. The DOM layer listens and matches.
  */
 
+/** Which modifier `Dock` stands for, and which chords are reserved. */
 export type Platform = 'mac' | 'other';
 
 /** Where a shortcut works: anywhere in the dock, or only on dock controls (never inside panel content). */
 export type ShortcutScope = 'dock' | 'controls';
 
+/** The chords of a command and where they work. */
 export interface ShortcutDefault {
   readonly keys: readonly string[];
   readonly scope: ShortcutScope;
@@ -115,6 +117,7 @@ export function resolveSequence(text: string, platform: Platform): string | null
   return seq ? seq.map(chordText).join(' ') : null;
 }
 
+/** Why a chord cannot be used; see `chordProblems`. */
 export type ChordProblem = 'invalid' | 'single-character' | 'reserved' | 'editor';
 
 const isCharacter = (key: string): boolean => /^(Key[A-Z]|Digit[0-9]|Space)$/.test(key) || PUNCTUATION.test(key);

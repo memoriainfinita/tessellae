@@ -1,0 +1,397 @@
+{
+  "id": "23-angular",
+  "date": "2026-12-18T19:16:20.515Z",
+  "browsers": {
+    "chromium": {
+      "version": "159.0.8154.110",
+      "result": {
+        "20": {
+          "version": "20.3.36",
+          "zone": true,
+          "pintado": [
+            true,
+            true,
+            true
+          ],
+          "layout": 1,
+          "pulsar": [
+            true,
+            true,
+            true
+          ],
+          "campo": true,
+          "contexto": [
+            true,
+            true
+          ],
+          "mover": [
+            true,
+            true,
+            true
+          ],
+          "oido": true,
+          "ventana": true,
+          "vuelve": true,
+          "falloAlCrear": true,
+          "otraVez": true,
+          "falloDespuesSolo": false,
+          "falloDicho": true,
+          "onError": [
+            "made badly",
+            "said by the app"
+          ],
+          "errorHandler": [
+            "broke later",
+            "broke later"
+          ],
+          "desmontarYVolver": true,
+          "limpio": 0,
+          "consola": []
+        },
+        "21": {
+          "version": "21.2.28",
+          "zone": false,
+          "pintado": [
+            true,
+            true,
+            true
+          ],
+          "layout": 1,
+          "pulsar": [
+            true,
+            true,
+            true
+          ],
+          "campo": true,
+          "contexto": [
+            true,
+            true
+          ],
+          "mover": [
+            true,
+            true,
+            true
+          ],
+          "oido": true,
+          "ventana": true,
+          "vuelve": true,
+          "falloAlCrear": true,
+          "otraVez": true,
+          "falloDespuesSolo": false,
+          "falloDicho": true,
+          "onError": [
+            "made badly",
+            "said by the app"
+          ],
+          "errorHandler": [
+            "broke later"
+          ],
+          "desmontarYVolver": true,
+          "limpio": 0,
+          "consola": []
+        },
+        "22": {
+          "version": "22.3.4",
+          "zone": false,
+          "pintado": [
+            true,
+            true,
+            true
+          ],
+          "layout": 1,
+          "pulsar": [
+            true,
+            true,
+            true
+          ],
+          "campo": true,
+          "contexto": [
+            true,
+            true
+          ],
+          "mover": [
+            true,
+            true,
+            true
+          ],
+          "oido": true,
+          "ventana": true,
+          "vuelve": true,
+          "falloAlCrear": true,
+          "otraVez": true,
+          "falloDespuesSolo": true,
+          "falloDicho": true,
+          "onError": [
+            "made badly",
+            "broke later",
+            "said by the app"
+          ],
+          "errorHandler": [],
+          "desmontarYVolver": true,
+          "limpio": 0,
+          "consola": []
+        }
+      }
+    },
+    "firefox": {
+      "version": "155.0",
+      "result": {
+        "20": {
+          "version": "20.3.36",
+          "zone": true,
+          "pintado": [
+            true,
+            true,
+            true
+          ],
+          "layout": 1,
+          "pulsar": [
+            true,
+            true,
+            true
+          ],
+          "campo": true,
+          "contexto": [
+            true,
+            true
+          ],
+          "mover": [
+            true,
+            true,
+            true
+          ],
+          "oido": true,
+          "ventana": true,
+          "vuelve": true,
+          "falloAlCrear": true,
+          "otraVez": true,
+          "falloDespuesSolo": false,
+          "falloDicho": true,
+          "onError": [
+            "made badly",
+            "said by the app"
+          ],
+          "errorHandler": [
+            "broke later"
+          ],
+          "desmontarYVolver": true,
+          "limpio": 0,
+          "consola": []
+        },
+        "21": {
+          "version": "21.2.28",
+          "zone": false,
+          "pintado": [
+            true,
+            true,
+            true
+          ],
+          "layout": 1,
+          "pulsar": [
+            true,
+            true,
+            true
+          ],
+          "campo": true,
+          "contexto": [
+            true,
+            true
+          ],
+          "mover": [
+            true,
+            true,
+            true
+          ],
+          "oido": true,
+          "ventana": true,
+          "vuelve": true,
+          "falloAlCrear": true,
+          "otraVez": true,
+          "falloDespuesSolo": false,
+          "falloDicho": true,
+          "onError": [
+            "made badly",
+            "said by the app"
+          ],
+          "errorHandler": [
+            "broke later"
+          ],
+          "desmontarYVolver": true,
+          "limpio": 0,
+          "consola": []
+        },
+        "22": {
+          "version": "22.3.4",
+          "zone": false,
+          "pintado": [
+            true,
+            true,
+            true
+          ],
+          "layout": 1,
+          "pulsar": [
+            true,
+            true,
+            true
+          ],
+          "campo": true,
+          "contexto": [
+            true,
+            true
+          ],
+          "mover": [
+            true,
+            true,
+            true
+          ],
+          "oido": true,
+          "ventana": true,
+          "vuelve": true,
+          "falloAlCrear": true,
+          "otraVez": true,
+          "falloDespuesSolo": true,
+          "falloDicho": true,
+          "onError": [
+            "made badly",
+            "broke later",
+            "said by the app"
+          ],
+          "errorHandler": [],
+          "desmontarYVolver": true,
+          "limpio": 0,
+          "consola": []
+        }
+      }
+    },
+    "webkit": {
+      "version": "26.6",
+      "result": {
+        "20": {
+          "version": "20.3.36",
+          "zone": true,
+          "pintado": [
+            true,
+            true,
+            true
+          ],
+          "layout": 1,
+          "pulsar": [
+            true,
+            true,
+            true
+          ],
+          "campo": true,
+          "contexto": [
+            true,
+            true
+          ],
+          "mover": [
+            true,
+            true,
+            true
+          ],
+          "oido": true,
+          "ventana": true,
+          "vuelve": true,
+          "falloAlCrear": true,
+          "otraVez": true,
+          "falloDespuesSolo": false,
+          "falloDicho": true,
+          "onError": [
+            "made badly",
+            "said by the app"
+          ],
+          "errorHandler": [
+            "broke later"
+          ],
+          "desmontarYVolver": true,
+          "limpio": 0,
+          "consola": []
+        },
+        "21": {
+          "version": "21.2.28",
+          "zone": false,
+          "pintado": [
+            true,
+            true,
+            true
+          ],
+          "layout": 1,
+          "pulsar": [
+            true,
+            true,
+            true
+          ],
+          "campo": true,
+          "contexto": [
+            true,
+            true
+          ],
+          "mover": [
+            true,
+            true,
+            true
+          ],
+          "oido": true,
+          "ventana": true,
+          "vuelve": true,
+          "falloAlCrear": true,
+          "otraVez": true,
+          "falloDespuesSolo": false,
+          "falloDicho": true,
+          "onError": [
+            "made badly",
+            "said by the app"
+          ],
+          "errorHandler": [
+            "broke later"
+          ],
+          "desmontarYVolver": true,
+          "limpio": 0,
+          "consola": []
+        },
+        "22": {
+          "version": "22.3.4",
+          "zone": false,
+          "pintado": [
+            true,
+            true,
+            true
+          ],
+          "layout": 1,
+          "pulsar": [
+            true,
+            true,
+            true
+          ],
+          "campo": true,
+          "contexto": [
+            true,
+            true
+          ],
+          "mover": [
+            true,
+            true,
+            true
+          ],
+          "oido": true,
+          "ventana": true,
+          "vuelve": true,
+          "falloAlCrear": true,
+          "otraVez": true,
+          "falloDespuesSolo": true,
+          "falloDicho": true,
+          "onError": [
+            "made badly",
+            "broke later",
+            "said by the app"
+          ],
+          "errorHandler": [],
+          "desmontarYVolver": true,
+          "limpio": 0,
+          "consola": []
+        }
+      }
+    }
+  }
+}

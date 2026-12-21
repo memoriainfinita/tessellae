@@ -1,0 +1,38 @@
+{
+  "name": "@tessellae/vue",
+  "version": "0.0.0",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "description": "Vue adapter of tessellae",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "tessellae-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run && vitest run --config vitest.lowest.config.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "@tessellae/core": "workspace:*",
+    "@tessellae/dom": "workspace:*",
+    "vue": ">=3.4"
+  },
+  "devDependencies": {
+    "@tessellae/conformance": "workspace:*",
+    "@tessellae/core": "workspace:*",
+    "@tessellae/dom": "workspace:*",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2",
+    "vue": "3.5.48",
+    "vue-3-4": "npm:vue@3.4.0"
+  }
+}

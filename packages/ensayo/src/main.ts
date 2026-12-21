@@ -153,6 +153,16 @@ function note(ctx: PanelContext) {
   };
 }
 
+const FRAMEWORKS: [id: string, name: string, load: () => Promise<{ create: NonNullable<DomPanelType['create']> }>][] = [
+  ['react', 'React', () => import('./frameworks/react/panels.tsx')],
+  ['preact', 'Preact', () => import('./frameworks/preact/panels.tsx')],
+  ['vue', 'Vue', () => import('./frameworks/vue/panels.ts')],
+  ['solid', 'Solid', () => import('./frameworks/solid/panels.tsx')],
+  ['solid-1', 'Solid 1', () => import('./frameworks/solid-1/panels.tsx')],
+  ['svelte', 'Svelte', () => import('./frameworks/svelte/panels.ts')],
+  ['angular', 'Angular', () => import('./frameworks/angular/panels.ts')],
+];
+
 const types: DomPanelType[] = [
   { id: 'explorer', name: 'Explorer', single: true, size: { min: 120, default: 240 }, create: explorer },
   { id: 'counter', name: 'Counter', single: true, create: counter },
@@ -161,6 +171,8 @@ const types: DomPanelType[] = [
   { id: 'video', name: 'Video', single: true, create: video },
   { id: 'widget', name: 'Widget', single: true, create: widget },
   { id: 'note', name: 'Note', document: true, rename: true, create: note },
+  // One of each framework, in the same dock; its code comes the first time it is shown (`diseno-adaptadores.md`, A).
+  ...FRAMEWORKS.map(([id, name, load]): DomPanelType => ({ id, name, single: true, create: async (ctx) => (await load()).create(ctx) })),
   // Two that hold a dock: one with content of its own, and one that is only its dock.
   { id: 'editor', name: 'Editor', single: true, rename: true, hostsDock: true, create: editor },
   { id: 'tools', name: 'Tools', single: true, hostsDock: true },
@@ -251,6 +263,12 @@ const dock = createDock({
       id: 'grid',
       name: 'Grid',
       main: build.mosaic({}, ...['explorer', 'frame', 'video', 'counter', 'widget', 'terminal'].map((t) => build.tabs([t], { id: `m-${t}` }))),
+    },
+    {
+      // Panels of every framework in one dock, each in a group and free to move.
+      id: 'frameworks',
+      name: 'Frameworks',
+      main: build.split('inline', [1, build.tabs(['counter', 'react', 'preact'], { id: 'fw-a' })], [1, build.tabs(['vue', 'svelte', 'angular'], { id: 'fw-b' })], [1, build.tabs(['solid', 'solid-1'], { id: 'fw-c' })]),
     },
     {
       // Docks inside panels: the editor holds one, and its tools another (`diseno-presentaciones.md`, 10).

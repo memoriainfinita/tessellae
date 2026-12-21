@@ -40,6 +40,7 @@ export interface MoveContext {
   readonly target: Target;
 }
 
+/** The sides of the dock where a panel can be kept. */
 export const EDGE_SIDES: readonly EdgeSide[] = ['inline-start', 'inline-end', 'block-start', 'block-end'];
 const AXES: readonly Axis[] = ['inline', 'block'];
 const SIDES: readonly Side[] = ['start', 'end'];

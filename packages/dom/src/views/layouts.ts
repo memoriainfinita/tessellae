@@ -79,6 +79,11 @@ export class Layouts {
     return null;
   }
 
+  /** Language or texts changed. */
+  retext(): void {
+    this.refreshButtons();
+  }
+
   private refreshButtons(): void {
     for (const b of this.buttons) {
       if (!b.isConnected && b.dataset.tslSeen) {

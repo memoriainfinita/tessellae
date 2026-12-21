@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "cli": { "analytics": false, "cache": { "enabled": false } },
+  "projects": {
+    "app": {
+      "projectType": "application",
+      "root": "",
+      "sourceRoot": "src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "src/main.ts",
+            "index": "src/index.html",
+            "tsConfig": "tsconfig.json",
+            "outputPath": { "base": "dist", "browser": "" },
+            "styles": ["node_modules/@tessellae/dom/src/styles.css", "src/styles.css"],
+            "polyfills": [],
+            "aot": true,
+            "outputHashing": "none",
+            "optimization": { "scripts": true, "styles": { "minify": true, "inlineCritical": false }, "fonts": false }
+          }
+        }
+      }
+    }
+  }
+}

@@ -16,6 +16,7 @@ export interface BoardSize {
   readonly maxRows: number;
 }
 
+/** The size a widget starts with on a board of so many columns. */
 export function boardSize(hints: BoardHints | undefined, columns: number): BoardSize {
   const maxCols = Math.max(1, Math.min(columns, hints?.maxCols ?? columns));
   const minCols = Math.max(1, Math.min(maxCols, hints?.minCols ?? 1));
@@ -32,6 +33,7 @@ export function boardSize(hints: BoardHints | undefined, columns: number): Board
   };
 }
 
+/** Whether two widgets of a board share a cell. */
 export function overlaps(a: Cell, b: Cell): boolean {
   return a.col < b.col + b.cols && b.col < a.col + a.cols && a.row < b.row + b.rows && b.row < a.row + a.rows;
 }

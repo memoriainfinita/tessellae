@@ -44,6 +44,7 @@ export interface BoardHints {
   readonly maxRows?: number;
 }
 
+/** A kind of panel. Each panel on screen is an instance of one. */
 export interface PanelType {
   readonly id: Id;
   /** Default name of its instances. */

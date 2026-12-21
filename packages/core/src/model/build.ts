@@ -21,6 +21,7 @@ export type PanelRef =
   | string
   | { readonly id: Id; readonly type?: Id; readonly hidden?: boolean; readonly pinned?: boolean };
 
+/** What `build.tabs` takes besides its panels. */
 export interface TabsOptions {
   /** Stable group id; derived from the position when omitted. */
   readonly id?: Id;

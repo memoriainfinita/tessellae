@@ -174,6 +174,46 @@ describe('separate windows', () => {
     expect(q('[data-test="outline-input"]').ownerDocument).toBe(document);
   });
 
+  it('a render that comes in the middle of a move waits for it (zone.js runs microtasks when an event ends, also the blur of the move)', async () => {
+    const errors: unknown[] = [];
+    const onError = (e: ErrorEvent): void => void errors.push(e.error);
+    const real = window.queueMicrotask;
+    const waiting: (() => void)[] = [];
+    const drain = (): void => {
+      for (let fn = waiting.shift(); fn; fn = waiting.shift()) fn();
+    };
+    const { dock } = setup();
+    await frames();
+    const w = await toWindow('outline');
+    const field = q('[data-test="outline-input"]', w.document);
+    field.focus();
+    await frames();
+    window.queueMicrotask = (fn) => {
+      waiting.push(fn);
+      real.call(window, drain);
+    };
+    w.addEventListener('error', onError);
+    window.addEventListener('error', onError);
+    // A field that saves when left: that asks for a render, which then comes inside the event.
+    let saves = 0;
+    field.addEventListener('focusout', () => {
+      dock.dispatch(cmd.prefs.set({ prefs: { tabOverflow: saves++ % 2 ? 'menu' : 'wrap' } }));
+      drain();
+    });
+    try {
+      // While the window still has the focus: Chromium sends the blur from inside the move.
+      dock.dispatch({ type: 'window.attach', root: roots(dock.state, 'window')[0]?.id as string });
+      await until(() => field.ownerDocument === document, 60);
+      await frames();
+      if (navigator.userAgent.includes('Chrome')) expect(saves).toBeGreaterThan(0);
+      expect(errors).toEqual([]);
+      expect(q('[data-test="outline-input"]')).toBe(field);
+    } finally {
+      window.queueMicrotask = real;
+      window.removeEventListener('error', onError);
+    }
+  });
+
   it('keys, F6 and menus work in the window, in its document', async () => {
     const { dock } = setup();
     await frames();

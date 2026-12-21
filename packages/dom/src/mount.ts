@@ -3,12 +3,21 @@ import type { Dock, ExportState, Id, PartialDocument, Target } from '@tessellae/
 import type { ShownPref } from './dialogs/preferences.ts';
 import type { DeepPartial, Messages } from './messages.ts';
 import type { Renderer } from './render/renderers.ts';
+import type { DomPanelType } from './types.ts';
 import { DockView } from './view.ts';
 
 /** The dock's own icons an app may replace (`prd.md`, «iconos cambiables»). */
 export type DockIcon = 'close' | 'groupMenu' | 'separatorMenu' | 'chevron' | 'move' | 'dock' | 'maximize' | 'restore' | 'resize' | 'keep' | 'hide' | 'sheetHandle' | 'more' | 'cross' | 'lock';
 
+/** What `mountDock` takes. */
 export interface MountOptions {
+  /**
+   * Content for the types that bring no `create`: their `create`, or null for
+   * none. Asked often, so it answers at once and makes nothing. With it, a type
+   * with neither shows the failure panel, unless it only holds a dock
+   * (`hostsDock`). The framework adapters use it.
+   */
+  readonly content?: (type: DomPanelType) => DomPanelType['create'] | null;
   /** Replacements for the English texts. */
   readonly messages?: DeepPartial<Messages>;
   /** Language of the dock's texts; by default, the document's `lang`. */
@@ -34,9 +43,10 @@ export interface MountOptions {
   /**
    * The app's own empty state for a group, or for the whole dock (given the
    * root's id) when nothing is left on screen, also for a dock inside a panel
-   * (its nested root's id); may return a cleanup.
+   * (its nested root's id); may return a cleanup. `showDefault` puts the
+   * dock's own in its place, for when the app's fails later on.
    */
-  readonly empty?: (group: Id, slot: HTMLElement) => (() => void) | void;
+  readonly empty?: (group: Id, slot: HTMLElement, showDefault: () => void) => (() => void) | void;
   /** Which of the visible panels print; all by default. */
   readonly print?: (visible: readonly Id[]) => readonly Id[];
   /** Errors from panels' `create` and lifecycle methods; logged by default. */
@@ -75,11 +85,13 @@ export interface Entry {
   open(item: unknown, target: Target): EntryPanel | null | Promise<EntryPanel | null>;
 }
 
+/** The panel an item from outside becomes. */
 export interface EntryPanel {
   readonly state?: unknown;
   readonly title?: string;
 }
 
+/** The handle of a dock while it is on the page. */
 export interface MountedDock {
   /** Change the language of names and texts; `messages` replaces the earlier replacements. */
   setLanguage(lang: string, messages?: DeepPartial<Messages>): void;
@@ -99,7 +111,7 @@ export interface MountedDock {
   /**
    * A new Layout button for the app to place (`diseno-ajustes.md`, D): it
    * opens the Layout menu and says when the layout is locked. Style it with
-   * the `--tsl-*` variables; it carries their defaults.
+   * the `--tsl-*` variables.
    */
   layoutButton(): HTMLButtonElement;
   /** Open the Layout menu by an element of the app's own, such as an item of its menu bar. */
@@ -108,16 +120,51 @@ export interface MountedDock {
   requestPersistence(): Promise<boolean>;
   /** Put saved panels back, each where it was if it can be, and say where each went (`diseno-ajustes.md`, K). */
   restorePanels(partial: PartialDocument): readonly { readonly instance: Id; readonly group: Id | null }[];
+  /** `options.content` may answer for more types now: panels that were missing theirs get it. Those with content keep it. */
+  refreshContent(): void;
   /** Render now if a change is pending (tests). */
   flush(): void;
-  /** Unmount: panels get `dispose`, the container is emptied. */
+  /** Unmount: panels get `dispose`, and what the dock put in the container goes. */
   dispose(): void;
+}
+
+type OnMounted = (mounted: MountedDock) => (() => void) | void;
+
+/** Where each dock is mounted, and who waits for it. By dock, so several in a page never mix. */
+const mounts = new WeakMap<Dock, MountedDock>();
+const waiting = new WeakMap<Dock, Map<OnMounted, (() => void) | undefined>>();
+
+/** The handle of a dock while it is mounted, or null. */
+export function mounted(dock: Dock): MountedDock | null {
+  return mounts.get(dock) ?? null;
+}
+
+/**
+ * Run `fn` with the handle each time the dock is mounted, at once if it is now:
+ * for parts of the app that live outside the dock, such as the Layout button.
+ * What `fn` returns runs when the dock is unmounted. Returns the function that
+ * stops, which runs it too.
+ */
+export function onMounted(dock: Dock, fn: OnMounted): () => void {
+  let fns = waiting.get(dock);
+  if (!fns) waiting.set(dock, (fns = new Map()));
+  // One entry each, also when the same function is given twice.
+  const own: OnMounted = (m) => fn(m);
+  const now = mounts.get(dock);
+  fns.set(own, undefined);
+  if (now) fns.set(own, own(now) ?? undefined);
+  return () => {
+    const undo = fns.get(own);
+    fns.delete(own);
+    undo?.();
+  };
 }
 
 /** Paint a dock into a container. Only this needs a browser; importing does nothing. */
 export function mountDock(dock: Dock, container: HTMLElement, options: MountOptions = {}): MountedDock {
+  if (mounts.has(dock)) throw new Error('tessellae: this dock is already mounted; unmount it first, or create another');
   const view = new DockView(dock, container, options);
-  return {
+  const handle: MountedDock = {
     setLanguage: (lang, messages) => view.setLanguage(lang, messages),
     setMessages: (messages) => view.setMessages(messages),
     openIn: (anchor, item) => view.menuBuilders.openHere(anchor, item),
@@ -126,7 +173,21 @@ export function mountDock(dock: Dock, container: HTMLElement, options: MountOpti
     openLayoutMenu: (anchor) => view.layouts.openMenu(anchor),
     requestPersistence: () => dock.requestPersistence(),
     restorePanels: (partial) => dock.restorePanels(partial),
+    refreshContent: () => view.hosts.refresh(),
     flush: () => view.flush(),
-    dispose: () => view.dispose(),
+    dispose: () => {
+      if (mounts.get(dock) !== handle) return;
+      mounts.delete(dock);
+      const fns = waiting.get(dock);
+      for (const [fn, undo] of fns ?? []) {
+        fns?.set(fn, undefined);
+        undo?.();
+      }
+      view.dispose();
+    },
   };
+  mounts.set(dock, handle);
+  const fns = waiting.get(dock);
+  for (const fn of [...(fns?.keys() ?? [])]) fns?.set(fn, fn(handle) ?? undefined);
+  return handle;
 }

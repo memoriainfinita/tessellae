@@ -1,0 +1,39 @@
+{
+  "name": "@tessellae/preact",
+  "version": "0.0.0",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "description": "Preact adapter of tessellae",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "tessellae-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run && vitest run --config vitest.lowest.config.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "@tessellae/core": "workspace:*",
+    "@tessellae/dom": "workspace:*",
+    "preact": ">=10.11.0"
+  },
+  "devDependencies": {
+    "@tessellae/conformance": "workspace:*",
+    "@tessellae/core": "workspace:*",
+    "@tessellae/dom": "workspace:*",
+    "preact": "11.3.0",
+    "preact-10": "npm:preact@10.11.0",
+    "preact-render-to-string": "6.8.4",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

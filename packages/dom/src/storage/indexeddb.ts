@@ -8,6 +8,7 @@
  */
 import type { StorageAdapter, StoredBackup } from '@tessellae/core';
 
+/** What `indexedDbStorage` takes. */
 export interface IndexedDbOptions {
   /** The dock's name: two docks of one app need two names. */
   readonly name: string;
@@ -41,6 +42,7 @@ const finished = (tx: IDBTransaction): Promise<void> =>
     tx.onabort = () => reject(tx.error ?? new Error('tessellae: transaction aborted'));
   });
 
+/** Saves the dock in the browser, with IndexedDB; tabs of the same app keep each other up to date. */
 export function indexedDbStorage(options: IndexedDbOptions): StorageAdapter {
   const name = options.name;
   if (!name) throw new Error('tessellae: indexedDbStorage needs a name');
@@ -161,6 +163,8 @@ export function indexedDbStorage(options: IndexedDbOptions): StorageAdapter {
       return s?.persist ? s.persist() : false;
     },
     watch(changed) {
+      // On a server there is nothing to watch, and an open channel keeps Node from ending (`diseno-adaptadores.md`, hueco 13).
+      if (!idb) return () => {};
       const ch = channel();
       if (!ch) return () => {};
       ch.onmessage = (e: MessageEvent<{ dock?: string; sender?: string }>) => {

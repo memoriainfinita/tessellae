@@ -32,8 +32,14 @@ export interface PanelContext {
   /** Icon name from the `icons` given to `mountDock`, or `null`. */
   setIcon(icon: string | null): void;
   setDecorations(decorations: Decorations): void;
-  /** Aborted when the instance is removed or the dock unmounted. */
+  /** Aborted when this content goes: the instance is removed, it failed, or the dock is unmounted. «Try again» gives a new one. */
   readonly signal: AbortSignal;
+  /**
+   * The content cannot go on: the failure panel takes its place, also long
+   * after `create`. Its `dispose` is called, and «Try again» creates it anew
+   * in a new host.
+   */
+  fail(error: unknown): void;
   readonly dock: Dock;
 }
 

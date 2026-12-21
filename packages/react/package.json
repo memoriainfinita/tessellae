@@ -1,0 +1,43 @@
+{
+  "name": "@tessellae/react",
+  "version": "0.0.0",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "description": "React adapter of tessellae",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "tessellae-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run && vitest run --config vitest.lowest.config.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "@tessellae/core": "workspace:*",
+    "@tessellae/dom": "workspace:*",
+    "react": ">=18",
+    "react-dom": ">=18"
+  },
+  "devDependencies": {
+    "@tessellae/conformance": "workspace:*",
+    "@tessellae/core": "workspace:*",
+    "@tessellae/dom": "workspace:*",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "react": "19.3.1",
+    "react-18": "npm:react@18.0.0",
+    "react-dom": "19.3.1",
+    "react-dom-18": "npm:react-dom@18.0.0",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

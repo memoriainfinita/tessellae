@@ -1,6 +1,6 @@
 ---
 created: 2026-11-27
-last_updated: 2026-12-16
+last_updated: 2026-12-18
 ---
 
 # tessellae — pruebas aisladas
@@ -83,6 +83,10 @@ Paso 1 del TODO de `state.md`. Diseño aprobado por mykl el 2026-11-27. Banco en
    - Primera pasada en Firefox, el 2026-12-16, no válida y borrada: tras un Intro que movió el foco, el guion siguió enviando teclas, estas llegaron a los botones de la ventana del navegador y la minimizaron; NVDA leyó otra ventana. Desde entonces el guion comprueba el foco antes de cada tecla y se para si la ventana deja de estar delante o la página no recibe un Tab. Chrome, sin lanzar
    - Lo visto en esa pasada es solo un indicio: en el dock las flechas no llegaban al `separator`; llegaban con NVDA+Espacio, con `slider` y con `toolbar`, y el botón de menú cambiaba el tamaño
    - Comprobada sin lector el 2026-12-15, y el 2026-12-16 con esos cambios (`--seco`): foco y valor en cada paso en Chrome 158, Firefox 155 y WebKit 26.6
+22. Portales: el anfitrión de un portal de React, Preact 10 y 11, Vue y Solid 1 y 2, movido con `moveBefore()`, con `appendChild` y a otra ventana, pulsado allí y desmontado allí. La 5 movió raíces propias. Para los adaptadores (`diseno-adaptadores.md`, 5), aprobada por mykl con el diseño el 2026-12-18
+   - Controles: `appendChild` pierde el foco; Solid 1 no oye los clics en otra ventana hasta que se le pide que escuche allí
+23. Angular compilado antes, con la 20 (con `zone.js`), la 21 y la 22 (sin él): el adaptador usado desde una app con decoradores y plantillas. Para los adaptadores (`diseno-adaptadores.md`, 5), aprobada por mykl con el diseño el 2026-12-18
+   - Con CSP sin `eval` (`script-src 'self'`, `style-src 'self'`) y Trusted Types (`trusted-types angular`)
 
 ## Resultados
 
@@ -124,6 +128,7 @@ React 19.3.1, Preact 11.2.0, Vue 3.5.46, Svelte 5.59.2, Solid 2.0.4 y Angular 22
 
 - Sin errores en consola en ningún caso
 - Con `moveBefore`, el texto tecleado justo después de mover llega al campo sin volver a hacer clic
+  - Matiz del 2026-12-18, visto al construir los adaptadores: en Firefox, una tecla enviada en el mismo instante que `moveBefore` puede llegar a `body`; 300 ms después llega al campo
 - Repetido tres veces más, sin fallos. Hubo un fallo aislado de Angular en Chrome con `appendChild`: la lectura iba por delante de su detección de cambios, que sin zone.js es asíncrona. El script ahora espera hasta 2 s el valor esperado; no se ha vuelto a ver
 - Conclusión: el contrato de anfitrión montado por la app vale para los seis marcos. Sin `moveBefore` el dock tiene que devolver el foco por su cuenta
 
@@ -480,3 +485,19 @@ Igual en los dos navegadores.
   - El marcado es el de `packages/dom/src/views/separator.ts`, así que cabe esperar lo mismo en los separadores ya construidos. No probado en el dock
 - El botón de menú del separador se alcanza con Tab y se oye con su nombre. No se ha pulsado
 - Sin probar: las flechas tras pasar a mano al modo foco (NVDA+Espacio); Inicio, Fin e Intro; otros papeles para el separador; lo que NVDA dice al cambiar el valor del separador
+
+### 22. Portales movidos por el dock
+
+2026-12-18. Chromium 159.0.8154.110, Firefox 155.0 y WebKit 26.6 de Playwright (`22-portales/prueba.mjs`, `22-portales.json`).
+
+- React, Preact 11 y 10, Vue y Solid 2: estado, contexto y eventos siguen tras `moveBefore()`, `appendChild`, la ida a otra ventana y la vuelta; se crean y se desmontan allí sin errores, en los tres
+- Solid 1: igual, salvo los clics en la otra ventana, que no llegan hasta que se le pide escuchar en ese documento. Es el control, y lo que hace el adaptador
+- **Lo que no vio:** en Solid 2 los clics llegan a la otra ventana solo si el anfitrión estaba fuera de la app al pintarse. El adaptador lo arregla registrando siempre el anfitrión (`diseno-adaptadores.md`, 6, «Fallos encontrados»)
+
+### 23. Angular 20, 21 y 22 compilado antes
+
+2026-12-18. Angular 20.3.36 con `zone.js` 0.15.1, 21.2.28 y 22.3.4, con TypeScript 5.9.3, 5.9.3 y 6.0.3. Chromium, Firefox y WebKit de Playwright (`23-angular/construir.mjs`, `23-angular/prueba.mjs`, `23-angular.json`).
+
+- Las tres versiones, en los tres navegadores: pintar, pulsar, contexto, mover, ventana aparte y vuelta, fallo al crear con «Try again», desmontar y volver. Nada queda en la página al destruir la app, y la consola, vacía con la CSP y Trusted Types puestos
+- Un fallo después de montado: la 22 enseña sola el panel de fallo; la 20 y la 21 lo mandan al `ErrorHandler`, y el panel de fallo sale con `injectPanel().fail(error)`
+- Salió de aquí el fallo del repintado en mitad de un traslado (`diseno-adaptadores.md`, 6)

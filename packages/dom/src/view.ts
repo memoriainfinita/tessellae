@@ -118,6 +118,8 @@ export interface ViewCtx {
   /** Dispatch from a user action: rejections are announced. */
   act(c: Command, opts?: DispatchOptions): DispatchResult;
   panelName(instance: Id): { text: string; lang: string | null };
+  /** Give the panel its own focus stop, or take it, by what is in it now. */
+  tabpanelFocusable(rec: HostRec): void;
   groupName(group: Id): string;
   /** The element painted for a layout node (group or split), once made. */
   nodeEl(node: Id): HTMLElement | null;
@@ -204,6 +206,8 @@ export class DockView implements ViewCtx {
   /** The state before the last change, to say when focus goes from one dock to another. */
   private before: DockState | null = null;
   private readonly cleanups: (() => void)[] = [];
+  /** What the container held before the dock: unmounting leaves it there. */
+  private readonly notOurs: ReadonlySet<Node>;
 
   readonly dock: Dock;
   readonly container: HTMLElement;
@@ -258,6 +262,7 @@ export class DockView implements ViewCtx {
       },
     };
 
+    this.notOurs = new Set(container.childNodes);
     container.classList.add('tsl-dock');
     container.dataset.tsl = 'dock';
     this.rootBox = this.doc.createElement('div');
@@ -434,6 +439,26 @@ export class DockView implements ViewCtx {
     else this.win.console.error(error);
   }
 
+  /** Let the app fill one of its slots: if it throws, the slot stays empty and the dock goes on (`diseno-adaptadores.md`, hueco 8). */
+  fillSlot(fill: ((id: Id, slot: HTMLElement) => (() => void) | void) | undefined, id: Id, slot: HTMLElement): (() => void) | undefined {
+    if (!fill) return undefined;
+    let undo: (() => void) | void;
+    try {
+      undo = fill(id, slot);
+    } catch (error) {
+      slot.replaceChildren();
+      this.report(error);
+      return undefined;
+    }
+    return () => {
+      try {
+        undo?.();
+      } catch (error) {
+        this.report(error);
+      }
+    };
+  }
+
   invalidate(): void {
     if (this.pending || this.disposed) return;
     this.pending = true;
@@ -482,6 +507,7 @@ export class DockView implements ViewCtx {
     this.mainAnnouncer.region.lang = this.lang;
     this.separate.retext();
     this.hosts.retext();
+    this.layouts.retext();
     this.invalidate();
   }
 
@@ -976,6 +1002,14 @@ export class DockView implements ViewCtx {
   }
 
   private render(): void {
+    if (this.reconciler.busy) {
+      this.pending = false;
+      this.reconciler.onInserted = () => {
+        this.reconciler.onInserted = () => {};
+        this.invalidate();
+      };
+      return;
+    }
     this.pending = false;
     if (this.disposed) return;
     if (this.dock.status === 'loading') return;
@@ -1415,6 +1449,10 @@ export class DockView implements ViewCtx {
 
   /** The panel has nothing focusable: its tabpanel takes focus (APG). One that holds a dock always has: the tabs inside, or its empty state. */
   tabpanelFocusable(rec: HostRec): void {
+    if (rec.failure) {
+      rec.panel.tabIndex = -1;
+      return;
+    }
     const inst = this.dock.state.doc.instances[rec.instance];
     const holds = !!(inst && this.dock.type(inst.type)?.hostsDock);
     rec.panel.tabIndex = holds || focusables(rec.host).length ? -1 : 0;
@@ -1439,8 +1477,10 @@ export class DockView implements ViewCtx {
     this.mobile.dispose();
     this.separate.dispose();
     this.hosts.dispose();
-    this.container.replaceChildren();
+    // A `<template>` the page parsed later is the page's too (`diseno-adaptadores.md`, X).
+    for (const n of [...this.container.childNodes]) if (!this.notOurs.has(n) && n.nodeName !== 'TEMPLATE') n.remove();
     this.container.classList.remove('tsl-dock');
     this.container.removeAttribute('aria-busy');
+    for (const key of ['tsl', 'tslLocked', 'tslWidth']) delete this.container.dataset[key];
   }
 }

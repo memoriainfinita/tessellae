@@ -35,6 +35,7 @@ export function nameOwner(state: DockState, env: Env, name: string, except?: Id)
 
 /** Details a refused name carries, for the DOM layer to say why. */
 export const NAME_TAKEN = 'name-taken';
+/** Detail of a refused layout name: it belongs to a factory layout. */
 export const FACTORY_NAME = 'factory-name';
 
 /** Add instance records a built layout needs and the table lacks. */

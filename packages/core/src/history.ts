@@ -36,10 +36,12 @@ export interface History {
   readonly limit: number;
 }
 
+/** A history with nothing in it, that keeps up to `limit` steps of each layout. */
 export function emptyHistory(limit: number): History {
   return { stacks: {}, open: null, limit };
 }
 
+/** What the history keeps of a layout. */
 export function snapshotOf(l: Layout): Snapshot {
   return {
     nodes: l.nodes,
@@ -90,10 +92,12 @@ export function clear(h: History): History {
   return emptyHistory(h.limit);
 }
 
+/** Whether a layout has a step to undo. */
 export function canUndo(h: History, layout: Id): boolean {
   return stacksOf(h, layout).past.length > 0;
 }
 
+/** Whether a layout has a step to redo. */
 export function canRedo(h: History, layout: Id): boolean {
   return stacksOf(h, layout).future.length > 0;
 }

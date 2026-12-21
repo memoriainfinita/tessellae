@@ -7,3 +7,9 @@ pruebas/08-tactil/vendor/
 pruebas/.nvda/
 dist/
 .vitest/
+.guides/
+pruebas/22-portales/dist/
+# Copied there by construir.mjs.
+pruebas/23-angular/2*/src/
+pruebas/23-angular/2*/angular.json
+pruebas/23-angular/2*/tsconfig.json

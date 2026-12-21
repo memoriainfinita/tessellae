@@ -24,6 +24,7 @@ export interface AppVersioning {
 /** `presentation`: an imported layout needs a presentation the app does not have (`diseno-ajustes.md`, S). */
 export type LoadFailure = 'invalid' | 'newer' | 'migration' | 'checks' | 'presentation';
 
+/** A document read and migrated, or why it could not be. */
 export type LoadResult =
   | { readonly ok: true; readonly doc: DockDocument }
   | { readonly ok: false; readonly reason: LoadFailure; readonly problems?: readonly string[]; readonly error?: unknown };

@@ -169,7 +169,7 @@ export class GroupView {
     this.roWin = v.win;
     this.ro = new v.win.ResizeObserver(() => this.scheduleOverflow());
     this.ro.observe(this.list);
-    this.actionsCleanup = v.options.headerActions?.(id, this.actions);
+    this.actionsCleanup = v.fillSlot(v.options.headerActions, id, this.actions);
   }
 
   /**

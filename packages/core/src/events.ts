@@ -6,6 +6,8 @@ import type { Id } from './model/types.ts';
 
 /** Events: what is not state. State changes go through `subscribe`. */
 export interface DockEvents {
+  /** `dock.status` changed: loading ended, or a good import lets saving resume. Not a change of `dock.state`. */
+  readonly status: { readonly status: 'loading' | 'ready' | 'failed' };
   /** Loading failed: the original was backed up and the factory layout loaded. */
   readonly loadFailed: { readonly reason: LoadFailure; readonly problems?: readonly string[]; readonly error?: unknown };
   /** Importing a file failed; nothing changed (`diseno-ajustes.md`, T). */
@@ -25,6 +27,7 @@ export interface DockEvents {
   readonly rejected: { readonly command: CommandType; readonly reason: RejectReason; readonly detail?: string };
 }
 
+/** Names for `dock.events.on`. */
 export type DockEventName = keyof DockEvents;
 
 /** Minimal typed emitter. */

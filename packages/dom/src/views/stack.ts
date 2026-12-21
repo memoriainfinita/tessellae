@@ -204,7 +204,7 @@ export class StackView {
       const at = e.button === 2 || e.clientX || e.clientY ? { x: e.clientX, y: e.clientY } : undefined;
       v.menuBuilders.openEntry(this.header(instance), instance, at);
     });
-    const e: Entry = { el, head, toggle, title, name, extra, actions, menuBtn, cleanup: v.options.entryActions?.(instance, actions), node: p.id };
+    const e: Entry = { el, head, toggle, title, name, extra, actions, menuBtn, cleanup: v.fillSlot(v.options.entryActions, instance, actions), node: p.id };
     this.entries.set(instance, e);
     return e;
   }

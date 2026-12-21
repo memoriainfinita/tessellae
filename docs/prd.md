@@ -1,6 +1,6 @@
 ---
 created: 2026-11-26
-last_updated: 2026-12-16
+last_updated: 2026-12-18
 ---
 
 # tessellae — PRD
@@ -88,6 +88,7 @@ Decisiones del 2026-11-27 tomadas con mykl sobre las investigaciones de `docs/in
 - Capa DOM sin marco: presentaciones, teclado, accesibilidad y arrastre, hechos una vez para todos
 - Contrato con cualquier marco: el dock da un nodo anfitrión por panel y la app monta ahí con su marco. Los paneles nunca son hijos que el marco pinte dentro del dock
 - Adaptadores oficiales: React, Preact, Vue, Svelte, Solid y Angular. HTML sin marco usa la API directa
+- Solid 1 y Solid 2, cada uno en su paquete (mykl, 2026-12-18; `docs/diseno-adaptadores.md`, Q)
 - Elemento personalizado sin sombra como forma más de usarlo desde HTML, con `connectedMoveCallback`: así sobrevive al movimiento con `moveBefore()` y los id de ARIA se resuelven (`docs/pruebas.md`, 12)
 
 ## Presentaciones

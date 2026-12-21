@@ -97,7 +97,9 @@ export type Command =
   | { readonly type: 'history.undo' }
   | { readonly type: 'history.redo' };
 
+/** Ids of the commands: `panel.move`, `group.maximize`… */
 export type CommandType = Command['type'];
+/** The command with a given id. */
 export type CommandOf<T extends CommandType> = Extract<Command, { type: T }>;
 
 /** Properties of a command type. */
@@ -213,6 +215,7 @@ export interface Rejected {
   readonly detail?: string;
 }
 
+/** What applying a command gives: the new state, or why not. */
 export type Outcome = Applied | Rejected;
 
 export function reject(reason: RejectReason, detail?: string): Rejected {

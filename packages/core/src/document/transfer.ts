@@ -61,6 +61,7 @@ export function exportLayout(state: DockState, env: Env, exportState?: ExportSta
   return { format: FORMAT, appVersion: state.doc.appVersion, instances, layouts: { [layout.id]: layout }, order: [layout.id], byWidth: {}, prefs: {} };
 }
 
+/** What importing a file gives: the new state and what came, or why it could not be read. */
 export type ImportResult =
   | { readonly ok: true; readonly state: DockState; readonly layouts: readonly Id[]; readonly moved: readonly { instance: Id; group: Id | null }[] }
   | { readonly ok: false; readonly reason: LoadFailure; readonly problems?: readonly string[]; readonly error?: unknown };

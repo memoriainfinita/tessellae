@@ -9,6 +9,7 @@
 import type { DockState, Id, Layout, TabsNode } from '@tessellae/core';
 import type { Messages } from '../messages.ts';
 
+/** What a renderer has to paint with. */
 export interface RenderCtx {
   readonly layout: Layout;
   readonly state: DockState;
@@ -19,6 +20,7 @@ export interface RenderCtx {
   region(el: HTMLElement, name: string | null): void;
 }
 
+/** Paints the roots of one presentation. The built-in ones use this same interface. */
 export interface Renderer {
   /** The presentation id it paints. */
   readonly id: string;

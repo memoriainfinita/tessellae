@@ -19,6 +19,7 @@ export interface PartialDocument {
   readonly docks?: DockSource;
 }
 
+/** What `exportPanels` takes besides the panels. */
 export interface ExportOptions {
   /** What goes with a host: every panel in its dock, or only the ones listed. */
   readonly inside?: 'all' | 'listed';

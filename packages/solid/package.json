@@ -1,0 +1,45 @@
+{
+  "name": "@tessellae/solid",
+  "version": "0.0.0",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "description": "Solid 2 adapter of tessellae",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "tessellae-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run && vitest run --config vitest.lowest.config.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "@solidjs/web": "^2.0.0",
+    "@tessellae/core": "workspace:*",
+    "@tessellae/dom": "workspace:*",
+    "solid-js": "^2.0.0"
+  },
+  "devDependencies": {
+    "@babel/core": "8.1.8",
+    "@solidjs/babel-plugin": "2.0.4",
+    "@solidjs/vite-plugin": "3.0.1",
+    "@solidjs/web": "2.0.5",
+    "@tessellae/conformance": "workspace:*",
+    "@tessellae/core": "workspace:*",
+    "@tessellae/dom": "workspace:*",
+    "solid-js": "2.0.5",
+    "solid-js-2-0": "npm:solid-js@2.0.0",
+    "solidjs-web-2-0": "npm:@solidjs/web@2.0.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
+  }
+}

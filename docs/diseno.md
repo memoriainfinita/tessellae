@@ -1,6 +1,6 @@
 ---
 created: 2026-12-12
-last_updated: 2026-12-13
+last_updated: 2026-12-18
 ---
 
 # tessellae — diseño de la implementación
@@ -20,6 +20,8 @@ Paso 4 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/
   - `dom`: la capa DOM, las presentaciones y el CSS (`prd.md`, Empaquetado; `spec-dom.md`)
   - `element`: `<tessellae-dock>` (`prd.md`, Empaquetado)
   - `react`, `preact`, `vue`, `svelte`, `solid`, `angular`: los adaptadores (`prd.md`, Empaquetado)
+  - `solid-1`: el de Solid 1 (mykl, 2026-12-18; `diseno-adaptadores.md`, Q)
+  - `conformance`: la batería común de los adaptadores, sin publicar (al construir; `diseno-adaptadores.md`, A8)
   - `ensayo`: la app de ensayo, sin publicar (`prd.md`, App de ensayo)
 - Nombres con ámbito, como `@tessellae/core`; publicar queda para cuando lo diga mykl (mykl)
 - `tessellae` sin ámbito y `@tessellae/core` libres en npm el 2026-12-12; el ámbito pide crear la organización `tessellae` en npm, a comprobar al publicar (`pnpm view`, 2026-12-12)
@@ -30,7 +32,7 @@ Paso 4 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/
 - Cada adaptador declara su marco como `peerDependency` (mykl)
 - Adaptadores en TypeScript plano, sin compiladores de plantillas: cada uno monta en el nodo anfitrión y avisa del ciclo de vida, con la API de su marco (`createPortal`, `Teleport`, `mount`, `Portal`, `createComponent`) (mykl; `investigacion.md`, Empaquetado y marcos de interfaz)
 - Angular: solo funciones sobre `createComponent`, sin decoradores, compilado con `tsc` como los demás. Componentes o directivas con decoradores obligarían a publicarlo en compilación parcial con ng-packagr (mykl; `investigacion.md`, Herramientas de compilación y pruebas)
-- `[PENDIENTE: comprobar en la app de ensayo que el adaptador de Angular sin decoradores se usa con comodidad desde una app de Angular; si no, ng-packagr solo para ese paquete]`
+- Comprobado el 2026-12-18 con apps de Angular 20, 21 y 22 con decoradores, compiladas con `ng build`: el adaptador sin decoradores sirve tal cual, sin ng-packagr (`pruebas.md`, 23)
 - Varios docks independientes en la misma página, cada uno con su estado; sus atajos se limitan a su contenedor, salvo F6 (mykl)
 
 ### Documentación
@@ -144,6 +146,20 @@ Lo ya fijado en `spec.md` no se repite aquí: órdenes como datos y métodos que
 - Añadidos en el paso 5: `persist?`, `backups?`, `markSeen?`, `watch?` (mykl, 2026-12-18; `diseno-ajustes.md`, B, G, H2); `update?`, leer, mezclar y escribir sin otra pestaña en medio (al construir, aceptado por mykl el 2026-12-18; `diseno-ajustes.md`, AD)
 - El de IndexedDB, de serie en `@tessellae/dom`, porque es del navegador; el núcleo acepta cualquiera (mykl; `prd.md`, Guardado). Como `indexedDbStorage({ name, database? })`, con `name` obligatorio (mykl, 2026-12-18; `diseno-ajustes.md`, H)
 - En el dock: `exportLayout(exportState?)`, `requestPersistence()`, `backups()`, `markBackupSeen(id)`, `defaultShortcuts()`, `defaultPrefs()`; la opción `mobileName` de `createDock` (`diseno-ajustes.md`, A, B, G, M, U)
+
+### Adaptadores
+
+Construidos el 2026-12-18 (`diseno-adaptadores.md`). Los mismos nombres de opción que `mountDock`, más `panels`:
+
+| | El dock | El panel | Estado del dock | Botón «Layout» |
+|---|---|---|---|---|
+| React, Preact, Vue, Solid | `TessellaeDock` | `usePanel()` | `useDockState`, `useDockEvent` | `LayoutButton` |
+| Svelte | `createDockAttachment` | `getPanel()` | `useDockState`, `useDockEvent` | `layoutButton` |
+| Angular | `injectDock` | `injectPanel()` | `injectDockState`, `injectDockEvent` | `injectLayoutButton` |
+| Elemento | `defineDockElement()`, `<tessellae-dock>` | `<template data-panel>` o `create` | `dock.subscribe` | `layoutButton()` del manejador |
+
+- `panel(componente)` en todos los de marco: un `create` con raíz propia
+- `@tessellae/dom/adapter`, público: lo que comparten, para hacer el de otro marco
 
 ### Textos
 

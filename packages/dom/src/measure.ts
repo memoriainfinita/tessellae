@@ -17,7 +17,8 @@ export function measure(dock: Dock, container: HTMLElement, onSize: (space: Spac
   if (!win) return () => {};
   const ro = new win.ResizeObserver((entries) => {
     const box = entries[entries.length - 1]?.contentBoxSize?.[0];
-    if (!box) return;
+    // Hidden or out of the page it measures 0: it stays as it was (`diseno-adaptadores.md`, hueco 5).
+    if (!box || !(box.inlineSize > 0)) return;
     dock.setViewport({ width: box.inlineSize, height: box.blockSize });
     onSize({ inline: box.inlineSize, block: box.blockSize });
   });

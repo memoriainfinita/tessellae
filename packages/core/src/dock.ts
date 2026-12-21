@@ -65,7 +65,9 @@ export interface StoredBackup {
   readonly seen: boolean;
 }
 
+/** What `createDock` takes. */
 export interface DockOptions extends AppVersioning {
+  /** Kinds of panel; more can be added later with `registerType`. */
   readonly types?: readonly PanelType[];
   /** Factory layouts, written by the app in its code. */
   readonly layouts: readonly FactoryLayout[];
@@ -87,6 +89,7 @@ export interface DockOptions extends AppVersioning {
   readonly width?: number;
 }
 
+/** How a command is carried out. */
 export interface DispatchOptions {
   /** Commands with the same key in a row make one history step until `history.seal()`. */
   readonly merge?: string;
@@ -94,6 +97,7 @@ export interface DispatchOptions {
   readonly gesture?: boolean;
 }
 
+/** What came of a command: done, refused with its reason, or waiting for an answer, such as a document's before it closes. */
 export type DispatchResult =
   | { readonly status: 'applied'; readonly state: DockState; readonly announce: Announcement }
   | { readonly status: 'rejected'; readonly reason: RejectReason; readonly detail?: string }
@@ -102,6 +106,7 @@ export type DispatchResult =
 /** What caused a state change. */
 export type Change = Command | { readonly type: 'system'; readonly reason: 'load' | 'register' | 'unregister' | 'viewport' | 'restore' | 'instance-state' | 'windows' | 'external' };
 
+/** Called after each change of state, with the state there was before. */
 export type Listener = (next: DockState, prev: DockState, change: Change) => void;
 
 type Builders = typeof cmd;
@@ -115,6 +120,7 @@ export type CommandMethods = {
   };
 };
 
+/** How loading what was saved ended. When it fails, the factory layout is in its place. */
 export type LoadOutcome = { readonly ok: true } | { readonly ok: false; readonly reason: LoadFailure };
 
 /**
@@ -126,6 +132,7 @@ export type DockStatus = 'loading' | 'ready' | 'failed';
 /** Called before a document closes; may answer later. */
 export type BeforeClose = (instance: Id) => boolean | Promise<boolean>;
 
+/** A dock: its state, and what can be asked of it. Made with `createDock`. */
 export interface Dock {
   readonly state: DockState;
   readonly status: DockStatus;
@@ -236,6 +243,14 @@ function defaultIds(): () => Id {
   return () => c?.randomUUID?.() ?? `${prefix}-${(n++).toString(36)}`;
 }
 
+/**
+ * Prototype of every dock. With a tag and a prototype of its own, what makes
+ * plain objects reactive (Vue's `reactive`, Svelte's `$state`, Solid's stores)
+ * leaves a dock as it is instead of wrapping it in a `Proxy`, which would be
+ * another object (`diseno-adaptadores.md`, hueco 3).
+ */
+const DOCK_PROTOTYPE: object = Object.freeze(Object.create(Object.prototype, { [Symbol.toStringTag]: { value: 'Dock' } }) as object);
+
 /** True when every space is as before, but for half a px. */
 function sameSpaces(before: DockState['view']['spaces'], now: readonly (readonly [Id, Space])[]): boolean {
   return (
@@ -291,6 +306,11 @@ export function createDock(options: DockOptions): Dock {
   let beforeClose: BeforeClose | null = null;
   const rootSpaces = new Map<Id, Space>();
   let status: DockStatus = options.storage ? 'loading' : 'ready';
+  const setStatus = (next: DockStatus): void => {
+    if (status === next) return;
+    status = next;
+    events.emit('status', { status });
+  };
   let disposed = false;
   let lastViewport: { width: number; height?: number } | undefined =
     options.width !== undefined ? { width: options.width } : undefined;
@@ -447,7 +467,7 @@ export function createDock(options: DockOptions): Dock {
           raw = await storage.load();
         } catch (error) {
           // Nothing could be read or backed up: work on the factory layout, saving held.
-          status = 'failed';
+          setStatus('failed');
           events.emit('loadFailed', { reason: 'invalid', error });
           events.emit('announce', { key: 'load.failed', params: { reason: 'invalid' } });
           if (lastViewport) applyViewport(lastViewport);
@@ -477,7 +497,7 @@ export function createDock(options: DockOptions): Dock {
             outcome = { ok: false, reason: r.reason };
           }
         }
-        status = held ? 'failed' : 'ready';
+        setStatus(held ? 'failed' : 'ready');
         // Nothing stored, or the factory document over what could not be read: both tabs start from it.
         synced ??= state.doc;
         if (lastViewport) applyViewport(lastViewport);
@@ -532,7 +552,7 @@ export function createDock(options: DockOptions): Dock {
         return rejected(c, 'invalid', r.reason);
       }
       // A good import gives something to save over what could not be read: saving resumes.
-      if (status === 'failed') status = 'ready';
+      if (status === 'failed') setStatus('ready');
       let s = r.state;
       for (const t of types.values()) s = migrateType(s, t);
       const first = r.layouts[0] as Id;
@@ -735,6 +755,8 @@ export function createDock(options: DockOptions): Dock {
     },
     type: (id) => types.get(id),
     setViewport(v) {
+      // Hidden (`display: none`) or out of the page, a container measures 0: not a narrow screen (`diseno-adaptadores.md`, hueco 5).
+      if (!(v.width > 0)) return;
       lastViewport = v.height !== undefined ? { width: v.width, height: v.height } : { width: v.width };
       if (status === 'loading') return;
       applyViewport(lastViewport);
@@ -830,7 +852,7 @@ export function createDock(options: DockOptions): Dock {
       events.clear();
     },
   };
-  return dock;
+  return Object.setPrototypeOf(dock, DOCK_PROTOTYPE) as Dock;
 }
 
 export type { CommandType };
