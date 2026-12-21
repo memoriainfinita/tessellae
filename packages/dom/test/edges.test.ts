@@ -5,7 +5,7 @@ import { activeLayout, build, rootOf, type FactoryLayout, type RootNode } from '
 import { describe, expect, it } from 'vitest';
 import { commands, userEvent } from 'vitest/browser';
 import type { Step } from './commands.ts';
-import { created, frames, group, q, setup, tab, until } from './helpers.ts';
+import { created, frames, group, q, setup, tab, TYPES, until } from './helpers.ts';
 
 const EDGES: FactoryLayout = {
   id: 'edges',
@@ -185,6 +185,47 @@ describe('strip and peek', () => {
     expect(b.getAttribute('aria-expanded')).toBe('false');
     // Its content is not made until it first peeks (hueco 29).
     expect(created.some((c) => c.includes('outline') || false)).toBe(false);
+  });
+
+  it('a long right-to-left name, on either side, lies on its side and is cut along its line with room for its marks (W3C alreq 3.1.1, 7.4)', async () => {
+    const arabic = 'مُسْتَكْشِفُ الْمِلَفَّاتِ والمجلدات والمشاريع المفتوحة';
+    const types = TYPES.map((t) => (t.id === 'outline' || t.id === 'terminal' ? { ...t, name: arabic } : t));
+    const sides: FactoryLayout = {
+      id: 'sides',
+      main: build.tabs(['explorer'], { id: 'side' }),
+      edges: [
+        { side: 'inline-start', node: build.tabs(['terminal'], { id: 'left', autoHide: true }) },
+        { side: 'inline-end', node: build.tabs(['outline'], { id: 'right', autoHide: true }) },
+      ],
+    };
+    setup({ layouts: [sides], types }, {}, { width: 700, height: 170 });
+    await frames(2);
+    for (const g of ['left', 'right']) {
+      const b = peekButton(g);
+      const n = q('.tsl-edge-name', b);
+      expect(n.textContent).toBe(arabic);
+      expect(n.matches(':dir(rtl)')).toBe(true);
+      const sn = getComputedStyle(n);
+      expect(sn.textOrientation).toBe('sideways');
+      expect(sn.textOverflow).toBe('ellipsis');
+      // Cut: the name shrank to its button, so the ellipsis shows (seen in the three browsers).
+      expect(n.scrollHeight).toBeGreaterThan(n.clientHeight);
+      expect(n.getBoundingClientRect().height).toBeLessThanOrEqual(b.getBoundingClientRect().height);
+      // Across the line the name's clip box reaches past it, and the button does not clip.
+      expect(parseFloat(sn.paddingLeft)).toBeGreaterThan(0);
+      expect(parseFloat(sn.paddingRight)).toBeGreaterThan(0);
+      const sb = getComputedStyle(b);
+      expect(sb.overflowX).toBe('visible');
+      expect(sb.overflowY).toBe('clip');
+    }
+  });
+
+  it('a left-to-right name keeps the mixed orientation, so CJK stays upright', async () => {
+    setup({ layouts: [EDGES] });
+    await frames();
+    const n = q('.tsl-edge-name', peekButton('right'));
+    expect(n.matches(':dir(ltr)')).toBe(true);
+    expect(getComputedStyle(n).textOrientation).toBe('mixed');
   });
 
   it('peeks on click, Escape closes it and focus goes back to the button', async () => {

@@ -663,7 +663,9 @@
     align-items: center;
     gap: 4px;
     min-block-size: var(--tsl-target);
-    max-inline-size: 16em;
+    /* Never wider than its strip, padding and border included: a long name is cut and the close button stays in view. */
+    box-sizing: border-box;
+    max-inline-size: min(16em, 100%);
     padding-inline: 8px 2px;
     border: 1px solid transparent;
     border-block-end: 0;
@@ -683,8 +685,9 @@
   .tsl-tab[style*='--tsl-tabgroup-color'] {
     border-block-end: 2px solid var(--tsl-tabgroup-color);
   }
+  /* Cut only along the line: tall marks of some scripts (Arabic, Nastaliq) may reach past the box. */
   .tsl-name {
-    overflow: hidden;
+    overflow: clip visible;
     text-overflow: ellipsis;
     min-inline-size: 0;
   }
@@ -1189,7 +1192,8 @@
     background: transparent;
     color: var(--tsl-fg);
     font: inherit;
-    overflow: hidden;
+    /* Cut only along the line, as the name (below). */
+    overflow: clip visible;
   }
   .tsl-edge-btn:hover,
   .tsl-edge-btn[aria-expanded='true'] {
@@ -1201,15 +1205,28 @@
     outline: 2px solid var(--tsl-accent);
     outline-offset: -2px;
   }
+  /* Arabic marks reach far past Latin ones (W3C alreq 7.4): the clip box reaches past the line on
+     both sides, with padding the margin takes back. Not `overflow: clip`: WebKit then draws no
+     ellipsis in vertical text. */
   .tsl-edge-name {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    min-inline-size: 0;
+    padding-block: 0.5em;
+    margin-block: -0.5em;
   }
   /* Vertical text on the side edges, turned toward the edge it is on (hueco 7). */
   .tsl-edge[data-side^='inline'] .tsl-edge-btn {
+    overflow: visible clip;
+  }
+  .tsl-edge[data-side^='inline'] .tsl-edge-btn {
     writing-mode: vertical-rl;
     padding: 6px 4px;
+  }
+  /* Right-to-left names lie on their side, joined, never stacked upright letter by letter (alreq 3.1.1). */
+  .tsl-edge[data-side^='inline'] .tsl-edge-name:dir(rtl) {
+    text-orientation: sideways;
   }
   .tsl-edge[data-side='inline-start'] .tsl-edge-btn {
     transform: rotate(180deg);

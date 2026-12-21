@@ -333,7 +333,48 @@ Consultado el 2026-11-26.
 - No se espeja: flechas arriba y abajo, separadores horizontales
 - Modelo con «inicio» y «fin» en lugar de «izquierda» y «derecha»: el mismo diseño guardado sirve en las dos direcciones; los cálculos en píxeles (puntero, rectángulos) se traducen en la frontera con el DOM
 - La propuesta de rc-dock (disposición siempre de izquierda a derecha) contradice las preferencias de tessellae, que piden zonas espejadas
-- [PENDIENTE: comprobar con alguien que lea árabe o hebreo qué se espera al espejar la disposición. Antes, las notas del W3C sobre requisitos de composición en árabe y en hebreo; después, la consulta con las variantes de derecha a izquierda del lienzo (mykl, 2026-12-11)]
+- [PENDIENTE: comprobar con alguien que lea árabe o hebreo qué se espera al espejar la disposición, con las variantes de derecha a izquierda del lienzo (mykl, 2026-12-11). Las notas del W3C, leídas el 2026-12-21 (abajo), no tratan la interfaz]
+
+### Notas del W3C sobre composición (leídas el 2026-12-21)
+
+- «Arabic & Persian Layout Requirements»: Group Draft Note del 2025-10-02 (https://www.w3.org/TR/2025/DNOTE-alreq-20251002/) y borrador del editor (https://w3c.github.io/alreq/). Trata la composición del texto; no dice nada de espejar iconos, flechas, controles, pestañas, menús, barras de desplazamiento ni teclas
+  - 3.1: con el árabe como escritura principal, la disposición de la página va también de derecha a izquierda; los números, de izquierda a derecha
+  - 3.1.1: los textos cortos en vertical, como lomos de libro o cabeceras de tabla, van girados a lo largo de la línea, de arriba abajo o de abajo arriba; el árabe en vertical sin girar, solo visto en carteles
+  - 6.1.2 y 6.1.3: tres familias de cifras según la región (europeas en el Magreb, arábigo-índicas en el este árabe, arábigo-índicas extendidas en Irán y Afganistán), con sus propios separadores decimal y de millares
+  - 7.4: los trazos ascendentes y descendentes del árabe llegan mucho más lejos que los latinos; no da medidas
+  - Apéndice A.5: para aislar texto de otra dirección, recomienda los caracteres de aislamiento (U+2066 a U+2069) frente a los de incrustación
+- «Hebrew Layout Requirements»: borrador del editor sin fecha (https://w3c.github.io/hlreq/); la dirección en TR da 404. Breve: dice que el hebreo se escribe de derecha a izquierda; los puntos vocálicos pueden pedir otra fuente o más tamaño. Nada sobre interfaz, números, vertical ni recorte
+
+### Comprobado en el ensayo (2026-12-21)
+
+Nombre de pestaña y de botón de borde cambiados a «مُسْتَكْشِفُ الْمِلَفَّاتِ» y «סַיָּר קְבָצִים» en la app de ensayo, con la fuente de serie (`system-ui`) en Windows, en Chromium, Firefox y WebKit de Playwright.
+
+- Cifras: el dock las formatea con `Intl.NumberFormat` y el idioma del dock (`packages/dom/src/messages.ts`), así que siguen el idioma y la región, como pide 6.1.2
+- Pestañas en horizontal: los signos vocálicos del árabe y del hebreo no se recortan en ninguno de los tres
+- Botón de un borde lateral, en vertical: el nombre árabe girado se recorta por los dos lados en los tres; el botón mide 28 a 32 px de grueso y el nombre, de 18 a 22 px, con `overflow: hidden`. Coincide con 7.4. Además, WebKit dibuja el árabe en vertical de pie y sin unir las letras, con el `text-orientation: mixed` de serie; 3.1.1 pide girarlo
+- Visto de paso, no es del árabe: una pestaña más ancha que su tira se recorta sin puntos suspensivos y esconde su botón de cerrar; con el nombre largo «A long explorer name ok», tira de 121 px y pestaña de 226 px. Un nombre de derecha a izquierda en una interfaz de izquierda a derecha pierde así su principio
+
+### Arreglado (2026-12-21, diseño aprobado por mykl)
+
+En `packages/dom/src/styles.css`:
+
+- Botón de borde: recorta solo a lo largo de la línea (`overflow: visible clip` en los bordes laterales, `clip visible` en los de arriba y abajo)
+- Nombre de botón de borde: `overflow: hidden` con `padding-block: 0.5em` y `margin-block: -0.5em`, así que su caja de recorte pasa media letra de la línea por cada lado y los trazos caben; `min-inline-size: 0` para que encoja al botón. No `overflow: clip`: probado en el test de navegador, WebKit no dibuja los puntos suspensivos en vertical con `clip` (sí con `hidden`, y sí en horizontal con `clip`), y Chromium y Firefox sí
+- Comprobado con esta regla final, en los tres navegadores: en el test de navegador, un nombre árabe largo cortado en un dock de 170 px de alto, en el borde izquierdo (girado 180°) y en el derecho, ampliado a 3×; en el ensayo, en el borde derecho, entero («مُسْتَكْشِفُ الْمِلَفَّاتِ») y cortado (una frase más larga, ventana de 300 px de alto); en el test, un borde inferior con un nombre entero. En todos sale girado y unido en los laterales, con los diacríticos de los dos lados enteros, el principio del nombre a la vista y, si se corta, los puntos suspensivos al final
+- Escrituras con trazos que pasen de media letra por encima o por debajo de la línea, como el nastaliq, quedarían cortadas en el nombre del botón de borde. `[PENDIENTE: probarlo con una fuente nastaliq]`
+- Nombre de derecha a izquierda en un borde lateral: `text-orientation: sideways` con `:dir(rtl)`; el chino y el japonés siguen de pie con `mixed`
+- Pestaña: `box-sizing: border-box` y `max-inline-size: min(16em, 100%)`, así que no mide más que su tira; el nombre se acorta con puntos suspensivos en su final lógico y el botón de cerrar queda dentro. En una tira más estrecha que el relleno y el botón de cerrar juntos (25 a 32 px, ensayo a 620 px de ancho) la pestaña mide lo que la tira, el nombre desaparece y la × queda a la vista, con 1 a 2 px fuera en Chromium y WebKit; el contenido sobrante desplaza la tira, como antes
+- Nombre de pestaña: recorta solo a lo largo de la línea (`overflow: clip visible`), por las escrituras de trazos más altos, como el nastaliq
+
+Comprobado: tests en `packages/dom/test/edges.test.ts` y `decisions.test.ts` en los tres navegadores, y capturas en el ensayo con «סַיָּר קְבָצִים וְתִיקִיּוֹת שֶׁל הַפְּרוֹיֶקְט» en una pestaña: enseña el principio del nombre y la × dentro de la tira en Chromium, Firefox y WebKit. Batería completa, typecheck y los 123 recorridos en verde con el CSS final.
+
+No comprobado: la cifra exacta de «More» con pestañas acortadas (`review.test.ts`, overflow, solo comprueba que aparece y que la pestaña enfocada se ve entera); un botón de borde inferior con nombre cortado; la etiqueta del dock anidado, que con `.tsl-name` pasa de `hidden` a `clip`, vista en pantalla.
+
+Efectos de paso, aceptados los tres por mykl el 2026-12-21:
+
+- En una tira estrecha, un nombre corto que antes se veía entero, cortado por el borde de la tira, sale acortado con puntos suspensivos («Ex…» en una tira de 56 px junto a «3 more»). El tooltip lo enseña entero. El test «a cut tab name shows the whole name; a whole one shows none» pasó de un dock de 600 px a uno de 1000 px para que «Explorer» quepa entero
+- Con `border-box`, el tope de 16em incluye relleno y borde: una pestaña topada mide 256 px en vez de 268 px. La altura no cambia (25 a 27 px, medida en los tres navegadores con y sin color de grupo)
+- El nombre del botón de borde no recorta solo a lo largo, como decía el diseño aprobado, sino a lo largo y a media letra por cada lado, por la falta de puntos suspensivos de WebKit con `clip`
 
 Fuentes: https://github.com/dockview/dockview/issues/388, https://github.com/dockview/dockview/pull/412, https://github.com/caplin/FlexLayout/issues/225, https://github.com/ticlo/rc-dock/issues/26, https://github.com/golden-layout/golden-layout/issues/864, https://github.com/microsoft/vscode/issues/11770, https://lists.w3.org/Archives/Public/public-i18n-archive/2021JanMar/0745.html, https://developer.mozilla.org/en-US/docs/Web/CSS/:dir
 

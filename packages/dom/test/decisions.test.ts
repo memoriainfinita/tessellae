@@ -177,8 +177,35 @@ describe('tooltips (WCAG 1.4.13)', () => {
     expect(tipShown()).toBe(false);
   });
 
-  it('a cut tab name shows the whole name; a whole one shows none', async () => {
+  it('a tab wider than its strip shrinks to it: the name is cut and its close button stays in view', async () => {
     const { dock } = setup({}, {}, { width: 600, height: 400 });
+    const long = 'A document with a name far too long for any tab strip';
+    dock.dispatch(cmd.panel.open({ panelType: 'editor', instance: 'long', title: long, at: { kind: 'group', group: 'side' } }));
+    dock.dispatch(cmd.panel.activate({ instance: 'long' }));
+    await frames(3);
+    const t = tab('long');
+    const list = t.parentElement as HTMLElement;
+    const em = parseFloat(getComputedStyle(t).fontSize);
+    // The strip is narrower than the 16em cap, or this test would prove nothing.
+    expect(list.clientWidth).toBeLessThan(16 * em);
+    const lr = list.getBoundingClientRect();
+    t.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const tr = t.getBoundingClientRect();
+    expect(tr.width).toBeLessThanOrEqual(lr.width + 0.5);
+    const close = q<HTMLElement>('.tsl-close', t).getBoundingClientRect();
+    expect(close.width).toBeGreaterThan(0);
+    expect(close.left).toBeGreaterThanOrEqual(lr.left - 0.5);
+    expect(close.right).toBeLessThanOrEqual(lr.right + 0.5);
+    const n = q('.tsl-name', t);
+    expect(n.scrollWidth).toBeGreaterThan(n.clientWidth);
+    t.focus();
+    await until(tipShown);
+    expect(tooltip().textContent).toBe(long);
+  });
+
+  it('a cut tab name shows the whole name; a whole one shows none', async () => {
+    // Wide enough for «Explorer» to fit whole in what the strip leaves beside «More».
+    const { dock } = setup({}, {}, { width: 1000, height: 400 });
     const long = 'A document with a name far too long for any tab strip';
     dock.dispatch(cmd.panel.open({ panelType: 'editor', instance: 'long', title: long, at: { kind: 'group', group: 'side' } }));
     await frames(3);
