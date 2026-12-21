@@ -359,16 +359,25 @@ Nombre de pestaña y de botón de borde cambiados a «مُسْتَكْشِفُ �
 En `packages/dom/src/styles.css`:
 
 - Botón de borde: recorta solo a lo largo de la línea (`overflow: visible clip` en los bordes laterales, `clip visible` en los de arriba y abajo)
-- Nombre de botón de borde: `overflow: hidden` con `padding-block: 0.5em` y `margin-block: -0.5em`, así que su caja de recorte pasa media letra de la línea por cada lado y los trazos caben; `min-inline-size: 0` para que encoja al botón. No `overflow: clip`: probado en el test de navegador, WebKit no dibuja los puntos suspensivos en vertical con `clip` (sí con `hidden`, y sí en horizontal con `clip`), y Chromium y Firefox sí
+- Nombre de botón de borde: `overflow: hidden` con `padding-block: 0.75em` y `margin-block: -0.75em` (0,5em en el commit `0c46627`; ampliado con el sí de mykl), así que su caja de recorte pasa tres cuartos de letra de la línea por cada lado y los trazos caben; `min-inline-size: 0` para que encoja al botón. No `overflow: clip`: probado en el test de navegador, WebKit no dibuja los puntos suspensivos en vertical con `clip` (sí con `hidden`, y sí en horizontal con `clip`), y Chromium y Firefox sí
 - Comprobado con esta regla final, en los tres navegadores: en el test de navegador, un nombre árabe largo cortado en un dock de 170 px de alto, en el borde izquierdo (girado 180°) y en el derecho, ampliado a 3×; en el ensayo, en el borde derecho, entero («مُسْتَكْشِفُ الْمِلَفَّاتِ») y cortado (una frase más larga, ventana de 300 px de alto); en el test, un borde inferior con un nombre entero. En todos sale girado y unido en los laterales, con los diacríticos de los dos lados enteros, el principio del nombre a la vista y, si se corta, los puntos suspensivos al final
-- Escrituras con trazos que pasen de media letra por encima o por debajo de la línea, como el nastaliq, quedarían cortadas en el nombre del botón de borde. `[PENDIENTE: probarlo con una fuente nastaliq]`
+- Trazos que pasen de ese margen por encima o por debajo de la línea quedarían cortados en el nombre del botón de borde; con Noto Nastaliq Urdu no pasa ni con 0,5em ni con 0,75em (abajo)
 - Nombre de derecha a izquierda en un borde lateral: `text-orientation: sideways` con `:dir(rtl)`; el chino y el japonés siguen de pie con `mixed`
 - Pestaña: `box-sizing: border-box` y `max-inline-size: min(16em, 100%)`, así que no mide más que su tira; el nombre se acorta con puntos suspensivos en su final lógico y el botón de cerrar queda dentro. En una tira más estrecha que el relleno y el botón de cerrar juntos (25 a 32 px, ensayo a 620 px de ancho) la pestaña mide lo que la tira, el nombre desaparece y la × queda a la vista, con 1 a 2 px fuera en Chromium y WebKit; el contenido sobrante desplaza la tira, como antes
 - Nombre de pestaña: recorta solo a lo largo de la línea (`overflow: clip visible`), por las escrituras de trazos más altos, como el nastaliq
 
 Comprobado: tests en `packages/dom/test/edges.test.ts` y `decisions.test.ts` en los tres navegadores, y capturas en el ensayo con «סַיָּר קְבָצִים וְתִיקִיּוֹת שֶׁל הַפְּרוֹיֶקְט» en una pestaña: enseña el principio del nombre y la × dentro de la tira en Chromium, Firefox y WebKit. Batería completa, typecheck y los 123 recorridos en verde con el CSS final.
 
-No comprobado: la cifra exacta de «More» con pestañas acortadas (`review.test.ts`, overflow, solo comprueba que aparece y que la pestaña enfocada se ve entera); un botón de borde inferior con nombre cortado; la etiqueta del dock anidado, que con `.tsl-name` pasa de `hidden` a `clip`, vista en pantalla.
+Comprobado después, el 2026-12-21, con un test de navegador temporal en los tres navegadores:
+
+- «More» con pestañas acortadas: su cifra coincide con las pestañas que salen de la caja de la tira, contadas aparte; con 8 documentos en una tira de unos 655 px (pestañas de 256 px, «6 more») y en una de 55 a 62 px (pestañas del ancho de la tira, «9 more»)
+- Botón de borde inferior con un nombre árabe cortado (botón de 696 px): el principio del nombre a la derecha, puntos suspensivos al final y diacríticos enteros
+- Etiqueta del dock anidado con un anfitrión de nombre árabe largo: se ve «Inside» y el final del nombre; su principio queda oculto. Igual con el `overflow: hidden` de antes, así que no viene del arreglo: la etiqueta es una sola línea de izquierda a derecha, «Inside {nombre}» (`packages/dom/src/messages.ts`), sin aislar el nombre (alreq A.5). `[PENDIENTE: diseño del arreglo]`
+- Nastaliq, con «فائلوں کا منتظم» en Noto Nastaliq Urdu (https://github.com/google/fonts/tree/main/ofl/notonastaliqurdu, bajada con permiso de mykl solo para el test y borrada después), comparando cada captura con otra sin ningún recorte (`overflow: visible` en nombre, botón, pestaña, tira y cabecera):
+  - Pestaña: igual con recorte que sin él en los tres; la cola de la «م» final llega al borde inferior de la pestaña en los dos casos
+  - Botón de borde lateral: igual con recorte que sin él en los tres, con 0,5em y con 0,75em. Una primera pasada daba en WebKit unos 2 px de menos en el trazo largo de «منتظم»; venía de cambiar el zoom de la prueba con el dock ya pintado (WebKit no rehace el corte del nombre); con el zoom puesto antes de pintar, ninguna diferencia en ninguna variante (sin puntos suspensivos, botón sin recorte, nombre sin recorte)
+  - El relleno sobrante del nombre hace pulsable 1 a 2 px de la tira junto al botón en Firefox y WebKit, igual con 0,5em que con 0,75em; en Chromium, nada; fuera de la tira, nunca
+  - La fuente hace crecer la pestaña (42 a 45 px de alto) y el botón de borde (50 px de grueso)
 
 Efectos de paso, aceptados los tres por mykl el 2026-12-21:
 

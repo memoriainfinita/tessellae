@@ -1213,8 +1213,9 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     min-inline-size: 0;
-    padding-block: 0.5em;
-    margin-block: -0.5em;
+    /* Room for tall marks: Noto Nastaliq Urdu stays whole here in the three browsers. */
+    padding-block: 0.75em;
+    margin-block: -0.75em;
   }
   /* Vertical text on the side edges, turned toward the edge it is on (hueco 7). */
   .tsl-edge[data-side^='inline'] .tsl-edge-btn {
