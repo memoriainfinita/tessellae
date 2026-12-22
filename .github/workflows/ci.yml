@@ -31,8 +31,9 @@ jobs:
       - run: pnpm --filter @tessellae/dom exec playwright install --with-deps chromium firefox webkit
         timeout-minutes: 15
       # Core, conformance, the DOM battery and the adapters in Chromium, Firefox and WebKit,
-      # and the journeys over the built demo.
-      - run: pnpm test
+      # and the journeys over the built demo. One package at a time: run together, the browser
+      # suites slow each other down and the separate-window tests time out (state.md, Paso 5).
+      - run: pnpm -r --workspace-concurrency=1 test
       - run: pnpm guides
       # Only a push to main publishes, and only when every step above passed.
       - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
