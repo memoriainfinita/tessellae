@@ -6,6 +6,8 @@ on:
     paths-ignore: ['**.md', 'docs/**']
   pull_request:
     paths-ignore: ['**.md', 'docs/**']
+  # By hand, from main, to publish the demo after a push that changed only documentation.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -35,14 +37,14 @@ jobs:
       # suites slow each other down and the separate-window tests time out (state.md, Paso 5).
       - run: pnpm -r --workspace-concurrency=1 test
       - run: pnpm guides
-      # Only a push to main publishes, and only when every step above passed.
-      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      # Only main publishes (a push or a run by hand), and only when every step above passed.
+      - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: packages/ensayo/dist
 
   deploy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: test
     runs-on: ubuntu-latest
     permissions:
