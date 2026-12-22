@@ -36,6 +36,14 @@ jobs:
       # and the journeys over the built demo. One package at a time: run together, the browser
       # suites slow each other down and the separate-window tests time out (state.md, Paso 5).
       - run: pnpm -r --workspace-concurrency=1 test
+      # Vitest saves a screenshot of each failed browser test; keep them to see what went wrong.
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: failure-screenshots
+          path: packages/*/.vitest/attachments/
+          include-hidden-files: true
+          retention-days: 14
       - run: pnpm guides
       # Only main publishes (a push or a run by hand), and only when every step above passed.
       - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
