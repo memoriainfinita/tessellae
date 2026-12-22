@@ -14,4 +14,4 @@ Start with [Getting started](start.md): the dock itself is the same for every fr
 | HTML, or another framework | `@tessellae/element` | [Custom element](element.md) |
 | JavaScript alone | `@tessellae/dom` | [Without a framework](html.md) |
 
-Panels made with several frameworks fit in one dock: each adapter has a `panel()` for it.
+Panels made with several frameworks fit in one dock: each adapter has a `panel()` for it. [See it in the demo](https://memoriainfinita.github.io/tessellae/#frameworks).

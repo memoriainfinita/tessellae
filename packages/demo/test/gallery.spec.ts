@@ -2,7 +2,7 @@
 import { expect, test as base, type Page } from '@playwright/test';
 import axe from 'axe-core';
 
-const EXAMPLES = ['editor', 'live', 'board', 'grid', 'nested', 'phone', 'keyboard', 'layouts', 'rtl', 'entry', 'theme'];
+const EXAMPLES = ['editor', 'live', 'board', 'grid', 'nested', 'phone', 'keyboard', 'layouts', 'rtl', 'frameworks', 'entry', 'theme'];
 
 /** Every journey ends without an error on the page. */
 const test = base.extend<{ errors: string[] }>({
@@ -77,6 +77,21 @@ test('the notes fold away and come back', async ({ page }) => {
   await expect(page.locator('.notes')).toBeHidden();
   await page.getByRole('button', { name: 'Show notes' }).click();
   await expect(page.locator('.notes')).toBeVisible();
+});
+
+test('any framework: six frameworks in one dock, and a change in one shows in the others', async ({ page }) => {
+  await page.goto('/#frameworks');
+  const stage = page.locator('.stage');
+  for (const f of ['React', 'Preact', 'Vue', 'Svelte', 'Solid', 'Angular']) await expect(stage.getByText(`Made with ${f}`, { exact: true })).toBeVisible();
+  await stage.getByRole('spinbutton', { name: 'Tempo' }).fill('150');
+  await expect(stage.getByText('150 BPM')).toBeVisible();
+  await stage.getByRole('button', { name: 'Play' }).click();
+  await expect(stage.getByRole('button', { name: 'Stop' })).toBeVisible();
+  await expect(stage.locator('.seq td.now')).toHaveCount(4);
+  await stage.getByRole('button', { name: 'Mute Bass' }).click();
+  await expect(stage.getByRole('slider', { name: /^Bass\s*, muted$/ })).toBeVisible();
+  await stage.getByRole('button', { name: 'Drums, step 2' }).click();
+  await expect(stage.getByRole('button', { name: 'Drums, step 2' })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('live show: Go runs the next cue and writes it in the log', async ({ page }) => {
