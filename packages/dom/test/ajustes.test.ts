@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { indexedDbStorage, mountDock } from '../src/index.ts';
 import type { Step } from './commands.ts';
-import { frames, q, setup, tab, TYPES, until } from './helpers.ts';
+import { frames, q, setup, tab, TYPES, until, WIDE_SIDE } from './helpers.ts';
 
 type DockDocument = ReturnType<typeof createDock>['state']['doc'];
 const mouse = (steps: Step[]): Promise<void> => commands.mouse(steps, window.innerWidth);
@@ -404,7 +404,8 @@ describe('files', () => {
 
 describe('the lock and unavailable panels', () => {
   it('a drag refused by the lock shows a note near the pointer, gone at the next action', async () => {
-    const { dock, container } = setup();
+    // Room for the Outline tab in any font (helpers.ts, WIDE_SIDE).
+    const { dock, container } = setup({ layouts: [WIDE_SIDE] });
     await dock.ready;
     dock.dispatch(cmd.layout.lock({ locked: true }));
     await frames(2);

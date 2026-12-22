@@ -49,6 +49,20 @@ export const DESKTOP: FactoryLayout = {
   ),
 };
 
+/**
+ * DESKTOP with a side group two fifths wide, for tests that point at its tabs: at a quarter its
+ * two tabs and the empty part of its header fit Segoe UI but not DejaVu Sans, the Linux default,
+ * and Outline went into the overflow menu.
+ */
+export const WIDE_SIDE: FactoryLayout = {
+  ...DESKTOP,
+  main: build.split(
+    'inline',
+    [2, build.tabs(['explorer', 'outline'], { id: 'side' })],
+    [3, build.split('block', [3, build.tabs([], { id: 'docs', role: 'documents' })], [1, build.tabs(['terminal'], { id: 'bottom' })])],
+  ),
+};
+
 let n = 0;
 
 export function setup(extra: Partial<DockOptions> = {}, mount: MountOptions = {}, size = { width: 1000, height: 600 }) {

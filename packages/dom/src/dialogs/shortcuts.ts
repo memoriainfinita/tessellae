@@ -36,6 +36,10 @@ const FIXED: readonly { readonly id: string; readonly group: (typeof GROUP_ORDER
   { id: 'close', group: 'groups', keys: ['Escape'] },
 ];
 
+const role = <E extends HTMLElement>(el: E, r: string): E => {
+  el.setAttribute('role', r);
+  return el;
+};
 const naming = (v: LayoutCtx) => (id: string): string => v.messages.shortcuts.name(id) || id;
 const show = (v: LayoutCtx, seq: string): string => sequenceText(seq, v.platform, v.keyLayout, v.messages.keyNames) ?? seq;
 
@@ -94,14 +98,16 @@ export function shortcutEditor(v: LayoutCtx, opener: HTMLElement | null): void {
     searchLabel.htmlFor = search.id;
     const count = d.make('p', 'tsl-field-msg');
     count.setAttribute('role', 'status');
-    const table = d.make('table', 'tsl-keys-table');
-    const head = d.make('thead');
-    const hr = d.make('tr');
-    const thName = d.make('th', '', s.command());
+    // Explicit table roles: at phone widths the rows stack with CSS display, and WebKit drops a
+    // table's semantics when its display changes (styles.css, «Three columns do not fit»).
+    const table = role(d.make('table', 'tsl-keys-table'), 'table');
+    const head = role(d.make('thead'), 'rowgroup');
+    const hr = role(d.make('tr'), 'row');
+    const thName = role(d.make('th', '', s.command()), 'columnheader');
     thName.scope = 'col';
-    const thKeys = d.make('th', '', s.shortcut());
+    const thKeys = role(d.make('th', '', s.shortcut()), 'columnheader');
     thKeys.scope = 'col';
-    const thDo = d.make('th');
+    const thDo = role(d.make('th'), 'columnheader');
     thDo.scope = 'col';
     // Named for screen readers; the buttons say it to the eye.
     thDo.append(d.make('span', 'tsl-visually-hidden', s.actions()));
@@ -138,9 +144,9 @@ export function shortcutEditor(v: LayoutCtx, opener: HTMLElement | null): void {
         }
         if (!rows.length) continue;
         shown += rows.length;
-        const body = d.make('tbody');
-        const gr = d.make('tr', 'tsl-keys-group');
-        const gh = d.make('th', '', s.group(g));
+        const body = role(d.make('tbody'), 'rowgroup');
+        const gr = role(d.make('tr', 'tsl-keys-group'), 'row');
+        const gh = role(d.make('th', '', s.group(g)), 'rowheader');
         gh.scope = 'rowgroup';
         gh.colSpan = 3;
         gr.append(gh);
@@ -152,13 +158,13 @@ export function shortcutEditor(v: LayoutCtx, opener: HTMLElement | null): void {
     };
 
     const row = (dd: Dialog, id: string, texts: string[]): HTMLTableRowElement => {
-      const tr = dd.make('tr');
+      const tr = role(dd.make('tr'), 'row');
       tr.dataset.tslShortcut = id;
       const n = name(id);
-      const th = dd.make('th', '', n);
+      const th = role(dd.make('th', '', n), 'rowheader');
       th.scope = 'row';
-      const keysCell = dd.make('td', 'tsl-keys-cell');
-      const doCell = dd.make('td', 'tsl-keys-do');
+      const keysCell = role(dd.make('td', 'tsl-keys-cell'), 'cell');
+      const doCell = role(dd.make('td', 'tsl-keys-do'), 'cell');
       const always = ALWAYS_ACTIVE.has(id);
       if (capture?.id === id) {
         // Recording: text and a frame say it, not colour alone (`diseno-ajustes.md`, X).

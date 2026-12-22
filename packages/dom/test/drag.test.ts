@@ -4,7 +4,10 @@ import { activeLayout, cmd, panelNode } from '@tessellae/core';
 import { describe, expect, it } from 'vitest';
 import { commands, server } from 'vitest/browser';
 import type { Step } from './commands.ts';
-import { frames, group, q, setup, tab, until } from './helpers.ts';
+import { frames, group, q, setup as base, tab, until, WIDE_SIDE } from './helpers.ts';
+
+/** Every drag here points at the side group's tabs: room for them in any font. */
+const setup: typeof base = (extra = {}, mount = {}, size) => base({ layouts: [WIDE_SIDE], ...extra }, mount, size);
 
 const mouse = (steps: Step[]): Promise<void> => commands.mouse(steps, window.innerWidth);
 const touch = (steps: Step[]): Promise<void> => commands.touch(steps, window.innerWidth);
