@@ -88,7 +88,7 @@ Orden de trabajo aprobado por mykl el 2026-11-26. Sin código hasta tener el dis
    - Instalación sin npm en `docs/guias/start.md`: `pnpm pack` de cada paquete y `overrides` en `pnpm-workspace.yaml` de la app, porque los paquetes piden `@tessellae/core` y `@tessellae/dom` por nombre. Probado el 2026-12-22 con core y dom en una app vacía: sin `overrides`, pnpm 11 los busca en el registro y falla. `check.mjs` salta ahora los bloques `yaml`
    - Demo: el ensayo con `base: './'` y enlaces relativos entre sus dos páginas; servido bajo `/tessellae/` y comprobado en el navegador integrado (las dos páginas cargan, sin errores). Recorridos: 123 en verde tras el cambio
    - `.github/workflows/ci.yml`: typecheck, build, navegadores de Playwright con `--with-deps`, `pnpm test`, `pnpm guides` y despliegue de `packages/ensayo/dist` a Pages. `[PENDIENTE: verlo correr en GitHub]`
-   - Falta: etiqueta y release v0.1.0, reescribir la historia (rutas locales: `.claude\launch.json` de la carpeta de proyectos en 17 commits, una ruta de Spectra-visio y otra de simulacrum), crear el repo público y subirlo, y pasar el proyecto a `2_finished`
+   - Falta: etiqueta y release v0.1.0, reescribir la historia (rutas locales: la del `launch.json` de la carpeta de proyectos en 17 commits, una ruta de Spectra-visio y otra de simulacrum), crear el repo público y subirlo, y pasar el proyecto a `2_finished`
 
 Aparte:
 
