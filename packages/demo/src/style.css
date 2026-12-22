@@ -36,6 +36,9 @@
     --tsl-bg: Canvas; --tsl-fg: CanvasText; --tsl-header-bg: Canvas; --tsl-tab-active-bg: Canvas;
     --tsl-border: CanvasText; --tsl-muted: CanvasText; --tsl-accent: Highlight; --tsl-focus-color: Highlight; --tsl-menu-bg: Canvas;
   }
+  /* The system repaints text over a filled background in its own colour: these keep the highlight pair. */
+  button.primary { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
+  table.data tr[aria-current] { outline: 2px solid Highlight; outline-offset: -2px; }
 }
 
 html, body { block-size: 100%; margin: 0; }
@@ -130,7 +133,10 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 @media (max-width: 720px) {
   .example { flex-direction: column; block-size: auto; min-block-size: calc(100dvh - 49px); }
   .about { flex: 0 0 auto; border-inline-end: 0; border-block-end: 1px solid var(--line); }
-  .stage { min-block-size: 70dvh; }
+  /* Past the notes, the tools and the dock fill exactly one screen. */
+  .stage { flex: 0 0 auto; block-size: calc(100dvh - 48px); }
+  .top { flex-wrap: wrap; row-gap: 4px; }
+  .top nav { gap: 4px 12px; }
 }
 
 /* `?bare=`: one example alone, no header or column. */
@@ -160,7 +166,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .mono { font: 13px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace; }
 canvas.fill, video.fill { inline-size: 100%; block-size: auto; border-radius: 4px; display: block; }
 table.data { border-collapse: collapse; inline-size: 100%; font-size: 0.9rem; }
-table.data th, table.data td { text-align: start; padding: 4px 8px; border-block-end: 1px solid var(--line); overflow-wrap: anywhere; }
+table.data th, table.data td { text-align: start; padding: 4px 8px; border-block-end: 1px solid var(--line); }
 table.data tr[aria-current] { background: color-mix(in srgb, var(--accent) 18%, transparent); }
 .meter { display: grid; grid-template-columns: 4em 1fr 3em; align-items: center; gap: 8px; }
 .meter meter { inline-size: 100%; }
@@ -191,6 +197,11 @@ table.data tr[aria-current] { background: color-mix(in srgb, var(--accent) 18%, 
   border-radius: 28px;
   background: var(--surface);
 }
+/* On a screen no wider than the phone, the frame would only take room: the layout fills the stage. */
+@media (max-width: 480px) {
+  .phone-stand { padding: 0; overflow: visible; }
+  .phone { inline-size: 100%; block-size: 100%; min-block-size: 0; border: 0; border-radius: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
@@ -215,6 +226,6 @@ table.data tr[aria-current] { background: color-mix(in srgb, var(--accent) 18%, 
 .tracklist li { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .tracklist button[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 @media (forced-colors: active) {
-  .beats li.on, .seq button[aria-pressed='true'], .tracklist button[aria-pressed='true'] { background: Highlight; color: HighlightText; border-color: Highlight; }
+  .beats li.on, .seq button[aria-pressed='true'], .tracklist button[aria-pressed='true'] { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
   .seq td.now { outline: 2px solid Highlight; }
 }

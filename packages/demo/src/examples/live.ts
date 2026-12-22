@@ -132,7 +132,7 @@ function types(): DomPanelType[] {
   };
 
   return [
-    { id: 'cues', name: 'Cues', single: true, create: cues },
+    { id: 'cues', name: 'Cues', single: true, size: { min: 260 }, create: cues },
     { id: 'program', name: 'Programme', single: true, create: (ctx) => feed(ctx, 210, 'PGM', 'Programme feed, playing') },
     { id: 'preview', name: 'Preview', single: true, create: (ctx) => feed(ctx, 150, 'PVW', 'Preview feed, playing') },
     { id: 'inspector', name: 'Next cue', single: true, create: inspector },
