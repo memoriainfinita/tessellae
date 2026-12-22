@@ -102,6 +102,28 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.2(@types/node@26.6.12))
 
+  packages/demo:
+    dependencies:
+      '@tessellae/core':
+        specifier: workspace:*
+        version: link:../core
+      '@tessellae/dom':
+        specifier: workspace:*
+        version: link:../dom
+    devDependencies:
+      '@playwright/test':
+        specifier: 1.66.0
+        version: 1.66.0
+      axe-core:
+        specifier: 4.14.1
+        version: 4.14.1
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+      vite:
+        specifier: 8.4.2
+        version: 8.4.2(@types/node@26.6.12)
+
   packages/dom:
     dependencies:
       '@tessellae/core':

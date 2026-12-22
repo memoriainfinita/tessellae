@@ -6,7 +6,7 @@
 
 Drag a tab out of its row. Over each group a set of squares appears, called the compass: the middle one puts the panel in that group, the four around it put it beside the group, on that side. The squares at the edges of the whole layout put it along that edge. The area where it will land is shaded before you let go.
 
-![A tab dragged over the bottom group: the compass and the shaded area where it will land](img/drag.png)
+![A tab dragged over the group of open files: the compass and the shaded area where it will land](img/drag.png)
 
 - To insert the tab at a place in another group's row, drop it on that row: a line marks the spot.
 - To move a whole group, drag the empty part of its row of tabs.
@@ -30,3 +30,5 @@ Choose «Move…» in the tab menu, or press Alt+Shift+M (Ctrl+Shift+M on a Mac)
 | In this group | Another place in the same row of tabs |
 
 Some apps add zones of their own, such as «To Documents».
+
+[Try it in the demo](https://memoriainfinita.github.io/tessellae/#editor)

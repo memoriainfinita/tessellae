@@ -1,0 +1,99 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import { expect, test as base, type Page } from '@playwright/test';
+import axe from 'axe-core';
+
+const EXAMPLES = ['editor', 'live', 'board', 'grid', 'nested', 'phone', 'keyboard', 'layouts', 'rtl', 'entry', 'theme'];
+
+/** Every journey ends without an error on the page. */
+const test = base.extend<{ errors: string[] }>({
+  errors: [
+    async ({ context }, use) => {
+      const errors: string[] = [];
+      context.on('weberror', (e) => errors.push(String(e.error())));
+      context.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+      await use(errors);
+      expect(errors).toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+
+async function violations(page: Page): Promise<string[]> {
+  await page.evaluate(axe.source);
+  return page.evaluate(async () => {
+    const r = await (window as unknown as { axe: typeof axe }).axe.run(document.body);
+    return r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
+  });
+}
+
+/** The example has painted: tabs, widget headers or the phone frame. */
+const painted = (page: Page) => page.locator('.stage [role="tab"], .stage iframe, .stage .tsl-board .tsl-group').first();
+
+test('the gallery lists every example and passes axe', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Docking layouts for web apps');
+  await expect(page.locator('.card')).toHaveCount(EXAMPLES.length);
+  expect(await violations(page)).toEqual([]);
+});
+
+for (const id of EXAMPLES) {
+  test(`example ${id} loads, with no failed panel and no axe violation`, async ({ page }) => {
+    await page.goto(`/#${id}`);
+    await expect(painted(page)).toBeVisible();
+    await expect(page.locator('.stage .tsl-failure')).toHaveCount(0);
+    expect(await violations(page)).toEqual([]);
+  });
+}
+
+test('from the keyboard: a card opens its example, the focus goes into the dock and comes back to the card', async ({ page }) => {
+  await page.goto('/');
+  const card = page.locator('[data-example="keyboard"]');
+  await card.focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveTitle('Without a mouse: tessellae');
+  await expect(page.locator('.stage [role="tab"]').filter({ has: page.locator(':focus') }).or(page.locator('.stage [role="tab"]:focus'))).toHaveCount(1);
+  await page.getByRole('link', { name: 'All examples' }).click();
+  await expect(card).toBeFocused();
+});
+
+test('the notes fold away and come back', async ({ page }) => {
+  await page.goto('/#editor');
+  const fold = page.getByRole('button', { name: 'Hide notes' });
+  await fold.click();
+  await expect(page.getByRole('button', { name: 'Show notes' })).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('.notes')).toBeHidden();
+  await page.getByRole('button', { name: 'Show notes' }).click();
+  await expect(page.locator('.notes')).toBeVisible();
+});
+
+test('live show: Go runs the next cue and writes it in the log', async ({ page }) => {
+  await page.goto('/#live');
+  await page.getByRole('button', { name: 'Go: cue 3' }).click();
+  await expect(page.getByRole('button', { name: 'Go: cue 4' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Log', exact: true }).click();
+  await expect(page.getByRole('list', { name: 'Show log' })).toContainText('Cue 3 Opening film');
+});
+
+test('bring things in: a card opens as a note where the user chooses, without dragging', async ({ page }) => {
+  await page.goto('/#entry');
+  await page.getByRole('button', { name: 'Set list' }).click();
+  await page.getByRole('menuitem', { name: /^To group/ }).press('ArrowRight');
+  await page.getByRole('menu', { name: 'To group' }).getByRole('menuitem', { name: 'Empty documents area' }).click();
+  await expect(page.getByRole('tab', { name: 'Set list', exact: true })).toBeVisible();
+});
+
+test('the phone frame shows the phone layout', async ({ page }) => {
+  await page.goto('/#phone');
+  const phone = page.frameLocator('iframe.phone');
+  await expect(phone.getByRole('tab', { name: 'Today', exact: true })).toBeVisible();
+  await phone.getByRole('tab', { name: 'Map', exact: true }).click();
+  await expect(phone.getByRole('img', { name: /Map of the day/ })).toBeVisible();
+});
+
+test('every example is its own address, and Back returns to the gallery', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('[data-example="board"]').click();
+  await expect(page).toHaveURL(/#board$/);
+  await page.goBack();
+  await expect(page.locator('.card')).toHaveCount(EXAMPLES.length);
+});

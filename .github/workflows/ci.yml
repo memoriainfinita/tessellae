@@ -27,7 +27,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
-      # The demo build, packages/ensayo/dist, is what Pages publishes.
+      # The showcase (packages/demo) and the rehearsal app (packages/ensayo) are what Pages publishes.
       - run: pnpm build
       # WebKit needs system libraries, hence --with-deps.
       - run: pnpm --filter @tessellae/dom exec playwright install --with-deps chromium firefox webkit
@@ -46,10 +46,16 @@ jobs:
           retention-days: 14
       - run: pnpm guides
       # Only main publishes (a push or a run by hand), and only when every step above passed.
+      # The showcase at the root and the rehearsal app under ensayo/ (docs/diseno-demo.md, 8).
+      - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          mkdir -p site/ensayo
+          cp -r packages/demo/dist/. site/
+          cp -r packages/ensayo/dist/. site/ensayo/
       - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
-          path: packages/ensayo/dist
+          path: site
 
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

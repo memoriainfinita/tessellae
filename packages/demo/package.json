@@ -1,0 +1,24 @@
+{
+  "name": "@tessellae/demo",
+  "version": "0.1.0",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "description": "The tessellae showcase: a gallery of live examples, one per feature; not published",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "vite build && playwright test",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@tessellae/core": "workspace:*",
+    "@tessellae/dom": "workspace:*"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "axe-core": "4.14.1",
+    "typescript": "7.0.2",
+    "vite": "8.4.2"
+  }
+}

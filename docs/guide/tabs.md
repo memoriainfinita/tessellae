@@ -45,3 +45,5 @@ There are three ways, chosen in [Preferences](layouts.md#preferences):
 - Alt+Shift+Page Down and Page Up go to the next and previous tab.
 
 See [Keyboard](keyboard.md) for the rest.
+
+[Try it in the demo](https://memoriainfinita.github.io/tessellae/#editor)

@@ -40,3 +40,5 @@ Alt+Shift+Z undoes the last change to the layout and Alt+Shift+Y redoes it (Ctrl
 | Resizing | Live while dragging, or on release |
 
 «Reset preferences» goes back to the app's choices.
+
+[Try it in the demo](https://memoriainfinita.github.io/tessellae/#layouts)

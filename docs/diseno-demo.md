@@ -94,3 +94,20 @@ Temas inventados.
 - Cada página de `docs/guide/` termina con «Try it in the demo», enlazado a su ejemplo
 - Capturas del README y de la guía rehechas desde la demo (mykl): las dos configuraciones de pictura (`configs/tessellae.mjs`, `configs/tessellae-guide.mjs`) pasan a capturar la demo
 - La frase de `docs/guide/README.md` que dice que las imágenes salen del ensayo cambia con ellas
+
+## 11. Decisiones al construir
+
+Construida el 2026-12-22 en `packages/demo`, pendientes de que las vea mykl.
+
+1. Ejemplo 2 con la presentación de zonas: cues a un lado, siguiente cue al otro, niveles y registro abajo, programa y previo en el centro
+2. Ejemplo 10 sin construir: los paneles de `packages/ensayo/src/frameworks/` son de banco de pruebas («Break it», «Project: (none)», un campo «Not saved»), lo que la demo deja atrás, y traerlos obliga a copiar en la demo la configuración de Vite del ensayo para Vue, Svelte, Solid 1 y 2 y Angular. Recomendación: un panel de escaparate pequeño por marco, escrito para la demo. Mientras, la galería tiene once ejemplos
+3. Móvil: un `<iframe>` de la propia demo con `?bare=phone`, porque las hojas y los menús van a la capa superior y en un `<div>` estrecho taparían toda la ventana
+4. Editor: cada archivo es un tipo propio, documento y único, para que su pestaña tenga nombre antes de mostrarse; un documento de un tipo común en la disposición de fábrica no lo tiene
+5. Botón «Layout» en la barra de cada ejemplo, sobre el dock
+6. Derecha a izquierda reutiliza el editor; tema propio, el correo del ejemplo sin ratón. Tres aspectos: el de la demo, «Paper» y «Console»
+7. Títulos de los paneles en `h2`: con `h3` bajo el `h1` de la página, axe da `heading-order`
+8. Capturas de pictura en oscuro (`colorScheme: 'dark'`): su Chrome da claro y la demo se vería en claro
+9. Insignia de la demo del README en jade
+10. `[PENDIENTE: sin comprobar en un teléfono, ni real ni emulado; sin mirar en modo claro ni con colores forzados]`
+
+Comprobado el 2026-12-22: `pnpm typecheck` y `pnpm guides` en verde; 54 recorridos de la demo en Chromium, Firefox y WebKit (galería y once ejemplos con axe, teclado, ir y volver, notas, Go, traer desde fuera, marco del teléfono, atrás); los de Chromium también con DejaVu Sans forzada; la carpeta que publicará el CI, montada y servida en local, con demo en la raíz y ensayo en `ensayo/`, sin errores en consola.

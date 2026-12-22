@@ -26,4 +26,6 @@ To dim the groups that don't have the focus, turn on «Dim unfocused groups» in
 
 Some apps put a whole layout inside a panel, marked «Inside …». It works like the main one. F6 goes into its groups after the panel that holds it. «Go to outer dock» in the menu of an inner group takes you back out.
 
-![A layout inside the Editor panel](../tessellae-nested.png)
+![A layout inside the Timeline panel, and another inside its Tools](../tessellae-nested.png)
+
+[Try it in the demo](https://memoriainfinita.github.io/tessellae/#nested)

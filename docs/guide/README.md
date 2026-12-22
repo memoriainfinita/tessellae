@@ -9,7 +9,7 @@ The app decides some details, so yours may differ from the pictures:
 - the keyboard shortcuts, which you can also change yourself;
 - the language of every label.
 
-The pictures come from the rehearsal app in this repository. You can try everything in the [live demo](https://memoriainfinita.github.io/tessellae/).
+The pictures come from the [live demo](https://memoriainfinita.github.io/tessellae/), where you can try everything; each page ends with a link to its example.
 
 ## I want to…
 

@@ -2,13 +2,13 @@
 
 Docking layouts for web apps: the people who use the app choose what to see and where, as in VS Code, from the mouse, the keyboard, a touch screen or a screen reader.
 
-[![Live demo](https://img.shields.io/badge/demo-live-2563eb?style=flat)](https://memoriainfinita.github.io/tessellae/)
+[![Live demo](https://img.shields.io/badge/demo-live-34d399?style=flat)](https://memoriainfinita.github.io/tessellae/)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?style=flat)](https://www.typescriptlang.org/)
 
-**Live:** https://memoriainfinita.github.io/tessellae/ · **For users:** [how to arrange the panels](docs/guide/README.md) · **For developers:** [guides](docs/guias/README.md)
+**Live:** https://memoriainfinita.github.io/tessellae/, a gallery with an example of each feature ([rehearsal app](https://memoriainfinita.github.io/tessellae/ensayo/) for testing) · **For users:** [how to arrange the panels](docs/guide/README.md) · **For developers:** [guides](docs/guias/README.md)
 
-![tessellae in the rehearsal app: groups of tabs, a floating window with a video, a terminal at the bottom and a panel hidden in the right edge](docs/tessellae-demo.png)
+![tessellae in the demo's code editor: groups of tabs, a floating preview window, a terminal at the bottom and the Outline hidden in the right edge](docs/tessellae-demo.png)
 
 ## What it does
 
@@ -55,6 +55,7 @@ The packages are not published on npm. [Getting started](docs/guias/start.md) sh
 
 ```sh
 pnpm install
+pnpm --filter @tessellae/demo dev      # the showcase, on port 5183
 pnpm --filter @tessellae/ensayo dev    # the rehearsal app, on port 5181
 pnpm typecheck
 pnpm test                              # core, DOM layer in Chromium, Firefox and WebKit, adapters

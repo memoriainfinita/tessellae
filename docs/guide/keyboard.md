@@ -48,3 +48,5 @@ Open «Keyboard shortcuts…» from the Layout menu or from Preferences. Find a 
 - If the keys are already in use, the editor says which command uses them and lets you take them for this one.
 - Keys the browser or a screen reader keep for themselves are marked as reserved.
 - Escape cancels and Tab leaves the key capture; neither can be assigned.
+
+[Try it in the demo](https://memoriainfinita.github.io/tessellae/#keyboard)

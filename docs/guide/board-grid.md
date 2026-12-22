@@ -23,3 +23,5 @@ A grid puts groups in rows and columns that share their lines. Turn a row of gro
 - The group menu has a «Grid» section: number of columns, equal sizes, move the group up, down or to either side, and «Change grid to splits» to go back.
 - A column or row can collapse into a strip, like any separator.
 - When rows don't fit, the grid scrolls up and down; it never scrolls sideways.
+
+[Try it in the demo](https://memoriainfinita.github.io/tessellae/#board)

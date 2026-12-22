@@ -26,7 +26,7 @@ Right-click a separator, press and hold it, or use the small «…» button that
 
 A collapsed part becomes a narrow strip with the names of its panels. Click the strip, or focus it and press Enter, to open it again.
 
-![The Explorer group collapsed to a strip on the left](img/collapsed.png)
+![The Explorer and Search group collapsed to a strip on the left](img/collapsed.png)
 
 ## From the keyboard
 
@@ -37,3 +37,5 @@ Tab or F6 to a separator, then:
 - Home and End go to the smallest and largest size.
 
 A screen reader says the names of both parts and the size as a percentage.
+
+[Try it in the demo](https://memoriainfinita.github.io/tessellae/#live)

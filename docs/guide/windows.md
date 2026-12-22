@@ -26,8 +26,10 @@ An edge is a strip at a side of the layout. It keeps groups out of the way and b
 
 Click a name on the strip, or focus it, and the group peeks out over the layout. Click outside it or press Escape to put it away. In the peeking group, the buttons at the top keep it docked or hide it again.
 
-![The Widget group peeking from the right edge](img/peek.png)
+![The Outline group peeking from the right edge](img/peek.png)
 
 From the keyboard, focusing a name on the strip makes it peek while the focus stays on the strip; Tab or Enter goes inside the panel.
 
 To make groups peek when the mouse rests on the strip, turn on «Show edge panels on hover» in [Preferences](layouts.md#preferences) and set the delay.
+
+[Try it in the demo](https://memoriainfinita.github.io/tessellae/#editor)
