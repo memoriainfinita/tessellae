@@ -2,9 +2,7 @@
 
 For Preact 10.11 or later, and 11. Read [Getting started](start.md) first: `dock.ts` comes from there.
 
-```sh
-pnpm add @tessellae/core @tessellae/dom @tessellae/preact
-```
+Install `@tessellae/core`, `@tessellae/dom` and `@tessellae/preact` as [Getting started](start.md#install) shows.
 
 The adapter uses `preact/compat` by itself. Your app needs no alias from `react` to it.
 

@@ -27,6 +27,8 @@ const apart = (plugins: PluginOption): Plugin[] =>
     });
 
 export default defineConfig({
+  // Relative, so the same build works at the root and under /tessellae/ on GitHub Pages.
+  base: './',
   resolve: { conditions: ['tessellae-source', ...defaultClientConditions] },
   plugins: [
     vue(),

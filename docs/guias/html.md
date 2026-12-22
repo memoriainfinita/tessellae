@@ -2,9 +2,7 @@
 
 `mountDock` paints a dock in an element of yours. The adapters and the custom element are made with it. Read [Getting started](start.md) first: `dock.ts` comes from there.
 
-```sh
-pnpm add @tessellae/core @tessellae/dom
-```
+Install `@tessellae/core` and `@tessellae/dom` as [Getting started](start.md#install) shows.
 
 ## The dock
 

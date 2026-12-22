@@ -2,9 +2,7 @@
 
 For Angular 20 or later, with zone.js or without. Read [Getting started](start.md) first: `dock.ts` comes from there.
 
-```sh
-pnpm add @tessellae/core @tessellae/dom @tessellae/angular
-```
+Install `@tessellae/core`, `@tessellae/dom` and `@tessellae/angular` as [Getting started](start.md#install) shows.
 
 Add the style sheet to `styles` in `angular.json`, or import it from your own:
 

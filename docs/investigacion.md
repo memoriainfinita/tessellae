@@ -52,7 +52,7 @@ Simulacrum toma de Spectra-visio el panel montado una vez en su nodo, el menú q
 
 ## Spectra-visio
 
-`Spectra-visio`, React 19, sin librería.
+Spectra-visio, React 19, sin librería.
 
 ### Modelo (`src/engine/layout/layout.ts`, 372 líneas; tests en `layout.test.ts`, 273)
 
@@ -87,7 +87,7 @@ Simulacrum toma de Spectra-visio el panel montado una vez en su nodo, el menú q
 
 ## Simulacrum
 
-`simulacrum`, Preact, capa propia sobre dockview-core.
+simulacrum, Preact, capa propia sobre dockview-core.
 
 ### Capa (`packages/app/src/editor/dock.ts`, 316 líneas; `layouts.ts`, 235)
 

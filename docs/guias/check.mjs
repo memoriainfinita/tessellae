@@ -29,7 +29,7 @@ function blocks(guide) {
   const out = new Map();
   const text = readFileSync(join(here, `${guide}.md`), 'utf8').replaceAll('\r\n', '\n');
   for (const [, lang, body] of text.matchAll(/^```(\w+)\n([\s\S]*?)^```$/gm)) {
-    if (['sh', 'css', 'html'].includes(lang)) continue;
+    if (['sh', 'css', 'html', 'yaml'].includes(lang)) continue;
     const name = /^(?:\/\/|<!--) ([\w.-]+)/.exec(body)?.[1];
     if (!name) throw new Error(`${guide}.md: a block without its file name:\n${body}`);
     // «// dock.ts, at the end» goes after the block of that file.

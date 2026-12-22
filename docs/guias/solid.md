@@ -9,9 +9,7 @@ Solid 2 changed its package and its names, so there is a package for each:
 
 They are used the same way. Read [Getting started](start.md) first: `dock.ts` comes from there.
 
-```sh
-pnpm add @tessellae/core @tessellae/dom @tessellae/solid
-```
+Install `@tessellae/core`, `@tessellae/dom` and `@tessellae/solid` (`@tessellae/solid-1` for Solid 1.9) as [Getting started](start.md#install) shows.
 
 ## The dock
 

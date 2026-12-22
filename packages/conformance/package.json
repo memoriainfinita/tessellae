@@ -1,6 +1,6 @@
 {
   "name": "@tessellae/conformance",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "license": "GPL-3.0-or-later",
   "description": "The same tests for every framework adapter of tessellae and for the custom element; not published",

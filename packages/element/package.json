@@ -1,6 +1,6 @@
 {
   "name": "@tessellae/element",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "license": "GPL-3.0-or-later",
   "description": "tessellae as a custom element, <tessellae-dock>",

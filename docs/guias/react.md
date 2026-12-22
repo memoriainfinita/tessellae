@@ -2,9 +2,7 @@
 
 For React 18 and 19. Read [Getting started](start.md) first: `dock.ts` comes from there.
 
-```sh
-pnpm add @tessellae/core @tessellae/dom @tessellae/react
-```
+Install `@tessellae/core`, `@tessellae/dom` and `@tessellae/react` as [Getting started](start.md#install) shows.
 
 ## The dock
 

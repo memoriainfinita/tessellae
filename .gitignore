@@ -6,6 +6,7 @@ pruebas/05-marcos/dist/
 pruebas/08-tactil/vendor/
 pruebas/.nvda/
 dist/
+dist-packs/
 .vitest/
 .guides/
 pruebas/22-portales/dist/

@@ -2,9 +2,7 @@
 
 `<tessellae-dock>`, for plain HTML and for any framework without an adapter. Read [Getting started](start.md) first: `dock.ts` comes from there.
 
-```sh
-pnpm add @tessellae/core @tessellae/dom @tessellae/element
-```
+Install `@tessellae/core`, `@tessellae/dom` and `@tessellae/element` as [Getting started](start.md#install) shows.
 
 ## The dock
 

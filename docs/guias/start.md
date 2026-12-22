@@ -7,10 +7,29 @@ An app with tessellae has two parts:
 
 ## Install
 
-The core, the DOM layer and your adapter. With React:
+The core, the DOM layer and your adapter. The packages are not on npm: build them from this repository and add them as files. With React:
 
 ```sh
-pnpm add @tessellae/core @tessellae/dom @tessellae/react
+# in this repository
+pnpm install
+pnpm build
+cd packages/core  && pnpm pack --pack-destination ../../dist-packs && cd ../..
+cd packages/dom   && pnpm pack --pack-destination ../../dist-packs && cd ../..
+cd packages/react && pnpm pack --pack-destination ../../dist-packs && cd ../..
+```
+
+In your app, tell pnpm where `@tessellae/core` and `@tessellae/dom` come from, because the other packages ask for them by name. In `pnpm-workspace.yaml`:
+
+```yaml
+overrides:
+  "@tessellae/core": "file:../tessellae/dist-packs/tessellae-core-0.1.0.tgz"
+  "@tessellae/dom": "file:../tessellae/dist-packs/tessellae-dom-0.1.0.tgz"
+```
+
+Then add the three:
+
+```sh
+pnpm add ../tessellae/dist-packs/tessellae-core-0.1.0.tgz ../tessellae/dist-packs/tessellae-dom-0.1.0.tgz ../tessellae/dist-packs/tessellae-react-0.1.0.tgz
 ```
 
 The core and the DOM layer are peer dependencies: an app must have a single copy of each.

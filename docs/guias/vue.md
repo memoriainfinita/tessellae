@@ -2,9 +2,7 @@
 
 For Vue 3.4 or later. Read [Getting started](start.md) first: `dock.ts` comes from there.
 
-```sh
-pnpm add @tessellae/core @tessellae/dom @tessellae/vue
-```
+Install `@tessellae/core`, `@tessellae/dom` and `@tessellae/vue` as [Getting started](start.md#install) shows.
 
 ## The dock
 

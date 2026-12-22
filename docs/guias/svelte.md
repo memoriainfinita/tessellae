@@ -2,9 +2,7 @@
 
 For Svelte 5.29 or later, the first with `{@attach}`. Read [Getting started](start.md) first: `dock.ts` comes from there.
 
-```sh
-pnpm add @tessellae/core @tessellae/dom @tessellae/svelte
-```
+Install `@tessellae/core`, `@tessellae/dom` and `@tessellae/svelte` as [Getting started](start.md#install) shows.
 
 ## The dock
 
