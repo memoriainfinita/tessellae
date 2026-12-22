@@ -29,6 +29,12 @@ async function violations(page: Page): Promise<string[]> {
 /** The example has painted: tabs, widget headers or the phone frame. */
 const painted = (page: Page) => page.locator('.stage [role="tab"], .stage iframe, .stage .tsl-board .tsl-group').first();
 
+/** Painted, and for the framework example also its six panels, whose code comes later. */
+async function ready(page: Page, id: string): Promise<void> {
+  await expect(painted(page)).toBeVisible();
+  if (id === 'frameworks') await expect(page.locator('.stage .made')).toHaveCount(6, { timeout: 20_000 });
+}
+
 test('the gallery lists every example and passes axe', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Docking layouts for web apps');
@@ -39,7 +45,7 @@ test('the gallery lists every example and passes axe', async ({ page }) => {
 for (const id of EXAMPLES) {
   test(`example ${id} loads, with no failed panel and no axe violation`, async ({ page }) => {
     await page.goto(`/#${id}`);
-    await expect(painted(page)).toBeVisible();
+    await ready(page, id);
     await expect(page.locator('.stage .tsl-failure')).toHaveCount(0);
     expect(await violations(page)).toEqual([]);
   });
@@ -47,7 +53,7 @@ for (const id of EXAMPLES) {
   test(`example ${id} fits a narrower screen: no panel content wider than its panel`, async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.goto(`/#${id}`);
-    await expect(painted(page)).toBeVisible();
+    await ready(page, id);
     await page.waitForTimeout(300);
     const wide = await page.evaluate(() =>
       [...document.querySelectorAll<HTMLElement>('.stage .tsl-tabpanel, .stage .tsl-host')]
@@ -81,9 +87,13 @@ test('the notes fold away and come back', async ({ page }) => {
 
 test('any framework: six frameworks in one dock, and a change in one shows in the others', async ({ page }) => {
   await page.goto('/#frameworks');
+  await ready(page, 'frameworks');
   const stage = page.locator('.stage');
   for (const f of ['React', 'Preact', 'Vue', 'Svelte', 'Solid', 'Angular']) await expect(stage.getByText(`Made with ${f}`, { exact: true })).toBeVisible();
-  await stage.getByRole('spinbutton', { name: 'Tempo' }).fill('150');
+  // Typed key by key, through values out of range on the way.
+  const tempo = stage.getByRole('spinbutton', { name: 'Tempo' });
+  await tempo.selectText();
+  await tempo.pressSequentially('150');
   await expect(stage.getByText('150 BPM')).toBeVisible();
   await stage.getByRole('button', { name: 'Play' }).click();
   await expect(stage.getByRole('button', { name: 'Stop' })).toBeVisible();
@@ -92,6 +102,20 @@ test('any framework: six frameworks in one dock, and a change in one shows in th
   await expect(stage.getByRole('slider', { name: /^Bass\s*, muted$/ })).toBeVisible();
   await stage.getByRole('button', { name: 'Drums, step 2' }).click();
   await expect(stage.getByRole('button', { name: 'Drums, step 2' })).toHaveAttribute('aria-pressed', 'true');
+  expect(await violations(page)).toEqual([]);
+});
+
+test('any framework: a React panel moved to a floating window keeps driving the others', async ({ page }) => {
+  await page.goto('/#frameworks');
+  await ready(page, 'frameworks');
+  await page.getByRole('tab', { name: /^Transport/ }).focus();
+  await page.keyboard.press('Shift+F10');
+  await page.getByRole('menuitem', { name: /^Move/ }).click();
+  await page.getByRole('menuitem', { name: /^Floating window/ }).click();
+  const float = page.locator('[data-tsl="float"]');
+  await expect(float.getByText('Made with React')).toBeVisible();
+  await float.getByRole('button', { name: 'Play' }).click();
+  await expect(page.locator('.stage .beats li.on')).not.toHaveText('1', { timeout: 5_000 });
 });
 
 test('live show: Go runs the next cue and writes it in the log', async ({ page }) => {
