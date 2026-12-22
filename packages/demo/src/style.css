@@ -160,7 +160,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .mono { font: 13px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace; }
 canvas.fill, video.fill { inline-size: 100%; block-size: auto; border-radius: 4px; display: block; }
 table.data { border-collapse: collapse; inline-size: 100%; font-size: 0.9rem; }
-table.data th, table.data td { text-align: start; padding: 4px 8px; border-block-end: 1px solid var(--line); }
+table.data th, table.data td { text-align: start; padding: 4px 8px; border-block-end: 1px solid var(--line); overflow-wrap: anywhere; }
 table.data tr[aria-current] { background: color-mix(in srgb, var(--accent) 18%, transparent); }
 .meter { display: grid; grid-template-columns: 4em 1fr 3em; align-items: center; gap: 8px; }
 .meter meter { inline-size: 100%; }
