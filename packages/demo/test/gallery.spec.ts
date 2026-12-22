@@ -43,6 +43,19 @@ for (const id of EXAMPLES) {
     await expect(page.locator('.stage .tsl-failure')).toHaveCount(0);
     expect(await violations(page)).toEqual([]);
   });
+
+  test(`example ${id} fits a narrower screen: no panel content wider than its panel`, async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.goto(`/#${id}`);
+    await expect(painted(page)).toBeVisible();
+    await page.waitForTimeout(300);
+    const wide = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('.stage .tsl-tabpanel, .stage .tsl-host')]
+        .filter((e) => e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1)
+        .map((e) => `${e.closest('[data-tsl-instance]')?.getAttribute('data-tsl-instance') ?? e.className}: ${e.scrollWidth}/${e.clientWidth}`),
+    );
+    expect(wide).toEqual([]);
+  });
 }
 
 test('from the keyboard: a card opens its example, the focus goes into the dock and comes back to the card', async ({ page }) => {

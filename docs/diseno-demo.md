@@ -108,6 +108,10 @@ Construida el 2026-12-22 en `packages/demo`, pendientes de que las vea mykl.
 7. Títulos de los paneles en `h2`: con `h3` bajo el `h1` de la página, axe da `heading-order`
 8. Capturas de pictura en oscuro (`colorScheme: 'dark'`): su Chrome da claro y la demo se vería en claro
 9. Insignia de la demo del README en jade
-10. `[PENDIENTE: sin comprobar en un teléfono, ni real ni emulado; sin mirar en modo claro ni con colores forzados]`
+10. Jade del modo claro: `#047857` (5,5:1 sobre el fondo claro). Lo elegí yo; mykl solo eligió jade sobre oscuro
+11. Capturas de la guía: el menú Layout, las preferencias y los atajos salen del ejemplo de escritura, con tres disposiciones de fábrica; el resto, del editor. La lista «All panels» del teléfono enseña un solo panel oculto (Filters), más pobre que la del ensayo
+12. Ancho de los medios: vídeo y lienzo de los paneles al 100 % de su panel; un recorrido nuevo comprueba a 1024 px que ningún panel desborda
+13. `docs/tessellae-zones.png` no la usa ningún documento desde 0.1.0; se rehízo igual y sigue sin uso
+14. `[PENDIENTE: sin comprobar en un teléfono, ni real ni emulado; sin mirar en modo claro ni con colores forzados]`
 
-Comprobado el 2026-12-22: `pnpm typecheck` y `pnpm guides` en verde; 54 recorridos de la demo en Chromium, Firefox y WebKit (galería y once ejemplos con axe, teclado, ir y volver, notas, Go, traer desde fuera, marco del teléfono, atrás); los de Chromium también con DejaVu Sans forzada; la carpeta que publicará el CI, montada y servida en local, con demo en la raíz y ensayo en `ensayo/`, sin errores en consola.
+Comprobado el 2026-12-22: `pnpm typecheck` y `pnpm guides` en verde; 87 recorridos de la demo (con el de 1024 px) en Chromium, Firefox y WebKit (galería y once ejemplos con axe, teclado, ir y volver, notas, Go, traer desde fuera, marco del teléfono, atrás); los de Chromium también con DejaVu Sans forzada; la carpeta que publicará el CI, montada y servida en local, con demo en la raíz y ensayo en `ensayo/`, sin errores en consola.

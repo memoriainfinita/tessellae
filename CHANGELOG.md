@@ -2,6 +2,12 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Until 1.0.0, a minor version may change the API.
 
+## [Unreleased]
+
+### Changed
+
+- The [live demo](https://memoriainfinita.github.io/tessellae/) is now a gallery with an example of each feature; the rehearsal app moves to [`ensayo/`](https://memoriainfinita.github.io/tessellae/ensayo/). The README and guide pictures come from the gallery.
+
 ## [0.1.0] - 2026-12-22
 
 First release. The packages are not published on npm: build them from this repository ([Getting started](docs/guias/start.md)).
@@ -23,4 +29,5 @@ First release. The packages are not published on npm: build them from this repos
 - The rehearsal app, published as the [live demo](https://memoriainfinita.github.io/tessellae/).
 - A [guide for users](docs/guide/README.md) and [guides for developers](docs/guias/README.md).
 
+[Unreleased]: https://github.com/memoriainfinita/tessellae/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/memoriainfinita/tessellae/releases/tag/v0.1.0

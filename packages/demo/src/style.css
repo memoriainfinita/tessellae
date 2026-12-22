@@ -158,7 +158,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
   tab-size: 2;
 }
 .mono { font: 13px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace; }
-canvas.fill { inline-size: 100%; block-size: auto; border-radius: 4px; display: block; }
+canvas.fill, video.fill { inline-size: 100%; block-size: auto; border-radius: 4px; display: block; }
 table.data { border-collapse: collapse; inline-size: 100%; font-size: 0.9rem; }
 table.data th, table.data td { text-align: start; padding: 4px 8px; border-block-end: 1px solid var(--line); }
 table.data tr[aria-current] { background: color-mix(in srgb, var(--accent) 18%, transparent); }
