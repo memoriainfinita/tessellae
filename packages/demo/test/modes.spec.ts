@@ -26,10 +26,14 @@ async function violations(page: Page): Promise<string[]> {
   });
 }
 
-/** Painted; for the framework example, its panels on screen too (one on a phone, six otherwise), whose code comes later. */
+/**
+ * Painted; for the framework example, its panels on screen too (one on a phone, six otherwise), whose code comes later.
+ * Only those in sight count: a first measure taken before the stage has its phone width can make all six, and the
+ * phone layout keeps what was made.
+ */
 async function ready(page: Page, id: string, shown = 6): Promise<void> {
   await expect(page.locator('.stage [role="tab"], .stage iframe, .stage .tsl-board .tsl-group').first()).toBeVisible();
-  if (id === 'frameworks') await expect(page.locator('.stage .made')).toHaveCount(shown, { timeout: 20_000 });
+  if (id === 'frameworks') await expect(page.locator('.stage .made').filter({ visible: true })).toHaveCount(shown, { timeout: 20_000 });
 }
 
 /** Nothing on the page scrolls sideways. */
