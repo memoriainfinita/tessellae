@@ -514,7 +514,7 @@ Igual en los dos navegadores:
 - Dock anidado: al entrar con F6, «inside Timeline», el nombre de la región («Timeline layout, region») y la pestaña; al salir, «in the main dock». En Firefox el anuncio va antes de la pestaña, en Chrome después
 - Panel de Preact: la pestaña «Counter», el menú del grupo y, dentro, «Counter, property page, Add one, button», como un panel sin adaptador
 - La app y el dock a la vez: «Notes hidden. Draft saved», un solo anuncio con las dos partes
-- Ventana aparte: se oyen el título de la ventana, la región «Separate window Scope» y la pestaña, pero no el anuncio «Scope in a separate window», en ninguno de los dos. El dock lo dice en la ventana nueva (`onAnnounce` lo recibe) antes de que NVDA haya entrado en su documento `[PENDIENTE: decidir si hace falta; la región ya dice dónde está]`
+- Ventana aparte: se oyen el título de la ventana, la región «Separate window Scope» y la pestaña, pero no el anuncio «Scope in a separate window», en ninguno de los dos. El dock lo dice en la ventana nueva (`onAnnounce` lo recibe) antes de que NVDA haya entrado en su documento Decidido por mykl el 2026-12-23: se deja así, porque la ventana nueva se presenta sola (título, región y pestaña)
 
 ### 25. Lector sobre las ventanas de ajustes
 
