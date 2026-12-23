@@ -944,6 +944,12 @@
   .tsl-menuitem[aria-disabled='true'] {
     color: var(--tsl-muted);
   }
+  @media (forced-colors: active) {
+    /* The muted colour is replaced there: the system's own for what is off. */
+    .tsl-menuitem[aria-disabled='true'] {
+      color: GrayText;
+    }
+  }
   .tsl-menuitem[aria-haspopup]::after {
     content: '›';
     margin-inline-start: auto;

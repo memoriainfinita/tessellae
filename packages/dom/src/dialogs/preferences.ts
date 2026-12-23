@@ -81,8 +81,13 @@ export function preferencesDialog(v: LayoutCtx, opener: HTMLElement | null, open
       const unit = d.make('span', '', m.seconds());
       unit.setAttribute('aria-hidden', 'true');
       input.addEventListener('change', () => {
+        // What the browser could not read comes empty: Firefox with a decimal comma where `lang` writes a point.
+        // Nothing changes, and the field shows the delay again.
         const s = Number(input.value);
-        if (!Number.isFinite(s)) return;
+        if (input.validity.badInput || input.value.trim() === '' || !Number.isFinite(s)) {
+          input.value = String(v.dock.prefs().peekDelay / 1000);
+          return;
+        }
         const ms = Math.round(Math.min(MAX_DELAY_S, Math.max(0, s)) * 10) * 100;
         set({ peekDelay: ms });
       });

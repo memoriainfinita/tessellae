@@ -76,6 +76,29 @@ describe('settings', () => {
   });
 });
 
+describe('menus', () => {
+  it.runIf(forced)('an item that is off is painted apart from one that is on', async () => {
+    const { dock, view } = setup();
+    await dock.ready;
+    const b = view.layoutButton();
+    document.body.prepend(b);
+    try {
+      dock.dispatch(cmd.layout.lock({ locked: true }));
+      await until(() => b.hasAttribute('data-tsl-locked'));
+      view.openLayoutMenu(b);
+      await until(() => !!document.querySelector('[role^="menuitem"]'));
+      const items = [...document.querySelectorAll<HTMLElement>('[role^="menuitem"]')];
+      const off = items.find((m) => m.getAttribute('aria-disabled') === 'true');
+      const on = items.find((m) => m.getAttribute('aria-disabled') !== 'true');
+      expect(off && on).toBeTruthy();
+      expect(getComputedStyle(off as HTMLElement).color).not.toBe(getComputedStyle(on as HTMLElement).color);
+      await userEvent.keyboard('{Escape}');
+    } finally {
+      b.remove();
+    }
+  });
+});
+
 /** The grid (`diseno-presentaciones.md`, 9). */
 describe('grid', () => {
   const GRID: FactoryLayout = { id: 'grid', main: build.mosaic({ columns: 2 }, ...['explorer', 'outline', 'terminal'].map((t) => build.tabs([t]))) };

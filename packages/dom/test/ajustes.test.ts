@@ -216,10 +216,18 @@ describe('Preferences', () => {
     peek.click();
     expect(dock.prefs().peekOnHover).toBe(true);
     expect(delay.disabled).toBe(false);
+    delay.value = '0.8';
+    delay.dispatchEvent(new Event('change'));
+    expect(dock.prefs().peekDelay).toBe(800);
+    // What the browser could not read comes empty (Firefox, a comma where the dock writes a point): nothing changes.
+    delay.value = '';
+    delay.dispatchEvent(new Event('change'));
+    expect(dock.prefs().peekDelay).toBe(800);
+    expect(delay.value).toBe('0.8');
     const wrap = [...d.querySelectorAll<HTMLLabelElement>('label')].find((l) => l.textContent === 'Several rows')?.querySelector('input') as HTMLInputElement;
     wrap.click();
     expect(dock.prefs().tabOverflow).toBe('wrap');
-    expect(dock.state.doc.prefs).toEqual({ peekOnHover: true, tabOverflow: 'wrap' });
+    expect(dock.state.doc.prefs).toEqual({ peekOnHover: true, peekDelay: 800, tabOverflow: 'wrap' });
     button('Reset preferences', d).click();
     expect(dock.state.doc.prefs).toEqual({});
     expect(wrap.checked).toBe(false);

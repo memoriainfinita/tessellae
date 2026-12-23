@@ -9,6 +9,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `MountedDock.announce(text)`: the app says something through the dock's queue, joined with what the dock says at the same moment so neither covers the other.
 - `onAnnounce` in the options of `mountDock` and of every adapter: each text the dock says, as it says it, also in separate windows.
 
+### Fixed
+
+- The hover delay in Preferences no longer drops to 0 when the browser cannot read what was typed, such as a decimal comma in Firefox where the dock's language writes a point: it keeps the delay it had.
+- In forced colours, Layout menu items that are off, such as Reset while the layout is locked, look apart from the rest.
+
 ### Changed
 
 - The [live demo](https://memoriainfinita.github.io/tessellae/) is now a gallery with an example of each feature; the rehearsal app moves to [`ensayo/`](https://memoriainfinita.github.io/tessellae/ensayo/). The README and guide pictures come from the gallery.
