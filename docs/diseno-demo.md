@@ -97,7 +97,7 @@ Temas inventados.
 
 ## 11. Decisiones al construir
 
-Construida el 2026-12-22 en `packages/demo`, pendientes de que las vea mykl.
+Construida el 2026-12-22 en `packages/demo`. Las diecisiete, aceptadas por mykl el 2026-12-23.
 
 1. Ejemplo 2 con la presentación de zonas: cues a un lado, siguiente cue al otro, niveles y registro abajo, programa y previo en el centro
 2. Ejemplo 10 sin construir: los paneles de `packages/ensayo/src/frameworks/` son de banco de pruebas («Break it», «Project: (none)», un campo «Not saved»), lo que la demo deja atrás, y traerlos obliga a copiar en la demo la configuración de Vite del ensayo para Vue, Svelte, Solid 1 y 2 y Angular. Recomendación: un panel de escaparate pequeño por marco, escrito para la demo. mykl lo eligió el 2026-12-22, con solo Solid 2 (Solid 1.9 sigue probado en el ensayo). Construido ese día en `packages/demo/src/examples/frameworks/`: un estudio sin sonido con Transporte (React), Metrónomo (Vue), Mezclador (Svelte), Secuenciador (Solid), Pistas (Angular) y Notas de la sesión (Preact), que comparten una sesión en TypeScript sin marco (`studio.ts`). El código de cada marco llega la primera vez que se muestra su panel. Angular compila en el navegador, como en el ensayo: su trozo pesa 1 MB (312 kB comprimido), solo en este ejemplo. El enlace va a `docs/guias/README.md`, que gana un «See it in the demo»
