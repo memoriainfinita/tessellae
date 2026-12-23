@@ -955,14 +955,14 @@
       color: GrayText;
     }
   }
+  /* No empty alternative text here yet: Vitest's selectors read 'content' with one as part of
+     the name ("Move… ›\" / \"") and the tests that click «Move…» time out. */
   .tsl-menuitem[aria-haspopup]::after {
     content: '›';
-    content: '›' / '';
     margin-inline-start: auto;
   }
   .tsl-menu[dir='rtl'] .tsl-menuitem[aria-haspopup]::after {
     content: '‹';
-    content: '‹' / '';
   }
   .tsl-menuitem[aria-checked='true']::before {
     content: '✓';
