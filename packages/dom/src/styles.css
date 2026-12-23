@@ -727,12 +727,17 @@
   .tsl-mark {
     inline-size: 8px;
   }
+  /* Marks drawn here are for the eye: their alternative text is empty, because the
+     name, the description or the state already says each one. The first line is for
+     engines that don't read the second. */
   .tsl-tab[data-tsl-modified] .tsl-mark::before {
     content: '●';
+    content: '●' / '';
     font-size: 0.6em;
   }
   .tsl-tab[data-tsl-warning] .tsl-mark::before {
     content: '!';
+    content: '!' / '';
     font-weight: bold;
   }
   .tsl-close {
@@ -952,13 +957,16 @@
   }
   .tsl-menuitem[aria-haspopup]::after {
     content: '›';
+    content: '›' / '';
     margin-inline-start: auto;
   }
   .tsl-menu[dir='rtl'] .tsl-menuitem[aria-haspopup]::after {
     content: '‹';
+    content: '‹' / '';
   }
   .tsl-menuitem[aria-checked='true']::before {
     content: '✓';
+    content: '✓' / '';
   }
   /* The shortcut, at the end; it wraps under the name when the menu is narrow. */
   .tsl-menu-keys {
@@ -1265,6 +1273,7 @@
   }
   .tsl-edge-btn[data-tsl-modified] .tsl-edge-name::after {
     content: ' •';
+    content: ' •' / '';
     /* A part of its own in the grid: its space stays. */
     white-space: pre;
   }
@@ -1855,6 +1864,7 @@
   }
   .tsl-widget-title[data-tsl-modified]::after {
     content: ' •';
+    content: ' •' / '';
   }
   /* The corner that changes the size: pointer only; its alternative is the menu (WCAG 2.5.7). */
   .tsl-widget-resize {
@@ -2101,6 +2111,7 @@
   }
   .tsl-field-msg[data-tsl-warn='true']:not(:empty)::before {
     content: '!';
+    content: '!' / '';
     display: inline-grid;
     place-items: center;
     inline-size: 1.2em;

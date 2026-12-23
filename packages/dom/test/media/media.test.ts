@@ -77,6 +77,23 @@ describe('settings', () => {
 });
 
 describe('menus', () => {
+  it('the check mark is drawn but not read', async () => {
+    const { dock, view } = setup();
+    await dock.ready;
+    const b = view.layoutButton();
+    document.body.prepend(b);
+    try {
+      view.openLayoutMenu(b);
+      await until(() => !!document.querySelector('[role="menuitemradio"][aria-checked="true"]'));
+      const item = q('[role="menuitemradio"][aria-checked="true"]');
+      // The engines give the alternative text after the slash; an empty one leaves the mark out of the name.
+      expect(getComputedStyle(item, '::before').content).toBe('"✓" / ""');
+      await userEvent.keyboard('{Escape}');
+    } finally {
+      b.remove();
+    }
+  });
+
   it.runIf(forced)('an item that is off is painted apart from one that is on', async () => {
     const { dock, view } = setup();
     await dock.ready;
