@@ -8,6 +8,7 @@ import { created, frames, group, q, setup, tab, TYPES, until } from './helpers.t
 
 const focused = (): HTMLElement => document.activeElement as HTMLElement;
 const tooltip = (): HTMLElement => q('[data-tsl="tooltip"]');
+// It shows 500 ms after focus or hover: about 30 frames, so a wait for it needs more than `until`'s 30.
 const tipShown = (): boolean => tooltip().matches(':popover-open');
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 const overlap = (a: DOMRect, b: DOMRect): boolean => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
@@ -140,7 +141,7 @@ describe('tooltips (WCAG 1.4.13)', () => {
     tab('explorer').focus();
     for (let i = 0; i < 6 && focused() !== menuBtn; i++) await userEvent.tab();
     expect(focused()).toBe(menuBtn);
-    await until(tipShown);
+    await until(tipShown, 120);
     expect(tooltip().textContent).toBe('Group menu');
     expect(overlap(tooltip().getBoundingClientRect(), menuBtn.getBoundingClientRect())).toBe(false);
     expect(tooltip().getAttribute('aria-hidden')).toBe('true');
@@ -199,7 +200,7 @@ describe('tooltips (WCAG 1.4.13)', () => {
     const n = q('.tsl-name', t);
     expect(n.scrollWidth).toBeGreaterThan(n.clientWidth);
     t.focus();
-    await until(tipShown);
+    await until(tipShown, 120);
     expect(tooltip().textContent).toBe(long);
   });
 
@@ -216,7 +217,7 @@ describe('tooltips (WCAG 1.4.13)', () => {
     tab('explorer').focus();
     await userEvent.keyboard('{End}');
     expect(focused()).toBe(t);
-    await until(tipShown);
+    await until(tipShown, 120);
     expect(tooltip().textContent).toBe(long);
     await userEvent.keyboard('{Home}');
     expect(focused()).toBe(tab('explorer'));
