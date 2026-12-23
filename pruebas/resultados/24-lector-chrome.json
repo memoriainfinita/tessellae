@@ -1,0 +1,382 @@
+{
+  "id": "22-lector-chrome",
+  "date": "2026-12-23T16:48:21.989Z",
+  "motor": "chrome",
+  "navegador": "159.0.8154.113",
+  "nvda": "2026.3.1",
+  "veredicto": {
+    "dichoNoOido": [
+      "ventana ventana: Scope in a separate window"
+    ],
+    "valorNoOido": [],
+    "focoInesperado": [],
+    "juntosEnUno": true
+  },
+  "pasos": [
+    {
+      "caso": "rejilla",
+      "paso": "separador",
+      "como": "foco",
+      "t0": 64044591,
+      "t1": 64047146,
+      "esperado": {
+        "dice": null,
+        "foco": "separator"
+      },
+      "dicho": [],
+      "foco": "separator",
+      "texto": "Resize column 1, Meters and 1 more, and column 2, Scope and 1 more",
+      "valor": "Column 1 33%",
+      "teclas": [],
+      "habla": [
+        "Speaking ['Resize column 1, Meters and 1 more, and column 2, Scope and 1 more', 'slider', 'Column 1 33%']",
+        "Speaking ['Focus mode']"
+      ]
+    },
+    {
+      "caso": "rejilla",
+      "paso": "flecha",
+      "como": "sys:right",
+      "t0": 64047150,
+      "t1": 64049673,
+      "esperado": {
+        "dice": null,
+        "foco": "separator"
+      },
+      "dicho": [],
+      "foco": "separator",
+      "texto": "Resize column 1, Meters and 1 more, and column 2, Scope and 1 more",
+      "valor": "Column 1 35%",
+      "teclas": [
+        "ArrowRight"
+      ],
+      "habla": [
+        "Speaking ['Column 1 35%']"
+      ]
+    },
+    {
+      "caso": "rejilla",
+      "paso": "flecha-2",
+      "como": "sys:right",
+      "t0": 64049679,
+      "t1": 64052263,
+      "esperado": {
+        "dice": null,
+        "foco": "separator"
+      },
+      "dicho": [],
+      "foco": "separator",
+      "texto": "Resize column 1, Meters and 1 more, and column 2, Scope and 1 more",
+      "valor": "Column 1 37%",
+      "teclas": [
+        "ArrowRight"
+      ],
+      "habla": [
+        "Speaking ['Column 1 37%']"
+      ]
+    },
+    {
+      "caso": "anidado",
+      "paso": "pestana",
+      "como": "foco",
+      "t0": 64055657,
+      "t1": 64058214,
+      "esperado": {
+        "dice": null,
+        "foco": "tab"
+      },
+      "dicho": [],
+      "foco": "tab",
+      "texto": "Meters×",
+      "valor": null,
+      "teclas": [],
+      "habla": [
+        "Speaking ['Meters', 'tab control']",
+        "Speaking ['Meters', 'tab', 'selected', 'Alt+Shift+', CharacterModeCommand(True), '1', CharacterModeCommand(False), '1 of 1']",
+        "Speaking ['Focus mode']"
+      ]
+    },
+    {
+      "caso": "anidado",
+      "paso": "f6",
+      "como": "F6",
+      "t0": 64058218,
+      "t1": 64060746,
+      "esperado": {
+        "dice": null,
+        "foco": "tab"
+      },
+      "dicho": [],
+      "foco": "tab",
+      "texto": "Timeline×",
+      "valor": null,
+      "teclas": [
+        "F6"
+      ],
+      "habla": [
+        "Speaking ['Timeline', 'tab control']",
+        "Speaking ['Timeline', 'tab', 'selected', 'Alt+Shift+', CharacterModeCommand(True), '1', CharacterModeCommand(False), '1 of 1']"
+      ]
+    },
+    {
+      "caso": "anidado",
+      "paso": "f6-dentro",
+      "como": "F6",
+      "t0": 64060752,
+      "t1": 64063289,
+      "esperado": {
+        "dice": "inside Timeline",
+        "foco": "tab"
+      },
+      "dicho": [
+        "inside Timeline"
+      ],
+      "foco": "tab",
+      "texto": "Scope×",
+      "valor": null,
+      "teclas": [
+        "F6"
+      ],
+      "habla": [
+        "Speaking ['Timeline', 'property page']",
+        "Speaking ['Timeline layout', 'region']",
+        "Speaking ['Scope', 'tab control']",
+        "Speaking ['Scope', 'tab', 'selected', 'Alt+Shift+', CharacterModeCommand(True), '1', CharacterModeCommand(False), '1 of 1']",
+        "Speaking ['inside Timeline']"
+      ]
+    },
+    {
+      "caso": "anidado",
+      "paso": "f6-2",
+      "como": "F6",
+      "t0": 64063294,
+      "t1": 64065821,
+      "esperado": {
+        "dice": null,
+        "foco": "tab"
+      },
+      "dicho": [],
+      "foco": "tab",
+      "texto": "Mixer×",
+      "valor": null,
+      "teclas": [
+        "F6"
+      ],
+      "habla": [
+        "Speaking ['Mixer', 'tab control']",
+        "Speaking ['Mixer', 'tab', 'selected', 'Alt+Shift+', CharacterModeCommand(True), '1', CharacterModeCommand(False), '1 of 1']"
+      ]
+    },
+    {
+      "caso": "anidado",
+      "paso": "f6-fuera",
+      "como": "F6",
+      "t0": 64065832,
+      "t1": 64068356,
+      "esperado": {
+        "dice": "in the main dock",
+        "foco": "tab"
+      },
+      "dicho": [
+        "in the main dock"
+      ],
+      "foco": "tab",
+      "texto": "Meters×",
+      "valor": null,
+      "teclas": [
+        "F6"
+      ],
+      "habla": [
+        "Speaking ['Meters', 'tab control']",
+        "Speaking ['Meters', 'tab', 'selected', 'Alt+Shift+', CharacterModeCommand(True), '1', CharacterModeCommand(False), '1 of 1']",
+        "Speaking ['in the main dock']"
+      ]
+    },
+    {
+      "caso": "adaptador",
+      "paso": "pestana",
+      "como": "foco",
+      "t0": 64071601,
+      "t1": 64074150,
+      "esperado": {
+        "dice": null,
+        "foco": "tab"
+      },
+      "dicho": [],
+      "foco": "tab",
+      "texto": "Counter×",
+      "valor": null,
+      "teclas": [],
+      "habla": [
+        "Speaking ['Counter', 'tab control']",
+        "Speaking ['Counter', 'tab', 'selected', 'Alt+Shift+', CharacterModeCommand(True), '1', CharacterModeCommand(False), '1 of 1']",
+        "Speaking ['Focus mode']"
+      ]
+    },
+    {
+      "caso": "adaptador",
+      "paso": "menu-grupo",
+      "como": "sys:tab",
+      "t0": 64074154,
+      "t1": 64076661,
+      "esperado": {
+        "dice": null,
+        "foco": "group-menu"
+      },
+      "dicho": [],
+      "foco": "group-menu",
+      "texto": "Group menu",
+      "valor": null,
+      "teclas": [
+        "Tab"
+      ],
+      "habla": [
+        "Speaking ['Group menu', 'menu button', 'collapsed', 'subMenu']",
+        "Speaking ['Browse mode']"
+      ]
+    },
+    {
+      "caso": "adaptador",
+      "paso": "boton",
+      "como": "sys:tab",
+      "t0": 64076665,
+      "t1": 64079172,
+      "esperado": {
+        "dice": null,
+        "foco": "button"
+      },
+      "dicho": [],
+      "foco": "button",
+      "texto": "Add one",
+      "valor": null,
+      "teclas": [
+        "Tab"
+      ],
+      "habla": [
+        "Speaking ['Counter', 'property page', 'Add one', 'button']"
+      ]
+    },
+    {
+      "caso": "juntos",
+      "paso": "boton-app",
+      "como": "foco",
+      "t0": 64082428,
+      "t1": 64084972,
+      "esperado": {
+        "dice": null,
+        "foco": "button"
+      },
+      "dicho": [],
+      "foco": "button",
+      "texto": "Hide Outline and save",
+      "valor": null,
+      "teclas": [],
+      "habla": [
+        "Speaking ['Hide Outline and save', 'button']"
+      ]
+    },
+    {
+      "caso": "juntos",
+      "paso": "pulsar",
+      "como": "sys:enter",
+      "t0": 64084975,
+      "t1": 64087482,
+      "esperado": {
+        "dice": "Notes hidden. Draft saved",
+        "foco": "button"
+      },
+      "dicho": [
+        "Notes hidden. Draft saved"
+      ],
+      "foco": "button",
+      "texto": "Hide Outline and save",
+      "valor": null,
+      "teclas": [],
+      "habla": [
+        "Speaking ['Notes hidden. Draft saved']"
+      ]
+    },
+    {
+      "caso": "ventana",
+      "paso": "pestana",
+      "como": "foco",
+      "t0": 64090742,
+      "t1": 64093292,
+      "esperado": {
+        "dice": null,
+        "foco": "tab"
+      },
+      "dicho": [],
+      "foco": "tab",
+      "texto": "Scope×",
+      "valor": null,
+      "teclas": [],
+      "habla": [
+        "Speaking ['Scope', 'tab control']",
+        "Speaking ['Scope', 'tab', 'selected', 'Alt+Shift+', CharacterModeCommand(True), '1', CharacterModeCommand(False), '1 of 1']",
+        "Speaking ['Focus mode']"
+      ]
+    },
+    {
+      "caso": "ventana",
+      "paso": "mover",
+      "como": "Alt+Shift+M",
+      "t0": 64093297,
+      "t1": 64095883,
+      "esperado": {
+        "dice": null,
+        "foco": "menuitem"
+      },
+      "dicho": [],
+      "foco": "menuitem",
+      "texto": "To group",
+      "valor": null,
+      "teclas": [
+        "Alt",
+        "Shift",
+        "M"
+      ],
+      "habla": [
+        "Speaking ['To group ›', 'subMenu', '1 of 5']"
+      ]
+    },
+    {
+      "caso": "ventana",
+      "paso": "ventana",
+      "como": "separate-window",
+      "t0": 64095886,
+      "t1": 64098613,
+      "esperado": {
+        "dice": "Scope in a separate window",
+        "foco": null
+      },
+      "dicho": [
+        "Scope in a separate window"
+      ],
+      "foco": "body",
+      "texto": "Hide Outline and save\nMeters×Notes×⋯Meters button",
+      "valor": null,
+      "teclas": [
+        "ArrowDown",
+        "ArrowDown",
+        "ArrowDown",
+        "ArrowDown",
+        "Enter"
+      ],
+      "habla": [
+        "Speaking ['Beside ›', 'subMenu', '2 of 5']",
+        "Speaking ['about:blank - Google Chrome', 'window']",
+        "Speaking ['Scope — 24 lector nvda', 'document']",
+        "Speaking ['Separate window Scope', 'region']",
+        "Speaking ['Scope', 'tab control']",
+        "Speaking ['selected']",
+        "Speaking ['Scope', 'tab', 'selected', 'Alt+Shift+', CharacterModeCommand(True), '1', CharacterModeCommand(False), '1 of 1']",
+        "Speaking ['Scope — 24 lector nvda - Google Chrome', 'window']",
+        "Speaking ['Scope — 24 lector nvda', 'document']",
+        "Speaking ['Separate window Scope', 'region']",
+        "Speaking ['Scope', 'tab control']",
+        "Speaking ['Scope', 'tab', 'selected', 'Alt+Shift+', CharacterModeCommand(True), '1', CharacterModeCommand(False), '1 of 1']"
+      ]
+    }
+  ]
+}

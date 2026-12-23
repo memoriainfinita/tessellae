@@ -1,4 +1,4 @@
-// 22: what NVDA (silent synth, read from its log) says over the dock as built,
+// 24: what NVDA (silent synth, read from its log) says over the dock as built,
 // for what had not been heard: a mosaic grid, a dock inside a panel, a separate
 // window, a panel made with an adapter, and the app and the dock speaking at
 // once (MountedDock.announce). The page also records what the dock said, through
@@ -7,8 +7,8 @@
 // arrows on a separator, Tab, Enter); the rest goes to the page (F6, Alt+Shift+M).
 // The separate window comes last: it takes the front, and no system key follows.
 // Usage:
-//   node 22-lector/prueba.mjs <portable NVDA dir> <log path> [firefox|chrome]
-//   node 22-lector/prueba.mjs --seco   no NVDA, no window: pages only, three engines
+//   node 24-lector/prueba.mjs <portable NVDA dir> <log path> [firefox|chrome]
+//   node 24-lector/prueba.mjs --seco   no NVDA, no window: pages only, three engines
 import { strictEqual as igual, ok } from 'node:assert';
 import { spawnSync } from 'node:child_process';
 import { rm } from 'node:fs/promises';
@@ -18,7 +18,7 @@ import { forEachEngine, saveResults } from '../lib/navegadores.mjs';
 import { arrancarNvda, pararNvda, lanzarNavegador, leerHabla, msDelDia } from '../lib/nvda.mjs';
 import { abrirTeclas } from '../lib/teclas.mjs';
 
-const TITULO = '22 lector nvda';
+const TITULO = '24 lector nvda';
 const SEP = '[data-tsl="separator"]';
 const TAB = (i) => `[role="tab"][data-tsl-instance="${i}"]`;
 
@@ -78,7 +78,7 @@ async function servir() {
     resolve: { conditions: ['tessellae-source'] },
   });
   await servidor.listen();
-  return { base: servidor.resolvedUrls.local[0] + 'pruebas/22-lector/index.html?caso=', close: () => servidor.close() };
+  return { base: servidor.resolvedUrls.local[0] + 'pruebas/24-lector/index.html?caso=', close: () => servidor.close() };
 }
 
 const estado = (page) => page.evaluate(() => window.prueba.estado());
@@ -204,7 +204,7 @@ async function conNvda(dir, log, motor) {
     focoInesperado: pasos.filter((p) => p.esperado.foco && p.foco !== p.esperado.foco).map((p) => `${p.caso} ${p.paso}: ${p.foco}`),
     juntosEnUno: pasos.filter((p) => p.caso === 'juntos' && p.paso === 'pulsar').every((p) => oido(p, 'Notes hidden') && oido(p, 'Draft saved')),
   };
-  const file = await saveResults('22-lector' + (motor === 'firefox' ? '' : '-' + motor), { motor, navegador: version, nvda: '2026.3.1', veredicto, pasos });
+  const file = await saveResults('24-lector' + (motor === 'firefox' ? '' : '-' + motor), { motor, navegador: version, nvda: '2026.3.1', veredicto, pasos });
   console.log(`${motor} ${version}`);
   console.log(JSON.stringify(veredicto, null, 1));
   for (const p of pasos) console.log(`${p.caso} ${p.paso}`.padEnd(24), JSON.stringify(p.dicho), '->', JSON.stringify(p.habla));
@@ -214,4 +214,4 @@ async function conNvda(dir, log, motor) {
 const [dir, log, motor = 'firefox'] = process.argv.slice(2);
 if (dir === '--seco') await seco();
 else if (dir && log && ['firefox', 'chrome'].includes(motor)) await conNvda(dir, log, motor);
-else throw new Error('uso: node 22-lector/prueba.mjs <dir NVDA portátil> <log> [firefox|chrome] | --seco');
+else throw new Error('uso: node 24-lector/prueba.mjs <dir NVDA portátil> <log> [firefox|chrome] | --seco');

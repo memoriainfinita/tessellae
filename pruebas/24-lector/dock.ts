@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// 22: what NVDA hears from the dock as built, one case per page:
+// 24: what NVDA hears from the dock as built, one case per page:
 //   rejilla     a mosaic grid: a separator and its value as the arrows change it
 //   anidado     a dock inside a panel: F6 into it and out of it
 //   ventana     a panel to a separate window, from «Move…»

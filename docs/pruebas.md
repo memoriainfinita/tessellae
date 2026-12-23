@@ -86,6 +86,7 @@ Paso 1 del TODO de `state.md`. Diseño aprobado por mykl el 2026-11-27. Banco en
 22. Portales: el anfitrión de un portal de React, Preact 10 y 11, Vue y Solid 1 y 2, movido con `moveBefore()`, con `appendChild` y a otra ventana, pulsado allí y desmontado allí. La 5 movió raíces propias. Para los adaptadores (`diseno-adaptadores.md`, 5), aprobada por mykl con el diseño el 2026-12-18
    - Controles: `appendChild` pierde el foco; Solid 1 no oye los clics en otra ventana hasta que se le pide que escuche allí
 23. Angular compilado antes, con la 20 (con `zone.js`), la 21 y la 22 (sin él): el adaptador usado desde una app con decoradores y plantillas. Para los adaptadores (`diseno-adaptadores.md`, 5), aprobada por mykl con el diseño el 2026-12-18
+24. Lector sobre el dock construido, con NVDA en Firefox y Chrome: separador de la rejilla, dock anidado, ventana aparte, panel de un adaptador (Preact) y la app y el dock hablando a la vez (`MountedDock.announce`). Pendiente en `state.md` desde las rondas 6, 7 y el paso 6; pedida por mykl el 2026-12-23 con «sigamos con lo pendiente», lanzamiento confirmado ese día
    - Con CSP sin `eval` (`script-src 'self'`, `style-src 'self'`) y Trusted Types (`trusted-types angular`)
 
 ## Resultados
@@ -501,3 +502,16 @@ Igual en los dos navegadores.
 - Las tres versiones, en los tres navegadores: pintar, pulsar, contexto, mover, ventana aparte y vuelta, fallo al crear con «Try again», desmontar y volver. Nada queda en la página al destruir la app, y la consola, vacía con la CSP y Trusted Types puestos
 - Un fallo después de montado: la 22 enseña sola el panel de fallo; la 20 y la 21 lo mandan al `ErrorHandler`, y el panel de fallo sale con `injectPanel().fail(error)`
 - Salió de aquí el fallo del repintado en mitad de un traslado (`diseno-adaptadores.md`, 6)
+
+### 24. Lector sobre el dock construido
+
+2026-12-23. NVDA 2026.3.1 portátil en silencio, leído de su registro; Firefox 155.0 de Playwright 1.63.0 y Chrome 159.0.8154.113 del sistema. Las flechas, el Tab y el Intro por el sistema; F6 y Alt+Mayús+M a la página (`24-lector/prueba.mjs`, `24-lector.json`, `24-lector-chrome.json`). En seco, sin NVDA, los mismos pasos pasan en los tres motores.
+
+Igual en los dos navegadores:
+
+- Rejilla: al llegar, «Resize column 1, Meters and 1 more, and column 2, Scope and 1 more, slider, Column 1 33%»; cada flecha, el valor nuevo («Column 1 35%», «Column 1 37%»)
+- Dock anidado: al entrar con F6, «inside Timeline», el nombre de la región («Timeline layout, region») y la pestaña; al salir, «in the main dock». En Firefox el anuncio va antes de la pestaña, en Chrome después
+- Panel de Preact: la pestaña «Counter», el menú del grupo y, dentro, «Counter, property page, Add one, button», como un panel sin adaptador
+- La app y el dock a la vez: «Notes hidden. Draft saved», un solo anuncio con las dos partes
+- Ventana aparte: se oyen el título de la ventana, la región «Separate window Scope» y la pestaña, pero no el anuncio «Scope in a separate window», en ninguno de los dos. El dock lo dice en la ventana nueva (`onAnnounce` lo recibe) antes de que NVDA haya entrado en su documento `[PENDIENTE: decidir si hace falta; la región ya dice dónde está]`
+
