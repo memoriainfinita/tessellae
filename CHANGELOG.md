@@ -13,7 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - The hover delay in Preferences no longer drops to 0 when the browser cannot read what was typed, such as a decimal comma in Firefox where the dock's language writes a point: it keeps the delay it had.
 - In forced colours, Layout menu items that are off, such as Reset while the layout is locked, look apart from the rest.
-- Screen readers no longer read the marks drawn by the stylesheet: the check before the chosen layout (heard as «✓ Write»), the «!» before an error or on a tab with a warning, and the dot on a modified tab. They are still drawn; the name, description or state already says each one.
+- Screen readers no longer read the marks drawn by the stylesheet: the check before the chosen layout (heard as «✓ Write»), the «!» before an error or on a tab with a warning, and the dot on a modified tab. The arrow on a menu item that opens another is now drawn with borders, with no character to read. They are still drawn; the name, description or state already says each one.
 
 ### Changed
 

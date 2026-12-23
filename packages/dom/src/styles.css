@@ -955,14 +955,21 @@
       color: GrayText;
     }
   }
-  /* No empty alternative text here yet: Vitest's selectors read 'content' with one as part of
-     the name ("Move… ›\" / \"") and the tests that click «Move…» time out. */
+  /* The arrow of an item that opens another menu, drawn with two borders: no character, so
+     nothing for a screen reader to read (aria-haspopup says it), and in the text's colour,
+     which forced colours replace. */
   .tsl-menuitem[aria-haspopup]::after {
-    content: '›';
-    margin-inline-start: auto;
+    content: '';
+    flex: none;
+    inline-size: 0.4em;
+    block-size: 0.4em;
+    margin-inline: auto 0.25em;
+    border-block-start: 1.5px solid currentColor;
+    border-inline-end: 1.5px solid currentColor;
+    transform: rotate(45deg);
   }
   .tsl-menu[dir='rtl'] .tsl-menuitem[aria-haspopup]::after {
-    content: '‹';
+    transform: rotate(-45deg);
   }
   .tsl-menuitem[aria-checked='true']::before {
     content: '✓';

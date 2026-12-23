@@ -94,6 +94,16 @@ describe('menus', () => {
     }
   });
 
+  it('the arrow of an item that opens another menu is drawn with no character', async () => {
+    setup();
+    tab('explorer').focus();
+    await userEvent.keyboard('{Shift>}{F10}{/Shift}');
+    await until(() => !!document.querySelector('.tsl-menuitem[aria-haspopup]'));
+    const arrow = getComputedStyle(q('.tsl-menuitem[aria-haspopup]'), '::after');
+    expect([arrow.content, parseFloat(arrow.borderTopWidth) > 0]).toEqual(['""', true]);
+    await userEvent.keyboard('{Escape}');
+  });
+
   it.runIf(forced)('an item that is off is painted apart from one that is on', async () => {
     const { dock, view } = setup();
     await dock.ready;
