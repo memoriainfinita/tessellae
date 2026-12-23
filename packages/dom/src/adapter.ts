@@ -112,6 +112,7 @@ const OPTION_NAMES: Readonly<Record<keyof AdapterOptions<unknown>, true>> = {
   renderers: true,
   print: true,
   onError: true,
+  onAnnounce: true,
   entry: true,
   windowSetup: true,
   exportName: true,
@@ -362,6 +363,9 @@ export function passOn(options: () => PassedOptions): MountOptions {
     },
     get onError() {
       return options().onError;
+    },
+    get onAnnounce() {
+      return options().onAnnounce;
     },
     get entry() {
       return options().entry;

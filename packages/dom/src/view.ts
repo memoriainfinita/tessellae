@@ -251,7 +251,7 @@ export class DockView implements ViewCtx {
     this.nested = new Nested(this);
     this.mobile = new MobileView(this);
     this.windowDrag = new WindowDrag(this);
-    this.mainAnnouncer = new Announcer(container);
+    this.mainAnnouncer = new Announcer(container, this.heard);
     this.announcer = {
       say: (text) => {
         if (this.sayHeld) {
@@ -438,6 +438,17 @@ export class DockView implements ViewCtx {
     if (this.options.onError) this.options.onError(error);
     else this.win.console.error(error);
   }
+
+  /** What every announcer of the dock says, for `onAnnounce`; if the app's function throws, the dock still says it. */
+  readonly heard = (text: string): void => {
+    const onAnnounce = this.options.onAnnounce;
+    if (!onAnnounce) return;
+    try {
+      onAnnounce(text);
+    } catch (error) {
+      this.report(error);
+    }
+  };
 
   /** Let the app fill one of its slots: if it throws, the slot stays empty and the dock goes on (`diseno-adaptadores.md`, hueco 8). */
   fillSlot(fill: ((id: Id, slot: HTMLElement) => (() => void) | void) | undefined, id: Id, slot: HTMLElement): (() => void) | undefined {

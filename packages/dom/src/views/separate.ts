@@ -418,7 +418,7 @@ export class SeparateWindows {
     parking.className = 'tsl-parking';
     parking.setAttribute('inert', '');
     parking.dataset.tsl = 'parking';
-    const announcer = new Announcer(container);
+    const announcer = new Announcer(container, v.heard);
     announcer.region.lang = v.lang;
 
     const mk = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, tsl: string): HTMLElementTagNameMap[K] => {

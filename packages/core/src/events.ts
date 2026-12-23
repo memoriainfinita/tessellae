@@ -17,7 +17,12 @@ export interface DockEvents {
   /** A document's close waits for the panel's answer. */
   readonly closePending: { readonly instance: Id };
   readonly closeResolved: { readonly instance: Id; readonly closed: boolean };
-  /** Something to announce; the DOM layer translates it. */
+  /**
+   * What a command or loading has to say, untranslated: the DOM layer translates
+   * and says it. Only part of what the dock says: the DOM layer also speaks by
+   * itself (a drag, the board, a nested dock), and `MountOptions.onAnnounce`
+   * hears all of it. For an app without the DOM layer, this is all there is.
+   */
   readonly announce: Announcement;
   /** A command that opens a window arrived without a user gesture. */
   readonly gestureRequired: { readonly command: CommandType };

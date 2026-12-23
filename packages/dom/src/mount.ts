@@ -49,6 +49,14 @@ export interface MountOptions {
   readonly empty?: (group: Id, slot: HTMLElement, showDefault: () => void) => (() => void) | void;
   /** Which of the visible panels print; all by default. */
   readonly print?: (visible: readonly Id[]) => readonly Id[];
+  /**
+   * Each text the dock says, in the language of its texts, as it goes out: what
+   * the commands say and what the DOM layer says by itself (a drag, the board,
+   * a nested dock, a refusal), and what the app says with `announce`. Several
+   * in the same microtask come joined in one, as the screen reader gets them.
+   * For captions, a visible log or tests; it does not change what is said.
+   */
+  readonly onAnnounce?: (text: string) => void;
   /** Errors from panels' `create` and lifecycle methods; logged by default. */
   readonly onError?: (error: unknown) => void;
   /** Bringing something from outside: a native drop, or `openIn` (`prd.md`, Arrastre). Without it the dock takes nothing. */
@@ -124,6 +132,12 @@ export interface MountedDock {
   refreshContent(): void;
   /** Render now if a change is pending (tests). */
   flush(): void;
+  /**
+   * Say something of the app's in the dock's queue, in the window the user
+   * acted in last: said with what the dock says in the same microtask, as one,
+   * so neither covers the other. The app translates it; empty texts are ignored.
+   */
+  announce(text: string): void;
   /** Unmount: panels get `dispose`, and what the dock put in the container goes. */
   dispose(): void;
 }
@@ -175,6 +189,7 @@ export function mountDock(dock: Dock, container: HTMLElement, options: MountOpti
     restorePanels: (partial) => dock.restorePanels(partial),
     refreshContent: () => view.hosts.refresh(),
     flush: () => view.flush(),
+    announce: (text) => view.announcer.say(text),
     dispose: () => {
       if (mounts.get(dock) !== handle) return;
       mounts.delete(dock);

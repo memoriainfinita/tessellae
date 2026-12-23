@@ -317,6 +317,20 @@ describe('the shared part of the adapters', () => {
     expect(made).toEqual(['one', 'two']);
   });
 
+  it('onAnnounce reaches the dock, and a new one counts from then on; announce() through the handle', async () => {
+    const first: string[] = [];
+    const second: string[] = [];
+    const a = adapted({ onAnnounce: (t) => first.push(t) });
+    await frames();
+    const handle = mounted(a.dock);
+    handle?.announce('One');
+    await until(() => first.includes('One'));
+    a.set({ onAnnounce: (t) => second.push(t) });
+    handle?.announce('Two');
+    await until(() => second.includes('Two'));
+    expect(first).toEqual(['One']);
+  });
+
   it('saves plain data from a proxy, and nothing when it says the same', async () => {
     let view: PanelView | undefined;
     const a = adapted({ panels: { plain: (p) => void (view = p) } });

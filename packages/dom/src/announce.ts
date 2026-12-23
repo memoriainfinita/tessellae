@@ -12,9 +12,12 @@ export class Announcer {
   private queue: string[] = [];
   private scheduled = false;
   private readonly target: Notifier;
+  private readonly heard: ((text: string) => void) | undefined;
 
-  constructor(target: HTMLElement) {
+  /** `heard` gets each text as it goes out, several joined in one (`MountOptions.onAnnounce`). */
+  constructor(target: HTMLElement, heard?: (text: string) => void) {
     this.target = target as Notifier;
+    this.heard = heard;
     const doc = target.ownerDocument;
     this.region = doc.createElement('div');
     this.region.className = 'tsl-live';
@@ -42,6 +45,7 @@ export class Announcer {
     this.queue = [];
     if (!text) return;
     this.last = text;
+    this.heard?.(text);
     if (typeof this.target.ariaNotify === 'function') {
       this.target.ariaNotify(text);
       return;

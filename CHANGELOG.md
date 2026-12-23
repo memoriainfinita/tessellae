@@ -4,6 +4,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- `MountedDock.announce(text)`: the app says something through the dock's queue, joined with what the dock says at the same moment so neither covers the other.
+- `onAnnounce` in the options of `mountDock` and of every adapter: each text the dock says, as it says it, also in separate windows.
+
 ### Changed
 
 - The [live demo](https://memoriainfinita.github.io/tessellae/) is now a gallery with an example of each feature; the rehearsal app moves to [`ensayo/`](https://memoriainfinita.github.io/tessellae/ensayo/). The README and guide pictures come from the gallery.

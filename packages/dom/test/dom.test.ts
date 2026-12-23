@@ -247,6 +247,57 @@ describe('panels', () => {
     expect(notes).toContain('Outline hidden');
   });
 
+  it("the app's announcement goes in the dock's queue: with the dock's own in the same microtask, one", async () => {
+    const { dock, view, notes } = setup();
+    await frames();
+    notes.length = 0;
+    dock.dispatch(cmd.panel.hide({ instance: 'outline' }));
+    view.announce('Draft saved');
+    view.announce('');
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(notes).toEqual(['Outline hidden. Draft saved']);
+  });
+
+  it('onAnnounce hears what the commands say, what the DOM layer says by itself and what the app says', async () => {
+    const heard: string[] = [];
+    const { dock, view, notes } = setup({}, { onAnnounce: (t) => heard.push(t) });
+    await frames();
+    dock.dispatch(cmd.panel.hide({ instance: 'outline' }));
+    await until(() => heard.includes('Outline hidden'));
+    // A refusal the DOM layer says by itself: a locked layout, from the tab menu.
+    dock.dispatch(cmd.layout.lock({ locked: true }));
+    await frames();
+    tab('explorer').focus();
+    await userEvent.keyboard('{Shift>}{F10}{/Shift}');
+    const move = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((e) => e.textContent?.includes('Move…'));
+    move?.focus();
+    await userEvent.keyboard('{Enter}');
+    await until(() => heard.includes('The layout is locked'));
+    await userEvent.keyboard('{Escape}');
+    view.announce('Draft saved');
+    await until(() => heard.includes('Draft saved'));
+    // What it hears is what was said.
+    expect(heard).toEqual(notes);
+  });
+
+  it('an onAnnounce that throws goes to onError, and the dock still says it', async () => {
+    const errors: unknown[] = [];
+    const { view, notes } = setup(
+      {},
+      {
+        onAnnounce: () => {
+          throw new Error('caption failed');
+        },
+        onError: (e) => errors.push(e),
+      },
+    );
+    await frames();
+    view.announce('Draft saved');
+    await until(() => notes.includes('Draft saved'));
+    expect(errors).toEqual([new Error('caption failed')]);
+  });
+
   it('keeps a panel mounted in the parking when it leaves the layout', async () => {
     const { dock } = setup();
     await until(() => created.includes('explorer'));

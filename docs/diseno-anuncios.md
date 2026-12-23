@@ -1,6 +1,6 @@
 # Diseño: el canal de anuncios
 
-Propuesta del 2026-12-22 para la pregunta abierta de `state.md` («Canal de anuncios a medias»). `[PENDIENTE: que mykl la apruebe o la descarte; nada construido]`
+Propuesta del 2026-12-22 para la pregunta abierta de `state.md` («Canal de anuncios a medias»). Aprobada por mykl el 2026-12-23 y construida ese día (ver «Construido»).
 
 ## Cómo está
 
@@ -37,3 +37,14 @@ Las 80 llamadas no cambian: pasan ya por `view.announcer.say`.
 ## Qué se pierde con la propuesta
 
 - Dos nombres más en la API de la capa DOM, que hay que mantener
+
+## Construido
+
+El 2026-12-23, tal como la propuesta:
+
+- `MountedDock.announce(text)` y `MountOptions.onAnnounce` en `packages/dom/src/mount.ts`. El anunciador llama a `onAnnounce` con cada texto que sale, ya juntado (`packages/dom/src/announce.ts`), en la ventana principal y en las aparte (`packages/dom/src/views/separate.ts`). Si la función de la app lanza, va a `onError` y el anuncio sale igual (`packages/dom/src/view.ts`, `heard`)
+- Los adaptadores la reciben por la lista común de opciones (`packages/dom/src/adapter.ts`, `OPTION_NAMES` y `passOn`)
+- El comentario del evento `announce` del núcleo dice que es una parte y quién oye el resto (`packages/core/src/events.ts`)
+- Pruebas: `packages/dom/test/dom.test.ts` (la cola común, lo que oye `onAnnounce`, una función que lanza), `adapter.test.ts` (la opción por un adaptador) y `separate.test.ts` (una ventana aparte)
+- Guía: sección «Announcements» y fila de la tabla de opciones en `docs/guias/start.md`; CHANGELOG, Unreleased
+- Sigue `[PENDIENTE: sin comprobar con un lector que dos anuncios juntados en uno se lean bien]`

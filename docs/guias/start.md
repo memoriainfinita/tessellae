@@ -146,6 +146,7 @@ The same in every adapter, with the same names:
 |---|---|---|
 | `lang`, `messages` | Language and texts. The dock brings English; `messages` replaces any of them | At once |
 | `onError` | Errors of panels and of your own slots; the console by default | Always the latest |
+| `onAnnounce` | Each text the dock says to the screen reader, as it says it | Always the latest |
 | `entry` | Takes files and other things dropped on the dock | Always the latest |
 | `print`, `exportState`, `windowSetup` | What is printed; the state that goes into an exported file; each separate window as it opens | Always the latest |
 | `panels` | The component of each type of panel | For panels created from then on |
@@ -153,6 +154,31 @@ The same in every adapter, with the same names:
 | `stackHeadingLevel`, `renderers`, `exportName`, `hiddenPrefs` | See their comments in the types | When it is mounted |
 
 Keep `panels` and `messages` outside of what paints: written inline they are new objects every time. A panel never changes component, so an inline one would not lose its state, but it would not see the new one either. Give panels their data through your framework's context.
+
+## Announcements
+
+The dock tells the screen reader every change, in the language of its texts. Something of your app's that happens at the same moment, such as «Saved», can cover what the dock says, or the other way round. Say it through the dock's queue instead: said in the same moment, both come out as one.
+
+```ts
+// announce.ts
+import { mounted, type MountOptions } from '@tessellae/dom';
+import { dock } from './dock';
+
+// Translated by you, like the rest of your texts.
+export function saved(name: string): void {
+  mounted(dock)?.announce(`${name} saved`);
+}
+
+// Everything the dock says, for captions or a visible log. Pass it as `onAnnounce` when you mount.
+const log = document.createElement('ol');
+export const onAnnounce: MountOptions['onAnnounce'] = (text) => {
+  const item = document.createElement('li');
+  item.textContent = text;
+  log.append(item);
+};
+```
+
+`dock.events.on('announce', …)` hears only what the commands have to say, untranslated: it is how the core speaks to the DOM layer, and all there is for an app that paints the dock itself.
 
 ## Separate windows
 

@@ -94,6 +94,15 @@ describe('separate windows', () => {
     expect(await violationsIn(w)).toEqual([]);
   });
 
+  it('onAnnounce hears what is said in the window too, as said there', async () => {
+    const heard: string[] = [];
+    setup({}, { onAnnounce: (t) => heard.push(t) });
+    await until(() => created.includes('outline') || created.includes('explorer'));
+    const w = await toWindow('explorer');
+    await until(() => (said.get(w) ?? []).some((t) => t.includes('Explorer in a separate window')));
+    for (const t of said.get(w) ?? []) expect(heard).toContain(t);
+  });
+
   it('a blocked window: announced, nothing changes', async () => {
     const { dock, notes } = setup();
     await frames();
