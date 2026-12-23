@@ -20,11 +20,11 @@ jobs:
     # Inside Playwright's own image, which carries the three browsers and their system libraries:
     # installing them on the runner fetched dozens of packages from a slow Ubuntu mirror and twice
     # ran past its 15 minutes. Pinned by digest like the actions; its tag must follow the
-    # Playwright version in the packages. Firefox runs as root only with HOME set to root's.
+    # Playwright version in the packages. As the runner's user, not root: Firefox refuses root
+    # in a home it does not own, and GitHub sets HOME itself.
     container:
       image: mcr.microsoft.com/playwright:v1.66.0-resolute@sha256:b12142793c89073ba625e38174cb5b5b3229b67ab03748cba8e304acf352029b
-      env:
-        HOME: /root
+      options: --user 1001
     steps:
       # Every action pinned to a commit: a tag can be moved.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
