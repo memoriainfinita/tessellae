@@ -87,6 +87,7 @@ Paso 1 del TODO de `state.md`. Diseño aprobado por mykl el 2026-11-27. Banco en
    - Controles: `appendChild` pierde el foco; Solid 1 no oye los clics en otra ventana hasta que se le pide que escuche allí
 23. Angular compilado antes, con la 20 (con `zone.js`), la 21 y la 22 (sin él): el adaptador usado desde una app con decoradores y plantillas. Para los adaptadores (`diseno-adaptadores.md`, 5), aprobada por mykl con el diseño el 2026-12-18
 24. Lector sobre el dock construido, con NVDA en Firefox y Chrome: separador de la rejilla, dock anidado, ventana aparte, panel de un adaptador (Preact) y la app y el dock hablando a la vez (`MountedDock.announce`). Pendiente en `state.md` desde las rondas 6, 7 y el paso 6; pedida por mykl el 2026-12-23 con «sigamos con lo pendiente», lanzamiento confirmado ese día
+25. Lector sobre las ventanas de ajustes, con NVDA en Firefox y Chrome: menú «Layout», «Save as» con su error, «My layouts» con la confirmación de borrar, preferencias y ayuda de atajos. Pendiente en `state.md` desde el paso 5; lanzamiento pedido por mykl el 2026-12-23
    - Con CSP sin `eval` (`script-src 'self'`, `style-src 'self'`) y Trusted Types (`trusted-types angular`)
 
 ## Resultados
@@ -514,4 +515,14 @@ Igual en los dos navegadores:
 - Panel de Preact: la pestaña «Counter», el menú del grupo y, dentro, «Counter, property page, Add one, button», como un panel sin adaptador
 - La app y el dock a la vez: «Notes hidden. Draft saved», un solo anuncio con las dos partes
 - Ventana aparte: se oyen el título de la ventana, la región «Separate window Scope» y la pestaña, pero no el anuncio «Scope in a separate window», en ninguno de los dos. El dock lo dice en la ventana nueva (`onAnnounce` lo recibe) antes de que NVDA haya entrado en su documento `[PENDIENTE: decidir si hace falta; la región ya dice dónde está]`
+
+### 25. Lector sobre las ventanas de ajustes
+
+2026-12-23. NVDA 2026.3.1 portátil en silencio; Firefox 155.0 de Playwright 1.63.0 y Chrome 159.0.8154.113 del sistema, sobre la página de la 24 (`?caso=ajustes`). Tab, Intro y Escape por el sistema; abrir cada entrada del menú y escribir, a la página (`25-ajustes/prueba.mjs`, `25-ajustes.json`, `25-ajustes-chrome.json`). En seco pasa en los tres motores. El primer intento se paró antes de la primera tecla porque la ventana no llegó al frente; el segundo, porque el Escape del menú no lo cerró (abajo) y el paso siguiente no lo esperaba: desde entonces la prueba cierra lo que quede abierto y anota en cada paso qué hay abierto.
+
+- Cada ventana dice su nombre y su papel al abrirse: «Save layout as, dialog», «My layouts, dialog», «Delete Mine?, dialog, This can't be undone.», «Layout preferences, dialog», «Shortcut help, dialog». En las preferencias, los grupos dicen su nombre y la posición («“More” menu, radio button, checked, 1 of 3»), y el retardo desactivado, «spin button, unavailable»
+- El error de «Save as» se oye: «Enter a name», y en Firefox además «invalid entry». Va precedido de «!»: el icono es contenido generado (`content: '!'`, `packages/dom/src/styles.css`, `.tsl-field-msg`) y entra en lo que se lee
+- La entrada marcada del menú se lee «✓ Write»: la marca, también contenido generado (`.tsl-menuitem[aria-checked='true']::before`), entra en el nombre, delante de «checked». En la pasada con NVDA la disposición de la página no tenía nombre y solo se oyó «✓»; con nombre, el árbol de accesibilidad de Chrome y Firefox da «✓ Write»
+- Escape con NVDA en modo foco: la primera pulsación la toma NVDA para volver al modo exploración («Browse mode») y la ventana sigue abierta; hace falta otra. Pasó en las preferencias en los dos navegadores, y en el menú solo en Firefox. Es como trabaja NVDA, no algo del dock
+- Al guardar o cerrar, el foco vuelve al botón «Layout» y se oye
 

@@ -5,6 +5,7 @@
 //   ventana     a panel to a separate window, from «Move…»
 //   adaptador   a panel made with Preact: its tab and its button
 //   juntos      the app and the dock speaking at the same moment
+//   ajustes     the Layout button, for probe 25 (the settings windows)
 import { build, cmd, createDock, type FactoryLayout } from '../../packages/core/src/index.ts';
 import { mountDock, type DomPanelType } from '../../packages/dom/src/index.ts';
 import { panel as preactPanel } from '../../packages/preact/src/index.ts';
@@ -50,8 +51,11 @@ if (caso === 'rejilla') {
 
 // What the dock said, through the option the app has: what NVDA should hear.
 const dicho: string[] = [];
-const dock = createDock({ types, layouts: [layout] });
+const dock = createDock({ types, layouts: [{ ...layout, name: 'Write' }] });
 const mounted = mountDock(dock, document.getElementById('dock') as HTMLElement, { onAnnounce: (t) => dicho.push(t) });
+
+// Probe 25: the settings windows, from the Layout button before the dock.
+if (caso === 'ajustes') document.body.prepend(mounted.layoutButton());
 
 if (caso === 'juntos') {
   const app = document.getElementById('app') as HTMLButtonElement;

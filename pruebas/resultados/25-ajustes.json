@@ -1,0 +1,460 @@
+{
+  "id": "25-ajustes",
+  "date": "2026-12-23T17:40:45.868Z",
+  "motor": "firefox",
+  "navegador": "155.0",
+  "nvda": "2026.3.1",
+  "veredicto": {
+    "noOido": [
+      "menu: Write",
+      "cerrar-menu: Layout",
+      "cerrar-pref: Layout"
+    ],
+    "focoInesperado": [
+      "cerrar-menu: ",
+      "cerrar-pref: "
+    ],
+    "mudos": [
+      "escribir"
+    ]
+  },
+  "pasos": [
+    {
+      "paso": "boton",
+      "como": "foco",
+      "t0": 67191494,
+      "t1": 67194066,
+      "dice": "Layout",
+      "foco": "Layout",
+      "esperadoFoco": "Layout",
+      "abierto": {
+        "menu": false,
+        "dialogos": []
+      },
+      "habla": [
+        "Speaking ['Layout', 'button', 'collapsed', 'subMenu']"
+      ]
+    },
+    {
+      "paso": "menu",
+      "como": "sys:enter",
+      "t0": 67194078,
+      "t1": 67196597,
+      "dice": "Write",
+      "foco": "",
+      "esperadoFoco": null,
+      "abierto": {
+        "menu": true,
+        "dialogos": []
+      },
+      "habla": [
+        "Speaking ['Factory', 'grouping']",
+        "Speaking ['✓', 'radio menu item', 'checked', '1 of 1']",
+        "Speaking ['Focus mode']",
+        "Speaking ['Layout', 'menu', 'Applies at this window width']"
+      ]
+    },
+    {
+      "paso": "cerrar-menu",
+      "como": "sys:escape",
+      "t0": 67196607,
+      "t1": 67199111,
+      "dice": "Layout",
+      "foco": "",
+      "esperadoFoco": "Layout",
+      "abierto": {
+        "menu": true,
+        "dialogos": []
+      },
+      "habla": [
+        "Speaking ['Browse mode']"
+      ]
+    },
+    {
+      "paso": "guardar-como",
+      "como": "menu:Save as…",
+      "t0": 67199120,
+      "t1": 67201770,
+      "dice": "Save layout as",
+      "foco": "",
+      "esperadoFoco": null,
+      "abierto": {
+        "menu": false,
+        "dialogos": [
+          "Save layout as"
+        ]
+      },
+      "habla": [
+        "Speaking ['Layout', 'button', 'collapsed', 'subMenu']",
+        "Speaking ['radio menu item', 'checked']",
+        "Speaking ['menu']",
+        "Speaking ['24 lector nvda — Nightly']",
+        "Speaking ['unknown']",
+        "Speaking ['24 lector nvda — Nightly']",
+        "Speaking ['Save layout as', 'dialog']",
+        "Speaking ['24 lector nvda — Nightly']",
+        "Speaking ['24 lector nvda', 'document']",
+        "Speaking ['Save layout as', 'dialog']",
+        "Speaking ['Name', 'edit', 'blank']",
+        "Speaking ['Focus mode']"
+      ]
+    },
+    {
+      "paso": "guardar-vacio",
+      "como": "sys:enter",
+      "t0": 67201781,
+      "t1": 67204284,
+      "dice": "Enter a name",
+      "foco": "",
+      "esperadoFoco": null,
+      "abierto": {
+        "menu": false,
+        "dialogos": [
+          "Save layout as"
+        ]
+      },
+      "habla": [
+        "Speaking ['!Enter a name ']",
+        "Speaking ['invalid entry']",
+        "Speaking ['!Enter a name']"
+      ]
+    },
+    {
+      "paso": "escribir",
+      "como": "type:Mine",
+      "t0": 67204292,
+      "t1": 67206848,
+      "dice": null,
+      "foco": "",
+      "esperadoFoco": null,
+      "abierto": {
+        "menu": false,
+        "dialogos": [
+          "Save layout as"
+        ]
+      },
+      "habla": []
+    },
+    {
+      "paso": "guardar",
+      "como": "sys:enter",
+      "t0": 67206856,
+      "t1": 67209359,
+      "dice": null,
+      "foco": "Layout",
+      "esperadoFoco": "Layout",
+      "abierto": {
+        "menu": false,
+        "dialogos": []
+      },
+      "habla": [
+        "Speaking ['button', 'collapsed', 'subMenu', 'Layout']",
+        "Speaking ['Browse mode']",
+        "Speaking ['Layout', 'button', 'collapsed', 'subMenu']"
+      ]
+    },
+    {
+      "paso": "mis-disposiciones",
+      "como": "menu:My layouts…",
+      "t0": 67209368,
+      "t1": 67212003,
+      "dice": "My layouts",
+      "foco": "Rename Mine",
+      "esperadoFoco": null,
+      "abierto": {
+        "menu": false,
+        "dialogos": [
+          "My layouts"
+        ]
+      },
+      "habla": [
+        "Speaking ['Focus mode']",
+        "Speaking ['radio menu item', 'not checked']",
+        "Speaking ['24 lector nvda — Nightly']",
+        "Speaking ['unknown']",
+        "Speaking ['24 lector nvda — Nightly']",
+        "Speaking ['My layouts', 'dialog']",
+        "Speaking ['My layouts', 'list']",
+        "Speaking ['My layouts', 'list', 'with 1 item', 'Rename Mine', 'button']",
+        "Speaking ['Browse mode']",
+        "Speaking ['My layouts']",
+        "Speaking [CallbackCommand(name=say-all:lineReached), 'button', 'Rename Mine', CallbackCommand(name=say-all:lineReached)]",
+        "Speaking ['button', 'Delete Mine', CallbackCommand(name=say-all:lineReached), 'out of list']",
+        "Speaking ['button', 'Done']",
+        "Speaking [CallbackCommand(name=say-all:stop)]"
+      ]
+    },
+    {
+      "paso": "a-borrar",
+      "como": "tab-to:Delete Mine",
+      "t0": 67212012,
+      "t1": 67214541,
+      "dice": "Delete Mine",
+      "foco": "Delete Mine",
+      "esperadoFoco": "Delete Mine",
+      "abierto": {
+        "menu": false,
+        "dialogos": [
+          "My layouts"
+        ]
+      },
+      "habla": [
+        "Speaking ['Delete Mine', 'button']"
+      ]
+    },
+    {
+      "paso": "borrar",
+      "como": "sys:enter",
+      "t0": 67214549,
+      "t1": 67217053,
+      "dice": "Delete Mine?",
+      "foco": "Cancel",
+      "esperadoFoco": null,
+      "abierto": {
+        "menu": false,
+        "dialogos": [
+          "My layouts",
+          "Delete Mine?"
+        ]
+      },
+      "habla": [
+        "Speaking ['Delete Mine?', 'dialog', \"This can't be undone.\"]",
+        "Speaking ['Cancel', 'button']",
+        "Speaking ['Delete Mine?']",
+        "Speaking [CallbackCommand(name=say-all:lineReached), 'button', 'Cancel', CallbackCommand(name=say-all:lineReached)]",
+        "Speaking ['button', 'Delete']",
+        "Speaking [CallbackCommand(name=say-all:stop)]"
+      ]
+    },
+    {
+      "paso": "no-borrar",
+      "como": "sys:escape",
+      "t0": 67217062,
+      "t1": 67219568,
+      "dice": "Delete Mine",
+      "foco": "Delete Mine",
+      "esperadoFoco": null,
+      "abierto": {
+        "menu": false,
+        "dialogos": [
+          "My layouts"
+        ]
+      },
+      "habla": [
+        "Speaking ['My layouts', 'dialog']",
+        "Speaking ['My layouts', 'list']",
+        "Speaking ['My layouts', 'list', 'with 1 item', 'Delete Mine', 'button']",
+        "Speaking ['My layouts']",
+        "Speaking [CallbackCommand(name=say-all:lineReached), 'button', 'Delete Mine', CallbackCommand(name=say-all:lineReached), 'out of list']",
+        "Speaking ['button', 'Done']",
+        "Speaking [CallbackCommand(name=say-all:stop)]"
+      ]
+    },
+    {
+      "paso": "cerrar-mis",
+      "como": "sys:escape",
+      "t0": 67219575,
+      "t1": 67222080,
+      "dice": "Layout",
+      "foco": "Layout",
+      "esperadoFoco": "Layout",
+      "abierto": {
+        "menu": false,
+        "dialogos": []
+      },
+      "habla": [
+        "Speaking ['Focus mode']",
+        "Speaking ['24 lector nvda', 'document', '￼']",
+        "Speaking ['Layout', 'button', 'collapsed', 'subMenu']",
+        "Speaking ['Browse mode']"
+      ]
+    },
+    {
+      "paso": "preferencias",
+      "como": "menu:Preferences…",
+      "t0": 67222089,
+      "t1": 67224839,
+      "dice": "Layout preferences",
+      "foco": "",
+      "esperadoFoco": null,
+      "abierto": {
+        "menu": false,
+        "dialogos": [
+          "Layout preferences"
+        ]
+      },
+      "habla": [
+        "Speaking ['Factory', 'grouping']",
+        "Speaking ['radio menu item', 'not checked', '1 of 1']",
+        "Speaking ['Focus mode']",
+        "Speaking ['menu item']",
+        "Speaking ['24 lector nvda — Nightly']",
+        "Speaking ['unknown']",
+        "Speaking ['24 lector nvda — Nightly']",
+        "Speaking ['Layout preferences', 'dialog', \"Panels\\n￼Show edge panels on hover\\nDelay\\n￼Dim unfocused groups\\nWhen tabs don't fit\\n￼“More” menu\\n￼Several rows\\n￼Scroll\\nPinned tabs\\n￼In their own row\\n￼In the same row\\nResizing\\n￼Live, while dragging\\n￼On release\"]",
+        "Speaking ['Panels', 'grouping']",
+        "Speaking ['Panels', 'grouping', 'clickable', 'Show edge panels on hover', 'check box', 'not checked']",
+        "Speaking ['Browse mode']",
+        "Speaking ['Layout preferences']",
+        "Speaking [CallbackCommand(name=say-all:lineReached), 'check box', 'not checked', CallbackCommand(name=say-all:lineReached)]",
+        "Speaking ['Show edge panels on hover', CallbackCommand(name=say-all:lineReached)]",
+        "Speaking ['clickable', 'Delay', CallbackCommand(name=say-all:lineReached)]",
+        "Speaking ['spin button', 'unavailable', '0.5', CallbackCommand(name=say-all:lineReached)]",
+        "Speaking ['clickable', 'check box', 'not checked', CallbackCommand(name=say-all:lineReached)]",
+        "Speaking ['Dim unfocused groups', CallbackCommand(name=say-all:lineReached), 'out of grouping']",
+        "Speaking ['grouping', \"When tabs don't fit\", CallbackCommand(name=say-all:lineReached)]",
+        "Speaking ['clickable', 'radio button', 'checked', CallbackCommand(name=say-all:lineReached)]",
+        "Speaking ['“More” menu', CallbackCommand(name=say-all:lineReached)]",
+        "Speaking ['clickable', 'radio button', 'not checked']"
+      ]
+    },
+    {
+      "paso": "pref-1",
+      "como": "sys:tab",
+      "t0": 67224852,
+      "t1": 67227371,
+      "dice": null,
+      "foco": "",
+      "esperadoFoco": null,
+      "abierto": {
+        "menu": false,
+        "dialogos": [
+          "Layout preferences"
+        ]
+      },
+      "habla": [
+        "Speaking ['clickable', 'Dim unfocused groups', 'check box', 'not checked']"
+      ]
+    },
+    {
+      "paso": "pref-2",
+      "como": "sys:tab",
+      "t0": 67227380,
+      "t1": 67229883,
+      "dice": null,
+      "foco": "",
+      "esperadoFoco": null,
+      "abierto": {
+        "menu": false,
+        "dialogos": [
+          "Layout preferences"
+        ]
+      },
+      "habla": [
+        "Speaking [\"When tabs don't fit\", 'grouping']",
+        "Speaking ['“More” menu', 'radio button', 'checked', '1 of 3']",
+        "Speaking ['Focus mode']"
+      ]
+    },
+    {
+      "paso": "pref-3",
+      "como": "sys:tab",
+      "t0": 67229892,
+      "t1": 67232398,
+      "dice": null,
+      "foco": "",
+      "esperadoFoco": null,
+      "abierto": {
+        "menu": false,
+        "dialogos": [
+          "Layout preferences"
+        ]
+      },
+      "habla": [
+        "Speaking ['Pinned tabs', 'grouping']",
+        "Speaking ['In their own row', 'radio button', 'checked', '1 of 2']"
+      ]
+    },
+    {
+      "paso": "cerrar-pref",
+      "como": "sys:escape",
+      "t0": 67232408,
+      "t1": 67234913,
+      "dice": "Layout",
+      "foco": "",
+      "esperadoFoco": "Layout",
+      "abierto": {
+        "menu": false,
+        "dialogos": [
+          "Layout preferences"
+        ]
+      },
+      "habla": [
+        "Speaking ['Browse mode']"
+      ]
+    },
+    {
+      "paso": "atajos",
+      "como": "menu:Keyboard shortcuts…",
+      "t0": 67234923,
+      "t1": 67237724,
+      "dice": "Shortcut help",
+      "foco": "Close Shortcut help",
+      "esperadoFoco": null,
+      "abierto": {
+        "menu": false,
+        "dialogos": [
+          "Shortcut help"
+        ]
+      },
+      "habla": [
+        "Speaking ['Focus mode']",
+        "Speaking ['24 lector nvda', 'document', '￼']",
+        "Speaking ['Layout', 'button', 'expanded', 'subMenu']",
+        "Speaking ['Browse mode']",
+        "Speaking ['menu item']",
+        "Speaking ['24 lector nvda — Nightly']",
+        "Speaking ['unknown']",
+        "Speaking ['24 lector nvda — Nightly']",
+        "Speaking ['Shortcut help', 'dialog']",
+        "Speaking ['Close Shortcut help', 'button']",
+        "Speaking ['Shortcut help']",
+        "Speaking [CallbackCommand(name=say-all:lineReached), 'button', 'Close Shortcut help', CallbackCommand(name=say-all:lineReached)]",
+        "Speaking ['Shortcut help', 'region', 'heading', 'level 3', 'Groups', CallbackCommand(name=say-all:lineReached)]",
+        "Speaking ['list', 'with 10 items', 'Focus next group', CallbackCommand(name=say-all:lineReached)]",
+        "Speaking ['F6, Ctrl+F6', CallbackCommand(name=say-all:lineReached)]",
+        "Speaking ['Focus previous group', CallbackCommand(name=say-all:lineReached)]",
+        "Speaking ['Shift+F6, Ctrl+Shift+F6', CallbackCommand(name=say-all:lineReached)]",
+        "Speaking ['Maximize group', CallbackCommand(name=say-all:lineReached)]",
+        "Speaking ['Alt+Shift+Enter', CallbackCommand(name=say-all:lineReached)]",
+        "Speaking ['Open menu', CallbackCommand(name=say-all:lineReached)]",
+        "Speaking ['Shift+F10, Menu']"
+      ]
+    },
+    {
+      "paso": "atajos-tab",
+      "como": "sys:tab",
+      "t0": 67237732,
+      "t1": 67240236,
+      "dice": null,
+      "foco": "GroupsFocus next groupF6, Ctrl+F6Focus previous groupShift+F6, Ctrl+Shift+F6Maxi",
+      "esperadoFoco": null,
+      "abierto": {
+        "menu": false,
+        "dialogos": [
+          "Shortcut help"
+        ]
+      },
+      "habla": [
+        "Speaking ['Shortcut help', 'region', 'Groups', 'heading', 'level 3', 'list', 'Focus next group', 'F6, Ctrl+F6', 'Focus previous group', 'Shift+F6, Ctrl+Shift+F6', 'Maximize group', 'Alt+Shift+Enter', 'Open menu', 'Shift+F10, Menu', 'Close a menu or window', 'Esc', 'out of list', 'Tabs and separators', 'heading', 'level 3', 'list', 'Move panel…', 'Alt+Shift+M', 'Pin tab', 'Alt+Shift+P', 'Go to tab 1', 'Alt+Shift+1', 'Go to tab 2', 'Alt+Shift+2', 'Go to tab 3', 'Alt+Shift+3', 'Go to tab 4', 'Alt+Shift+4', 'Go to tab 5', 'Alt+Shift+5', 'Go to tab 6', 'Alt+Shift+6', 'Go to tab 7', 'Alt+Shift+7', 'Go to tab 8', 'Alt+Shift+8', 'Go to tab 9', 'Alt+Shift+9', 'Next tab', 'Alt+Shift+Page Down', 'Previous tab', 'Alt+Shift+Page Up', 'Close tab', 'Del', 'Rename tab', 'F2', 'Next or previous tab', 'Arrow keys', 'Resize with focus on a separator', 'Arrow keys', 'Collapse or expand', 'Enter', 'Smallest or largest', 'Home, End', 'out of list', 'Windows and edges', 'heading', 'level 3', 'list', 'Float', 'Alt+Shift+F', 'Dock to edge…', 'Alt+Shift+B', 'out of list', 'Layout', 'heading', 'level 3', 'list', 'Undo layout change', 'Alt+Shift+Z', 'Redo layout change', 'Alt+Shift+Y']"
+      ]
+    },
+    {
+      "paso": "cerrar-atajos",
+      "como": "sys:escape",
+      "t0": 67240244,
+      "t1": 67242749,
+      "dice": "Layout",
+      "foco": "Layout",
+      "esperadoFoco": "Layout",
+      "abierto": {
+        "menu": false,
+        "dialogos": []
+      },
+      "habla": [
+        "Speaking ['button', 'collapsed', 'subMenu', 'Layout']",
+        "Speaking ['Layout', 'button', 'collapsed', 'subMenu']"
+      ]
+    }
+  ]
+}
