@@ -90,6 +90,7 @@ Decisiones del 2026-11-27 tomadas con mykl sobre las investigaciones de `docs/in
 - Adaptadores oficiales: React, Preact, Vue, Svelte, Solid y Angular. HTML sin marco usa la API directa
 - Solid 1 y Solid 2, cada uno en su paquete (mykl, 2026-12-18; `docs/diseno-adaptadores.md`, Q)
 - Elemento personalizado sin sombra como forma más de usarlo desde HTML, con `connectedMoveCallback`: así sobrevive al movimiento con `moveBefore()` y los id de ARIA se resuelven (`docs/pruebas.md`, 12)
+- Archivos sueltos para apps sin compilación ni gestor de paquetes (mykl, 2026-12-25): módulo ES sin imports, script clásico con la global `tessellae` y la hoja de estilos, con núcleo, capa DOM y elemento juntos; sirven con `script-src 'self'` y desde `file://`. Commiteados para que jsDelivr los sirva desde una etiqueta (`docs/diseno.md`, 3; `docs/guias/no-build.md`)
 
 ## Presentaciones
 

@@ -23,6 +23,7 @@ Paso 4 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/
   - `solid-1`: el de Solid 1 (mykl, 2026-12-18; `diseno-adaptadores.md`, Q)
   - `conformance`: la batería común de los adaptadores, sin publicar (al construir; `diseno-adaptadores.md`, A8)
   - `ensayo`: la app de ensayo, sin publicar (`prd.md`, App de ensayo)
+  - `standalone`: los archivos sueltos para páginas sin compilación, privado; sus archivos van en git y en las releases (mykl, 2026-12-25; sección 3)
 - Nombres con ámbito, como `@tessellae/core`; publicar queda para cuando lo diga mykl (mykl)
 - `tessellae` sin ámbito y `@tessellae/core` libres en npm el 2026-12-12; el ámbito pide crear la organización `tessellae` en npm, a comprobar al publicar (`pnpm view`, 2026-12-12)
 - Sin dependencias en tiempo de ejecución y con `sideEffects: false`: importar no ejecuta nada (mykl; `prd.md`, Empaquetado)

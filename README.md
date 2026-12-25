@@ -51,6 +51,8 @@ The core knows nothing of the page. The DOM layer paints it, and an adapter lets
 
 The packages are not published on npm. [Getting started](docs/guias/start.md) shows how to build them from this repository and add them to an app.
 
+Without a build step, for HTML and JavaScript served as they are or opened from the disk: `tessellae.js` (an ES module), `tessellae.global.js` (a classic script) and `tessellae.css`, in [`packages/standalone/dist/`](packages/standalone/dist/). See [Without a build step](docs/guias/no-build.md).
+
 ## Develop
 
 ```sh
