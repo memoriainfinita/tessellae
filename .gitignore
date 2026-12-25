@@ -6,6 +6,8 @@ pruebas/05-marcos/dist/
 pruebas/08-tactil/vendor/
 pruebas/.nvda/
 dist/
+# The single files, committed so that jsDelivr serves them from a tag (docs/guias/no-build.md).
+!packages/standalone/dist/
 dist-packs/
 .vitest/
 .guides/

@@ -2,9 +2,10 @@
 // Builds the single files in dist/ from what tsc made of the core, the DOM layer and the element:
 // tessellae.js (ES module, no imports), tessellae.global.js (classic script, global `tessellae`),
 // tessellae.css, LICENSE and SHA256SUMS. Not minified: Oxc's minifier, the one Rolldown uses,
-// is still alpha (docs/guias/no-build.md; state.md).
+// is still alpha (docs/guias/no-build.md; state.md). Committed, for jsDelivr: every file is written with LF,
+// so a build from a clone where git checked the sources out with CRLF gives the same bytes as the CI's.
 import { createHash } from 'node:crypto';
-import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,13 +19,16 @@ const banner = `/*! tessellae ${version} | ${license} | https://github.com/memor
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out);
 const bundle = await rolldown({ input: join(here, 'src/index.js'), logLevel: 'warn', onLog(level, log) { throw new Error(`${level}: ${log.message}`); } });
-await bundle.write({ format: 'es', file: join(out, 'tessellae.js'), banner });
-await bundle.write({ format: 'iife', name: 'tessellae', file: join(out, 'tessellae.global.js'), banner });
+const lf = (text) => text.replaceAll('\r\n', '\n');
+for (const [file, options] of [['tessellae.js', { format: 'es' }], ['tessellae.global.js', { format: 'iife', name: 'tessellae' }]]) {
+  const { output } = await bundle.generate({ ...options, banner });
+  writeFileSync(join(out, file), lf(output[0].code));
+}
 await bundle.close();
 
 const css = createRequire(join(here, 'package.json')).resolve('@tessellae/dom/styles.css');
-writeFileSync(join(out, 'tessellae.css'), `${banner}\n${readFileSync(css, 'utf8')}`);
-copyFileSync(join(here, '../../LICENSE'), join(out, 'LICENSE'));
+writeFileSync(join(out, 'tessellae.css'), lf(`${banner}\n${readFileSync(css, 'utf8')}`));
+writeFileSync(join(out, 'LICENSE'), lf(readFileSync(join(here, '../../LICENSE'), 'utf8')));
 
 // Pasted inside a page, the classic script must not end the <script> element or open a comment there.
 const classic = readFileSync(join(out, 'tessellae.global.js'), 'utf8');

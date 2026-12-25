@@ -45,7 +45,7 @@ Paso 4 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/
 - TypeScript estricto, con la configuración base de Simulacrum: `strict`, `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`, `noImplicitOverride`, `noFallthroughCasesInSwitch`, `verbatimModuleSyntax`, `isolatedModules` (mykl; `0_draft\simulacrum\tsconfig.base.json`)
 - Sin linter aparte (mykl)
 - Compilación con `tsc`: solo ESM y declaraciones, sin empaquetador. tsdown sigue en 0.x, con cambios que rompen entre versiones menores (mykl; `investigacion.md`, Herramientas de compilación y pruebas)
-- Salvo los archivos sueltos para páginas sin compilación (mykl, 2026-12-25): Rolldown 1.4.0, ya 1.x y el que usa Vite 8, en el paquete privado `packages/standalone`, sobre lo que sale de `tsc`. Sin minificar, porque el minificador de Oxc sigue en alfa (oxc.rs, documentación del minificador, leída el 2026-12-25). Guía en `docs/guias/no-build.md`
+- Salvo los archivos sueltos para páginas sin compilación (mykl, 2026-12-25): Rolldown 1.4.0, ya 1.x y el que usa Vite 8, en el paquete privado `packages/standalone`, sobre lo que sale de `tsc`. Sin minificar, porque el minificador de Oxc sigue en alfa (oxc.rs, documentación del minificador, leída el 2026-12-25). Guía en `docs/guias/no-build.md`. Commiteados en `packages/standalone/dist/` para que jsDelivr los sirva desde una etiqueta, con LF y `-text` en `.gitattributes`; el CI falla si no son lo que hace el build (mykl, 2026-12-25)
 - Vite, solo para la app de ensayo (mykl)
 
 ## 4. Pruebas

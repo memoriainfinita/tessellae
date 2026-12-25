@@ -1,0 +1,2 @@
+# Built single files, served by jsDelivr as they are: bytes kept, folded in diffs (docs/guias/no-build.md).
+packages/standalone/dist/** -text linguist-generated=true

@@ -12,7 +12,7 @@ They are not minified: the minifier the build would use is still in alpha, and t
 
 ## Get them
 
-They will come with the assets of the next [release](https://github.com/memoriainfinita/tessellae/releases). Until then, each run of the CI keeps them as the artifact `tessellae-standalone` (downloading it needs a GitHub account), or build them from this repository:
+They are in this repository, in [`packages/standalone/dist/`](../../packages/standalone/dist/), always as the build makes them; take them from the tag of a release. They will also come with the assets of the next [release](https://github.com/memoriainfinita/tessellae/releases). Or build them:
 
 ```sh
 pnpm install
@@ -141,6 +141,20 @@ It needs nothing in your Content Security Policy beyond `script-src 'self'`: a s
 ```
 
 To keep everything in one file, paste `tessellae.global.js` and `tessellae.css` in place of the `<script src>` and the `<link>`.
+
+## From a CDN
+
+jsDelivr serves the files of any tag of this repository. The first with these files will be the next release; put its tag in place of `vX.Y.Z`:
+
+```text
+https://cdn.jsdelivr.net/gh/memoriainfinita/tessellae@vX.Y.Z/packages/standalone/dist/tessellae.js
+https://cdn.jsdelivr.net/gh/memoriainfinita/tessellae@vX.Y.Z/packages/standalone/dist/tessellae.global.js
+https://cdn.jsdelivr.net/gh/memoriainfinita/tessellae@vX.Y.Z/packages/standalone/dist/tessellae.css
+```
+
+- Name a tag, never `@main`: jsDelivr keeps each file for good the first time it is asked for
+- Add `integrity` and `crossorigin="anonymous"` to the `<script>` and the `<link>`, with the SHA-384 of the file in base64. jsDelivr's page for the file shows it, or: `openssl dgst -sha384 -binary tessellae.js | openssl base64 -A`
+- The CDN sees the address of everyone who opens your app; with no connection, nothing loads; and a policy of `script-src 'self'` refuses it. For an app of your own, copy the files instead
 
 ## What to know
 

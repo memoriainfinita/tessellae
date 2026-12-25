@@ -37,6 +37,16 @@ jobs:
       - run: pnpm typecheck
       # The showcase (packages/demo) and the rehearsal app (packages/ensayo) are what Pages publishes.
       - run: pnpm build
+      # The single files are committed, for jsDelivr to serve them from a tag: what is committed must be
+      # what the build makes (docs/guias/no-build.md). safe.directory by option: the job's home may not be writable.
+      - name: Single files committed as built
+        run: |
+          changed="$(git -c safe.directory="$GITHUB_WORKSPACE" status --porcelain -- packages/standalone/dist)"
+          if [ -n "$changed" ]; then
+            echo "$changed"
+            echo "packages/standalone/dist is not what the build makes: run pnpm build and commit it."
+            exit 1
+          fi
       # The single files for pages without a build step (docs/guias/no-build.md), to attach to a release by hand.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
