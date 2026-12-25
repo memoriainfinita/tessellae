@@ -204,6 +204,8 @@ On loading the page again, the panels that had a window float inside the dock, a
 
 When the user closes a window, from the system or with «Back to main window», its panels float inside the dock. With the preference `closedWindow: 'place'` they go back where they were instead, as «Dock» does, except while the layout is locked. The user chooses it in Preferences; your app chooses its default in `createDock`, with `prefs: { closedWindow: 'place' }`, and can hide it with `hiddenPrefs: ['closedWindow']`.
 
+With `closedWindow: 'place'`, windows that could not stay open go back where they were too: on loading the page again, on coming back to a layout, or after an undo that cannot open one. The button to open them again stays, and opens each one as it was, at its place on the screen. Once one of its panels closes or leaves the dock it went back to, for a floating or separate window or an edge, it is no longer offered.
+
 ## Iframes
 
 Moving an iframe in the page loads it again in browsers without `moveBefore()`, and moving it to another window does in all of them. The adapters tell the panel before and after, so it can keep what it needs.

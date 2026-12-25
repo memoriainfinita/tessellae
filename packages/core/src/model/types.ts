@@ -263,6 +263,20 @@ export interface LayoutOrigin {
   readonly version: number;
 }
 
+/**
+ * A separate window put back in its place because it could not stay open
+ * (a reload, a layout switch, an undo), kept for «Reopen» to open it again as
+ * it was (reported from titulus, 2026-12-25).
+ */
+export interface ClosedWindow {
+  /** Id of its root, a key of `nodes`: the root as it was, floating, with where it was on the screen. */
+  readonly root: Id;
+  /** The root and every node under it, as they were. */
+  readonly nodes: Readonly<Record<Id, LayoutNode>>;
+  /** The root its panels went back to: the record holds while they are all still there. */
+  readonly into: Id;
+}
+
 /** One layout: a set of roots over the node table. */
 export interface Layout {
   readonly id: Id;
@@ -279,6 +293,8 @@ export interface Layout {
   readonly focusMode?: boolean;
   /** Active panel instance of each tab group. Outside history snapshots. */
   readonly active: Readonly<Record<Id, Id>>;
+  /** Separate windows put back in their place, that «Reopen» opens again. Missing from older documents. */
+  readonly closed?: readonly ClosedWindow[];
 }
 
 /** Instance record: one per panel, whether placed in a layout or not. */

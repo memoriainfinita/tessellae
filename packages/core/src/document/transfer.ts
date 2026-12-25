@@ -57,7 +57,7 @@ export function exportLayout(state: DockState, env: Env, exportState?: ExportSta
     } else instances[n.instance] = rec;
   }
   // A factory copy keeps its origin: the importing app names it in its own language (`diseno-ajustes.md`, S).
-  const { touched: _t, locked: _l, ...layout } = kept;
+  const { touched: _t, locked: _l, closed: _c, ...layout } = kept;
   return { format: FORMAT, appVersion: state.doc.appVersion, instances, layouts: { [layout.id]: layout }, order: [layout.id], byWidth: {}, prefs: {} };
 }
 
@@ -175,7 +175,7 @@ export function importLayouts(state: DockState, env: Env, app: AppVersioning, ra
     }
     const newId = env.ids();
     const base = src.name ?? (src.origin ? layoutName(s, env, src.origin.factory) : undefined) ?? fallbackName;
-    const { origin: _o, touched: _t, locked: _l, ...rest } = renameInstances(kept, map);
+    const { origin: _o, touched: _t, locked: _l, closed: _c, ...rest } = renameInstances(kept, map);
     const layout: Layout = settleLayout({ ...rest, id: newId, name: freeName(s, env, base) });
     s = { ...s, doc: { ...s.doc, instances, layouts: { ...s.doc.layouts, [newId]: layout }, order: [...s.doc.order, newId] } };
     added.push(newId);

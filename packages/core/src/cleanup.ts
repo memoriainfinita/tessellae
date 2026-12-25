@@ -5,6 +5,7 @@ import { hiddenWidgets, settle, settled } from './model/board.ts';
 import { hiddenGroup, normalMosaic } from './model/mosaic.ts';
 import type { Id, Layout, LayoutNode, SplitNode, TabsNode } from './model/types.ts';
 import { nestedDockIn } from './queries/levels.ts';
+import { dropStaleClosed } from './model/closed.ts';
 
 /**
  * Pure cleanup run at the end of every command:
@@ -12,6 +13,7 @@ import { nestedDockIn } from './queries/levels.ts';
  * - a split with one child collapses into it; nested splits on the same axis flatten
  * - floating, window and edge roots without content go; nested roots whose host is gone go
  * - pinned tabs first; tab groups and active tabs kept consistent
+ * - closed windows whose panels moved elsewhere or closed are not reopened
  * Presentations may add a pass that only hardens these rules.
  */
 export function cleanup(layout: Layout, env: Env): Layout {
@@ -36,7 +38,7 @@ export function cleanup(layout: Layout, env: Env): Layout {
   }
   let maximized = layout.maximized;
   if (maximized !== undefined && (d.get(maximized)?.kind !== 'tabs' || nestedDockIn(d, maximized) !== undefined)) maximized = undefined;
-  const out = d.finish();
+  const out = dropStaleClosed(d.finish());
   if (maximized === layout.maximized) return out;
   const { maximized: _drop, ...rest } = out;
   return maximized === undefined ? rest : { ...rest, maximized };

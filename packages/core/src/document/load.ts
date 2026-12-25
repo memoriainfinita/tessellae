@@ -6,6 +6,7 @@ import { buildLayout } from '../model/build.ts';
 import { settleLayout } from '../model/settle.ts';
 import type { DockDocument, Id, Layout } from '../model/types.ts';
 import { windowsToFloating as layoutWindowsToFloating } from '../model/windows.ts';
+import { isClosedWindow } from '../model/closed.ts';
 
 /** Current dock format version. */
 export const FORMAT = 1;
@@ -66,11 +67,20 @@ function fillWidths(doc: DockDocument, env: Env): DockDocument {
   return changed ? { ...doc, byWidth } : doc;
 }
 
+/** Closed windows kept for «Reopen» that are not records of one: dropped. */
+function closedRecords(l: Layout): Layout {
+  if (l.closed === undefined) return l;
+  const kept = Array.isArray(l.closed) ? l.closed.filter(isClosedWindow) : [];
+  if (kept.length === l.closed.length) return l;
+  const { closed: _c, ...rest } = l;
+  return kept.length ? { ...rest, closed: kept } : rest;
+}
+
 /** After a reload, separate windows come back as floating windows that can be reopened. */
 function windowsToFloating(doc: DockDocument): DockDocument {
   let layouts: Record<Id, Layout> | undefined;
   for (const [id, l] of Object.entries(doc.layouts)) {
-    const next = layoutWindowsToFloating(l);
+    const next = layoutWindowsToFloating(closedRecords(l));
     if (next !== l) {
       layouts ??= { ...doc.layouts };
       layouts[id] = next;

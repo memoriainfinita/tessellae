@@ -191,10 +191,11 @@ describe('separate windows', () => {
     await until(() => roots(dock.state, 'window').length === 0, 60);
     expect(roots(dock.state, 'floating')).toEqual([]);
     expect(groupOf(activeLayout(dock.state), 'outline')?.id).toBe('side');
-    // One step: undo puts it back in its window, as a window to reopen.
+    // One step: undo without a gesture cannot open its window, so it stays in its place, offered to reopen.
     dock.commands.history.undo();
     await frames();
-    expect(groupOf(activeLayout(dock.state), 'outline')?.id).not.toBe('side');
+    expect(groupOf(activeLayout(dock.state), 'outline')?.id).toBe('side');
+    expect(dock.reopenable()).toHaveLength(1);
     dock.commands.history.redo();
     await frames();
     w = await toWindow('outline');
@@ -345,6 +346,33 @@ describe('separate windows', () => {
     await userEvent.click(q('[data-tsl="reopen-next"]'));
     await until(() => roots(dock.state, 'window').length === 2);
     expect(q('[data-tsl="reopen"]').hidden).toBe(true);
+  });
+
+  it('with «Go back to its place», a window that could not stay open goes back to its place; the bar opens it again where it was, and closing it brings it back', async () => {
+    const { dock } = setup({ prefs: { closedWindow: 'place' } });
+    await frames();
+    const first = await toWindow('outline');
+    const root = roots(dock.state, 'window')[0]?.id;
+    // As the main page coming back from the back-forward cache (hueco 12).
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    await until(() => roots(dock.state, 'window').length === 0, 60);
+    await until(() => first.closed);
+    expect(roots(dock.state, 'floating')).toEqual([]);
+    expect(groupOf(activeLayout(dock.state), 'outline')?.id).toBe('side');
+    expect(dock.reopenable()).toEqual([root]);
+    await until(() => document.querySelector<HTMLElement>('[data-tsl="reopen"]')?.hidden === false);
+    const btn = q<HTMLButtonElement>('[data-tsl="reopen-next"]');
+    expect(btn.textContent).toBe('Reopen 1 window');
+    await userEvent.click(btn);
+    await until(() => roots(dock.state, 'window').length === 1);
+    expect(roots(dock.state, 'window')[0]?.id).toBe(root);
+    const w = popup();
+    await until(() => !!w.document.querySelector('[data-test="outline-input"]'));
+    expect(q('[data-tsl="reopen"]').hidden).toBe(true);
+    w.close();
+    await until(() => roots(dock.state, 'window').length === 0, 60);
+    expect(roots(dock.state, 'floating')).toEqual([]);
+    expect(groupOf(activeLayout(dock.state), 'outline')?.id).toBe('side');
   });
 
   it('«Dismiss» hides the bar; the windows stay floating', async () => {

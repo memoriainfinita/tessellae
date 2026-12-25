@@ -299,12 +299,14 @@ export class SeparateWindows {
     for (const t of said) sw.surface.announcer.say(t);
   }
 
-  /** «Reopen»: a floating window that was a separate window opens again where it was on the screen (decisions 12, 15). */
+  /**
+   * «Reopen»: a window that could not stay open, floating or put back in its
+   * place, opens again where it was on the screen (decisions 12, 15).
+   */
   reopen(root: Id): void {
     const v = this.v;
-    const r = v.layout().nodes[root];
-    if (r?.kind !== 'root' || r.place.type !== 'floating') return;
-    const spot = r.place.window;
+    const spot = v.dock.reopenSpot(root);
+    if (spot === null) return;
     const rect = spot?.rect ?? this.screenRectOf({ root });
     const why = v.dock.check({ type: 'window.reopen', root, rect }, { gesture: true });
     if (why !== null) {

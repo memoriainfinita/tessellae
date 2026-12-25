@@ -207,6 +207,7 @@ Nodos del árbol.
   - Un `<video>` sigue reproduciéndose al pasar a otro documento y al volver, sin pausa ni eventos (`docs/pruebas.md`, 6)
 - Al recargar la app, los paneles de ventanas aparte vuelven a la principal y se ofrece «Reabrir N ventanas»: cada clic abre una, porque el navegador exige un gesto por ventana
 - Al cerrarla el usuario, desde el sistema o con «Back to main window», flota en la página o vuelve a su sitio, según una preferencia cuyo valor de serie elige la app; de serie, flota. Con la disposición bloqueada, flota (mykl, 2026-12-25, a raíz de titulus; `diseno-presentaciones.md`, 11)
+  - Con «vuelve a su sitio», también vuelven a su sitio las ventanas que no pueden seguir abiertas: al recargar, al volver a una disposición o tras un deshacer que no puede abrirlas. Se sigue ofreciendo «Reabrir N ventanas», que las abre como estaban; si alguno de sus paneles se cierra o sale del dock al que volvió (a una flotante, otra ventana o un borde), deja de ofrecerse; movido dentro de ese dock, también a un dock anidado en él, se sigue ofreciendo (mykl, 2026-12-25, a raíz de titulus; `diseno-presentaciones.md`, 12)
 
 ### Teclado
 

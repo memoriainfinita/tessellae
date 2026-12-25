@@ -15,6 +15,8 @@ export interface Snapshot {
   readonly roots: Layout['roots'];
   readonly maximized?: Id;
   readonly focusMode?: boolean;
+  /** Closed windows to reopen: undoing «Reopen» offers it again. */
+  readonly closed?: NonNullable<Layout['closed']>;
 }
 
 interface Entry {
@@ -48,6 +50,7 @@ export function snapshotOf(l: Layout): Snapshot {
     roots: l.roots,
     ...(l.maximized !== undefined ? { maximized: l.maximized } : {}),
     ...(l.focusMode ? { focusMode: true } : {}),
+    ...(l.closed?.length ? { closed: l.closed } : {}),
   };
 }
 
@@ -114,7 +117,7 @@ export function canRedo(h: History, layout: Id): boolean {
  */
 export function rebase(state: DockState, env: Env, snap: Snapshot, gesture: boolean, placed?: Id): DockState {
   const cur = activeLayout(state);
-  const { maximized: _m, focusMode: _f, ...keep } = cur;
+  const { maximized: _m, focusMode: _f, closed: _c, ...keep } = cur;
   const base: Layout = { ...keep, ...snap, active: cur.active };
   const d = new Draft(base);
   for (const n of d.all()) {

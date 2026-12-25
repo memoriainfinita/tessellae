@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 
 - A sixth preference, `closedWindow`: a separate window the user closes, from the system or with «Back to main window», floats in the page (the default, as before) or goes back to its place. The app sets its default with `prefs`; Preferences shows it where the dock opens separate windows, and `hiddenPrefs` can hide it. `window.attach` takes `back: 'place'` to do it in one step of the history. A locked layout still brings it back floating.
+- With `closedWindow: 'place'`, separate windows that cannot stay open go back to their place too: on loading the page, on coming back to a layout, or after an undo that cannot open them. «Reopen N windows» stays, and opens each one as it was, groups and splits included, at its place on the screen; closed again, it goes back there. Once one of its panels closes or leaves the dock it went back to (for a floating or separate window or an edge), it is no longer offered; moved within that dock, nested docks included, it still is. Layouts keep these windows in an optional `closed` field, which exported layouts leave out. `dock.reopenSpot(root)` says where one was on the screen.
 - A Spanish catalog: `import { es } from '@tessellae/dom/messages/es'`, and `es` in the single files. Contributed from titulus.
 
 ### Fixed

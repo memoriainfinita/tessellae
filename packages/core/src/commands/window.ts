@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import type { Env } from '../env.ts';
-import { Draft, mainRoot, panelNode, rootOf, tabGroups } from '../model/nodes.ts';
-import type { Cell, DockState, FloatOrigin, GridNode, Id, Layout, LayoutNode, PanelNode, RootNode, TabsNode } from '../model/types.ts';
+import { Draft, groupOf, mainRoot, panelNode, rootOf, tabGroups } from '../model/nodes.ts';
+import { closedHolds, closedInstances, subtree } from '../model/closed.ts';
+import type { Cell, ClosedWindow, DockState, FloatOrigin, GridNode, Id, Layout, LayoutNode, PanelNode, Rect, RootNode, TabsNode } from '../model/types.ts';
 import { dockRoot, hostAbove, outerRoot } from '../queries/levels.ts';
 import { activeLayout, checkTarget, type Movable, type Target } from '../queries/targets.ts';
 import { detachGroup } from './group.ts';
 import { revealHosts } from './nested.ts';
 import { floatingFromWindow, newWindowPlace, windowFromFloating } from '../model/windows.ts';
 import { allows } from '../registry.ts';
-import { attach, boardHintsOf, commit, edgeAxis, edgeRootOf, floatRect, groupTargets, openSheet, typeOfInstance } from './ops.ts';
+import { attach, boardHintsOf, commit, edgeAxis, edgeRootOf, floatRect, groupTargets, openSheet, typeOfInstance, withLayout } from './ops.ts';
 import { constraintOf, fitSizes, resizeChild, splitConstraints } from '../sizing.ts';
 import { boardSize, hiddenWidgets, settle, type BoardSize } from '../model/board.ts';
 import { reject, type Applied, type CommandOf, type Outcome } from './types.ts';
@@ -309,14 +310,102 @@ export function attachBack(state: DockState, env: Env, c: CommandOf<'window.atta
   return done(floated, 'window.attach', { root: r.id });
 }
 
-/** «Reopen»: a floating window that was a separate window, open as one again where it was. */
+/**
+ * «Reopen»: a floating window that was a separate window, open as one again
+ * where it was; or one put back in its place, whose panels leave it for a
+ * window as it was.
+ */
 export function reopen(state: DockState, env: Env, c: CommandOf<'window.reopen'>): Outcome {
   const layout = activeLayout(state);
   const r = rootNode(layout, c.root);
-  if (!r || r.place.type !== 'floating' || !r.place.wasWindow) return reject('missing');
+  if (!r) {
+    const rec = layout.closed?.find((x) => x.root === c.root);
+    return rec && closedHolds(layout, rec) ? reopenClosed(state, env, rec, c.rect) : reject('missing');
+  }
+  if (r.place.type !== 'floating' || !r.place.wasWindow) return reject('missing');
   const d = new Draft(layout);
   d.set({ ...r, place: windowFromFloating(r.place, c.rect) });
   return done(commit(state, env, d), 'window.reopen', { root: r.id });
+}
+
+/**
+ * A closed window's panels out of where they are, into its window as it was:
+ * its splits and groups, at its place on the screen. Where they were now is
+ * kept, for closing it to bring them back there.
+ */
+function reopenClosed(state: DockState, env: Env, rec: ClosedWindow, rect: Rect | undefined): Outcome {
+  const layout = activeLayout(state);
+  const root = rec.nodes[rec.root];
+  if (root?.kind !== 'root' || root.place.type !== 'floating') return reject('missing');
+  const insts = closedInstances(rec);
+  const first = insts[0] as Id;
+  const now = groupOf(layout, first);
+  const whole =
+    !!now &&
+    now.children.length === insts.length &&
+    now.children.every((ch) => {
+      const p = layout.nodes[ch];
+      return p?.kind === 'panel' && insts.includes(p.instance);
+    });
+  const origin = originOf(layout, whole && now ? { group: now.id } : { instance: first });
+  const d = new Draft(layout);
+  for (const i of insts) {
+    const p = panelNode(layout, i);
+    if (!p) return reject('missing');
+    d.detach(p.id);
+    d.remove(p.id);
+  }
+  // Its ids as they were, unless something took one since.
+  const map = new Map<Id, Id>();
+  for (const id of Object.keys(rec.nodes)) map.set(id, d.has(id) ? env.ids() : id);
+  const to = (id: Id): Id => map.get(id) ?? id;
+  for (const n of Object.values(rec.nodes)) {
+    const moved = { ...n, id: to(n.id), parent: n.parent === null ? null : to(n.parent) } as LayoutNode;
+    d.set('children' in moved ? ({ ...moved, children: moved.children.map(to) } as LayoutNode) : moved);
+  }
+  const { origin: _o, ...floating } = root.place;
+  const place = windowFromFloating(floating, rect);
+  const id = to(rec.root);
+  d.set({ ...root, id, parent: null, children: root.children.map(to), place: origin ? { ...place, origin } : place });
+  d.roots = [...d.roots, id];
+  for (const n of Object.values(rec.nodes)) {
+    if (n.kind !== 'tabs') continue;
+    const shown = n.children.map((ch) => rec.nodes[ch]).find((p): p is PanelNode => p?.kind === 'panel' && !p.hidden);
+    if (shown) d.setActive(to(n.id), shown.instance);
+  }
+  // The record goes with the cleanup: its root is in the layout again.
+  return done(commit(state, env, d), 'window.reopen', { root: id });
+}
+
+/**
+ * Separate windows that came back floating because they could not stay open,
+ * back in their place instead, kept for «Reopen» (`closedWindow: 'place'`,
+ * reported from titulus, 2026-12-25). Not while the layout is locked; one that
+ * finds no place stays floating. Neither a step of its own nor said: it stands
+ * where coming back floating stood.
+ */
+export function placeClosed(state: DockState, env: Env, roots: readonly Id[]): DockState {
+  if (activeLayout(state).locked) return state;
+  let s = state;
+  for (const id of roots) {
+    const before = activeLayout(s);
+    const r = rootNode(before, id);
+    if (!r || r.place.type !== 'floating' || !r.place.wasWindow) continue;
+    const nodes = subtree(before, id);
+    const out = dockBack(s, env, { type: 'window.dock', root: id });
+    if (!out.ok) continue;
+    const after = activeLayout(out.state);
+    const rec0: ClosedWindow = { root: id, nodes, into: '' };
+    const p = panelNode(after, closedInstances(rec0)[0] ?? '');
+    const into = p ? outerRoot(after, p.id)?.id : undefined;
+    if (into === undefined) {
+      s = { ...out.state, view: { ...out.state.view, activeGroup: s.view.activeGroup } };
+      continue;
+    }
+    const closed = [...(after.closed ?? []).filter((x) => x.root !== id), { ...rec0, into }];
+    s = withLayout({ ...out.state, view: { ...out.state.view, activeGroup: s.view.activeGroup } }, { ...after, closed });
+  }
+  return s;
 }
 
 export function screen(state: DockState, env: Env, c: CommandOf<'window.screen'>): Outcome {

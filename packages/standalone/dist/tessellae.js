@@ -2169,6 +2169,201 @@ function descend(state, env, layout, id, axis, side) {
 	}
 	return n?.kind === "tabs" ? n.id : null;
 }
+// ../core/dist/checks.js
+/** The last node going up from one; stops at what is missing or repeated. */
+function topOf(layout, id) {
+	let at = id;
+	for (let guard = 0; guard < 1e4; guard++) {
+		const up = layout.nodes[at]?.parent;
+		if (up === null || up === void 0) return at;
+		at = up;
+	}
+	return at;
+}
+const within = (layout, id, root) => topOf(layout, id) === root;
+/**
+* Checks that hold in any presentation: no orphans or cycles, each panel once,
+* each node only with the children its kind admits. Returns the problems found.
+*/
+function checkLayout(layout) {
+	const problems = [];
+	const seen = /* @__PURE__ */ new Set();
+	const instances = /* @__PURE__ */ new Set();
+	const visit = (id, expectedParent, path) => {
+		const n = layout.nodes[id];
+		if (!n) {
+			problems.push(`missing node ${id}`);
+			return;
+		}
+		if (path.has(id)) {
+			problems.push(`cycle at ${id}`);
+			return;
+		}
+		if (seen.has(id)) {
+			problems.push(`node ${id} reached twice`);
+			return;
+		}
+		seen.add(id);
+		if (n.parent !== expectedParent) problems.push(`node ${id} has parent ${n.parent}, expected ${expectedParent}`);
+		if (n.kind === "panel") {
+			if (instances.has(n.instance)) problems.push(`instance ${n.instance} placed twice`);
+			instances.add(n.instance);
+			return;
+		}
+		if (n.kind === "root" && n.children.length > 1) problems.push(`root ${id} has ${n.children.length} children`);
+		if (n.kind === "split") {
+			if (n.sizes.length !== n.children.length) problems.push(`split ${id} sizes do not match children`);
+			if (n.saved && n.saved.length !== n.children.length) problems.push(`split ${id} saved sizes do not match children`);
+			if (n.sizes.some((s) => !Number.isFinite(s) || s < 0)) problems.push(`split ${id} has an invalid size`);
+		}
+		if (n.kind === "grid" && n.cells.length !== n.children.length) problems.push(`grid ${id} cells do not match children`);
+		if (n.kind === "grid") {
+			const hidden = hiddenWidgets(n, (k) => layout.nodes[k]);
+			n.cells.forEach((a, i) => {
+				if (a.col < 0 || a.row < 0 || a.cols < 1 || a.rows < 1 || a.col + a.cols > n.columns) problems.push(`grid ${id} cell ${i} is out of the board`);
+				n.cells.slice(i + 1).forEach((b, k) => !hidden.has(i) && !hidden.has(i + k + 1) && overlaps(a, b) && problems.push(`grid ${id} cells ${i} and ${i + k + 1} overlap`));
+			});
+		}
+		if (n.kind === "mosaic" && normalMosaic(n, (g) => hiddenGroup(g, (k) => layout.nodes[k])) !== n) problems.push(`mosaic ${id} has invalid columns, weights or collapsed parts`);
+		if (n.kind === "stack" && n.expanded.length !== n.children.length) problems.push(`stack ${id} flags do not match children`);
+		const next = new Set(path).add(id);
+		for (const c of childrenOf(n)) {
+			const child = layout.nodes[c];
+			if (child && !baseAdmits(n.kind, child.kind)) problems.push(`${n.kind} ${id} cannot hold ${child.kind} ${c}`);
+			if (n.kind === "root" && child && child.kind === "sheet" !== (n.place.type === "sheet")) problems.push(`root ${id} (${n.place.type}) cannot hold ${child.kind} ${c}`);
+			visit(c, id, next);
+		}
+	};
+	for (const r of layout.roots) {
+		if (layout.nodes[r]?.kind !== "root") problems.push(`root ${r} is not a root node`);
+		visit(r, null, /* @__PURE__ */ new Set());
+	}
+	for (const id of Object.keys(layout.nodes)) if (!seen.has(id)) problems.push(`orphan node ${id}`);
+	const docks = /* @__PURE__ */ new Map();
+	for (const r of layout.roots) {
+		const n = layout.nodes[r];
+		if (n?.kind !== "root") continue;
+		const main = n.maximized;
+		if (main !== void 0 && (n.place.type !== "nested" || layout.nodes[main]?.kind !== "tabs" || !within(layout, main, r))) problems.push(`root ${r} has an invalid maximized group`);
+		if (n.place.type !== "nested") continue;
+		if (docks.has(n.place.host)) problems.push(`instance ${n.place.host} hosts two docks`);
+		else docks.set(n.place.host, r);
+		if (!instances.has(n.place.host)) problems.push(`the host ${n.place.host} of root ${r} is not placed`);
+	}
+	for (const host of docks.keys()) {
+		const path = /* @__PURE__ */ new Set();
+		for (let at = host; at !== void 0;) {
+			if (path.has(at)) {
+				problems.push(`the dock of ${host} is inside itself`);
+				break;
+			}
+			path.add(at);
+			const p = Object.values(layout.nodes).find((n) => n.kind === "panel" && n.instance === at);
+			const root = p ? layout.nodes[topOf(layout, p.id)] : void 0;
+			at = root?.kind === "root" && root.place.type === "nested" ? root.place.host : void 0;
+		}
+	}
+	for (const [g, inst] of Object.entries(layout.active)) {
+		const grp = layout.nodes[g];
+		if (grp?.kind !== "tabs") {
+			problems.push(`active entry for non-group ${g}`);
+			continue;
+		}
+		if (!grp.children.some((c) => {
+			const p = layout.nodes[c];
+			return p?.kind === "panel" && p.instance === inst;
+		})) problems.push(`active ${inst} is not in group ${g}`);
+	}
+	if (!layout.roots.some((r) => {
+		const n = layout.nodes[r];
+		return n?.kind === "root" && n.place.type === "main";
+	})) problems.push("no main root");
+	return problems;
+}
+/** Checks for a whole document: every layout, and every placed instance known. */
+function checkDocument(doc) {
+	const problems = [];
+	for (const [id, layout] of Object.entries(doc.layouts)) {
+		if (layout.id !== id) problems.push(`layout key ${id} holds layout ${layout.id}`);
+		for (const p of checkLayout(layout)) problems.push(`${id}: ${p}`);
+		for (const n of Object.values(layout.nodes)) if (n.kind === "panel" && !(n.instance in doc.instances)) problems.push(`${id}: unknown instance ${n.instance}`);
+	}
+	for (const [w, l] of Object.entries(doc.byWidth)) if (!(l in doc.layouts)) problems.push(`width ${w} points to missing layout ${l}`);
+	for (const l of doc.order) if (!(l in doc.layouts)) problems.push(`order lists missing layout ${l}`);
+	if (Object.keys(doc.layouts).length === 0) problems.push("no layouts");
+	return problems;
+}
+// ../core/dist/model/closed.js
+/** A root and every node under it. */
+function subtree(layout, root) {
+	const out = {};
+	const visit = (id) => {
+		const n = layout.nodes[id];
+		if (!n || id in out) return;
+		out[id] = n;
+		for (const c of childrenOf(n)) visit(c);
+	};
+	visit(root);
+	return out;
+}
+/** The panels of a closed window, in reading order. */
+function closedInstances(rec) {
+	const out = [];
+	const visit = (id) => {
+		const n = rec.nodes[id];
+		if (!n) return;
+		if (n.kind === "panel") out.push(n.instance);
+		else for (const c of childrenOf(n)) visit(c);
+	};
+	visit(rec.root);
+	return out;
+}
+/** The shape a stored record must have; anything else is dropped at load. */
+function isClosedWindow(x) {
+	if (typeof x !== "object" || x === null) return false;
+	const r = x;
+	if (typeof r.root !== "string" || typeof r.into !== "string" || typeof r.nodes !== "object" || r.nodes === null) return false;
+	const nodes = r.nodes;
+	for (const [id, n] of Object.entries(nodes)) {
+		if (typeof n !== "object" || n === null || n.id !== id) return false;
+		const kids = n.children;
+		if (kids !== void 0 && (!Array.isArray(kids) || kids.some((k) => typeof k !== "string" || !(k in nodes)))) return false;
+	}
+	const root = nodes[r.root];
+	if (root?.kind !== "root" || root.place.type !== "floating") return false;
+	return checkLayout({
+		id: "",
+		nodes,
+		roots: [r.root],
+		active: {}
+	}).every((p) => p === "no main root");
+}
+/**
+* Whether «Reopen» still applies: its root is not in the layout, and every one
+* of its panels is still in the root it went back to. Moved elsewhere or
+* closed, the user chose another place for it.
+*/
+function closedHolds(layout, rec) {
+	if (layout.nodes[rec.root]) return false;
+	const insts = closedInstances(rec);
+	if (insts.length === 0) return false;
+	return insts.every((i) => {
+		const p = panelNode(layout, i);
+		return !!p && outerRoot(layout, p.id)?.id === rec.into;
+	});
+}
+/** The layout without the records that no longer hold. */
+function dropStaleClosed(layout) {
+	const closed = layout.closed;
+	if (!closed) return layout;
+	const kept = closed.filter((r) => closedHolds(layout, r));
+	if (kept.length === closed.length) return layout;
+	const { closed: _c, ...rest } = layout;
+	return kept.length ? {
+		...rest,
+		closed: kept
+	} : rest;
+}
 // ../core/dist/cleanup.js
 /**
 * Pure cleanup run at the end of every command:
@@ -2176,6 +2371,7 @@ function descend(state, env, layout, id, axis, side) {
 * - a split with one child collapses into it; nested splits on the same axis flatten
 * - floating, window and edge roots without content go; nested roots whose host is gone go
 * - pinned tabs first; tab groups and active tabs kept consistent
+* - closed windows whose panels moved elsewhere or closed are not reopened
 * Presentations may add a pass that only hardens these rules.
 */
 function cleanup(layout, env) {
@@ -2199,7 +2395,7 @@ function cleanup(layout, env) {
 	}
 	let maximized = layout.maximized;
 	if (maximized !== void 0 && (d.get(maximized)?.kind !== "tabs" || nestedDockIn(d, maximized) !== void 0)) maximized = void 0;
-	const out = d.finish();
+	const out = dropStaleClosed(d.finish());
 	if (maximized === layout.maximized) return out;
 	const { maximized: _drop, ...rest } = out;
 	return maximized === void 0 ? rest : {
@@ -5640,17 +5836,138 @@ function attachBack(state, env, c) {
 	}
 	return done$2(floated, "window.attach", { root: r.id });
 }
-/** «Reopen»: a floating window that was a separate window, open as one again where it was. */
+/**
+* «Reopen»: a floating window that was a separate window, open as one again
+* where it was; or one put back in its place, whose panels leave it for a
+* window as it was.
+*/
 function reopen(state, env, c) {
 	const layout = activeLayout(state);
 	const r = rootNode(layout, c.root);
-	if (!r || r.place.type !== "floating" || !r.place.wasWindow) return reject("missing");
+	if (!r) {
+		const rec = layout.closed?.find((x) => x.root === c.root);
+		return rec && closedHolds(layout, rec) ? reopenClosed(state, env, rec, c.rect) : reject("missing");
+	}
+	if (r.place.type !== "floating" || !r.place.wasWindow) return reject("missing");
 	const d = new Draft(layout);
 	d.set({
 		...r,
 		place: windowFromFloating(r.place, c.rect)
 	});
 	return done$2(commit(state, env, d), "window.reopen", { root: r.id });
+}
+/**
+* A closed window's panels out of where they are, into its window as it was:
+* its splits and groups, at its place on the screen. Where they were now is
+* kept, for closing it to bring them back there.
+*/
+function reopenClosed(state, env, rec, rect) {
+	const layout = activeLayout(state);
+	const root = rec.nodes[rec.root];
+	if (root?.kind !== "root" || root.place.type !== "floating") return reject("missing");
+	const insts = closedInstances(rec);
+	const first = insts[0];
+	const now = groupOf(layout, first);
+	const origin = originOf(layout, !!now && now.children.length === insts.length && now.children.every((ch) => {
+		const p = layout.nodes[ch];
+		return p?.kind === "panel" && insts.includes(p.instance);
+	}) && now ? { group: now.id } : { instance: first });
+	const d = new Draft(layout);
+	for (const i of insts) {
+		const p = panelNode(layout, i);
+		if (!p) return reject("missing");
+		d.detach(p.id);
+		d.remove(p.id);
+	}
+	const map = /* @__PURE__ */ new Map();
+	for (const id of Object.keys(rec.nodes)) map.set(id, d.has(id) ? env.ids() : id);
+	const to = (id) => map.get(id) ?? id;
+	for (const n of Object.values(rec.nodes)) {
+		const moved = {
+			...n,
+			id: to(n.id),
+			parent: n.parent === null ? null : to(n.parent)
+		};
+		d.set("children" in moved ? {
+			...moved,
+			children: moved.children.map(to)
+		} : moved);
+	}
+	const { origin: _o, ...floating } = root.place;
+	const place = windowFromFloating(floating, rect);
+	const id = to(rec.root);
+	d.set({
+		...root,
+		id,
+		parent: null,
+		children: root.children.map(to),
+		place: origin ? {
+			...place,
+			origin
+		} : place
+	});
+	d.roots = [...d.roots, id];
+	for (const n of Object.values(rec.nodes)) {
+		if (n.kind !== "tabs") continue;
+		const shown = n.children.map((ch) => rec.nodes[ch]).find((p) => p?.kind === "panel" && !p.hidden);
+		if (shown) d.setActive(to(n.id), shown.instance);
+	}
+	return done$2(commit(state, env, d), "window.reopen", { root: id });
+}
+/**
+* Separate windows that came back floating because they could not stay open,
+* back in their place instead, kept for «Reopen» (`closedWindow: 'place'`,
+* reported from titulus, 2026-12-25). Not while the layout is locked; one that
+* finds no place stays floating. Neither a step of its own nor said: it stands
+* where coming back floating stood.
+*/
+function placeClosed(state, env, roots) {
+	if (activeLayout(state).locked) return state;
+	let s = state;
+	for (const id of roots) {
+		const before = activeLayout(s);
+		const r = rootNode(before, id);
+		if (!r || r.place.type !== "floating" || !r.place.wasWindow) continue;
+		const nodes = subtree(before, id);
+		const out = dockBack(s, env, {
+			type: "window.dock",
+			root: id
+		});
+		if (!out.ok) continue;
+		const after = activeLayout(out.state);
+		const rec0 = {
+			root: id,
+			nodes,
+			into: ""
+		};
+		const p = panelNode(after, closedInstances(rec0)[0] ?? "");
+		const into = p ? outerRoot(after, p.id)?.id : void 0;
+		if (into === void 0) {
+			s = {
+				...out.state,
+				view: {
+					...out.state.view,
+					activeGroup: s.view.activeGroup
+				}
+			};
+			continue;
+		}
+		const closed = [...(after.closed ?? []).filter((x) => x.root !== id), {
+			...rec0,
+			into
+		}];
+		s = withLayout({
+			...out.state,
+			view: {
+				...out.state.view,
+				activeGroup: s.view.activeGroup
+			}
+		}, {
+			...after,
+			closed
+		});
+	}
+	return s;
 }
 function screen(state, env, c) {
 	const layout = activeLayout(state);
@@ -6355,130 +6672,6 @@ const cmd = {
 		redo: make("history.redo")
 	}
 };
-// ../core/dist/checks.js
-/** The last node going up from one; stops at what is missing or repeated. */
-function topOf(layout, id) {
-	let at = id;
-	for (let guard = 0; guard < 1e4; guard++) {
-		const up = layout.nodes[at]?.parent;
-		if (up === null || up === void 0) return at;
-		at = up;
-	}
-	return at;
-}
-const within = (layout, id, root) => topOf(layout, id) === root;
-/**
-* Checks that hold in any presentation: no orphans or cycles, each panel once,
-* each node only with the children its kind admits. Returns the problems found.
-*/
-function checkLayout(layout) {
-	const problems = [];
-	const seen = /* @__PURE__ */ new Set();
-	const instances = /* @__PURE__ */ new Set();
-	const visit = (id, expectedParent, path) => {
-		const n = layout.nodes[id];
-		if (!n) {
-			problems.push(`missing node ${id}`);
-			return;
-		}
-		if (path.has(id)) {
-			problems.push(`cycle at ${id}`);
-			return;
-		}
-		if (seen.has(id)) {
-			problems.push(`node ${id} reached twice`);
-			return;
-		}
-		seen.add(id);
-		if (n.parent !== expectedParent) problems.push(`node ${id} has parent ${n.parent}, expected ${expectedParent}`);
-		if (n.kind === "panel") {
-			if (instances.has(n.instance)) problems.push(`instance ${n.instance} placed twice`);
-			instances.add(n.instance);
-			return;
-		}
-		if (n.kind === "root" && n.children.length > 1) problems.push(`root ${id} has ${n.children.length} children`);
-		if (n.kind === "split") {
-			if (n.sizes.length !== n.children.length) problems.push(`split ${id} sizes do not match children`);
-			if (n.saved && n.saved.length !== n.children.length) problems.push(`split ${id} saved sizes do not match children`);
-			if (n.sizes.some((s) => !Number.isFinite(s) || s < 0)) problems.push(`split ${id} has an invalid size`);
-		}
-		if (n.kind === "grid" && n.cells.length !== n.children.length) problems.push(`grid ${id} cells do not match children`);
-		if (n.kind === "grid") {
-			const hidden = hiddenWidgets(n, (k) => layout.nodes[k]);
-			n.cells.forEach((a, i) => {
-				if (a.col < 0 || a.row < 0 || a.cols < 1 || a.rows < 1 || a.col + a.cols > n.columns) problems.push(`grid ${id} cell ${i} is out of the board`);
-				n.cells.slice(i + 1).forEach((b, k) => !hidden.has(i) && !hidden.has(i + k + 1) && overlaps(a, b) && problems.push(`grid ${id} cells ${i} and ${i + k + 1} overlap`));
-			});
-		}
-		if (n.kind === "mosaic" && normalMosaic(n, (g) => hiddenGroup(g, (k) => layout.nodes[k])) !== n) problems.push(`mosaic ${id} has invalid columns, weights or collapsed parts`);
-		if (n.kind === "stack" && n.expanded.length !== n.children.length) problems.push(`stack ${id} flags do not match children`);
-		const next = new Set(path).add(id);
-		for (const c of childrenOf(n)) {
-			const child = layout.nodes[c];
-			if (child && !baseAdmits(n.kind, child.kind)) problems.push(`${n.kind} ${id} cannot hold ${child.kind} ${c}`);
-			if (n.kind === "root" && child && child.kind === "sheet" !== (n.place.type === "sheet")) problems.push(`root ${id} (${n.place.type}) cannot hold ${child.kind} ${c}`);
-			visit(c, id, next);
-		}
-	};
-	for (const r of layout.roots) {
-		if (layout.nodes[r]?.kind !== "root") problems.push(`root ${r} is not a root node`);
-		visit(r, null, /* @__PURE__ */ new Set());
-	}
-	for (const id of Object.keys(layout.nodes)) if (!seen.has(id)) problems.push(`orphan node ${id}`);
-	const docks = /* @__PURE__ */ new Map();
-	for (const r of layout.roots) {
-		const n = layout.nodes[r];
-		if (n?.kind !== "root") continue;
-		const main = n.maximized;
-		if (main !== void 0 && (n.place.type !== "nested" || layout.nodes[main]?.kind !== "tabs" || !within(layout, main, r))) problems.push(`root ${r} has an invalid maximized group`);
-		if (n.place.type !== "nested") continue;
-		if (docks.has(n.place.host)) problems.push(`instance ${n.place.host} hosts two docks`);
-		else docks.set(n.place.host, r);
-		if (!instances.has(n.place.host)) problems.push(`the host ${n.place.host} of root ${r} is not placed`);
-	}
-	for (const host of docks.keys()) {
-		const path = /* @__PURE__ */ new Set();
-		for (let at = host; at !== void 0;) {
-			if (path.has(at)) {
-				problems.push(`the dock of ${host} is inside itself`);
-				break;
-			}
-			path.add(at);
-			const p = Object.values(layout.nodes).find((n) => n.kind === "panel" && n.instance === at);
-			const root = p ? layout.nodes[topOf(layout, p.id)] : void 0;
-			at = root?.kind === "root" && root.place.type === "nested" ? root.place.host : void 0;
-		}
-	}
-	for (const [g, inst] of Object.entries(layout.active)) {
-		const grp = layout.nodes[g];
-		if (grp?.kind !== "tabs") {
-			problems.push(`active entry for non-group ${g}`);
-			continue;
-		}
-		if (!grp.children.some((c) => {
-			const p = layout.nodes[c];
-			return p?.kind === "panel" && p.instance === inst;
-		})) problems.push(`active ${inst} is not in group ${g}`);
-	}
-	if (!layout.roots.some((r) => {
-		const n = layout.nodes[r];
-		return n?.kind === "root" && n.place.type === "main";
-	})) problems.push("no main root");
-	return problems;
-}
-/** Checks for a whole document: every layout, and every placed instance known. */
-function checkDocument(doc) {
-	const problems = [];
-	for (const [id, layout] of Object.entries(doc.layouts)) {
-		if (layout.id !== id) problems.push(`layout key ${id} holds layout ${layout.id}`);
-		for (const p of checkLayout(layout)) problems.push(`${id}: ${p}`);
-		for (const n of Object.values(layout.nodes)) if (n.kind === "panel" && !(n.instance in doc.instances)) problems.push(`${id}: unknown instance ${n.instance}`);
-	}
-	for (const [w, l] of Object.entries(doc.byWidth)) if (!(l in doc.layouts)) problems.push(`width ${w} points to missing layout ${l}`);
-	for (const l of doc.order) if (!(l in doc.layouts)) problems.push(`order lists missing layout ${l}`);
-	if (Object.keys(doc.layouts).length === 0) problems.push("no layouts");
-	return problems;
-}
 // ../core/dist/document/load.js
 /** Current dock format version. */
 const FORMAT = 1;
@@ -6528,11 +6721,22 @@ function fillWidths(doc, env) {
 		byWidth
 	} : doc;
 }
+/** Closed windows kept for «Reopen» that are not records of one: dropped. */
+function closedRecords(l) {
+	if (l.closed === void 0) return l;
+	const kept = Array.isArray(l.closed) ? l.closed.filter(isClosedWindow) : [];
+	if (kept.length === l.closed.length) return l;
+	const { closed: _c, ...rest } = l;
+	return kept.length ? {
+		...rest,
+		closed: kept
+	} : rest;
+}
 /** After a reload, separate windows come back as floating windows that can be reopened. */
 function windowsToFloating(doc) {
 	let layouts;
 	for (const [id, l] of Object.entries(doc.layouts)) {
-		const next = windowsToFloating$1(l);
+		const next = windowsToFloating$1(closedRecords(l));
 		if (next !== l) {
 			layouts ??= { ...doc.layouts };
 			layouts[id] = next;
@@ -6908,7 +7112,7 @@ function exportLayout(state, env, exportState) {
 			};
 		} else instances[n.instance] = rec;
 	}
-	const { touched: _t, locked: _l, ...layout } = kept;
+	const { touched: _t, locked: _l, closed: _c, ...layout } = kept;
 	return {
 		format: 1,
 		appVersion: state.doc.appVersion,
@@ -7053,7 +7257,7 @@ function importLayouts(state, env, app, raw, fallbackName) {
 		}
 		const newId = env.ids();
 		const base = src.name ?? (src.origin ? layoutName(s, env, src.origin.factory) : void 0) ?? fallbackName;
-		const { origin: _o, touched: _t, locked: _l, ...rest } = renameInstances(kept, map);
+		const { origin: _o, touched: _t, locked: _l, closed: _c, ...rest } = renameInstances(kept, map);
 		const layout = settleLayout({
 			...rest,
 			id: newId,
@@ -7193,7 +7397,8 @@ function snapshotOf(l) {
 		nodes: l.nodes,
 		roots: l.roots,
 		...l.maximized !== void 0 ? { maximized: l.maximized } : {},
-		...l.focusMode ? { focusMode: true } : {}
+		...l.focusMode ? { focusMode: true } : {},
+		...l.closed?.length ? { closed: l.closed } : {}
 	};
 }
 function stacksOf(h, layout) {
@@ -7276,7 +7481,7 @@ function canRedo(h, layout) {
 */
 function rebase(state, env, snap, gesture, placed) {
 	const cur = activeLayout(state);
-	const { maximized: _m, focusMode: _f, ...keep } = cur;
+	const { maximized: _m, focusMode: _f, closed: _c, ...keep } = cur;
 	const base = {
 		...keep,
 		...snap,
@@ -7934,6 +8139,14 @@ function createDock(options) {
 				}
 			};
 		}
+		if (!("reason" in change && change.reason === "external") && effectivePrefs(incoming.doc, env.prefDefaults).closedWindow === "place") {
+			const was = change.type === "system" && "reason" in change && change.reason === "load" || incoming.view.layout !== prev.view.layout ? void 0 : activeLayout(prev);
+			const roots = rootsOf(activeLayout(incoming)).filter((r) => r.place.type === "floating" && r.place.wasWindow).filter((r) => {
+				const old = was?.nodes[r.id];
+				return !(old?.kind === "root" && old.place.type === "floating" && old.place.wasWindow);
+			}).map((r) => r.id);
+			if (roots.length) incoming = placeClosed(incoming, env, roots);
+		}
 		let moved = [];
 		if (incoming.view.layout !== prev.view.layout || "reason" in change && change.reason === "load") ({state: incoming, moved} = fixRules(incoming, env));
 		const next = materializeAll(settleActive(incoming, env, prev), lastViewport);
@@ -8406,7 +8619,18 @@ function createDock(options) {
 		layoutName: (id) => layoutName(state, env, id),
 		shortcuts: () => effectiveShortcuts(options.shortcuts, state.doc.prefs.shortcuts),
 		defaultShortcuts: () => baseShortcuts(options.shortcuts),
-		reopenable: () => rootsOf(activeLayout(state)).filter((r) => r.place.type === "floating" && r.place.wasWindow).map((r) => r.id),
+		reopenable: () => {
+			const l = activeLayout(state);
+			return [...rootsOf(l).filter((r) => r.place.type === "floating" && r.place.wasWindow).map((r) => r.id), ...(l.closed ?? []).filter((x) => closedHolds(l, x)).map((x) => x.root)];
+		},
+		reopenSpot: (root) => {
+			const l = activeLayout(state);
+			const n = l.nodes[root];
+			if (n?.kind === "root") return n.place.type === "floating" && n.place.wasWindow ? n.place.window ?? {} : null;
+			const rec = l.closed?.find((x) => x.root === root);
+			const r = rec && closedHolds(l, rec) ? rec.nodes[rec.root] : void 0;
+			return r?.kind === "root" && r.place.type === "floating" ? r.place.window ?? {} : null;
+		},
 		exportDocument: () => state.doc,
 		exportLayout: (exportState) => exportLayout(state, env, exportState),
 		requestPersistence: () => askPersist(),
@@ -18809,12 +19033,14 @@ var SeparateWindows = class {
 		else v.focusFirst(sw.surface);
 		for (const t of said) sw.surface.announcer.say(t);
 	}
-	/** «Reopen»: a floating window that was a separate window opens again where it was on the screen (decisions 12, 15). */
+	/**
+	* «Reopen»: a window that could not stay open, floating or put back in its
+	* place, opens again where it was on the screen (decisions 12, 15).
+	*/
 	reopen(root) {
 		const v = this.v;
-		const r = v.layout().nodes[root];
-		if (r?.kind !== "root" || r.place.type !== "floating") return;
-		const spot = r.place.window;
+		const spot = v.dock.reopenSpot(root);
+		if (spot === null) return;
 		const rect = spot?.rect ?? this.screenRectOf({ root });
 		const why = v.dock.check({
 			type: "window.reopen",

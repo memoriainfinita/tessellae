@@ -18,9 +18,10 @@ import type { FactoryLayout } from './model/build.ts';
 import { panelNode, rootsOf } from './model/nodes.ts';
 import { mobileFactory } from './model/mobile.ts';
 import { windowsToFloating } from './model/windows.ts';
-import { widgetSize } from './commands/window.ts';
+import { placeClosed, widgetSize } from './commands/window.ts';
+import { closedHolds } from './model/closed.ts';
 import type { BoardSize } from './model/board.ts';
-import type { Axis, DockDocument, DockState, Id, Instance, Layout, MosaicNode, Prefs, Side } from './model/types.ts';
+import type { Axis, DockDocument, DockState, Id, Instance, Layout, MosaicNode, Prefs, Side, WindowSpot } from './model/types.ts';
 import { LIBRARY_PREFS } from './prefs.ts';
 import { boardPresentation, fixedPresentation, freePresentation, mobilePresentation, zonesPresentation, type PresentationRules } from './presentation.ts';
 import { foldedAt, mosaicNow, mosaicSpaces, viewMosaic, type MosaicView } from './queries/mosaic.ts';
@@ -219,8 +220,14 @@ export interface Dock {
   shortcuts(): Record<string, ShortcutDefault>;
   /** Every shortcut id with the app's keys, before the user's changes, ids without keys too (`diseno-ajustes.md`, M). */
   defaultShortcuts(): Record<string, ShortcutDefault>;
-  /** Floating windows that were separate windows: «Reopen N windows». */
+  /**
+   * Separate windows that could not stay open, for «Reopen N windows»:
+   * floating windows that were separate windows, and those put back in their
+   * place with `closedWindow: 'place'`.
+   */
   reopenable(): Id[];
+  /** Where a window «Reopen» applies to was on the screen; `null` if «Reopen» does not apply to it. */
+  reopenSpot(root: Id): WindowSpot | null;
   exportDocument(): DockDocument;
   /** The active layout as a file, documents left out; `exportState` may change or drop each state (`diseno-ajustes.md`, A and S). */
   exportLayout(exportState?: ExportState): DockDocument;
@@ -446,6 +453,20 @@ export function createDock(options: DockOptions): Dock {
       orphan = undefined;
       const byWidth = Object.fromEntries(Object.entries(incoming.doc.byWidth).filter(([, id]) => id !== gone));
       incoming = { ...incoming, doc: { ...incoming.doc, layouts, byWidth, order: incoming.doc.order.filter((id) => id !== gone) } };
+    }
+    // Separate windows that just came back floating go back to their place instead (`closedWindow: 'place'`).
+    // Not from another tab: what it saved is its own to place.
+    if (!('reason' in change && change.reason === 'external') && effectivePrefs(incoming.doc, env.prefDefaults).closedWindow === 'place') {
+      const fresh = change.type === 'system' && 'reason' in change && change.reason === 'load';
+      const was = fresh || incoming.view.layout !== prev.view.layout ? undefined : activeLayout(prev);
+      const roots = rootsOf(activeLayout(incoming))
+        .filter((r) => r.place.type === 'floating' && r.place.wasWindow)
+        .filter((r) => {
+          const old = was?.nodes[r.id];
+          return !(old?.kind === 'root' && old.place.type === 'floating' && old.place.wasWindow);
+        })
+        .map((r) => r.id);
+      if (roots.length) incoming = placeClosed(incoming, env, roots);
     }
     // A layout coming on screen: panels its types' rules no longer allow where they are go
     // where new panels go, announced (`diseno-ajustes.md`, R).
@@ -833,10 +854,23 @@ export function createDock(options: DockOptions): Dock {
     layoutName: (id) => layoutName(state, env, id),
     shortcuts: () => effectiveShortcuts(options.shortcuts, state.doc.prefs.shortcuts),
     defaultShortcuts: () => baseShortcuts(options.shortcuts),
-    reopenable: () =>
-      rootsOf(activeLayout(state))
-        .filter((r) => r.place.type === 'floating' && r.place.wasWindow)
-        .map((r) => r.id),
+    reopenable: () => {
+      const l = activeLayout(state);
+      return [
+        ...rootsOf(l)
+          .filter((r) => r.place.type === 'floating' && r.place.wasWindow)
+          .map((r) => r.id),
+        ...(l.closed ?? []).filter((x) => closedHolds(l, x)).map((x) => x.root),
+      ];
+    },
+    reopenSpot: (root) => {
+      const l = activeLayout(state);
+      const n = l.nodes[root];
+      if (n?.kind === 'root') return n.place.type === 'floating' && n.place.wasWindow ? (n.place.window ?? {}) : null;
+      const rec = l.closed?.find((x) => x.root === root);
+      const r = rec && closedHolds(l, rec) ? rec.nodes[rec.root] : undefined;
+      return r?.kind === 'root' && r.place.type === 'floating' ? (r.place.window ?? {}) : null;
+    },
     exportDocument: () => state.doc,
     exportLayout: (exportState) => exportLayout(state, env, exportState),
     requestPersistence: () => askPersist(),
