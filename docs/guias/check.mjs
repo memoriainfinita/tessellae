@@ -24,6 +24,14 @@ const GUIDES = {
   html: { in: ['dom'] },
 };
 
+/**
+ * Guides whose examples are files that tests load as they are: each block of HTML, CSS and JavaScript,
+ * in order, must be the file of the same place.
+ */
+const EXAMPLES = {
+  'no-build': { dir: 'standalone/examples', files: ['module/index.html', 'module/app.css', 'module/app.js', 'classic/index.html'] },
+};
+
 /** The code of a guide, by file name. A block of code without a name is an error. */
 function blocks(guide) {
   const out = new Map();
@@ -110,5 +118,14 @@ for (const [guide, { in: where, options = {} }] of Object.entries(GUIDES)) {
     if (r.status === 0) rmSync(dir, { recursive: true, force: true });
     else failed = true;
   }
+}
+for (const [guide, { dir, files }] of Object.entries(EXAMPLES)) {
+  if (asked.length && !asked.includes(guide)) continue;
+  const text = readFileSync(join(here, `${guide}.md`), 'utf8').replaceAll('\r\n', '\n');
+  const code = [...text.matchAll(/^```(html|css|js)\n([\s\S]*?)^```$/gm)].map((m) => m[2]);
+  const differ = files.filter((f, i) => code[i] !== readFileSync(join(packages, dir, f), 'utf8').replaceAll('\r\n', '\n'));
+  if (code.length !== files.length) differ.push(`${code.length} blocks for ${files.length} files`);
+  console.log(`${differ.length ? 'FAIL' : 'ok  '} ${guide}.md against packages/${dir}${differ.length ? `: ${differ.join(', ')}` : ''}`);
+  if (differ.length) failed = true;
 }
 process.exitCode = failed ? 1 : 0;

@@ -37,6 +37,12 @@ jobs:
       - run: pnpm typecheck
       # The showcase (packages/demo) and the rehearsal app (packages/ensayo) are what Pages publishes.
       - run: pnpm build
+      # The single files for pages without a build step (docs/guias/no-build.md), to attach to a release by hand.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tessellae-standalone
+          path: packages/standalone/dist/
+          retention-days: 30
       # Core, conformance, the DOM battery and the adapters in Chromium, Firefox and WebKit,
       # and the journeys over the built demo. One package at a time: run together, the browser
       # suites slow each other down and the separate-window tests time out (state.md, Paso 5).

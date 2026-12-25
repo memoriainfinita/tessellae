@@ -480,6 +480,30 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.2(@types/node@26.6.12))
 
+  packages/standalone:
+    devDependencies:
+      '@playwright/test':
+        specifier: 1.66.0
+        version: 1.66.0
+      '@tessellae/core':
+        specifier: workspace:*
+        version: link:../core
+      '@tessellae/dom':
+        specifier: workspace:*
+        version: link:../dom
+      '@tessellae/element':
+        specifier: workspace:*
+        version: link:../element
+      '@types/node':
+        specifier: 26.6.12
+        version: 26.6.12
+      rolldown:
+        specifier: 1.4.0
+        version: 1.4.0
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+
   packages/svelte:
     devDependencies:
       '@tessellae/conformance':

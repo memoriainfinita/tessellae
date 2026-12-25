@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - `MountedDock.announce(text)`: the app says something through the dock's queue, joined with what the dock says at the same moment so neither covers the other.
 - `onAnnounce` in the options of `mountDock` and of every adapter: each text the dock says, as it says it, also in separate windows.
+- Single files for pages without a build step: `tessellae.js` (an ES module without imports), `tessellae.global.js` (a classic script with the global `tessellae`) and `tessellae.css`, with `LICENSE` and `SHA256SUMS`. Built by `packages/standalone`; guide in `docs/guias/no-build.md`.
 
 ### Fixed
 

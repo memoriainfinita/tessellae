@@ -34,6 +34,8 @@ pnpm add ../tessellae/dist-packs/tessellae-core-0.1.0.tgz ../tessellae/dist-pack
 
 The core and the DOM layer are peer dependencies: an app must have a single copy of each.
 
+Without a bundler or a package manager, with HTML and JavaScript served as they are or opened from the disk: [Without a build step](no-build.md).
+
 ## Create the dock
 
 ```ts

@@ -1,0 +1,46 @@
+<!-- index.html -->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>My app</title>
+    <link rel="stylesheet" href="tessellae.css">
+    <style>
+      body { margin: 0; }
+      .dock { height: calc(100vh - 3rem); }
+    </style>
+    <script src="tessellae.global.js"></script>
+  </head>
+  <body>
+    <span id="layout"></span>
+    <div id="dock" class="dock"></div>
+    <script>
+      const { build, createDock, indexedDbStorage, mountDock } = tessellae;
+
+      const text = (words) => (ctx) => {
+        const p = ctx.host.ownerDocument.createElement('p');
+        p.textContent = words;
+        ctx.host.append(p);
+      };
+
+      const dock = createDock({
+        types: [
+          { id: 'library', name: 'Library', single: true, create: text('Your files.') },
+          { id: 'viewer', name: 'Viewer', single: true, create: text('What you opened.') },
+        ],
+        // Every page opened from the disk shares one database: a name of its own for each app.
+        storage: indexedDbStorage({ name: 'my-app' }),
+        layouts: [
+          {
+            id: 'main',
+            name: 'Main',
+            main: build.split('inline', [1, build.tabs(['library'])], [3, build.tabs(['viewer'])]),
+          },
+        ],
+      });
+
+      const mounted = mountDock(dock, document.querySelector('#dock'), { lang: 'en' });
+      document.querySelector('#layout').append(mounted.layoutButton());
+    </script>
+  </body>
+</html>

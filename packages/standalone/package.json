@@ -1,0 +1,22 @@
+{
+  "name": "@tessellae/standalone",
+  "version": "0.1.0",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "description": "tessellae in single files for pages without a build step: an ES module, a classic script with a global and the style sheet; attached to GitHub releases, not published to npm",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs && playwright test",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@tessellae/core": "workspace:*",
+    "@tessellae/dom": "workspace:*",
+    "@tessellae/element": "workspace:*",
+    "@types/node": "26.6.12",
+    "rolldown": "1.4.0",
+    "typescript": "7.0.2"
+  }
+}
