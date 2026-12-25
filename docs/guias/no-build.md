@@ -12,7 +12,7 @@ They are not minified: the minifier the build would use is still in alpha, and t
 
 ## Get them
 
-They are in this repository, in [`packages/standalone/dist/`](../../packages/standalone/dist/), always as the build makes them; take them from the tag of a release. They will also come with the assets of the next [release](https://github.com/memoriainfinita/tessellae/releases). Or build them:
+They are in this repository, in [`packages/standalone/dist/`](../../packages/standalone/dist/), always as the build makes them; take them from the tag of a release. Every [release](https://github.com/memoriainfinita/tessellae/releases) from 0.2.0 on also has them as assets. Or build them:
 
 ```sh
 pnpm install
@@ -144,12 +144,12 @@ To keep everything in one file, paste `tessellae.global.js` and `tessellae.css` 
 
 ## From a CDN
 
-jsDelivr serves the files of any tag of this repository. The first with these files will be the next release; put its tag in place of `vX.Y.Z`:
+jsDelivr serves the files of any tag of this repository from `v0.2.0` on. With that one:
 
 ```text
-https://cdn.jsdelivr.net/gh/memoriainfinita/tessellae@vX.Y.Z/packages/standalone/dist/tessellae.js
-https://cdn.jsdelivr.net/gh/memoriainfinita/tessellae@vX.Y.Z/packages/standalone/dist/tessellae.global.js
-https://cdn.jsdelivr.net/gh/memoriainfinita/tessellae@vX.Y.Z/packages/standalone/dist/tessellae.css
+https://cdn.jsdelivr.net/gh/memoriainfinita/tessellae@v0.2.0/packages/standalone/dist/tessellae.js
+https://cdn.jsdelivr.net/gh/memoriainfinita/tessellae@v0.2.0/packages/standalone/dist/tessellae.global.js
+https://cdn.jsdelivr.net/gh/memoriainfinita/tessellae@v0.2.0/packages/standalone/dist/tessellae.css
 ```
 
 - Name a tag, never `@main`: jsDelivr keeps each file for good the first time it is asked for

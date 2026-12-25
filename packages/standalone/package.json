@@ -1,6 +1,6 @@
 {
   "name": "@tessellae/standalone",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "license": "GPL-3.0-or-later",
   "description": "tessellae in single files for pages without a build step: an ES module, a classic script with a global and the style sheet; attached to GitHub releases, not published to npm",

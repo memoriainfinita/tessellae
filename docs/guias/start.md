@@ -22,14 +22,14 @@ In your app, tell pnpm where `@tessellae/core` and `@tessellae/dom` come from, b
 
 ```yaml
 overrides:
-  "@tessellae/core": "file:../tessellae/dist-packs/tessellae-core-0.1.0.tgz"
-  "@tessellae/dom": "file:../tessellae/dist-packs/tessellae-dom-0.1.0.tgz"
+  "@tessellae/core": "file:../tessellae/dist-packs/tessellae-core-0.2.0.tgz"
+  "@tessellae/dom": "file:../tessellae/dist-packs/tessellae-dom-0.2.0.tgz"
 ```
 
 Then add the three:
 
 ```sh
-pnpm add ../tessellae/dist-packs/tessellae-core-0.1.0.tgz ../tessellae/dist-packs/tessellae-dom-0.1.0.tgz ../tessellae/dist-packs/tessellae-react-0.1.0.tgz
+pnpm add ../tessellae/dist-packs/tessellae-core-0.2.0.tgz ../tessellae/dist-packs/tessellae-dom-0.2.0.tgz ../tessellae/dist-packs/tessellae-react-0.2.0.tgz
 ```
 
 The core and the DOM layer are peer dependencies: an app must have a single copy of each.
