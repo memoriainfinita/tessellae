@@ -3,7 +3,7 @@
 // Content Security Policy, and the classic script from the disk.
 import { expect, test as base, type BrowserContext, type Page } from '@playwright/test';
 import { createHash } from 'node:crypto';
-import { copyFileSync, cpSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { copyFileSync, cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -48,6 +48,13 @@ function site(name: string): string {
   cpSync(dist, join(root, 'module/vendor'), { recursive: true });
   cpSync(join(examples, 'classic'), join(root, 'classic'), { recursive: true });
   for (const f of ['tessellae.global.js', 'tessellae.css']) copyFileSync(join(dist, f), join(root, 'classic', f));
+  // A single file: the script and the style sheet pasted in place of <script src> and <link>.
+  const page = readFileSync(join(examples, 'classic/index.html'), 'utf8')
+    .replace('<link rel="stylesheet" href="tessellae.css">', () => `<style>\n${readFileSync(join(dist, 'tessellae.css'), 'utf8')}</style>`)
+    .replace('<script src="tessellae.global.js"></script>', () => `<script>\n${readFileSync(join(dist, 'tessellae.global.js'), 'utf8')}</script>`);
+  if (!page.includes('var tessellae =') || page.includes('tessellae.css"')) throw new Error('the single file was not made');
+  mkdirSync(join(root, 'single'));
+  writeFileSync(join(root, 'single/index.html'), page);
   return root;
 }
 
@@ -109,6 +116,8 @@ async function wholeDock(page: Page, context: BrowserContext): Promise<void> {
   const [popup] = await Promise.all([context.waitForEvent('page'), moveTo(page, 'Viewer', 'Separate window')]);
   await expect(popup.getByRole('tab', { name: 'Viewer', exact: true })).toBeVisible();
   expect(await popup.getByRole('tab', { name: 'Viewer', exact: true }).evaluate((t) => getComputedStyle(t).minBlockSize)).toBe(tabHeight);
+  // What the policy refused in the window, read before it closes.
+  expect(await popup.evaluate(() => (globalThis as { __refused?: string[] }).__refused ?? [])).toEqual([]);
   await popup.close();
 
   // The separate window floats back in when it closes; the layout is saved and comes back on loading again.
@@ -143,6 +152,11 @@ test.describe('from the disk', () => {
 
   test('the classic script works whole', async ({ page, context }) => {
     await page.goto(pathToFileURL(join(root, 'classic/index.html')).href);
+    await wholeDock(page, context);
+  });
+
+  test('pasted inside a single page, it works whole', async ({ page, context }) => {
+    await page.goto(pathToFileURL(join(root, 'single/index.html')).href);
     await wholeDock(page, context);
   });
 

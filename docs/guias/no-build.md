@@ -12,7 +12,7 @@ They are not minified: the minifier the build would use is still in alpha, and t
 
 ## Get them
 
-From the assets of a [release](https://github.com/memoriainfinita/tessellae/releases), or built from this repository:
+They will come with the assets of the next [release](https://github.com/memoriainfinita/tessellae/releases). Until then, each run of the CI keeps them as the artifact `tessellae-standalone` (downloading it needs a GitHub account), or build them from this repository:
 
 ```sh
 pnpm install
@@ -25,7 +25,7 @@ pnpm build
 | Your app | Use |
 |---|---|
 | Served over HTTP, with modules | `tessellae.js` in a folder of yours, imported by path |
-| Opened from the disk (`file://`) | `tessellae.global.js` with `<script src>`: Chromium and Safari refuse modules there |
+| Opened from the disk (`file://`) | `tessellae.global.js` with `<script src>`: Chromium and WebKit refuse modules there (Safari, not checked yet) |
 | A single HTML file | `tessellae.global.js` pasted inside a `<script>`, if your policy allows inline scripts |
 
 Load only one of the two scripts in a page, and not with the packages: two copies are two separate docks, and `mounted(dock)` of one does not see the other.
@@ -144,7 +144,7 @@ To keep everything in one file, paste `tessellae.global.js` and `tessellae.css` 
 
 ## What to know
 
-- **One database per origin.** Apps on the same origin share IndexedDB, and every page opened from the disk shares one in Chromium, Firefox and WebKit. Give each app its own `name` in `indexedDbStorage`, or its own `database`
+- **One database per origin.** Apps on the same origin share IndexedDB, and pages opened from the disk can share one: they did in Chromium, Firefox and WebKit, even from different folders. Give each app its own `name` in `indexedDbStorage`, or its own `database`
 - **Saving from the disk.** It saves and loads again. Chromium and WebKit do not grant `requestPersistence()` there, so they may clear it when they need room
 - **A service worker** has to list the three files. Their names do not change between versions: change the name of its cache when you update them
 - **Separate windows** open from the disk too, with their styles
