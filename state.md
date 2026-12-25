@@ -135,7 +135,7 @@ Aparte:
   - Preferencia `closedWindow` (`'float'` de serie o `'place'`) y `window.attach` con `back: 'place'`
   - Catálogo español en `@tessellae/dom/messages/es` y como `es` en los archivos sueltos
   - Sin versión: lo decide mykl. Titulus puede quitar su copia del catálogo y su escucha de `window.attach` cuando use una versión con esto; no se ha tocado titulus
-- [x] Ventana aparte que no puede seguir abierta, con `closedWindow: 'place'`, 2026-12-25: pedido desde titulus, preguntado a su agente por mensaje entre sesiones a petición de mykl. Diseño aprobado por mykl ese día y construido (`docs/diseno-presentaciones.md`, 12; CHANGELOG, Unreleased): vuelve a su sitio al recargar, al volver a una disposición o tras un deshacer que no puede abrirla, y «Reopen» la abre como estaba (`closed` en la disposición, `packages/core/test/closed-window.test.ts`). Sin versión: lo decide mykl
+- [x] Ventana aparte que no puede seguir abierta, con `closedWindow: 'place'`, 2026-12-25: pedido desde titulus, preguntado a su agente por mensaje entre sesiones a petición de mykl. Diseño aprobado por mykl ese día y construido (`docs/diseno-presentaciones.md`, 12; CHANGELOG, Unreleased): vuelve a su sitio al recargar, al volver a una disposición o tras un deshacer que no puede abrirla, y «Reopen» la abre como estaba (`closed` en la disposición, `packages/core/test/closed-window.test.ts`). Subido en `6ca7fc2` con el CI en verde; sus tres decisiones al construir, aceptadas por mykl ese día. Sin versión: lo decide mykl
 
 ## Aparcado
 

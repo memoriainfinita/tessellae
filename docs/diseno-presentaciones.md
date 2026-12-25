@@ -1964,7 +1964,7 @@ Pedido desde titulus: con `closedWindow: 'place'`, al recargar con la vista prev
 - Formato: `closed` es opcional, sin subir la versión del formato. La 0.2.0 lo conserva sin usarlo: su carga, sus comprobaciones y su limpieza son las de `f97730a` (diff vacío contra `v0.2.0`); la carga pasa `layouts` tal cual, las comprobaciones no miran campos que no conocen y la limpieza copia el resto de la disposición. Al cargar se descartan los apuntes que no pasan las comprobaciones de una disposición (salvo la de raíz principal). Exportar una disposición lo deja fuera
 - Pruebas: `packages/core/test/closed-window.test.ts`, con los números de titulus (317/691/432 tras recargar, a 1440, 1920 y 1100 px), reabrir y cerrar, deshacer y rehacer, moverlo a otra parte, dos grupos, cambio de disposición, bloqueo, `'float'` y un apunte inválido; en la capa DOM, la barra y la vuelta al cerrarla, en los tres navegadores
 
-Decisiones al construir:
+Decisiones al construir, aceptadas las tres por mykl el 2026-12-25:
 
 - Lo que entra de otra pestaña (`external`) no se acopla: lo guardado allí es de esa pestaña, que tiene sus ventanas abiertas. Aquí siguen saliendo flotantes, como antes. Recomendación: así, para no mover lo que otra pestaña tiene abierto
 - Una ventana con varios grupos se acopla como ya hacía «Dock»: todos sus paneles en el grupo donde cae el primero. «Reopen» rehace sus grupos y divisiones desde el apunte. Recomendación: así, sin cambiar «Dock»
