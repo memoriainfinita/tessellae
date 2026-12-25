@@ -935,6 +935,18 @@ var tessellae = (function(exports) {
 		};
 		visit(root, space);
 	}
+	/**
+	* Measured sizes within their limits first, then shared to fill `available` by
+	* priority. Without the first step, a child left under its minimum stayed
+	* there while the one with priority took all the space (reported from titulus,
+	* 2026-12-25). Pure.
+	*/
+	function fitSizes(sizes, cons, available) {
+		return distribute(sizes.map((s, i) => {
+			const c = cons[i];
+			return c?.visible ? clamp(s, c) : s;
+		}), cons, available);
+	}
 	function sizesFor(n, cons, avail) {
 		const visible = n.sizes.map((s, i) => cons[i]?.visible === false ? 0 : s);
 		if (n.basis === null) {
@@ -945,7 +957,7 @@ var tessellae = (function(exports) {
 				return c?.visible ? clamp(v, c) : v;
 			}), cons, avail);
 		}
-		return distribute(visible, cons, avail);
+		return fitSizes(visible, cons, avail);
 	}
 	/**
 	* First measurement: turn proportion sizes (`basis: null`) under a root into px
@@ -1649,7 +1661,7 @@ var tessellae = (function(exports) {
 	* anything it overlaps. `kept` (hidden widgets' cells) are never moved into,
 	* but a widget already on one stays: only the user puts it there.
 	*/
-	function fit(c, placed, compact, kept) {
+	function fit$1(c, placed, compact, kept) {
 		let cur = c;
 		if (compact) for (let r = 0; r < cur.row; r++) {
 			const up = {
@@ -1685,7 +1697,7 @@ var tessellae = (function(exports) {
 		if (first !== void 0 && cells[first]) placed.push(cells[first]);
 		const kept = [...hidden].filter((i) => i !== first && cells[i]).map((i) => cells[i]);
 		for (const i of order) {
-			const next = fit(cells[i], placed, !!grid.compact, kept);
+			const next = fit$1(cells[i], placed, !!grid.compact, kept);
 			cells[i] = next;
 			placed.push(next);
 		}
@@ -3810,7 +3822,7 @@ var tessellae = (function(exports) {
 			column: t.col + 1
 		} : {};
 	}
-	function columns(state, env, c) {
+	function columns$1(state, env, c) {
 		const layout = activeLayout(state);
 		const m = layout.nodes[c.mosaic];
 		if (m?.kind !== "mosaic") return reject("missing");
@@ -5301,17 +5313,21 @@ var tessellae = (function(exports) {
 			const i = parent.children.indexOf(g.id);
 			const next = parent.children[i + 1];
 			const prev = parent.children[i - 1];
+			const total = parent.sizes.reduce((a, b) => a + b, 0);
+			const share = total > 0 ? { share: (parent.sizes[i] ?? 0) / total } : {};
 			if (next !== void 0) return {
 				kind: "beside",
 				node: next,
 				axis: parent.axis,
-				side: "start"
+				side: "start",
+				...share
 			};
 			if (prev !== void 0) return {
 				kind: "beside",
 				node: prev,
 				axis: parent.axis,
-				side: "end"
+				side: "end",
+				...share
 			};
 		}
 		if (parent?.kind === "grid") return {
@@ -5369,6 +5385,8 @@ var tessellae = (function(exports) {
 				mosaic: m.id,
 				index: m.children.indexOf(o.node) + (o.side === "end" ? 1 : 0)
 			};
+			const { share: _share, ...target } = o;
+			return target;
 		}
 		return o;
 	}
@@ -5438,6 +5456,37 @@ var tessellae = (function(exports) {
 		});
 		return cands.find((t) => checkTarget(state, env, what, t));
 	}
+	/**
+	* The split a group docked into: the group at the share it had, as far as its
+	* siblings can give, and no child under its minimum once measured. Halving the
+	* neighbour left it under its minimum (reported from titulus, 2026-12-25).
+	*/
+	function settleDocked(state, env, group, share) {
+		const l = activeLayout(state);
+		const parent = l.nodes[l.nodes[group]?.parent ?? ""];
+		if (parent?.kind !== "split") return state;
+		const i = parent.children.indexOf(group);
+		const cons = splitConstraints(l, state.doc, env, parent);
+		let sizes;
+		if (parent.basis === null) {
+			const free = cons.map((c) => ({
+				...c,
+				min: 0,
+				max: 1e400
+			}));
+			sizes = [...parent.sizes];
+			if (share !== void 0) sizes = resizeChild(sizes, free, i, share * sizes.reduce((a, b) => a + b, 0) - (sizes[i] ?? 0));
+		} else {
+			sizes = fitSizes(parent.sizes, cons, parent.basis);
+			if (share !== void 0) sizes = resizeChild(sizes, cons, i, share * parent.basis - (sizes[i] ?? 0));
+		}
+		const d = new Draft(l);
+		d.set({
+			...parent,
+			sizes
+		});
+		return commit(state, env, d);
+	}
 	/** «Dock»: the window's content back where it came from (`diseno-presentaciones.md`, 5, A). */
 	function dockBack(state, env, c) {
 		const layout = activeLayout(state);
@@ -5480,6 +5529,7 @@ var tessellae = (function(exports) {
 			d.detach(g.id);
 			const at = attach(d, env, d.need(g.id), t, void 0, boardHintsOf(s, env, l, { group: g.id }));
 			s = commit(s, env, d);
+			if (!landed && t.kind === "beside") s = settleDocked(s, env, at, t === fromOrigin && origin?.kind === "beside" ? origin.share : void 0);
 			landed ??= at;
 			kind ??= t.kind;
 		}
@@ -5582,7 +5632,15 @@ var tessellae = (function(exports) {
 			...r,
 			place: floatingFromWindow(r.place, nextZ(layout), false, floatRect(d))
 		});
-		return done$2(commit(state, env, d), "window.attach", { root: r.id });
+		const floated = commit(state, env, d);
+		if (c.back === "place" && !layout.locked) {
+			const back = dockBack(floated, env, {
+				type: "window.dock",
+				root: r.id
+			});
+			if (back.ok) return back;
+		}
+		return done$2(floated, "window.attach", { root: r.id });
 	}
 	/** «Reopen»: a floating window that was a separate window, open as one again where it was. */
 	function reopen(state, env, c) {
@@ -6071,7 +6129,7 @@ var tessellae = (function(exports) {
 		"sheet.height": sheetHeight,
 		"grid.move": gridMove,
 		"grid.resize": gridResize,
-		"mosaic.columns": columns,
+		"mosaic.columns": columns$1,
 		"mosaic.swap": swap,
 		"mosaic.arrange": arrange,
 		"mosaic.split": split,
@@ -7359,7 +7417,8 @@ var tessellae = (function(exports) {
 		dimUnfocused: false,
 		tabOverflow: "menu",
 		pinnedTabs: "row",
-		resize: "live"
+		resize: "live",
+		closedWindow: "float"
 	};
 	// ../core/dist/shortcuts.js
 	/**
@@ -8929,29 +8988,29 @@ var tessellae = (function(exports) {
 		below: "down"
 	};
 	/** «row 1, column 2», for what went to a place of a grid. */
-	const place$1 = (p) => p.row !== void 0 && p.column !== void 0 ? `row ${num(p.row)}, column ${num(p.column)}` : "";
-	const TRACK = {
+	const place$2 = (p) => p.row !== void 0 && p.column !== void 0 ? `row ${num$1(p.row)}, column ${num$1(p.column)}` : "";
+	const TRACK$1 = {
 		column: "Column",
 		row: "Row"
 	};
-	const tracked = (p, what, plain) => p.track && p.index !== void 0 ? `${TRACK[p.track]} ${num(p.index)} ${what}` : plain;
+	const tracked$1 = (p, what, plain) => p.track && p.index !== void 0 ? `${TRACK$1[p.track]} ${num$1(p.index)} ${what}` : plain;
 	/** «, inside Editor» after what went to a nested dock (`diseno-presentaciones.md`, 10, hueco 33). */
-	const inDock = (p, text) => p.dock ? `${text}, ${p.dock}` : text;
-	const counted = (n, one, other) => `${num(n)} ${plural(n) === "one" ? one : other}`;
-	const ANNOUNCE = {
-		"panel.open": (p) => place$1(p) ? `${p.panel} opened, ${place$1(p)}` : `${p.panel} opened`,
+	const inDock$1 = (p, text) => p.dock ? `${text}, ${p.dock}` : text;
+	const counted$1 = (n, one, other) => `${num$1(n)} ${plural(n) === "one" ? one : other}`;
+	const ANNOUNCE$1 = {
+		"panel.open": (p) => place$2(p) ? `${p.panel} opened, ${place$2(p)}` : `${p.panel} opened`,
 		"panel.show": (p) => `${p.panel} shown`,
 		"panel.hide": (p) => `${p.panel} hidden`,
 		"panel.close": (p) => [
 			`${p.panel} closed`,
-			...p.documents ? [`${counted(p.documents, "document", "documents")} closed`] : [],
-			...p.hidden ? [`${counted(p.hidden, "panel", "panels")} hidden`] : []
+			...p.documents ? [`${counted$1(p.documents, "document", "documents")} closed`] : [],
+			...p.hidden ? [`${counted$1(p.hidden, "panel", "panels")} hidden`] : []
 		].join(", "),
 		"panel.rename": (p) => `Renamed to ${p.panel}`,
 		"panel.pin": (p) => p.value ? `${p.panel} pinned` : `${p.panel} unpinned`,
-		"panel.move": (p) => inDock(p, place$1(p) ? `${p.panel}, ${place$1(p)}` : p.zone ? `${p.panel} moved to ${p.zone}` : p.group ? `${p.panel} moved to ${p.group}` : `${p.panel} moved`),
+		"panel.move": (p) => inDock$1(p, place$2(p) ? `${p.panel}, ${place$2(p)}` : p.zone ? `${p.panel} moved to ${p.zone}` : p.group ? `${p.panel} moved to ${p.group}` : `${p.panel} moved`),
 		"panel.removeUnknown": (p) => `${p.panel} removed`,
-		"group.move": (p) => inDock(p, place$1(p) ? `${p.group}, ${place$1(p)}` : p.zone ? `Group moved to ${p.zone}` : `Group moved`),
+		"group.move": (p) => inDock$1(p, place$2(p) ? `${p.group}, ${place$2(p)}` : p.zone ? `Group moved to ${p.zone}` : `Group moved`),
 		"group.maximize": (p) => p.group ? `${p.group} maximized` : "Restored",
 		"group.focusMode": (p) => p.value ? "Focus mode on" : "Focus mode off",
 		"group.lock": (p) => p.value ? "Group locked" : "Group unlocked",
@@ -8975,16 +9034,16 @@ var tessellae = (function(exports) {
 		"grid.move": () => "",
 		"grid.resize": () => "",
 		"size.equalize": () => "Sizes equalized",
-		"size.collapse": (p) => tracked(p, "collapsed", "Collapsed"),
-		"size.expand": (p) => tracked(p, "expanded", "Expanded"),
+		"size.collapse": (p) => tracked$1(p, "collapsed", "Collapsed"),
+		"size.expand": (p) => tracked$1(p, "expanded", "Expanded"),
 		"mosaic.columns": (p) => {
 			const now = p.count ?? 1;
-			if (p.value === "auto") return `Automatic columns, ${num(now)} now`;
-			if (typeof p.value === "number" && p.value > now) return `${columnsText(p.value)}, ${num(now)} ${now === 1 ? "fits" : "fit"} now`;
+			if (p.value === "auto") return `Automatic columns, ${num$1(now)} now`;
+			if (typeof p.value === "number" && p.value > now) return `${columnsText(p.value)}, ${num$1(now)} ${now === 1 ? "fits" : "fit"} now`;
 			return `Grid with ${columnsText(now)}`;
 		},
-		"mosaic.swap": (p) => `${p.group}, ${place$1(p)}`,
-		"mosaic.arrange": (p) => `${num(p.count ?? 0)} ${plural(p.count ?? 0) === "one" ? "group" : "groups"} in a grid`,
+		"mosaic.swap": (p) => `${p.group}, ${place$2(p)}`,
+		"mosaic.arrange": (p) => `${num$1(p.count ?? 0)} ${plural(p.count ?? 0) === "one" ? "group" : "groups"} in a grid`,
 		"mosaic.split": () => "Grid changed to splits",
 		"focus.nextGroup": (p) => p.dock ?? "",
 		"focus.prevGroup": (p) => p.dock ?? "",
@@ -9080,7 +9139,7 @@ var tessellae = (function(exports) {
 		"cyan",
 		"grey"
 	];
-	const REJECTED = {
+	const REJECTED$1 = {
 		locked: "The layout is locked",
 		"locked-group": "The group is locked",
 		loading: "The layout is still loading",
@@ -9100,11 +9159,11 @@ var tessellae = (function(exports) {
 	/** Numbers and plural forms of the English catalog, with `Intl` as the PRD asks (`prd.md`, Anuncios e idiomas). */
 	const enNumber = new Intl.NumberFormat("en");
 	const enPlural = new Intl.PluralRules("en");
-	const num = (n) => enNumber.format(n);
+	const num$1 = (n) => enNumber.format(n);
 	const plural = (n) => enPlural.select(n);
 	/** «Inside Track 1, inside Editor». */
-	const insideAll = (hosts) => hosts.map((h, i) => `${i === 0 ? "Inside" : "inside"} ${h}`).join(", ");
-	const columnsText = (n) => `${num(n)} ${plural(n) === "one" ? "column" : "columns"}`;
+	const insideAll$1 = (hosts) => hosts.map((h, i) => `${i === 0 ? "Inside" : "inside"} ${h}`).join(", ");
+	const columnsText = (n) => `${num$1(n)} ${plural(n) === "one" ? "column" : "columns"}`;
 	/** Names of the shortcuts, as the editor and the help list show them. */
 	const SHORTCUT_NAMES = {
 		"focus.nextGroup": "Focus next group",
@@ -9136,7 +9195,7 @@ var tessellae = (function(exports) {
 		"prefs.open": "Layout preferences…",
 		"shortcuts.help": "Shortcut help"
 	};
-	const SHORTCUT_GROUPS = {
+	const SHORTCUT_GROUPS$1 = {
 		groups: "Groups",
 		tabs: "Tabs and separators",
 		windows: "Windows and edges",
@@ -9154,8 +9213,8 @@ var tessellae = (function(exports) {
 	};
 	/** English catalog, the default. */
 	const en = {
-		announce: (key, p) => ANNOUNCE[key]?.(p) ?? "",
-		rejected: (reason) => REJECTED[reason] ?? "",
+		announce: (key, p) => ANNOUNCE$1[key]?.(p) ?? "",
+		rejected: (reason) => REJECTED$1[reason] ?? "",
 		entryRefused: () => "Cannot open that here",
 		commandName: (type) => COMMAND_NAMES[type],
 		newTabGroupName: (n) => `Group ${n}`,
@@ -9165,9 +9224,9 @@ var tessellae = (function(exports) {
 		emptyGroupLabel: (documents) => documents ? "Empty documents area" : "Empty group",
 		pinnedLabel: () => "Pinned",
 		zoneName: (zone) => ZONE_NAMES[zone] ?? zone,
-		tabGroupToggle: (name, count) => `${name}, ${num(count)} ${plural(count) === "one" ? "tab" : "tabs"}`,
+		tabGroupToggle: (name, count) => `${name}, ${num$1(count)} ${plural(count) === "one" ? "tab" : "tabs"}`,
 		modified: () => "modified",
-		more: (count) => `${num(count)} more`,
+		more: (count) => `${num$1(count)} more`,
 		searchPanels: () => "Search tabs",
 		groupMenu: () => "Group menu",
 		tabMenu: (panel) => `${panel} menu`,
@@ -9205,7 +9264,7 @@ var tessellae = (function(exports) {
 			singleTab: () => "Show only the active tab",
 			inGroup: () => "In this group",
 			before: (panel) => `Before ${panel}`,
-			beforeAt: (panel, position) => `Before ${panel}, tab ${num(position)}`,
+			beforeAt: (panel, position) => `Before ${panel}, tab ${num$1(position)}`,
 			atEnd: () => "At the end",
 			openHere: () => "Open here",
 			collapse: () => "Collapse",
@@ -9349,7 +9408,7 @@ var tessellae = (function(exports) {
 			helpBack: () => "Put it back: Escape"
 		},
 		mosaic: {
-			name: (names, more) => `Grid with ${more > 0 ? `${names.join(", ")} and ${num(more)} more` : new Intl.ListFormat("en", { type: "conjunction" }).format(names)}`,
+			name: (names, more) => `Grid with ${more > 0 ? `${names.join(", ")} and ${num$1(more)} more` : new Intl.ListFormat("en", { type: "conjunction" }).format(names)}`,
 			separator: (track, n, before, after, lang) => {
 				const f = new Intl.NumberFormat(lang);
 				return `Resize ${track} ${f.format(n)}, ${before}, and ${track} ${f.format(n + 1)}, ${after}`;
@@ -9358,7 +9417,7 @@ var tessellae = (function(exports) {
 				const f = new Intl.NumberFormat(lang);
 				return `Size options for ${track} ${f.format(n)} and ${track} ${f.format(n + 1)}`;
 			},
-			value: (track, n, percent, lang) => `${TRACK[track]} ${new Intl.NumberFormat(lang).format(n)} ${percent}`,
+			value: (track, n, percent, lang) => `${TRACK$1[track]} ${new Intl.NumberFormat(lang).format(n)} ${percent}`,
 			grow: (track, n, lang) => `Make ${track} ${new Intl.NumberFormat(lang).format(n)} larger`,
 			shrink: (track, n, lang) => `Make ${track} ${new Intl.NumberFormat(lang).format(n)} smaller`,
 			equalize: (track) => track === "column" ? "Equal columns" : "Equal rows",
@@ -9375,12 +9434,12 @@ var tessellae = (function(exports) {
 		nested: {
 			label: (host) => `Inside ${host}`,
 			region: (host) => `${host} layout`,
-			inside: (host, level) => level > 1 ? `inside ${host}, level ${num(level)}` : `inside ${host}`,
+			inside: (host, level) => level > 1 ? `inside ${host}, level ${num$1(level)}` : `inside ${host}`,
 			main: () => "in the main dock",
 			target: (name, hosts) => [name, ...hosts.map((h) => `inside ${h}`)].join(", "),
 			targetInMain: (name) => `${name}, in the main dock`,
-			nextToAll: (hosts) => `${insideAll(hosts)}, next to everything`,
-			whole: (hosts) => insideAll(hosts),
+			nextToAll: (hosts) => `${insideAll$1(hosts)}, next to everything`,
+			whole: (hosts) => insideAll$1(hosts),
 			outer: () => "Go to outer dock",
 			cannotClose: (panel) => `${panel}, inside it, cannot be closed`
 		},
@@ -9446,6 +9505,9 @@ var tessellae = (function(exports) {
 			resizing: () => "Resizing",
 			resizeLive: () => "Live, while dragging",
 			resizeRelease: () => "On release",
+			closedWindow: () => "When a separate window closes",
+			closedFloat: () => "Float in the page",
+			closedPlace: () => "Go back to its place",
 			reset: () => "Reset preferences"
 		},
 		shortcuts: {
@@ -9453,7 +9515,7 @@ var tessellae = (function(exports) {
 			helpTitle: () => "Shortcut help",
 			edit: () => "Edit shortcuts…",
 			find: () => "Find command",
-			count: (n) => `${num(n)} ${plural(n) === "one" ? "command" : "commands"}`,
+			count: (n) => `${num$1(n)} ${plural(n) === "one" ? "command" : "commands"}`,
 			command: () => "Command",
 			shortcut: () => "Shortcut",
 			actions: () => "Actions",
@@ -9477,11 +9539,11 @@ var tessellae = (function(exports) {
 				const tab = /^group\.tab\.(\d)$/.exec(id);
 				return tab ? `Go to tab ${tab[1]}` : SHORTCUT_NAMES[id] ?? "";
 			},
-			group: (g) => SHORTCUT_GROUPS[g] ?? g,
+			group: (g) => SHORTCUT_GROUPS$1[g] ?? g,
 			fixed: (id) => FIXED_KEYS[id] ?? "",
 			arrows: () => "Arrow keys"
 		},
-		removeUnavailable: (count) => `Remove ${num(count)} unavailable ${plural(count) === "one" ? "panel" : "panels"}`,
+		removeUnavailable: (count) => `Remove ${num$1(count)} unavailable ${plural(count) === "one" ? "panel" : "panels"}`,
 		unknownPanel: () => "Unknown panel",
 		percent: (value, lang) => new Intl.NumberFormat(lang, {
 			style: "percent",
@@ -17775,7 +17837,7 @@ var tessellae = (function(exports) {
 				const id = n.children[k];
 				const cell = n.cells[k];
 				const w = renderNode(p, id);
-				place(w, cell);
+				place$1(w, cell);
 				w.toggleAttribute("data-tsl-gone", !shownNode(v, l, id));
 				kids.push(w);
 			}
@@ -18196,7 +18258,7 @@ var tessellae = (function(exports) {
 		showDrop(grid, cell) {
 			const drop = this.drops.get(grid);
 			if (!drop) return;
-			place(drop, cell);
+			place$1(drop, cell);
 			drop.hidden = false;
 		}
 		hideDrop(grid) {
@@ -18249,7 +18311,7 @@ var tessellae = (function(exports) {
 			this.moving = null;
 		}
 	};
-	function place(el, c) {
+	function place$1(el, c) {
 		el.style.setProperty("--tsl-col", String(c.col + 1));
 		el.style.setProperty("--tsl-row", String(c.row + 1));
 		el.style.setProperty("--tsl-cols", String(c.cols));
@@ -19171,7 +19233,8 @@ var tessellae = (function(exports) {
 			const tab = first ? v.layout().active[first] ?? v.floats.instancesOf(first)[0] : v.floats.panelsIn(root)[0];
 			if (v.act({
 				type: "window.attach",
-				root
+				root,
+				back: v.dock.prefs().closedWindow
 			}).status !== "applied") return;
 			v.flush();
 			this.toMain(tab ?? null);
@@ -19199,7 +19262,8 @@ var tessellae = (function(exports) {
 			this.drop(sw, false);
 			v.dock.dispatch({
 				type: "window.attach",
-				root: sw.root
+				root: sw.root,
+				back: v.dock.prefs().closedWindow
 			});
 			v.flush();
 			v.win.setTimeout(() => {
@@ -20102,11 +20166,14 @@ var tessellae = (function(exports) {
 			if (!hidden.has("pinnedTabs")) radios(pinned, "pinnedTabs", [["row", m.pinnedRow()], ["inline", m.pinnedInline()]]);
 			const resizing = fieldset(m.resizing());
 			if (!hidden.has("resize")) radios(resizing, "resize", [["live", m.resizeLive()], ["release", m.resizeRelease()]]);
+			const closing = fieldset(m.closedWindow());
+			if (!hidden.has("closedWindow") && v.places.has("window")) radios(closing, "closedWindow", [["float", m.closedFloat()], ["place", m.closedPlace()]]);
 			for (const f of [
 				panels,
 				overflow,
 				pinned,
-				resizing
+				resizing,
+				closing
 			]) if (f.querySelector("input")) d.body.append(f);
 			const shortcuts = d.button(l.shortcuts(), () => openShortcuts(shortcuts));
 			const reset = d.button(m.reset(), () => resetAll(v, hidden));
@@ -20129,7 +20196,8 @@ var tessellae = (function(exports) {
 			"dimUnfocused",
 			"tabOverflow",
 			"pinnedTabs",
-			"resize"
+			"resize",
+			"closedWindow"
 		]) {
 			const shownAs = k === "peekDelay" ? "peekOnHover" : k;
 			if (!hidden.has(shownAs)) prefs[k] = def[k];
@@ -20165,7 +20233,7 @@ var tessellae = (function(exports) {
 		return "app";
 	}
 	/** Keys that do not change, for the help list: id of the text, and the keys as shown. */
-	const FIXED = [
+	const FIXED$1 = [
 		{
 			id: "menu",
 			group: "groups",
@@ -20222,7 +20290,7 @@ var tessellae = (function(exports) {
 			for (const g of GROUP_ORDER) {
 				const rows = [];
 				for (const id of ordered(map)) if (groupOf$1(id) === g && map[id]?.keys.length) rows.push([name(id), map[id].keys.map((k) => show(v, k)).join(", ")]);
-				for (const f of FIXED) if (f.group === g) rows.push([s.fixed(f.id), f.keys === "arrows" ? s.arrows() : f.keys.map((k) => show(v, k)).join(", ")]);
+				for (const f of FIXED$1) if (f.group === g) rows.push([s.fixed(f.id), f.keys === "arrows" ? s.arrows() : f.keys.map((k) => show(v, k)).join(", ")]);
 				if (!rows.length) continue;
 				const h = d.make("h3", "tsl-dialog-section", s.group(g));
 				const dl = d.make("dl", "tsl-keys-list");
@@ -22615,6 +22683,592 @@ var tessellae = (function(exports) {
 		if (typeof customElements === "undefined" || customElements.get(name)) return;
 		customElements.define(name, createClass());
 	}
+	// ../dom/dist/messages-es.js
+	const number = new Intl.NumberFormat("es");
+	const num = (n) => number.format(n);
+	const counted = (n, one, other) => `${num(n)} ${n === 1 ? one : other}`;
+	const list = (names) => new Intl.ListFormat("es", { type: "conjunction" }).format(names);
+	const EDGE = {
+		left: "izquierdo",
+		right: "derecho",
+		above: "superior",
+		below: "inferior"
+	};
+	const SIDE = {
+		left: "A la izquierda",
+		right: "A la derecha",
+		above: "Encima",
+		below: "Debajo"
+	};
+	const TOWARDS = {
+		left: "a la izquierda",
+		right: "a la derecha",
+		above: "arriba",
+		below: "abajo"
+	};
+	const HEIGHT = {
+		peek: "Asomada",
+		half: "Media",
+		full: "Completa"
+	};
+	const TRACK = {
+		column: "Columna",
+		row: "Fila"
+	};
+	const track = (t, n) => `${TRACK[t].toLowerCase()} ${num(n)}`;
+	const place = (p) => p.row !== void 0 && p.column !== void 0 ? `fila ${num(p.row)}, columna ${num(p.column)}` : "";
+	const tracked = (p, what, plain) => p.track && p.index !== void 0 ? `${TRACK[p.track]} ${num(p.index)} ${what}` : plain;
+	const inDock = (p, text) => p.dock ? `${text}, ${p.dock}` : text;
+	const columns = (n) => counted(n, "columna", "columnas");
+	const fit = (n) => `ahora ${n === 1 ? "cabe" : "caben"} ${num(n)}`;
+	const insideAll = (hosts) => hosts.map((h, i) => `${i === 0 ? "Dentro" : "dentro"} de ${h}`).join(", ");
+	const ANNOUNCE = {
+		"panel.open": (p) => place(p) ? `Panel abierto: ${p.panel}, ${place(p)}` : `Panel abierto: ${p.panel}`,
+		"panel.show": (p) => `Panel a la vista: ${p.panel}`,
+		"panel.hide": (p) => `Panel oculto: ${p.panel}`,
+		"panel.close": (p) => [
+			`Panel cerrado: ${p.panel}`,
+			...p.documents ? [counted(p.documents, "documento cerrado", "documentos cerrados")] : [],
+			...p.hidden ? [counted(p.hidden, "panel oculto", "paneles ocultos")] : []
+		].join(", "),
+		"panel.rename": (p) => `Nuevo nombre: ${p.panel}`,
+		"panel.pin": (p) => p.value ? `Pestaña fijada: ${p.panel}` : `Pestaña sin fijar: ${p.panel}`,
+		"panel.move": (p) => inDock(p, place(p) ? `${p.panel}, ${place(p)}` : p.zone || p.group ? `${p.panel}, ahora en ${p.zone ?? p.group}` : `Panel movido: ${p.panel}`),
+		"panel.removeUnknown": (p) => `Panel quitado: ${p.panel}`,
+		"group.move": (p) => inDock(p, place(p) ? `${p.group}, ${place(p)}` : p.zone ? `Grupo movido a ${p.zone}` : "Grupo movido"),
+		"group.maximize": (p) => p.group ? `Grupo maximizado: ${p.group}` : "Grupo restaurado",
+		"group.focusMode": (p) => p.value ? "Modo enfoque activado" : "Modo enfoque desactivado",
+		"group.lock": (p) => p.value ? "Grupo bloqueado" : "Grupo desbloqueado",
+		"group.header": () => "Pestañas cambiadas de sitio",
+		"group.singleTab": (p) => p.value ? "Solo se ve la pestaña activa" : "Se ven todas las pestañas",
+		"window.float": (p) => p.group ? `${p.group} en una ventana flotante` : "En una ventana flotante",
+		"window.dock": (p) => p.group ? `Acoplado en ${p.group}` : p.panel ? `Panel acoplado: ${p.panel}` : "Acoplado",
+		"window.detach": (p) => `${p.window ?? p.panel ?? ""} en una ventana aparte`,
+		"window.attach": (p) => `${p.window ?? ""} de vuelta en la ventana principal`,
+		"window.reopen": (p) => `${p.window ?? ""} en una ventana aparte`,
+		"window.screen": (p) => p.value ? `Movida a ${p.value}` : "Movida a la pantalla principal",
+		"window.onTop": (p) => p.value ? "Siempre encima" : "Ya no está siempre encima",
+		"tabGroup.create": () => "Grupo de pestañas creado",
+		"tabGroup.collapse": (p) => p.value ? "Grupo de pestañas plegado" : "Grupo de pestañas desplegado",
+		"tabGroup.ungroup": () => "Pestañas desagrupadas",
+		"size.reset": () => "Tamaño original",
+		"size.equalize": () => "Tamaños igualados",
+		"size.collapse": (p) => tracked(p, "plegada", "Plegado"),
+		"size.expand": (p) => tracked(p, "desplegada", "Desplegado"),
+		"edge.dock": (p) => p.edge ? `${p.group} en el borde ${EDGE[p.edge]}` : "",
+		"edge.autoHide": (p) => p.value ? `Oculto en el borde: ${p.group}` : `Acoplado: ${p.group}`,
+		"edge.size": (p) => `Borde de ${p.value} píxeles`,
+		"mosaic.columns": (p) => {
+			const now = p.count ?? 1;
+			if (p.value === "auto") return `Columnas automáticas, ahora ${num(now)}`;
+			if (typeof p.value === "number" && p.value > now) return `${columns(p.value)}, ${fit(now)}`;
+			return `Cuadrícula de ${columns(now)}`;
+		},
+		"mosaic.swap": (p) => `${p.group}, ${place(p)}`,
+		"mosaic.arrange": (p) => `${counted(p.count ?? 0, "grupo", "grupos")} en cuadrícula`,
+		"mosaic.split": () => "Cuadrícula cambiada a divisiones",
+		"focus.nextGroup": (p) => p.dock ?? "",
+		"focus.prevGroup": (p) => p.dock ?? "",
+		"focus.parentDock": (p) => p.dock ?? "",
+		"layout.switch": (p) => `Disposición ${p.layout}`,
+		"layout.byWidth": (p) => `Disposición ${p.layout}`,
+		"layout.reset": () => "Disposición restablecida",
+		"layout.lock": (p) => p.value ? "Disposición bloqueada" : "Disposición desbloqueada",
+		"layout.import": (p) => p.value ? `Disposición importada como ${p.value}` : "Disposición importada",
+		"layout.saveAs": (p) => `Disposición guardada como ${p.value}`,
+		"layout.rename": (p) => `La disposición se llama ahora ${p.value}`,
+		"layout.remove": (p) => `Disposición eliminada: ${p.value}`,
+		"history.undone": (p) => `Deshecho: ${p.command}`,
+		"history.redone": (p) => `Rehecho: ${p.command}`,
+		"restore.placed": (p) => p.group ? `Panel recuperado en ${p.group}: ${p.panel}` : `Panel recuperado: ${p.panel}`,
+		"load.failed": () => "No se pudo cargar la disposición guardada; se usa la de fábrica"
+	};
+	const COMMANDS$1 = {
+		"panel.open": "abrir panel",
+		"panel.show": "mostrar panel",
+		"panel.hide": "ocultar panel",
+		"panel.close": "cerrar panel",
+		"panel.activate": "cambiar de pestaña",
+		"panel.rename": "cambiar nombre",
+		"panel.pin": "fijar",
+		"panel.move": "mover panel",
+		"panel.removeUnknown": "quitar panel desconocido",
+		"group.move": "mover grupo",
+		"group.maximize": "maximizar",
+		"group.focusMode": "modo enfoque",
+		"group.lock": "bloquear grupo",
+		"group.header": "posición de las pestañas",
+		"group.singleTab": "solo la pestaña activa",
+		"group.tab": "cambiar de pestaña",
+		"group.nextTab": "pestaña siguiente",
+		"group.prevTab": "pestaña anterior",
+		"tabGroup.create": "nuevo grupo de pestañas",
+		"tabGroup.update": "cambiar grupo de pestañas",
+		"tabGroup.collapse": "plegar grupo de pestañas",
+		"tabGroup.ungroup": "desagrupar",
+		"size.grow": "cambiar tamaño",
+		"size.shrink": "cambiar tamaño",
+		"size.set": "cambiar tamaño",
+		"size.reset": "tamaño original",
+		"size.equalize": "igualar tamaños",
+		"size.collapse": "plegar",
+		"size.expand": "desplegar",
+		"window.float": "hacer flotante",
+		"window.setRect": "mover ventana",
+		"window.raise": "traer ventana al frente",
+		"window.dock": "acoplar ventana",
+		"window.detach": "abrir en ventana aparte",
+		"window.attach": "devolver ventana",
+		"window.reopen": "reabrir ventanas",
+		"window.screen": "mover a otra pantalla",
+		"window.onTop": "siempre encima",
+		"edge.dock": "acoplar a un borde",
+		"edge.autoHide": "ocultar automáticamente",
+		"edge.size": "tamaño del borde",
+		"edge.peek": "asomar",
+		"sheet.height": "altura de la hoja",
+		"grid.move": "mover widget",
+		"grid.resize": "cambiar tamaño del widget",
+		"mosaic.columns": "columnas de la cuadrícula",
+		"mosaic.swap": "mover en la cuadrícula",
+		"mosaic.arrange": "ordenar en cuadrícula",
+		"mosaic.split": "cambiar cuadrícula a divisiones",
+		"focus.group": "ir a un grupo",
+		"focus.nextGroup": "grupo siguiente",
+		"focus.prevGroup": "grupo anterior",
+		"focus.parentDock": "ir al dock exterior",
+		"layout.switch": "cambiar disposición",
+		"layout.saveAs": "guardar disposición",
+		"layout.reset": "restablecer disposición",
+		"layout.lock": "bloquear disposición",
+		"layout.rename": "cambiar nombre de disposición",
+		"layout.remove": "eliminar disposición",
+		"layout.import": "importar disposición",
+		"prefs.set": "preferencias",
+		"history.undo": "deshacer",
+		"history.redo": "rehacer"
+	};
+	const REJECTED = {
+		locked: "La disposición está bloqueada",
+		"locked-group": "El grupo está bloqueado",
+		loading: "La disposición aún se está cargando",
+		"invalid-target": "No puede ir ahí",
+		"not-allowed": "Este panel no lo permite",
+		gesture: "Hace falta un clic o una tecla",
+		intercepted: "La aplicación no lo ha permitido",
+		presentation: "No disponible en esta disposición"
+	};
+	const ZONES = {
+		start: "Zona inicial",
+		end: "Zona final",
+		top: "Zona superior",
+		bottom: "Zona inferior",
+		documents: "Documentos"
+	};
+	const COLORS = {
+		blue: "Azul",
+		red: "Rojo",
+		yellow: "Amarillo",
+		green: "Verde",
+		pink: "Rosa",
+		purple: "Morado",
+		cyan: "Cian",
+		grey: "Gris"
+	};
+	const SHORTCUTS = {
+		"focus.nextGroup": "Ir al grupo siguiente",
+		"focus.prevGroup": "Ir al grupo anterior",
+		"focus.parentDock": "Ir al dock exterior",
+		"panel.move": "Mover panel…",
+		"panel.pin": "Fijar pestaña",
+		"panel.close": "Cerrar pestaña",
+		"panel.rename": "Cambiar nombre de la pestaña",
+		"window.float": "Hacer flotante",
+		"window.dock": "Acoplar ventana",
+		"window.detach": "Abrir en ventana aparte",
+		"window.attach": "Devolver a la ventana principal",
+		"edge.dock": "Acoplar a un borde…",
+		"edge.autoHide": "Ocultar automáticamente",
+		"sheet.height": "Altura de la hoja",
+		"mosaic.columns": "Columnas de la cuadrícula…",
+		"mosaic.swap": "Mover en la cuadrícula…",
+		"mosaic.arrange": "Ordenar en cuadrícula",
+		"panels.all": "Todos los paneles…",
+		"group.maximize": "Maximizar grupo",
+		"group.nextTab": "Pestaña siguiente",
+		"group.prevTab": "Pestaña anterior",
+		"history.undo": "Deshacer cambio de disposición",
+		"history.redo": "Rehacer cambio de disposición",
+		"layout.menu": "Abrir el menú Disposición",
+		"layout.saveAs": "Guardar disposición como…",
+		"layout.lock": "Bloquear disposición",
+		"prefs.open": "Preferencias de disposición…",
+		"shortcuts.help": "Ayuda de atajos"
+	};
+	const SHORTCUT_GROUPS = {
+		groups: "Grupos",
+		tabs: "Pestañas y separadores",
+		windows: "Ventanas y bordes",
+		layout: "Disposición",
+		app: "Aplicación"
+	};
+	const FIXED = {
+		menu: "Abrir menú",
+		tabs: "Pestaña siguiente o anterior",
+		resize: "Cambiar tamaño con el foco en un separador",
+		collapse: "Plegar o desplegar",
+		extremes: "Tamaño mínimo o máximo",
+		close: "Cerrar un menú o una ventana"
+	};
+	const es = {
+		announce: (key, p) => ANNOUNCE[key]?.(p) ?? "",
+		rejected: (reason) => REJECTED[reason] ?? "",
+		entryRefused: () => "Eso no se puede abrir aquí",
+		commandName: (type) => COMMANDS$1[type],
+		newTabGroupName: (n) => `Grupo ${n}`,
+		colorName: (token) => COLORS[token] ?? token,
+		loading: () => "Cargando disposición",
+		groupLabel: (names, more) => more > 0 ? `${names.join(", ")} y ${more} más` : names.join(", "),
+		emptyGroupLabel: (documents) => documents ? "Zona de documentos vacía" : "Grupo vacío",
+		pinnedLabel: () => "Fijadas",
+		zoneName: (zone) => ZONES[zone] ?? zone,
+		tabGroupToggle: (name, count) => `${name}, ${counted(count, "pestaña", "pestañas")}`,
+		modified: () => "con cambios",
+		more: (count) => `${num(count)} más`,
+		searchPanels: () => "Buscar pestañas",
+		groupMenu: () => "Menú del grupo",
+		tabMenu: (panel) => `Menú de ${panel}`,
+		separatorLabel: (start, end) => `Cambiar tamaño de ${start} y ${end}`,
+		separatorMenu: (start, end) => `Opciones de tamaño de ${start} y ${end}`,
+		separatorValue: (start, percent) => `${start} ${percent}`,
+		closeTab: (panel) => `Cerrar ${panel}`,
+		renameField: (panel) => `Nuevo nombre de ${panel}`,
+		menu: {
+			activate: () => "Mostrar",
+			close: () => "Cerrar",
+			hide: () => "Ocultar",
+			rename: () => "Cambiar nombre…",
+			pin: () => "Fijar",
+			unpin: () => "Dejar de fijar",
+			move: () => "Mover…",
+			toGroup: () => "Al grupo",
+			beside: () => "Al lado",
+			zone: (name) => `A ${name}`,
+			side: (d) => SIDE[d],
+			maximize: () => "Maximizar grupo",
+			restore: () => "Restaurar grupo",
+			focusMode: () => "Modo enfoque",
+			header: () => "Posición de las pestañas",
+			headerAt: (p, d) => p === "none" ? "Sin pestañas" : d === "above" ? "Arriba" : d === "below" ? "Abajo" : d === "left" ? "Izquierda" : "Derecha",
+			lockGroup: () => "Bloquear grupo",
+			unlockGroup: () => "Desbloquear grupo",
+			openPanel: () => "Abrir panel",
+			unavailable: (panel) => `${panel} (no disponible)`,
+			removeUnknown: (panel) => `Quitar ${panel}`,
+			resetSize: () => "Tamaño original",
+			equalize: () => "Igualar tamaños",
+			grow: (panel) => `Agrandar ${panel}`,
+			shrink: (panel) => `Reducir ${panel}`,
+			singleTab: () => "Mostrar solo la pestaña activa",
+			inGroup: () => "En este grupo",
+			before: (panel) => `Antes de ${panel}`,
+			beforeAt: (panel, position) => `Antes de ${panel}, pestaña ${num(position)}`,
+			atEnd: () => "Al final",
+			openHere: () => "Abrir aquí",
+			collapse: () => "Plegar",
+			expand: () => "Desplegar",
+			undo: () => "Deshacer cambio de disposición",
+			redo: () => "Rehacer cambio de disposición",
+			ungroup: () => "Desagrupar",
+			collapseTabGroup: () => "Plegar grupo",
+			expandTabGroup: () => "Desplegar grupo",
+			newTabGroup: () => "Añadir a un grupo de pestañas nuevo",
+			renameTabGroup: () => "Cambiar nombre del grupo…",
+			color: () => "Color"
+		},
+		empty: {
+			title: () => "Aquí no hay paneles",
+			open: () => "Abrir panel…"
+		},
+		window: {
+			region: () => "Ventana flotante",
+			handle: (name) => `Mover la ventana de ${name}`,
+			handleKeys: () => "Las flechas la mueven, Mayús con flechas cambia su tamaño, Intro elige una posición",
+			dock: (name) => `Acoplar ${name}`,
+			maximize: (name) => `Maximizar ${name}`,
+			restore: (name) => `Restaurar ${name}`,
+			menu: (name) => `Menú de la ventana de ${name}`,
+			close: (name) => `Cerrar la ventana de ${name}`,
+			resize: (name) => `Cambiar tamaño de la ventana de ${name}`,
+			float: () => "Hacer flotante",
+			floating: () => "Ventana flotante",
+			position: () => "Posición",
+			size: () => "Tamaño",
+			smaller: () => "Más pequeña",
+			larger: () => "Más grande",
+			defaultSize: () => "Tamaño original",
+			dockItem: () => "Acoplar",
+			dockTo: () => "Acoplar en",
+			closeWindow: () => "Cerrar ventana",
+			place: (block, inline) => {
+				if (block === "middle" && inline === "center") return "Centro";
+				const b = block === "top" ? "Arriba" : block === "bottom" ? "Abajo" : "";
+				const i = inline === "left" ? "izquierda" : inline === "right" ? "derecha" : "";
+				if (b && i) return `${b} a la ${i}`;
+				return b || (inline === "left" ? "Izquierda" : "Derecha");
+			},
+			inWindow: (group) => `${group}, en una ventana flotante`,
+			aligned: (other) => other === null ? "Alineada con el dock" : `Alineada con ${other}`,
+			atEdge: () => "En el borde del dock",
+			moved: (name, aligned) => {
+				const names = aligned.map((a) => a === null ? "el dock" : a);
+				return names.length ? `Ventana de ${name} movida, alineada con ${list(names)}` : `Ventana de ${name} movida`;
+			},
+			placed: (name, where) => `Ventana de ${name}: ${where}`,
+			sized: (name, width, height) => `Ventana de ${name}: ${width} por ${height} píxeles`
+		},
+		separate: {
+			region: () => "Ventana aparte",
+			title: (name, page) => page ? `${name} — ${page}` : name,
+			back: () => "Volver a la ventana principal",
+			target: () => "Ventana aparte",
+			openInNew: () => "Abrir en ventana aparte",
+			moveToScreen: () => "Mover a la pantalla",
+			screen: (label, index, main) => `${label || `Pantalla ${index}`}${main ? " (principal)" : ""}`,
+			onTop: () => "Siempre encima",
+			inWindow: (group) => `${group}, en una ventana aparte`,
+			notAvailable: () => "No disponible en este navegador",
+			notAllowed: () => "El navegador no lo permite",
+			oneScreen: () => "Solo hay una pantalla",
+			otherOnTop: () => "Ya hay otra ventana siempre encima",
+			whileOnTop: () => "No se puede mientras está siempre encima",
+			reopen: (count) => count === 1 ? "Reabrir 1 ventana" : `Reabrir ${num(count)} ventanas`,
+			reopenOffer: (count) => count === 1 ? "Se cerró 1 ventana aparte; se puede reabrir" : `Se cerraron ${num(count)} ventanas aparte; se pueden reabrir`,
+			dismiss: () => "Descartar",
+			blocked: () => "El navegador ha bloqueado la ventana nueva",
+			notOnTop: (name) => `${name} se ha abierto en una ventana normal, no siempre encima`,
+			floatedInMain: (name) => `${name}, en una ventana flotante de la principal`,
+			movedToMain: (name) => `${name}, ahora en la ventana principal`,
+			movedToWindow: (name) => `${name}, ahora en una ventana aparte`
+		},
+		failure: {
+			title: (panel) => `No se pudo abrir ${panel}`,
+			detail: (error) => error,
+			missing: (type) => `No hay componente para los paneles de tipo «${type}»`,
+			retry: () => "Reintentar",
+			close: () => "Cerrar"
+		},
+		edge: {
+			region: (dir) => `Borde ${EDGE[dir]}`,
+			section: () => "Borde",
+			dockTo: (dir) => `Acoplar al borde ${EDGE[dir]}`,
+			hideIn: (dir) => `Ocultar en el borde ${EDGE[dir]}`,
+			hideInEdge: () => "Ocultar en el borde",
+			keep: (name) => `Dejar ${name} a la vista`,
+			hide: (name) => `Ocultar ${name}`,
+			separator: (dir) => `Tamaño del borde ${EDGE[dir]}`,
+			pixels: (n, lang) => `${new Intl.NumberFormat(lang).format(n)} píxeles`,
+			larger: () => "Más grande",
+			smaller: () => "Más pequeño",
+			inMainEdge: (name, dir) => `${name} en el borde ${EDGE[dir]} de la ventana principal`
+		},
+		sheet: {
+			heightName: (h) => HEIGHT[h],
+			handle: (h) => `Altura de la hoja: ${HEIGHT[h].toLowerCase()}`,
+			close: (name) => `Cerrar ${name}`,
+			opened: (name, h) => `Hoja de ${name}, altura ${HEIGHT[h].toLowerCase()}`,
+			closed: (name) => `Hoja de ${name} cerrada`,
+			target: () => "Hoja nueva",
+			inSheet: (group) => `${group}, en una hoja`
+		},
+		mobile: {
+			more: (count) => `Más (${num(count)})`,
+			allPanels: () => "Todos los paneles",
+			recent: () => "Recientes",
+			hidden: () => "Ocultos",
+			inSheet: () => "En una hoja",
+			layoutName: () => "Móvil"
+		},
+		board: {
+			handle: (name) => `Mover ${name}`,
+			position: (col, row, cols, rows) => `columna ${num(col)}, fila ${num(row)}, ${num(cols)} por ${num(rows)}`,
+			placed: (name, position) => `${name}, ${position}`,
+			movedDown: (names) => `${names.length === 1 ? "Baja" : "Bajan"} ${list(names)}`,
+			moving: (name) => `Moviendo ${name}: las flechas lo mueven, Mayús con flechas cambia su tamaño, Escape lo devuelve a su sitio`,
+			back: (name) => `${name}, de vuelta en su sitio`,
+			atEdge: (name, dir) => `${name} está en el borde ${EDGE[dir]}`,
+			atLimit: (name) => `${name} no puede cambiar de tamaño en esa dirección`,
+			moveTo: (dir) => `Mover ${TOWARDS[dir]}`,
+			wider: () => "Más ancho",
+			narrower: () => "Más estrecho",
+			taller: () => "Más alto",
+			shorter: () => "Más bajo",
+			remove: () => "Quitar del tablero",
+			openPanel: () => "Abrir panel en el tablero…",
+			target: () => "Al tablero",
+			inBoard: (name) => `${name}, en el tablero`,
+			noTabs: () => "Un widget no tiene pestañas",
+			helpTitle: () => "Tablero",
+			helpMove: () => "Mover un widget: pulsa su asa y usa las flechas",
+			helpResize: () => "Cambiar su tamaño: Mayús y flechas",
+			helpBack: () => "Devolverlo a su sitio: Escape"
+		},
+		mosaic: {
+			name: (names, more) => `Cuadrícula con ${more > 0 ? `${names.join(", ")} y ${num(more)} más` : list(names)}`,
+			separator: (t, n, before, after) => `Cambiar tamaño de ${track(t, n)}, ${before}, y ${track(t, n + 1)}, ${after}`,
+			separatorMenu: (t, n) => `Opciones de tamaño de ${track(t, n)} y ${track(t, n + 1)}`,
+			value: (t, n, percent) => `${TRACK[t]} ${num(n)} ${percent}`,
+			grow: (t, n) => `Agrandar ${track(t, n)}`,
+			shrink: (t, n) => `Reducir ${track(t, n)}`,
+			equalize: (t) => t === "column" ? "Igualar columnas" : "Igualar filas",
+			section: () => "Cuadrícula",
+			columns: () => "Columnas",
+			automatic: () => "Automáticas",
+			count: (n, now) => now < n ? `${columns(n)}, ${fit(now)}` : columns(n),
+			moveTo: (dir) => `Mover ${TOWARDS[dir]}`,
+			arrange: () => "Ordenar en cuadrícula",
+			split: () => "Cambiar cuadrícula a divisiones",
+			atEdge: (name, dir) => `${name} no tiene ningún grupo ${TOWARDS[dir]}`,
+			target: (name) => name === null ? "En la cuadrícula" : `En: ${name}`
+		},
+		nested: {
+			label: (host) => `Dentro de ${host}`,
+			region: (host) => `Disposición de ${host}`,
+			inside: (host, level) => level > 1 ? `dentro de ${host}, nivel ${num(level)}` : `dentro de ${host}`,
+			main: () => "en el dock principal",
+			target: (name, hosts) => [name, ...hosts.map((h) => `dentro de ${h}`)].join(", "),
+			targetInMain: (name) => `${name}, en el dock principal`,
+			nextToAll: (hosts) => `${insideAll(hosts)}, al lado de todo`,
+			whole: (hosts) => insideAll(hosts),
+			outer: () => "Ir al dock exterior",
+			cannotClose: (panel) => `${panel}, en su interior, no se puede cerrar`
+		},
+		layouts: {
+			button: () => "Disposición",
+			locked: () => "Bloqueada",
+			factory: () => "De fábrica",
+			mine: () => "Mis disposiciones",
+			widthNote: () => "Se aplica con este ancho de ventana",
+			saveAs: () => "Guardar como…",
+			manage: () => "Mis disposiciones…",
+			lock: () => "Bloquear disposición",
+			reset: () => "Restablecer disposición",
+			undo: () => "Deshacer cambio de disposición",
+			redo: () => "Rehacer cambio de disposición",
+			export: () => "Exportar a un archivo…",
+			import: () => "Importar de un archivo…",
+			preferences: () => "Preferencias…",
+			shortcuts: () => "Atajos de teclado…",
+			lockedNote: () => "La disposición está bloqueada. Desbloquéala en el menú Disposición.",
+			close: (title) => `Cerrar ${title}`,
+			cancel: () => "Cancelar",
+			save: () => "Guardar",
+			done: () => "Listo",
+			saveAsTitle: () => "Guardar disposición como",
+			name: () => "Nombre",
+			emptyName: () => "Escribe un nombre",
+			exists: (name) => `Ya hay una disposición llamada ${name}.`,
+			replace: () => "Reemplazarla",
+			factoryName: (name) => `Hay una disposición de fábrica llamada ${name}. Elige otro nombre.`,
+			manageTitle: () => "Mis disposiciones",
+			inUse: () => "en uso",
+			rename: () => "Cambiar nombre",
+			renameLabel: (name) => `Cambiar nombre de ${name}`,
+			newName: (name) => `Nuevo nombre de ${name}`,
+			remove: () => "Eliminar",
+			removeLabel: (name) => `Eliminar ${name}`,
+			removeConfirm: (name) => `¿Eliminar ${name}?`,
+			cannotUndo: () => "No se puede deshacer.",
+			none: () => "Aún no tienes disposiciones propias. Usa Guardar como… para crear una.",
+			imported: () => "Disposición importada",
+			loadFailed: () => "No se pudo abrir tu disposición guardada, así que se muestra la de fábrica. La guardada se conserva.",
+			notSaving: () => "Los cambios no se están guardando.",
+			exportBackup: () => "Exportar la disposición guardada…",
+			dismiss: () => "Descartar",
+			importFailed: (reason) => reason === "newer" ? "Esta disposición se hizo con una versión más nueva" : reason === "presentation" ? "Esta disposición usa una presentación que esta aplicación no tiene" : "Este archivo no es una disposición"
+		},
+		prefs: {
+			title: () => "Preferencias de disposición",
+			panels: () => "Paneles",
+			peek: () => "Mostrar los paneles de los bordes al pasar el ratón",
+			delay: () => "Retardo",
+			delayLabel: () => "Retardo en segundos",
+			seconds: () => "s",
+			dim: () => "Atenuar los grupos sin foco",
+			overflow: () => "Cuando no caben las pestañas",
+			overflowMenu: () => "Menú «Más»",
+			overflowWrap: () => "Varias filas",
+			overflowScroll: () => "Desplazamiento",
+			pinned: () => "Pestañas fijadas",
+			pinnedRow: () => "En su propia fila",
+			pinnedInline: () => "En la misma fila",
+			resizing: () => "Cambio de tamaño",
+			resizeLive: () => "En vivo, al arrastrar",
+			resizeRelease: () => "Al soltar",
+			closedWindow: () => "Al cerrar una ventana aparte",
+			closedFloat: () => "Flotar en la página",
+			closedPlace: () => "Volver a su sitio",
+			reset: () => "Restablecer preferencias"
+		},
+		shortcuts: {
+			title: () => "Atajos de teclado",
+			helpTitle: () => "Ayuda de atajos",
+			edit: () => "Editar atajos…",
+			find: () => "Buscar orden",
+			count: (n) => counted(n, "orden", "órdenes"),
+			command: () => "Orden",
+			shortcut: () => "Atajo",
+			actions: () => "Acciones",
+			change: () => "Cambiar",
+			changeLabel: (command) => `Cambiar el atajo de ${command}`,
+			moreLabel: (command) => `Más opciones de ${command}`,
+			remove: () => "Quitar",
+			resetOne: () => "Restablecer",
+			secondKey: () => "Añadir segunda tecla",
+			alwaysOn: () => "Siempre activo",
+			notSet: () => "Sin asignar",
+			press: () => "Pulsa las teclas…",
+			pressSecond: (first) => `${first}, y después…`,
+			problem: (p) => p === "reserved" ? "Reservado por el navegador. Prueba otro." : p === "single-character" ? "Una sola tecla escribe texto. Añade Ctrl, Alt o Mayús." : p === "editor" ? "Se usa para editar texto. Prueba otro." : "Esta tecla no puede ser un atajo. Prueba otra.",
+			usedBy: (command) => `Ya lo usa ${command}.`,
+			useFor: (command) => `Usar para ${command}`,
+			startsWith: (command) => `Empieza como el atajo de ${command}.`,
+			useAnyway: () => "Usar de todos modos",
+			resetAll: () => "Restablecer todos",
+			name: (id) => {
+				const tab = /^group\.tab\.(\d)$/.exec(id);
+				return tab ? `Ir a la pestaña ${tab[1]}` : SHORTCUTS[id] ?? "";
+			},
+			group: (g) => SHORTCUT_GROUPS[g] ?? g,
+			fixed: (id) => FIXED[id] ?? "",
+			arrows: () => "Flechas"
+		},
+		removeUnavailable: (count) => `Quitar ${counted(count, "panel no disponible", "paneles no disponibles")}`,
+		unknownPanel: () => "Panel desconocido",
+		percent: (value, lang) => new Intl.NumberFormat(lang, {
+			style: "percent",
+			maximumFractionDigits: 0
+		}).format(value),
+		keyNames: {
+			Ctrl: "Ctrl",
+			Alt: "Alt",
+			Shift: "Mayús",
+			Meta: "Meta",
+			PageUp: "Re Pág",
+			PageDown: "Av Pág",
+			ArrowUp: "↑",
+			ArrowDown: "↓",
+			ArrowLeft: "←",
+			ArrowRight: "→",
+			Delete: "Supr",
+			Escape: "Esc",
+			Enter: "Intro",
+			Space: "Espacio",
+			ContextMenu: "Menú",
+			Home: "Inicio",
+			End: "Fin"
+		}
+	};
 	exports.ALWAYS_ACTIVE = ALWAYS_ACTIVE;
 	exports.COMMANDS = COMMANDS;
 	exports.DEFAULT_MIN_COLUMN = DEFAULT_MIN_COLUMN;
@@ -22663,6 +23317,7 @@ var tessellae = (function(exports) {
 	exports.effectiveShortcuts = effectiveShortcuts;
 	exports.emptyHistory = emptyHistory;
 	exports.en = en;
+	exports.es = es;
 	exports.eventChord = eventChord;
 	exports.exportLayout = exportLayout;
 	exports.exportPanels = exportPanels;

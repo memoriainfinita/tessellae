@@ -164,6 +164,7 @@ https://cdn.jsdelivr.net/gh/memoriainfinita/tessellae@v0.2.0/packages/standalone
 - **Separate windows** open from the disk too, with their styles
 - **Types.** There are no declarations for these files; the packages have them ([Getting started](start.md#install))
 - **Frameworks.** The adapters are not inside: with a framework, install the packages
+- **Spanish.** The Spanish catalog is inside, as `es`: `mountDock(dock, el, { lang: 'es', messages: tessellae.es })`
 - **Browsers.** The current ones, like the packages; the code is ES2024
 
 The rest is as in [Without a framework](html.md) and [Getting started](start.md), with `tessellae.` in front or imported from the file instead of from `@tessellae/core` and `@tessellae/dom`.

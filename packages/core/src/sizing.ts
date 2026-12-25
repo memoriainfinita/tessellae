@@ -195,6 +195,23 @@ export function walkSpaces(layout: Layout, doc: DockDocument, env: Env, root: Id
   visit(root, space);
 }
 
+/**
+ * Measured sizes within their limits first, then shared to fill `available` by
+ * priority. Without the first step, a child left under its minimum stayed
+ * there while the one with priority took all the space (reported from titulus,
+ * 2026-12-25). Pure.
+ */
+export function fitSizes(sizes: readonly number[], cons: readonly Constraint[], available: number): number[] {
+  return distribute(
+    sizes.map((s, i) => {
+      const c = cons[i];
+      return c?.visible ? clamp(s, c) : s;
+    }),
+    cons,
+    available,
+  );
+}
+
 function sizesFor(n: SplitNode, cons: readonly Constraint[], avail: number): number[] {
   const visible = n.sizes.map((s, i) => (cons[i]?.visible === false ? 0 : s));
   if (n.basis === null) {
@@ -208,7 +225,7 @@ function sizesFor(n: SplitNode, cons: readonly Constraint[], avail: number): num
     });
     return distribute(scaled, cons, avail);
   }
-  return distribute(visible, cons, avail);
+  return fitSizes(visible, cons, avail);
 }
 
 /**

@@ -110,7 +110,7 @@ Lo ya fijado en `spec.md` no se repite aquí: órdenes como datos y métodos que
   - Estado vacío propio de la app (`prd.md`, Grupos)
   - Entrada desde fuera: función que convierte lo soltado, o la orden «abrir aquí», en un panel nuevo, o lo rechaza (`prd.md`, Arrastre). Como `entry`, con `typeOf` y `open` (mykl, 2026-12-13; `diseno-arrastre.md`, 4)
   - Qué paneles se imprimen (`prd.md`, Impresión)
-  - Qué preferencias se ocultan (`prd.md`, Preferencias del usuario), como `hiddenPrefs` (mykl, 2026-12-18; `diseno-ajustes.md`, L)
+  - Qué preferencias se ocultan (`prd.md`, Preferencias del usuario), como `hiddenPrefs` (mykl, 2026-12-18; `diseno-ajustes.md`, L). La sexta, `closedWindow`, solo sale donde el dock abre ventanas aparte (mykl, 2026-12-25; `diseno-presentaciones.md`, 11)
   - Nombre del archivo exportado, `exportName`, y qué estado de cada panel sale en él, `exportState` (mykl, 2026-12-18; `diseno-ajustes.md`, J, S)
 
 ### Órdenes y estado

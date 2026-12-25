@@ -1935,3 +1935,21 @@ De la capa DOM:
 10. «Hide in edge» no sale en los grupos de dentro de un dock cuyo anfitrión está en un borde. Recomendación: así
 11. Un panel de dentro, oculto, aparece en «Open panel» de cualquier grupo con su sitio en el nombre, y vuelve a su dock. Desde el menú de un dock anidado, uno que no puede estar ahí vuelve donde estaba o va adonde van los nuevos. Recomendación: así
 12. Con la cabecera del anfitrión quitada, su botón de menú queda junto al rótulo «Inside Editor», que le deja sitio. Si la app quita el rótulo, esa fila se mantiene vacía para el botón. Recomendación: así; si no, taparía las pestañas de dentro
+
+## 11. Informe de titulus (2026-12-25)
+
+Titulus probó la 0.1.0 (`54ba1bc`) y mandó un fallo, dos mejoras y su catálogo español. Diseño aprobado por mykl el 2026-12-25.
+
+1. Fallo: acoplar no respetaba el mínimo del vecino. Tres paneles en fila a 1440 px, pesos 22/48/30, mínimos 240/360/280 y el central con `priority: 1`. Al flotar el central y acoplarlo pasaban de 317/691/432 a 317/907/216, también al ensanchar y al recargar. Reproducido en el núcleo con esos números. Dos causas:
+   - Al acoplar al lado de algo, se partía el vecino por la mitad sin mirar mínimos (`attach`, caso `beside`)
+   - En una división ya medida, el reparto por prioridad no subía al mínimo a quien había quedado por debajo, y se llevaba todo el espacio quien tenía prioridad (`sizesFor`)
+   - Arreglo: los tamaños medidos se ajustan a su mínimo y su máximo antes de repartir (`fitSizes`), y la división donde se acopla se guarda ya corregida (`settleDocked`)
+2. Al acoplar, el panel recupera la parte de su fila que tenía, como las zonas. El origin `beside` guarda `share`, la parte de su división al salir. La toma de los vecinos sin bajar a ninguno de su mínimo; si no cabe entera, toma lo que puede. Opcional: lo guardado sin `share` se acopla partiendo al vecino, ya dentro de los mínimos
+3. Ventana aparte cerrada por el usuario, desde el sistema o con «Back to main window»: preferencia `closedWindow`, `'float'` (de serie, como hasta ahora) o `'place'`, con valor de serie que elige la app y que el usuario cambia en Preferencias, grupo «When a separate window closes». `window.attach` acepta `back: 'place'` y acopla en el mismo paso del historial, anunciado como «Dock». Con la disposición bloqueada, o si no puede acoplar, flota. Al recargar la página siguen volviendo flotantes, para «Reopen N windows». «Close window», que cierra sus paneles, sigue dejándola como flotante oculta
+4. Catálogo español completo, sin nada propio de titulus, en `@tessellae/dom/messages/es` y como `es` en los archivos sueltos (unos 28 KiB más en cada archivo JavaScript: `tessellae.js` pasa de 744 312 a 772 452 bytes). Pasado al estilo del repo: solo cambian comillas y punto y coma, comprobado comparando los símbolos de los dos archivos. Al estar tipado como `Messages` entero, un texto nuevo en inglés no compila hasta tenerlo en español
+
+Decisiones al construir:
+
+- El grupo de la preferencia sale donde el dock puede pintar ventanas aparte (`places` con `window`), aunque la presentación de la disposición activa no las ofrezca. Recomendación: así, como las demás preferencias, que no dependen de la disposición
+- El anuncio y la etiqueta del historial al volver a su sitio son los de «Dock» («Docked in …», «dock window»), porque dicen dónde quedó. Recomendación: así
+

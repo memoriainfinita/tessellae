@@ -13,6 +13,8 @@ export interface LayoutCtx extends DialogHost {
   readonly keyLayout: ReadonlyMap<string, string> | null;
   readonly options: MountOptions;
   readonly menus: MenuHost;
+  /** Root places this renderer can paint: the separate window's preference shows only where there are such windows. */
+  readonly places: ReadonlySet<string>;
   /** Dispatch from a user action: rejections are announced. */
   act(c: Command, opts?: DispatchOptions): DispatchResult;
   /** A layout's name as shown: its own, its factory's, or the mobile one from the catalog. */

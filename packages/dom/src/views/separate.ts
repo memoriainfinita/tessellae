@@ -708,7 +708,7 @@ export class SeparateWindows {
     if (sw) this.readSpot(sw);
     const first = v.floats.groupsIn(root)[0];
     const tab = first ? (v.layout().active[first] ?? v.floats.instancesOf(first)[0]) : v.floats.panelsIn(root)[0];
-    const r = v.act({ type: 'window.attach', root });
+    const r = v.act({ type: 'window.attach', root, back: v.dock.prefs().closedWindow });
     if (r.status !== 'applied') return;
     v.flush();
     this.toMain(tab ?? null);
@@ -739,7 +739,7 @@ export class SeparateWindows {
     const tab = first ? v.floats.instancesOf(first)[0] : v.floats.panelsIn(sw.root)[0];
     this.drop(sw, false);
     // Allowed while locked: nothing is lost (point C).
-    v.dock.dispatch({ type: 'window.attach', root: sw.root });
+    v.dock.dispatch({ type: 'window.attach', root: sw.root, back: v.dock.prefs().closedWindow });
     v.flush();
     // A reloaded window stays open, empty: it goes.
     v.win.setTimeout(() => {

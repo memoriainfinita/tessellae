@@ -146,7 +146,7 @@ The same in every adapter, with the same names:
 
 | Option | What it does | When it changes |
 |---|---|---|
-| `lang`, `messages` | Language and texts. The dock brings English; `messages` replaces any of them | At once |
+| `lang`, `messages` | Language and texts. The dock brings English, and Spanish in `@tessellae/dom/messages/es` (`import { es } from '@tessellae/dom/messages/es'`, then `lang: 'es', messages: es`); `messages` replaces any of them | At once |
 | `onError` | Errors of panels and of your own slots; the console by default | Always the latest |
 | `onAnnounce` | Each text the dock says to the screen reader, as it says it | Always the latest |
 | `entry` | Takes files and other things dropped on the dock | Always the latest |
@@ -201,6 +201,8 @@ export const syncStyles = (): void => mounted(dock)?.syncWindowStyles();
 `mounted(dock)` is the handle of the dock while it is on the page, or null. It also has `openIn`, `openLayoutMenu`, `restorePanels` and `requestPersistence`.
 
 On loading the page again, the panels that had a window float inside the dock, and a button offers to open the windows again: browsers only open them when the user asks.
+
+When the user closes a window, from the system or with «Back to main window», its panels float inside the dock. With the preference `closedWindow: 'place'` they go back where they were instead, as «Dock» does, except while the layout is locked. The user chooses it in Preferences; your app chooses its default in `createDock`, with `prefs: { closedWindow: 'place' }`, and can hide it with `hiddenPrefs: ['closedWindow']`.
 
 ## Iframes
 

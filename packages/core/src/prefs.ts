@@ -10,6 +10,7 @@ export const LIBRARY_PREFS: Prefs = {
   tabOverflow: 'menu',
   pinnedTabs: 'row',
   resize: 'live',
+  closedWindow: 'float',
 };
 
 export { effectivePrefs, prefsDiff } from './commands/layout.ts';

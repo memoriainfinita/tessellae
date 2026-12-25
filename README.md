@@ -25,7 +25,7 @@ Docking layouts for web apps: the people who use the app choose what to see and 
 
 Every move works without dragging: «Move…» lists every place a panel can go and previews it before you choose. Tabs, separators, menus and floating windows follow the WAI-ARIA patterns, every change is announced, and the focus never gets lost. F6 goes between groups; the default shortcuts can be changed by the user, and the menus show them for their keyboard layout.
 
-Right-to-left layouts are mirrored, and every label comes from a message catalogue an app can translate.
+Right-to-left layouts are mirrored, and every label comes from a message catalogue an app can translate. It brings English and Spanish.
 
 ![The same layout right to left: tabs, groups, the floating window and the edge, mirrored](docs/tessellae-rtl.png)
 

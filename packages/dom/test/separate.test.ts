@@ -183,6 +183,40 @@ describe('separate windows', () => {
     expect(q('[data-test="outline-input"]').ownerDocument).toBe(document);
   });
 
+  it('with «Go back to its place», closing it by the system or by «Back to main window» docks it where it was, in one step', async () => {
+    const { dock } = setup({ prefs: { closedWindow: 'place' } });
+    await frames();
+    let w = await toWindow('outline');
+    w.close();
+    await until(() => roots(dock.state, 'window').length === 0, 60);
+    expect(roots(dock.state, 'floating')).toEqual([]);
+    expect(groupOf(activeLayout(dock.state), 'outline')?.id).toBe('side');
+    // One step: undo puts it back in its window, as a window to reopen.
+    dock.commands.history.undo();
+    await frames();
+    expect(groupOf(activeLayout(dock.state), 'outline')?.id).not.toBe('side');
+    dock.commands.history.redo();
+    await frames();
+    w = await toWindow('outline');
+    q<HTMLButtonElement>('[data-tsl="window-back"]', w.document).click();
+    await frames();
+    expect(w.closed).toBe(true);
+    expect(roots(dock.state, 'floating')).toEqual([]);
+    expect(groupOf(activeLayout(dock.state), 'outline')?.id).toBe('side');
+    await until(() => focused() === tab('outline'));
+  });
+
+  it('with «Go back to its place» and the layout locked, it comes back floating', async () => {
+    const { dock } = setup({ prefs: { closedWindow: 'place' } });
+    await frames();
+    const w = await toWindow('outline');
+    dock.dispatch(cmd.layout.lock({ locked: true }));
+    await frames();
+    w.close();
+    await until(() => roots(dock.state, 'window').length === 0, 60);
+    expect(roots(dock.state, 'floating')).toHaveLength(1);
+  });
+
   it('a render that comes in the middle of a move waits for it (zone.js runs microtasks when an event ends, also the blur of the move)', async () => {
     const errors: unknown[] = [];
     const onError = (e: ErrorEvent): void => void errors.push(e.error);

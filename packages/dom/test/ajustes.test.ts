@@ -5,6 +5,7 @@ import { build, cmd, createDock, type StorageAdapter, type StoredBackup } from '
 import { describe, expect, it } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { indexedDbStorage, mountDock } from '../src/index.ts';
+import { es } from '../src/messages-es.ts';
 import type { Step } from './commands.ts';
 import { frames, q, setup, tab, TYPES, until, WIDE_SIDE } from './helpers.ts';
 
@@ -202,6 +203,18 @@ describe('My layouts', () => {
 });
 
 describe('Preferences', () => {
+  it('in Spanish with the catalog that ships: the layout menu and the window, with no violations', async () => {
+    const { dock, button: b } = withButton({}, { lang: 'es', messages: es });
+    await dock.ready;
+    await openMenu(b);
+    menuItem('Preferencias…').click();
+    const d = await waitDialog('preferences');
+    expect(await violations(d)).toEqual([]);
+    expect(d.textContent).toContain('Al cerrar una ventana aparte');
+    expect(d.textContent).toContain('Volver a su sitio');
+    expect(d.textContent).not.toMatch(/Layout preferences|Reset preferences/);
+  });
+
   it('changes what it shows, the delay waits for hover, and hidden ones stay out', async () => {
     const { dock, button: b } = withButton({}, { hiddenPrefs: ['dimUnfocused'] });
     await dock.ready;
@@ -227,7 +240,10 @@ describe('Preferences', () => {
     const wrap = [...d.querySelectorAll<HTMLLabelElement>('label')].find((l) => l.textContent === 'Several rows')?.querySelector('input') as HTMLInputElement;
     wrap.click();
     expect(dock.prefs().tabOverflow).toBe('wrap');
-    expect(dock.state.doc.prefs).toEqual({ peekOnHover: true, peekDelay: 800, tabOverflow: 'wrap' });
+    const place = [...d.querySelectorAll<HTMLLabelElement>('label')].find((l) => l.textContent === 'Go back to its place')?.querySelector('input') as HTMLInputElement;
+    place.click();
+    expect(dock.prefs().closedWindow).toBe('place');
+    expect(dock.state.doc.prefs).toEqual({ peekOnHover: true, peekDelay: 800, tabOverflow: 'wrap', closedWindow: 'place' });
     button('Reset preferences', d).click();
     expect(dock.state.doc.prefs).toEqual({});
     expect(wrap.checked).toBe(false);

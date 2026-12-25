@@ -397,6 +397,10 @@ export interface Messages {
     readonly resizing: () => string;
     readonly resizeLive: () => string;
     readonly resizeRelease: () => string;
+    /** What happens to a separate window the user closes. */
+    readonly closedWindow: () => string;
+    readonly closedFloat: () => string;
+    readonly closedPlace: () => string;
     readonly reset: () => string;
   };
   /** The shortcut editor and the help list (`diseno-ajustes.md`, M, N and W). */
@@ -975,6 +979,9 @@ export const en: Messages = {
     resizing: () => 'Resizing',
     resizeLive: () => 'Live, while dragging',
     resizeRelease: () => 'On release',
+    closedWindow: () => 'When a separate window closes',
+    closedFloat: () => 'Float in the page',
+    closedPlace: () => 'Go back to its place',
     reset: () => 'Reset preferences',
   },
   shortcuts: {

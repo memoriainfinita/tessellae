@@ -4,6 +4,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- A sixth preference, `closedWindow`: a separate window the user closes, from the system or with «Back to main window», floats in the page (the default, as before) or goes back to its place. The app sets its default with `prefs`; Preferences shows it where the dock opens separate windows, and `hiddenPrefs` can hide it. `window.attach` takes `back: 'place'` to do it in one step of the history. A locked layout still brings it back floating.
+- A Spanish catalog: `import { es } from '@tessellae/dom/messages/es'`, and `es` in the single files. Contributed from titulus.
+
+### Fixed
+
+- Docking a window back beside others no longer leaves a neighbour under its minimum size. In a measured split, a child under its minimum stayed there, at any width and after reloading, while the one with priority took the space.
+- A window docked back beside others comes back at the size it had in its row, as far as its neighbours can give within their minimums.
+
 ## [0.2.0] - 2026-12-25
 
 ### Added

@@ -17,6 +17,11 @@
       "types": "./dist/adapter.d.ts",
       "default": "./dist/adapter.js"
     },
+    "./messages/es": {
+      "tessellae-source": "./src/messages-es.ts",
+      "types": "./dist/messages-es.d.ts",
+      "default": "./dist/messages-es.js"
+    },
     "./styles.css": "./src/styles.css"
   },
   "files": ["dist", "src/styles.css"],

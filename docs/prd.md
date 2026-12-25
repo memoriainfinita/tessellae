@@ -206,6 +206,7 @@ Nodos del árbol.
   - En una ventana aparte se recargan siempre: cambian de documento. El panel recibe el aviso para recuperar su estado
   - Un `<video>` sigue reproduciéndose al pasar a otro documento y al volver, sin pausa ni eventos (`docs/pruebas.md`, 6)
 - Al recargar la app, los paneles de ventanas aparte vuelven a la principal y se ofrece «Reabrir N ventanas»: cada clic abre una, porque el navegador exige un gesto por ventana
+- Al cerrarla el usuario, desde el sistema o con «Back to main window», flota en la página o vuelve a su sitio, según una preferencia cuyo valor de serie elige la app; de serie, flota. Con la disposición bloqueada, flota (mykl, 2026-12-25, a raíz de titulus; `diseno-presentaciones.md`, 11)
 
 ### Teclado
 
@@ -225,7 +226,7 @@ Nodos del árbol.
 ### Anuncios e idiomas
 
 - Anuncios con `ariaNotify()`; región viva donde no se oye
-- Dock en inglés, con catálogo de textos que completa la app
+- Dock en inglés, con catálogo de textos que completa la app. Trae también un catálogo español completo, en `@tessellae/dom/messages/es` y en los archivos sueltos (mykl, 2026-12-25, catálogo de titulus; `diseno-presentaciones.md`, 11)
 - Textos traducidos más largos que el inglés: menús y botones con ancho mínimo y máximo; lo que no cabe salta de línea, no se corta (mykl, 2026-12-11)
 - Idioma tomado del `lang` del documento, con inglés de respaldo (Infragistics)
 - Plurales con `Intl.PluralRules`; números con `Intl.NumberFormat`, también en el valor del separador

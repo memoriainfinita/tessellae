@@ -42,7 +42,8 @@ export type SheetHeight = 'closed' | 'peek' | 'half' | 'full';
  */
 export type FloatOrigin =
   | { readonly kind: 'group'; readonly group: Id; readonly index: number }
-  | { readonly kind: 'beside'; readonly node: Id; readonly axis: Axis; readonly side: Side }
+  /** `share`: the part of its split it had, to dock back at that size; older documents have none. */
+  | { readonly kind: 'beside'; readonly node: Id; readonly axis: Axis; readonly side: Side; readonly share?: number }
   /** `root`: the nested dock the zone is in; the main dock without it. */
   | { readonly kind: 'zone'; readonly zone: string; readonly root?: Id }
   | { readonly kind: 'root'; readonly root: Id }
@@ -304,6 +305,8 @@ export interface Prefs {
   /** Pinned tabs in their own named row, or first in the same tab list (`prd.md`, Pestañas). */
   readonly pinnedTabs: 'row' | 'inline';
   readonly resize: 'live' | 'release';
+  /** A separate window the user closes: floating in the page, or back to its place (reported from titulus, 2026-12-25). */
+  readonly closedWindow: 'float' | 'place';
 }
 
 /** Saved dock document: the same shape in memory and on disk. */

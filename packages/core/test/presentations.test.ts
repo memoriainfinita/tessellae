@@ -199,7 +199,7 @@ describe('floating windows', () => {
     const dock = makeDock();
     applied(dock.dispatch(cmd.window.float({ what: { group: 'bottom' } })));
     const root = theFloat(dock.state);
-    expect(root.place.type === 'floating' && root.place.origin).toEqual({ kind: 'beside', node: 'docs', axis: 'block', side: 'end' });
+    expect(root.place.type === 'floating' && root.place.origin).toEqual({ kind: 'beside', node: 'docs', axis: 'block', side: 'end', share: 0.25 });
     const r = applied(dock.dispatch(cmd.window.dock({ root: root.id })));
     expect(r.announce).toMatchObject({ key: 'window.dock', params: { target: 'beside' } });
     const parent = layoutOf(dock.state).nodes[layoutOf(dock.state).nodes.bottom?.parent ?? ''];

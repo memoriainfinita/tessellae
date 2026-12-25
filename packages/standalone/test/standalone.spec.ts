@@ -197,6 +197,6 @@ test.describe('the files', () => {
 
   test('export what an app without a framework needs', async () => {
     const m = (await import(pathToFileURL(join(dist, 'tessellae.js')).href)) as Record<string, unknown>;
-    for (const name of ['createDock', 'mountDock', 'indexedDbStorage', 'build', 'cmd', 'en', 'mounted', 'defineDockElement']) expect(m[name], name).toBeDefined();
+    for (const name of ['createDock', 'mountDock', 'indexedDbStorage', 'build', 'cmd', 'en', 'es', 'mounted', 'defineDockElement']) expect(m[name], name).toBeDefined();
   });
 });

@@ -129,6 +129,12 @@ Aparte:
   - Por jsDelivr como UMT, diseño aprobado por mykl el 2026-12-25: `packages/standalone/dist/` commiteado (fuera del `.gitignore`; `-text` y `linguist-generated` en `.gitattributes`), escrito siempre con LF por `build.mjs` (con las entradas pasadas a CRLF da los mismos bytes); el CI falla si lo commiteado no es lo que hace el build; sección «From a CDN» en la guía. Se mantiene al día en cada commit que toque core, dom o el elemento. El CI de Linux construye los mismos bytes que lo commiteado desde Windows (run 51719374352)
   - [x] Versión 0.2.0 sacada el 2026-12-25, pedida por mykl: versión en los 14 paquetes, CHANGELOG fechado, dist reconstruido, URL de jsDelivr de `v0.2.0` en el README y la guía. Las tres URL de jsDelivr responden 200 y sus bytes coinciden con `SHA256SUMS`
   - [x] Adjuntos a la release `v0.2.0` el 2026-12-25
+- [x] Informe de titulus, 2026-12-25 (probado con la 0.1.0): un fallo, dos mejoras y su catálogo español. Diseño aprobado por mykl ese día y construido (`docs/diseno-presentaciones.md`, 11; CHANGELOG, Unreleased):
+  - Acoplar ya no deja a un vecino bajo su mínimo, reproducido con los números del informe (`packages/core/test/dock-back.test.ts`)
+  - Al acoplar, el panel vuelve con la parte de su fila que tenía (`share` en el origin `beside`, opcional en lo guardado)
+  - Preferencia `closedWindow` (`'float'` de serie o `'place'`) y `window.attach` con `back: 'place'`
+  - Catálogo español en `@tessellae/dom/messages/es` y como `es` en los archivos sueltos
+  - Sin versión: lo decide mykl. Titulus puede quitar su copia del catálogo y su escucha de `window.attach` cuando use una versión con esto; no se ha tocado titulus
 
 ## Aparcado
 

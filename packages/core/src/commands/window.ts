@@ -9,7 +9,7 @@ import { revealHosts } from './nested.ts';
 import { floatingFromWindow, newWindowPlace, windowFromFloating } from '../model/windows.ts';
 import { allows } from '../registry.ts';
 import { attach, boardHintsOf, commit, edgeAxis, edgeRootOf, floatRect, groupTargets, openSheet, typeOfInstance } from './ops.ts';
-import { constraintOf } from '../sizing.ts';
+import { constraintOf, fitSizes, resizeChild, splitConstraints } from '../sizing.ts';
 import { boardSize, hiddenWidgets, settle, type BoardSize } from '../model/board.ts';
 import { reject, type Applied, type CommandOf, type Outcome } from './types.ts';
 
@@ -81,8 +81,10 @@ function originOf(layout: Layout, what: Movable): FloatOrigin | undefined {
     const i = parent.children.indexOf(g.id);
     const next = parent.children[i + 1];
     const prev = parent.children[i - 1];
-    if (next !== undefined) return { kind: 'beside', node: next, axis: parent.axis, side: 'start' };
-    if (prev !== undefined) return { kind: 'beside', node: prev, axis: parent.axis, side: 'end' };
+    const total = parent.sizes.reduce((a, b) => a + b, 0);
+    const share = total > 0 ? { share: (parent.sizes[i] ?? 0) / total } : {};
+    if (next !== undefined) return { kind: 'beside', node: next, axis: parent.axis, side: 'start', ...share };
+    if (prev !== undefined) return { kind: 'beside', node: prev, axis: parent.axis, side: 'end', ...share };
   }
   if (parent?.kind === 'grid') return { kind: 'cell', grid: parent.id, cell: parent.cells[parent.children.indexOf(g.id)] as Cell };
   if (parent?.kind === 'mosaic') {
@@ -110,6 +112,8 @@ function originTarget(layout: Layout, o: Exclude<FloatOrigin, { kind: 'stack' }>
   if (o.kind === 'beside') {
     const m = layout.nodes[layout.nodes[o.node]?.parent ?? ''];
     if (m?.kind === 'mosaic') return { kind: 'tile', mosaic: m.id, index: m.children.indexOf(o.node) + (o.side === 'end' ? 1 : 0) };
+    const { share: _share, ...target } = o;
+    return target;
   }
   return o;
 }
@@ -159,6 +163,33 @@ function fallbackTarget(state: DockState, env: Env, group: Id, root: Id): Target
   return cands.find((t) => checkTarget(state, env, what, t));
 }
 
+/**
+ * The split a group docked into: the group at the share it had, as far as its
+ * siblings can give, and no child under its minimum once measured. Halving the
+ * neighbour left it under its minimum (reported from titulus, 2026-12-25).
+ */
+function settleDocked(state: DockState, env: Env, group: Id, share: number | undefined): DockState {
+  const l = activeLayout(state);
+  const parent = l.nodes[l.nodes[group]?.parent ?? ''];
+  if (parent?.kind !== 'split') return state;
+  const i = parent.children.indexOf(group);
+  const cons = splitConstraints(l, state.doc, env, parent);
+  let sizes: number[];
+  if (parent.basis === null) {
+    // Not measured yet, the sizes are proportions: limits in px do not apply.
+    const free = cons.map((c) => ({ ...c, min: 0, max: Infinity }));
+    sizes = [...parent.sizes];
+    if (share !== undefined) sizes = resizeChild(sizes, free, i, share * sizes.reduce((a, b) => a + b, 0) - (sizes[i] ?? 0));
+  } else {
+    // From the px it shows, which are within every limit, to its share of them.
+    sizes = fitSizes(parent.sizes, cons, parent.basis);
+    if (share !== undefined) sizes = resizeChild(sizes, cons, i, share * parent.basis - (sizes[i] ?? 0));
+  }
+  const d = new Draft(l);
+  d.set({ ...parent, sizes });
+  return commit(state, env, d);
+}
+
 /** «Dock»: the window's content back where it came from (`diseno-presentaciones.md`, 5, A). */
 export function dockBack(state: DockState, env: Env, c: CommandOf<'window.dock'>): Outcome {
   const layout = activeLayout(state);
@@ -200,6 +231,7 @@ export function dockBack(state: DockState, env: Env, c: CommandOf<'window.dock'>
     d.detach(g.id);
     const at = attach(d, env, d.need(g.id) as TabsNode, t, undefined, boardHintsOf(s, env, l, { group: g.id }));
     s = commit(s, env, d);
+    if (!landed && t.kind === 'beside') s = settleDocked(s, env, at, t === fromOrigin && origin?.kind === 'beside' ? origin.share : undefined);
     landed ??= at;
     kind ??= t.kind;
   }
@@ -268,7 +300,13 @@ export function attachBack(state: DockState, env: Env, c: CommandOf<'window.atta
   if (!r || r.place.type !== 'window') return reject('missing');
   const d = new Draft(layout);
   d.set({ ...r, place: floatingFromWindow(r.place, nextZ(layout), false, floatRect(d)) });
-  return done(commit(state, env, d), 'window.attach', { root: r.id });
+  const floated = commit(state, env, d);
+  if (c.back === 'place' && !layout.locked) {
+    const back = dockBack(floated, env, { type: 'window.dock', root: r.id });
+    // Said as «Dock» says it: where it went.
+    if (back.ok) return back;
+  }
+  return done(floated, 'window.attach', { root: r.id });
 }
 
 /** «Reopen»: a floating window that was a separate window, open as one again where it was. */

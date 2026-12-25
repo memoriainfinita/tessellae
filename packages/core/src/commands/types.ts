@@ -50,7 +50,11 @@ export type Command =
   | { readonly type: 'window.dock'; readonly root: Id }
   /** `rect`: where the DOM layer opened the window on the screen, if it knows. */
   | { readonly type: 'window.detach'; readonly what: Movable | { readonly root: Id }; readonly rect?: Rect }
-  | { readonly type: 'window.attach'; readonly root: Id }
+  /**
+   * `back: 'place'`: back where it came from, as «Dock» puts it, in the same
+   * step; floating while the layout is locked or when it cannot dock.
+   */
+  | { readonly type: 'window.attach'; readonly root: Id; readonly back?: 'float' | 'place' }
   | { readonly type: 'window.reopen'; readonly root: Id; readonly rect?: Rect }
   | { readonly type: 'window.screen'; readonly root: Id; readonly screen: string | null }
   | { readonly type: 'window.onTop'; readonly root: Id; readonly onTop: boolean }
