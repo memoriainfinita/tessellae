@@ -144,12 +144,12 @@ To keep everything in one file, paste `tessellae.global.js` and `tessellae.css` 
 
 ## From a CDN
 
-jsDelivr serves the files of any tag of this repository from `v0.2.0` on. With that one:
+jsDelivr serves the files of any tag of this repository from `v0.2.0` on. With the latest, `v0.2.1`:
 
 ```text
-https://cdn.jsdelivr.net/gh/memoriainfinita/tessellae@v0.2.0/packages/standalone/dist/tessellae.js
-https://cdn.jsdelivr.net/gh/memoriainfinita/tessellae@v0.2.0/packages/standalone/dist/tessellae.global.js
-https://cdn.jsdelivr.net/gh/memoriainfinita/tessellae@v0.2.0/packages/standalone/dist/tessellae.css
+https://cdn.jsdelivr.net/gh/memoriainfinita/tessellae@v0.2.1/packages/standalone/dist/tessellae.js
+https://cdn.jsdelivr.net/gh/memoriainfinita/tessellae@v0.2.1/packages/standalone/dist/tessellae.global.js
+https://cdn.jsdelivr.net/gh/memoriainfinita/tessellae@v0.2.1/packages/standalone/dist/tessellae.css
 ```
 
 - Name a tag, never `@main`: jsDelivr keeps each file for good the first time it is asked for

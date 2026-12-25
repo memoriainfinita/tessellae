@@ -1,6 +1,6 @@
 {
   "name": "@tessellae/core",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "license": "GPL-3.0-or-later",
   "description": "Framework-free, DOM-free core of tessellae: layout model, commands, targets, history, saved document and migrations",

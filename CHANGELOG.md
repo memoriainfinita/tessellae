@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-25
+
 ### Added
 
 - A sixth preference, `closedWindow`: a separate window the user closes, from the system or with «Back to main window», floats in the page (the default, as before) or goes back to its place. The app sets its default with `prefs`; Preferences shows it where the dock opens separate windows, and `hiddenPrefs` can hide it. `window.attach` takes `back: 'place'` to do it in one step of the history. A locked layout still brings it back floating.
@@ -54,6 +56,7 @@ First release. The packages are not published on npm: build them from this repos
 - The rehearsal app, published as the [live demo](https://memoriainfinita.github.io/tessellae/).
 - A [guide for users](docs/guide/README.md) and [guides for developers](docs/guias/README.md).
 
-[Unreleased]: https://github.com/memoriainfinita/tessellae/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/memoriainfinita/tessellae/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/memoriainfinita/tessellae/releases/tag/v0.2.1
 [0.2.0]: https://github.com/memoriainfinita/tessellae/releases/tag/v0.2.0
 [0.1.0]: https://github.com/memoriainfinita/tessellae/releases/tag/v0.1.0
