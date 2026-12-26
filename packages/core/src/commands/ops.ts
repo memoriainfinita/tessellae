@@ -113,7 +113,10 @@ export function attach(
       const grp = asGroup();
       const g = d.need(t.grid) as GridNode;
       const size = boardSize(board, g.columns);
-      const cell = clampCell(t.cell ?? firstFree(g, size.cols, size.rows), g.columns);
+      // On a `flow` board a hidden widget holds no room.
+      const gone = g.compact === 'flow' ? hiddenWidgets(g, (k) => d.get(k)) : undefined;
+      const free = gone ? { ...g, cells: g.cells.filter((_, i) => !gone.has(i)) } : g;
+      const cell = clampCell(t.cell ?? firstFree(free, size.cols, size.rows), g.columns);
       d.insert(g.id, grp, g.children.length);
       const after = d.need(g.id) as GridNode;
       const cells = [...after.cells];

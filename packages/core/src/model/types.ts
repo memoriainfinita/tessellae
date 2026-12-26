@@ -198,8 +198,12 @@ export interface GridNode extends NodeBase {
   readonly cells: readonly Cell[];
   /** Least row height in CSS px; rows grow with their content. 80 when absent (`diseno-presentaciones.md`, 8, 4). */
   readonly rowHeight?: number;
-  /** Widgets rise while there is room after every change, like gridstack without `float`. */
-  readonly compact?: boolean;
+  /**
+   * Widgets rise while there is room after every change, like gridstack without
+   * `float`. `true`: into any room above, past others, and a hidden widget keeps
+   * its room. `flow`: only up to the widget above, and hidden ones leave no gap.
+   */
+  readonly compact?: boolean | 'flow';
 }
 
 /** What is collapsed in a mosaic, with what it holds for: another number of columns, or other groups, show everything open. */

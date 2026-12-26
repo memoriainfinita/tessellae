@@ -47,6 +47,8 @@ export interface MountOptions {
    * dock's own in its place, for when the app's fails later on.
    */
   readonly empty?: (group: Id, slot: HTMLElement, showDefault: () => void) => (() => void) | void;
+  /** How a board too narrow for its cells is drawn. */
+  readonly board?: BoardOptions;
   /** Which of the visible panels print; all by default. */
   readonly print?: (visible: readonly Id[]) => readonly Id[];
   /**
@@ -73,6 +75,14 @@ export interface MountOptions {
   readonly exportState?: ExportState;
   /** Preferences the app does not use, left out of the preferences window (`diseno-ajustes.md`, L). */
   readonly hiddenPrefs?: readonly ShownPref[];
+}
+
+/** Widths of a board, in CSS px, at which it stops drawing its cells; the layout keeps them. */
+export interface BoardOptions {
+  /** Below this, widgets go one under another; by default, when a column gets narrower than 40 px. */
+  readonly stackBelow?: number;
+  /** Below this, and down to where they stack, widgets go in two columns, in reading order; never by default. */
+  readonly twoColumnsBelow?: number;
 }
 
 /**
@@ -124,6 +134,14 @@ export interface MountedDock {
   layoutButton(): HTMLButtonElement;
   /** Open the Layout menu by an element of the app's own, such as an item of its menu bar. */
   openLayoutMenu(anchor: HTMLElement): void;
+  /**
+   * Open the menu of a panel by an element of the app's own, such as its button
+   * in `headerActions`: the menu its tab, its widget or its header has. Nothing
+   * for a panel that is not on screen.
+   */
+  openPanelMenu(anchor: HTMLElement, instance: Id): void;
+  /** Whether board widgets with `board: { fit: true }` are drawn as tall as their content; true until told otherwise. */
+  setBoardFit(on: boolean): void;
   /** Ask the browser to keep what is saved; the dock asks by itself the first time the user saves or imports a layout (`diseno-ajustes.md`, B). */
   requestPersistence(): Promise<boolean>;
   /** Put saved panels back, each where it was if it can be, and say where each went (`diseno-ajustes.md`, K). */
@@ -185,6 +203,8 @@ export function mountDock(dock: Dock, container: HTMLElement, options: MountOpti
     syncWindowStyles: () => view.separate.syncStyles(),
     layoutButton: () => view.layouts.button(),
     openLayoutMenu: (anchor) => view.layouts.openMenu(anchor),
+    openPanelMenu: (anchor, instance) => view.menuBuilders.openHost(instance, undefined, anchor),
+    setBoardFit: (on) => view.board.setFit(on),
     requestPersistence: () => dock.requestPersistence(),
     restorePanels: (partial) => dock.restorePanels(partial),
     refreshContent: () => view.hosts.refresh(),

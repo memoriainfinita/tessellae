@@ -88,6 +88,7 @@ function fit(c: Cell, placed: readonly Cell[], compact: boolean, kept: readonly 
  * (mykl, 2026-12-12) or, with `compact`, rise while there is room.
  */
 export function settle(grid: Pick<GridNode, 'cells' | 'columns' | 'compact'>, first?: number, hidden: ReadonlySet<number> = NONE): Cell[] {
+  if (grid.compact === 'flow') return flow(grid, first, hidden);
   const cells = grid.cells.map((c) => clampCell(c, grid.columns));
   const placed: Cell[] = [];
   // A hidden widget keeps its cell and takes no room until it comes back (`diseno-presentaciones.md`, 8, 6).
@@ -101,6 +102,91 @@ export function settle(grid: Pick<GridNode, 'cells' | 'columns' | 'compact'>, fi
     placed.push(next);
   }
   return cells.map((c, i) => (sameCell(c, grid.cells[i]) ? (grid.cells[i] as Cell) : c));
+}
+
+/**
+ * `compact: 'flow'`: each widget rises to the one above it in its columns and
+ * never past it, `first` included once the others made room, and hidden widgets
+ * hold no room: those below them close up.
+ */
+function flow(grid: Pick<GridNode, 'cells' | 'columns'>, first: number | undefined, hidden: ReadonlySet<number>): Cell[] {
+  let cells = grid.cells.map((c) => clampCell(c, grid.columns));
+  const pass = (from: readonly Cell[], lead?: number): Cell[] => {
+    const next = [...from];
+    const done: number[] = lead !== undefined && next[lead] ? [lead] : [];
+    for (const i of readingIndices(from)) {
+      if (i === lead || hidden.has(i)) continue;
+      const c = from[i] as Cell;
+      // Those above it before the pass, where they are now: one pushed down keeps the ones below it below.
+      const above = done.filter((k) => {
+        const p = from[k] as Cell;
+        return p.col < c.col + c.cols && c.col < p.col + p.cols && p.row + p.rows <= c.row;
+      });
+      const bottom = (ks: readonly number[]): number => ks.reduce((m, k) => Math.max(m, (next[k] as Cell).row + (next[k] as Cell).rows), 0);
+      let cur: Cell = { ...c, row: bottom(above) };
+      for (let hits = done.filter((k) => overlaps(cur, next[k] as Cell)); hits.length; hits = done.filter((k) => overlaps(cur, next[k] as Cell))) cur = { ...cur, row: bottom(hits) };
+      next[i] = cur;
+      done.push(i);
+    }
+    return next;
+  };
+  if (first !== undefined) cells = pass(cells, first);
+  // Without overlaps a pass only raises, so it ends; the guard is for cells no pass has seen.
+  for (let guard = 0; guard < 1000; guard++) {
+    const next = pass(cells);
+    const same = next.every((c, i) => sameCell(c, cells[i]));
+    cells = next;
+    if (same) break;
+  }
+  return cells.map((c, i) => (sameCell(c, grid.cells[i]) ? (grid.cells[i] as Cell) : c));
+}
+
+/** Fewest rows a widget fitted to its content is drawn with, unless its cell has fewer. */
+export const FIT_MIN_ROWS = 3;
+
+/**
+ * The cells as drawn when some widgets take the height of their content: each
+ * in `rows` gets those rows, never more than its cell, and on a compact board
+ * the ones below close up. The layout keeps the cells it has.
+ */
+export function fitCells(grid: Pick<GridNode, 'cells' | 'columns' | 'compact'>, rows: ReadonlyMap<number, number>, hidden: ReadonlySet<number> = NONE): readonly Cell[] {
+  const cells = grid.cells.map((c, i) => {
+    const want = rows.get(i);
+    if (want === undefined || hidden.has(i)) return c;
+    const n = Math.min(c.rows, Math.max(FIT_MIN_ROWS, Math.ceil(want)));
+    return n === c.rows ? c : { ...c, rows: n };
+  });
+  if (cells.every((c, i) => c === grid.cells[i])) return grid.cells;
+  return grid.compact ? settle({ cells, columns: grid.columns, compact: 'flow' }, undefined, hidden) : cells;
+}
+
+/**
+ * The cells of a board drawn in two columns, for a page too narrow for all of
+ * them: in reading order, a widget wider than half the board takes both, and the
+ * others go in pairs, both as tall as the taller; one left alone takes both.
+ * The layout keeps the cells it has.
+ */
+export function pairCells(grid: Pick<GridNode, 'cells' | 'columns'>, hidden: ReadonlySet<number> = NONE): Cell[] {
+  const out = [...grid.cells];
+  const order = readingIndices(grid.cells).filter((i) => !hidden.has(i));
+  const wide = (i: number): boolean => (grid.cells[i] as Cell).cols > grid.columns / 2;
+  let row = 0;
+  for (let k = 0; k < order.length; k++) {
+    const a = order[k] as number;
+    const b = order[k + 1];
+    const { rows } = grid.cells[a] as Cell;
+    if (b === undefined || wide(a) || wide(b)) {
+      out[a] = { col: 0, row, cols: 2, rows };
+      row += rows;
+      continue;
+    }
+    const tall = Math.max(rows, (grid.cells[b] as Cell).rows);
+    out[a] = { col: 0, row, cols: 1, rows: tall };
+    out[b] = { col: 1, row, cols: 1, rows: tall };
+    row += tall;
+    k++;
+  }
+  return out;
 }
 
 function sameCell(a: Cell, b: Cell | undefined): boolean {

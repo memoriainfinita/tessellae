@@ -1250,6 +1250,8 @@ export class DockView implements ViewCtx {
     // The header of a panel in a stack acts as its tab does.
     const head = t.closest<HTMLElement>('.tsl-entry-bar') ? t.closest<HTMLElement>('[data-tsl="entry"]') : null;
     const instance = tab?.dataset.tslInstance ?? head?.dataset.tslInstance ?? null;
+    // A board widget's handle stands for its panel where its menu shows the keys: close and float.
+    const own = instance ?? t.closest<HTMLElement>('[data-tsl="widget-handle"]')?.dataset.tslInstance ?? null;
     const group = t.closest<HTMLElement>('.tsl-group')?.dataset.tslNode ?? this.dock.state.view.activeGroup;
     // A command the presentation refuses is said, not silently dropped (`diseno-presentaciones.md`, 2).
     if (id === 'panel.move' && instance && !this.dock.permits('panel.move', panelNode(this.layout(), instance)?.id)) {
@@ -1343,8 +1345,8 @@ export class DockView implements ViewCtx {
         this.focusTab(instance);
         return true;
       case 'panel.close':
-        if (!instance) return false;
-        this.closePanel(instance, true);
+        if (!own) return false;
+        this.closePanel(own, true);
         return true;
       case 'panel.rename':
         if (!instance || !tab) return false;
@@ -1355,8 +1357,8 @@ export class DockView implements ViewCtx {
         return true;
       case 'window.float':
         // From a tab or the header of a panel in a stack; focus follows it (`diseno-presentaciones.md`, 5, 15).
-        if (!instance) return false;
-        this.floats.float({ instance });
+        if (!own) return false;
+        this.floats.float({ instance: own });
         return true;
       case 'window.dock': {
         const r = outerRoot(this.layout(), t.closest<HTMLElement>('[data-tsl-window]')?.dataset.tslWindow ?? group ?? '');

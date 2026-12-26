@@ -17,6 +17,8 @@ export interface Snapshot {
   readonly focusMode?: boolean;
   /** Closed windows to reopen: undoing «Reopen» offers it again. */
   readonly closed?: NonNullable<Layout['closed']>;
+  /** A factory copy the user had changed: undoing «Reset» brings the mark back, or an app update would replace the layout. */
+  readonly touched?: boolean;
 }
 
 interface Entry {
@@ -51,6 +53,7 @@ export function snapshotOf(l: Layout): Snapshot {
     ...(l.maximized !== undefined ? { maximized: l.maximized } : {}),
     ...(l.focusMode ? { focusMode: true } : {}),
     ...(l.closed?.length ? { closed: l.closed } : {}),
+    ...(l.touched ? { touched: true } : {}),
   };
 }
 
@@ -86,7 +89,9 @@ export function seal(h: History, current?: Layout): History {
   if (!current || current.id !== h.open.layout) return closed;
   const st = stacksOf(h, current.id);
   const top = st.past[st.past.length - 1];
-  if (!top || JSON.stringify(top.snap) !== JSON.stringify(snapshotOf(current))) return closed;
+  // The mark of a changed copy aside: the first step sets it, also one that ends where it began.
+  const shape = (s: Snapshot): string => JSON.stringify({ ...s, touched: undefined });
+  if (!top || shape(top.snap) !== shape(snapshotOf(current))) return closed;
   return { ...closed, stacks: { ...h.stacks, [current.id]: { ...st, past: st.past.slice(0, -1) } } };
 }
 
@@ -117,7 +122,7 @@ export function canRedo(h: History, layout: Id): boolean {
  */
 export function rebase(state: DockState, env: Env, snap: Snapshot, gesture: boolean, placed?: Id): DockState {
   const cur = activeLayout(state);
-  const { maximized: _m, focusMode: _f, closed: _c, ...keep } = cur;
+  const { maximized: _m, focusMode: _f, closed: _c, touched: _t, ...keep } = cur;
   const base: Layout = { ...keep, ...snap, active: cur.active };
   const d = new Draft(base);
   for (const n of d.all()) {

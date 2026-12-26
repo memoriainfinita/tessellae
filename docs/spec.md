@@ -93,6 +93,7 @@ Siempre, en cualquier presentación (mykl):
 - El renderizador va a la spec de la capa DOM (`spec-dom.md`), después del lienzo (mykl)
 - Zonas: cada esquina es de una de sus dos zonas vecinas, a elección de la app, como `QMainWindow::setCorner` de Qt; «inferior a todo lo ancho» y «laterales a toda la altura» son dos combinaciones (mykl, 2026-12-11)
 - Tablero: un `grid` raíz con `columns`, `rowHeight` (80 px de serie) y `compact`, y un grupo de un panel por celda; lo que se solapa baja en orden de lectura y, con `compact`, sube mientras haya hueco; el `grid` raíz se queda aunque se vacíe; tamaño del widget en el tipo (`board`), 4 × 2 de serie (`diseno-presentaciones.md`, 8, 1 a 4 y C)
+- Tablero con `compact: 'flow'`: cada widget sube solo hasta el que tiene encima, y uno oculto no guarda hueco (`diseno-presentaciones.md`, 13)
 
 ### Rejilla (`mosaic`)
 

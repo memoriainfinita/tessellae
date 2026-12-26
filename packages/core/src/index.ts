@@ -51,7 +51,7 @@ export type { Tile } from './model/mosaic.ts';
 export { allows, migrateState, tagsShare, textOf, typeVersion } from './registry.ts';
 export type { BoardHints, InsertSizing, PanelType, SizeHints, Text, Where } from './registry.ts';
 export { widgetSize } from './commands/window.ts';
-export { DEFAULT_ROW_HEIGHT, boardSize, firstFree, overlaps, readingIndices, type BoardSize } from './model/board.ts';
+export { DEFAULT_ROW_HEIGHT, FIT_MIN_ROWS, boardSize, firstFree, fitCells, hiddenWidgets, pairCells, overlaps, readingIndices, type BoardSize } from './model/board.ts';
 export { admits, baseAdmits, boardPresentation, fixedPresentation, freePresentation, mobilePresentation, zonesPresentation } from './presentation.ts';
 export type { PresentationRules } from './presentation.ts';
 

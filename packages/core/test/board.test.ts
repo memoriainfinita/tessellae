@@ -9,6 +9,8 @@ import {
   checkLayout,
   cmd,
   createDock,
+  fitCells,
+  pairCells,
   type Cell,
   type DispatchResult,
   type FactoryLayout,
@@ -256,5 +258,98 @@ describe('board model', () => {
     expect(cellOf(l, 'transport')).toEqual({ col: 0, row: 0, cols: 4, rows: 1 });
     expect(cellOf(l, 'notes')).toEqual({ col: 0, row: 1, cols: 4, rows: 1 });
     expect(checkLayout(l)).toEqual([]);
+  });
+});
+
+describe("board with compact: 'flow'", () => {
+  const FLOW: FactoryLayout = {
+    ...BOARD,
+    main: build.board(
+      { compact: 'flow' },
+      [{ col: 0, row: 0, cols: 12, rows: 2 }, 'transport'],
+      [{ col: 0, row: 2, cols: 8, rows: 4 }, 'mixer'],
+      [{ col: 8, row: 2, cols: 4, rows: 3 }, 'scope'],
+      [{ col: 0, row: 6, cols: 12, rows: 2 }, 'notes'],
+      [{ col: 0, row: 8, cols: 4, rows: 1 }, 'meters'],
+    ),
+  };
+
+  it('a hidden widget leaves no gap; shown again, it is back in its place and the others below it', () => {
+    const dock = boardDock(FLOW);
+    const before = activeLayout(dock.state);
+    applied(dock.dispatch(cmd.panel.hide({ instance: 'mixer' })));
+    applied(dock.dispatch(cmd.panel.hide({ instance: 'scope' })));
+    let l = activeLayout(dock.state);
+    expect(cellOf(l, 'notes')).toEqual({ col: 0, row: 2, cols: 12, rows: 2 });
+    expect(cellOf(l, 'meters')).toEqual({ col: 0, row: 4, cols: 4, rows: 1 });
+    expect(checkLayout(l)).toEqual([]);
+    applied(dock.dispatch(cmd.panel.show({ instance: 'scope' })));
+    applied(dock.dispatch(cmd.panel.show({ instance: 'mixer' })));
+    l = activeLayout(dock.state);
+    expect(grid(l).cells).toEqual(grid(before).cells);
+  });
+
+  it('a widget rises to the one above it, never past it into a hole further up', () => {
+    const cells = (compact: true | 'flow') => {
+      const dock = boardDock({
+        ...BOARD,
+        main: build.board({ compact }, [{ col: 0, row: 0, cols: 4, rows: 1 }, 'transport'], [{ col: 0, row: 1, cols: 12, rows: 1 }, 'notes'], [{ col: 8, row: 5, cols: 4, rows: 1 }, 'scope']),
+      });
+      return cellOf(activeLayout(dock.state), 'scope');
+    };
+    expect(cells(true)).toEqual({ col: 8, row: 0, cols: 4, rows: 1 });
+    expect(cells('flow')).toEqual({ col: 8, row: 2, cols: 4, rows: 1 });
+  });
+
+  it('the widget moved rises too, once the others made room', () => {
+    const dock = boardDock(FLOW);
+    applied(dock.dispatch(cmd.grid.move({ node: widgetOf(activeLayout(dock.state), 'transport').id, col: 0, row: 5 })));
+    const l = activeLayout(dock.state);
+    expect(cellOf(l, 'mixer')?.row).toBe(0);
+    expect(cellOf(l, 'transport')?.row).toBe(4);
+    expect(cellOf(l, 'notes')?.row).toBe(6);
+    expect(checkLayout(l)).toEqual([]);
+  });
+
+  it('a new panel goes into the room a hidden one left', () => {
+    const dock = boardDock({ ...BOARD, main: build.board({ compact: 'flow' }, [{ col: 0, row: 0, cols: 8, rows: 2 }, 'transport'], [{ col: 8, row: 0, cols: 4, rows: 2 }, 'scope']) });
+    applied(dock.dispatch(cmd.panel.hide({ instance: 'scope' })));
+    applied(dock.dispatch(cmd.panel.open({ panelType: 'notes', instance: 'notes' })));
+    expect(cellOf(activeLayout(dock.state), 'notes')).toEqual({ col: 8, row: 0, cols: 4, rows: 2 });
+  });
+});
+
+describe('cells as drawn', () => {
+  const G = {
+    columns: 12,
+    compact: 'flow' as const,
+    cells: [
+      { col: 0, row: 0, cols: 8, rows: 6 },
+      { col: 8, row: 0, cols: 4, rows: 6 },
+      { col: 0, row: 6, cols: 12, rows: 5 },
+    ],
+  };
+
+  it('fitCells: fitted widgets take their rows, at least three and at most their own, and the ones below close up', () => {
+    expect(fitCells(G, new Map([[0, 4], [1, 1]]))).toEqual([{ col: 0, row: 0, cols: 8, rows: 4 }, { col: 8, row: 0, cols: 4, rows: 3 }, { col: 0, row: 4, cols: 12, rows: 5 }]);
+    expect(fitCells(G, new Map([[0, 9]]))).toBe(G.cells);
+    // On a board that is not compact nothing else moves.
+    expect(fitCells({ ...G, compact: undefined } as never, new Map([[0, 4], [1, 4]]))[2]).toEqual(G.cells[2]);
+  });
+
+  it('pairCells: narrow widgets in pairs, as tall as the taller; a wide or a lone one across', () => {
+    const cells = [
+      { col: 0, row: 0, cols: 7, rows: 2 },
+      { col: 0, row: 2, cols: 4, rows: 3 },
+      { col: 4, row: 2, cols: 4, rows: 5 },
+      { col: 8, row: 2, cols: 4, rows: 4 },
+    ];
+    expect(pairCells({ columns: 12, cells })).toEqual([
+      { col: 0, row: 0, cols: 2, rows: 2 },
+      { col: 0, row: 2, cols: 1, rows: 5 },
+      { col: 1, row: 2, cols: 1, rows: 5 },
+      { col: 0, row: 7, cols: 2, rows: 4 },
+    ]);
+    expect(pairCells({ columns: 12, cells }, new Set([1]))[3]).toEqual({ col: 1, row: 2, cols: 1, rows: 5 });
   });
 });

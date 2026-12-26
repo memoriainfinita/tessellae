@@ -4,7 +4,7 @@
  * touches neither `window` nor `document`; only `mountDock` needs a browser.
  */
 export { mountDock, mounted, onMounted } from './mount.ts';
-export type { DockIcon, Entry, EntryPanel, MountedDock, MountOptions } from './mount.ts';
+export type { BoardOptions, DockIcon, Entry, EntryPanel, MountedDock, MountOptions } from './mount.ts';
 export { en, directionOf, edgeDirection } from './messages.ts';
 export { builtinRenderers } from './render/renderers.ts';
 export type { RenderCtx, Renderer } from './render/renderers.ts';

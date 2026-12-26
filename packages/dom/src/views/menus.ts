@@ -55,19 +55,19 @@ export class Menus {
     ];
   }
 
-  /** The menu of a panel that holds a dock, from the dock's label: the one its tab, its accordion header or its widget has (`diseno-presentaciones.md`, 10, hueco 26). */
-  openHost(host: Id, at?: { x: number; y: number }): void {
+  /** The menu of a panel from outside its header, by `anchor` if given: from the label of the dock it holds, or a button of the app. The one its tab, its accordion header or its widget has (`diseno-presentaciones.md`, 10, hueco 26). */
+  openHost(host: Id, at?: { x: number; y: number }, anchor?: HTMLElement): void {
     const v = this.v;
     const h = holderOf(v.layout(), host);
     if (h?.kind === 'stack') {
       const st = v.stacks.get(h.id);
-      if (st) this.openEntry(st.header(host), host, at);
+      if (st) this.openEntry(anchor ?? st.header(host), host, at);
       return;
     }
     const g = h ? v.groups.get(h.id) : undefined;
     if (!g) return;
-    if (g.widgetHandle) this.openWidget(g.widgetHandle, g.id, at);
-    else this.openTab(g.anchorOf(host), host, at);
+    if (g.widgetHandle) this.openWidget(anchor ?? g.widgetHandle, g.id, at);
+    else this.openTab(anchor ?? g.anchorOf(host), host, at);
   }
 
   openTab(anchor: HTMLElement, instance: Id, at?: { x: number; y: number }): void {

@@ -153,9 +153,20 @@ The same in every adapter, with the same names:
 | `print`, `exportState`, `windowSetup` | What is printed; the state that goes into an exported file; each separate window as it opens | Always the latest |
 | `panels` | The component of each type of panel | For panels created from then on |
 | `icons`, `dockIcons` | Icons for the panels, and the dock's own | When it is mounted |
-| `stackHeadingLevel`, `renderers`, `exportName`, `hiddenPrefs` | See their comments in the types | When it is mounted |
+| `stackHeadingLevel`, `renderers`, `exportName`, `hiddenPrefs`, `board` | See their comments in the types | When it is mounted |
 
 Keep `panels` and `messages` outside of what paints: written inline they are new objects every time. A panel never changes component, so an inline one would not lose its state, but it would not see the new one either. Give panels their data through your framework's context.
+
+## A board
+
+A layout with `presentation: 'board'` places its widgets in cells, with `build.board({ columns, rowHeight, compact }, …)`.
+
+- **How they close up.** With `compact: 'flow'` each widget goes up to the one above it, and a hidden one leaves no gap: for a page of panels. With `compact: true` it goes up into any room there is, past others, and a hidden one keeps its room: for a dashboard. Without it, nothing moves unless something needs its place
+- **As tall as what they show.** `board: { fit: true }` in the type draws its widget with the rows its content needs, never more than its cell has. If the content scrolls or fills the panel, `create` returns `contentHeight`, the height it needs in px. `mounted.setBoardFit(false)` draws every widget with its own rows, for a presentation or a phone
+- **Narrow boards.** Widgets go one under another when a column gets under 40 px. The option `board: { stackBelow: 721, twoColumnsBelow: 1001 }` sets the width yourself, and adds two columns between both. The layout does not change
+- **One menu button.** To open the menu of a panel from your own button, such as one in `headerActions`: `mounted.openPanelMenu(button, instance)`
+
+**Page zoom.** CSS `zoom` on an element that holds the dock displaces what is dragged and the windows that open. Put it on the content of your panels instead.
 
 ## Announcements
 
@@ -198,7 +209,7 @@ import { dock } from './dock';
 export const syncStyles = (): void => mounted(dock)?.syncWindowStyles();
 ```
 
-`mounted(dock)` is the handle of the dock while it is on the page, or null. It also has `openIn`, `openLayoutMenu`, `restorePanels` and `requestPersistence`.
+`mounted(dock)` is the handle of the dock while it is on the page, or null. It also has `openIn`, `openLayoutMenu`, `openPanelMenu`, `setBoardFit`, `restorePanels` and `requestPersistence`.
 
 On loading the page again, the panels that had a window float inside the dock, and a button offers to open the windows again: browsers only open them when the user asks.
 

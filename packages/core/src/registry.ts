@@ -42,6 +42,8 @@ export interface BoardHints {
   readonly minRows?: number;
   readonly maxCols?: number;
   readonly maxRows?: number;
+  /** Drawn as tall as its content, up to the rows of its cell; the layout keeps the cell. */
+  readonly fit?: boolean;
 }
 
 /** A kind of panel. Each panel on screen is an instance of one. */

@@ -42,7 +42,7 @@ export type BuildNode =
       readonly grid: readonly (readonly [cell: Cell, node: BuildNode])[];
       readonly columns: number;
       readonly rowHeight?: number;
-      readonly compact?: boolean;
+      readonly compact?: boolean | 'flow';
     }
   | ({ readonly mosaic: readonly BuildNode[] } & MosaicOptions)
   | { readonly sheet: BuildNode; readonly height?: SheetHeight };
@@ -92,7 +92,7 @@ export const build = {
     expanded ? { stack: panels, expanded } : { stack: panels },
   grid: (columns: number, ...cells: (readonly [Cell, BuildNode])[]): BuildNode => ({ grid: cells, columns }),
   /** A board: widgets in cells, one panel each (`diseno-presentaciones.md`, 8, 4). 12 columns when omitted. */
-  board: (options: { readonly columns?: number; readonly rowHeight?: number; readonly compact?: boolean }, ...widgets: (readonly [Cell, PanelRef])[]): BuildNode => ({
+  board: (options: { readonly columns?: number; readonly rowHeight?: number; readonly compact?: boolean | 'flow' }, ...widgets: (readonly [Cell, PanelRef])[]): BuildNode => ({
     grid: widgets.map(([cell, ref]) => [cell, { tabs: [ref] }] as const),
     columns: options.columns ?? 12,
     ...(options.rowHeight !== undefined ? { rowHeight: options.rowHeight } : {}),

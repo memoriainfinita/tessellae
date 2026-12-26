@@ -118,6 +118,7 @@ const OPTION_NAMES: Readonly<Record<keyof AdapterOptions<unknown>, true>> = {
   exportName: true,
   exportState: true,
   hiddenPrefs: true,
+  board: true,
 };
 
 /** Names of the options of a dock, for components that take them as props next to those of their element. */
@@ -350,7 +351,7 @@ export function createFor<C>(component: C, paint: Paint<C, never>): NonNullable<
 
 /** The options that go to `mountDock` as they are: functions are read each time they are needed, the rest once. */
 export function passOn(options: () => PassedOptions): MountOptions {
-  const { lang, messages, stackHeadingLevel, renderers, exportName, hiddenPrefs } = options();
+  const { lang, messages, stackHeadingLevel, renderers, exportName, hiddenPrefs, board } = options();
   const passed: PassedOptions = {
     lang,
     messages,
@@ -358,6 +359,7 @@ export function passOn(options: () => PassedOptions): MountOptions {
     renderers,
     exportName,
     hiddenPrefs,
+    board,
     get print() {
       return options().print;
     },

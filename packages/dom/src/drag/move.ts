@@ -240,7 +240,7 @@ export class MoveDrag {
     this.docks = [];
     v.preview(null);
     v.dragging(false);
-    v.board.hideDrops();
+    v.board.endDrops();
   }
 
   /** The copy that follows the pointer: the tab, or the group with its name and tabs; marked with a border. */

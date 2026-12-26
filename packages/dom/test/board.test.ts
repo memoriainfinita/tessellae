@@ -330,6 +330,21 @@ describe('board', () => {
     expect(JSON.stringify(activeLayout(dock.state))).toBe(before);
   });
 
+  it('Delete on the handle takes the widget off the board, and the focus goes to the next; Alt+Shift+F floats it', async () => {
+    const { dock, container } = boardSetup();
+    await frames(3);
+    handle('Outline').focus();
+    await userEvent.keyboard('{Delete}');
+    await frames(3);
+    expect(dock.state.doc.instances['outline']).toBeTruthy();
+    expect(container.querySelectorAll('[data-tsl-widget]:not([data-tsl-gone])').length).toBe(2);
+    expect(document.activeElement).toBe(handle('Terminal'));
+    key('F', { altKey: true, shiftKey: true, code: 'KeyF' });
+    await frames(3);
+    expect(container.querySelector('.tsl-board [data-tsl-instance="terminal"]')).toBeNull();
+    expect(Object.values(activeLayout(dock.state).nodes).some((n) => n.kind === 'root' && n.place.type === 'floating')).toBe(true);
+  });
+
   it('F2 on the handle renames, when the panel allows it', async () => {
     const { dock } = boardSetup({ ...BOARD, main: build.board({}, [{ col: 0, row: 0, cols: 4, rows: 1 }, 'editor']) });
     await frames(3);
@@ -341,6 +356,142 @@ describe('board', () => {
     await userEvent.keyboard('{Enter}');
     await frames(2);
     expect(Object.values(dock.state.doc.instances).some((i) => i.title === 'Draft')).toBe(true);
+  });
+});
+
+describe('board drawn otherwise than its cells', () => {
+  /** A panel with lines of 20 px, whose number the test changes; it scrolls, so it says its height. */
+  const lines = (id: string, name: string, own: boolean): DomPanelType => ({
+    id,
+    name,
+    single: true,
+    board: { fit: true },
+    create: (ctx) => {
+      const box = ctx.host.ownerDocument.createElement('div');
+      box.dataset.lines = id;
+      box.style.cssText = own ? 'height:100%;overflow:auto' : '';
+      const inner = box.ownerDocument.createElement('div');
+      inner.style.height = '20px';
+      box.append(inner);
+      ctx.host.append(box);
+      return own ? { contentHeight: () => inner.offsetHeight } : {};
+    },
+  });
+  const FIT_TYPES = [...TYPES, lines('log', 'Log', false), lines('notes', 'Notes', true)];
+  const FIT: FactoryLayout = {
+    id: 'fit',
+    presentation: 'board',
+    main: build.board(
+      { rowHeight: 20, compact: 'flow' },
+      [{ col: 0, row: 0, cols: 6, rows: 10 }, 'log'],
+      [{ col: 6, row: 0, cols: 6, rows: 10 }, 'notes'],
+      [{ col: 0, row: 10, cols: 12, rows: 4 }, 'terminal'],
+    ),
+  };
+  const rowsOf = (name: string): [number, number] => {
+    const s = widget(name).style;
+    return [Number(s.getPropertyValue('--tsl-row')) - 1, Number(s.getPropertyValue('--tsl-rows'))];
+  };
+  const inner = (id: string): HTMLElement => q(`[data-lines="${id}"]`).firstElementChild as HTMLElement;
+
+  it('fitted widgets are as tall as their content and those below close up; the layout keeps its cells', async () => {
+    const { dock, view } = setup({ types: FIT_TYPES, layouts: [FIT] });
+    await until(() => rowsOf('Log')[1] < 10 && rowsOf('Notes')[1] < 10);
+    const small = rowsOf('Log')[1];
+    expect(rowsOf('Terminal')).toEqual([Math.max(small, rowsOf('Notes')[1]), 4]);
+    expect(cellOf(dock, 'terminal')?.row).toBe(10);
+    expect(cellOf(dock, 'log')?.rows).toBe(10);
+    // More content: it grows, and never past its cell.
+    inner('notes').style.height = '120px';
+    await until(() => rowsOf('Notes')[1] > small);
+    const grown = rowsOf('Notes')[1];
+    expect(grown).toBeLessThan(10);
+    const box = q('[data-lines="notes"]');
+    expect(box.scrollHeight).toBeLessThanOrEqual(box.clientHeight);
+    expect(rowsOf('Terminal')[0]).toBe(grown);
+    inner('notes').style.height = '900px';
+    await until(() => rowsOf('Notes')[1] === 10);
+    inner('notes').style.height = '20px';
+    await until(() => rowsOf('Notes')[1] === small);
+    // Off: the cells of the layout.
+    view.setBoardFit(false);
+    await frames(2);
+    expect([rowsOf('Log'), rowsOf('Notes'), rowsOf('Terminal')]).toEqual([[0, 10], [0, 10], [10, 4]]);
+    view.setBoardFit(true);
+    await until(() => rowsOf('Terminal')[0] === small);
+  });
+
+  it('while a widget is dragged the board is drawn with its cells, and the widget lands under the pointer', async () => {
+    const { dock } = setup({ types: FIT_TYPES, layouts: [FIT] }, {}, { width: 1000, height: 700 });
+    await until(() => rowsOf('Terminal')[0] < 10);
+    const from = center(handle('Terminal'));
+    const step = 28;
+    const to = { x: from.x, y: from.y - step * 3 };
+    await mouse([{ type: 'down', ...from }, { type: 'move', x: from.x, y: from.y - 5, n: 2 }]);
+    await frames(2);
+    expect(rowsOf('Terminal')).toEqual([10, 4]);
+    expect(rowsOf('Log')).toEqual([0, 10]);
+    await mouse([{ type: 'move', ...to, n: 6 }]);
+    await frames(2);
+    expect(q('[data-tsl="board-drop"]').style.getPropertyValue('--tsl-row')).toBe('8');
+    await mouse([{ type: 'up', ...to }]);
+    await frames(3);
+    // Dropped on Log and Notes, which go below it; it rises to the top.
+    expect(cellOf(dock, 'terminal')).toEqual({ col: 0, row: 0, cols: 12, rows: 4 });
+    expect(cellOf(dock, 'log')).toEqual({ col: 0, row: 4, cols: 6, rows: 10 });
+    await until(() => rowsOf('Log')[1] < 10);
+  });
+
+  it('two columns, then one, below the widths the app gives; the layout keeps its cells', async () => {
+    const { dock, container, notes } = setup({ layouts: [BOARD] }, { board: { stackBelow: 721, twoColumnsBelow: 1001 } }, { width: 1001, height: 600 });
+    const board = (): HTMLElement => q('[data-tsl="board"]');
+    const rect = (n: string): DOMRect => widget(n).getBoundingClientRect();
+    await frames(3);
+    const saved = JSON.stringify(grid(dock).cells);
+    expect(board().hasAttribute('data-tsl-paired')).toBe(false);
+    container.style.width = '1000px';
+    await until(() => board().hasAttribute('data-tsl-paired'));
+    expect(rect('Explorer').top).toBe(rect('Outline').top);
+    expect(rect('Outline').left).toBeGreaterThan(rect('Explorer').right);
+    expect(Math.abs(rect('Explorer').width - rect('Outline').width)).toBeLessThan(1);
+    expect(rect('Terminal').top).toBeGreaterThan(rect('Explorer').bottom);
+    expect(rect('Terminal').width).toBeGreaterThan(rect('Explorer').width * 1.9);
+    handle('Explorer').focus();
+    handle('Explorer').click();
+    await frames(1);
+    expect(handle('Explorer').getAttribute('aria-pressed')).toBe('false');
+    expect(notes.length).toBeGreaterThan(0);
+    container.style.width = '720px';
+    await until(() => board().hasAttribute('data-tsl-stacked'));
+    expect(board().hasAttribute('data-tsl-paired')).toBe(false);
+    expect(rect('Outline').top).toBeGreaterThan(rect('Explorer').bottom - 1);
+    container.style.width = '1100px';
+    await until(() => !board().hasAttribute('data-tsl-stacked') && !board().hasAttribute('data-tsl-paired'));
+    expect(JSON.stringify(grid(dock).cells)).toBe(saved);
+  });
+
+  it("openPanelMenu opens the widget's menu by a button of the app", async () => {
+    const { view } = setup(
+      { layouts: [BOARD] },
+      {
+        headerActions: (_g, slot) => {
+          const b = document.createElement('button');
+          b.textContent = 'Options';
+          slot.append(b);
+        },
+      },
+    );
+    await frames(3);
+    const b = [...widget('Outline').querySelectorAll('button')].find((x) => x.textContent === 'Options') as HTMLButtonElement;
+    b.focus();
+    view.openPanelMenu(b, 'outline');
+    await until(() => !!document.querySelector('[role="menu"]'));
+    const menu = q('[role="menu"]');
+    expect(menu.getAttribute('aria-label')).toBe('Outline menu');
+    expect(menu.textContent).toContain('Move left');
+    expect(Math.abs(menu.getBoundingClientRect().top - b.getBoundingClientRect().bottom)).toBeLessThan(8);
+    await userEvent.keyboard('{Escape}');
+    await until(() => document.activeElement === b);
   });
 });
 

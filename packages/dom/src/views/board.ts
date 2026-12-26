@@ -6,19 +6,23 @@
  * its handle, its header or its corner. Each step is said with its position;
  * those pushed down are named.
  */
-import { boardSize, DEFAULT_ROW_HEIGHT, readingIndices, type Cell, type Command, type GridNode, type Id, type Placeable } from '@tessellae/core';
+import { boardSize, DEFAULT_ROW_HEIGHT, fitCells, hiddenWidgets, pairCells, readingIndices, type Cell, type Command, type GridNode, type Id, type Placeable } from '@tessellae/core';
 import { afterPaint, focusEl } from '../focus.ts';
 import type { Direction } from '../messages.ts';
 import { renderNode, shownNode, type Pass } from '../render/tree.ts';
 import type { DockView } from '../view.ts';
 import { AutoScroll } from '../drag/autoscroll.ts';
 import type { Point } from '../drag/move.ts';
+import type { HostRec } from './hosts.ts';
 
 /** Below this many CSS px per column, widgets go one under another (`diseno-presentaciones.md`, 8, 11). */
 const NARROW_COLUMN = 40;
 
 /** A step from the menu or the keys. */
 export type BoardStep = Direction | 'wider' | 'narrower' | 'taller' | 'shorter';
+
+/** How a board too narrow for its cells is drawn. */
+type Arranged = 'stack' | 'pair' | null;
 
 let uid = 0;
 
@@ -57,6 +61,17 @@ export class Board {
   private readonly observers = new Map<Id, ResizeObserver>();
   private readonly drops = new Map<Id, HTMLElement>();
   private readonly boards = new Map<Id, HTMLElement>();
+
+  /** How each board is drawn now, by its width. */
+  private readonly arranged = new Map<Id, Arranged>();
+  /** Rows the content of each fitted widget needs, by widget (`BoardHints.fit`). */
+  private readonly needs = new Map<Id, number>();
+  /** Who looks at the content of each fitted widget. */
+  private readonly fits = new Map<Id, { panel: HTMLElement; stop: () => void }>();
+  private fitOn = true;
+  /** While something is dragged over a board, it is drawn with the cells it has. */
+  private fitHeld = false;
+  private fitTimer: ReturnType<typeof setTimeout> | undefined;
 
   /** Out of view cells come into view near the edge (`diseno-presentaciones.md`, 9, fault 4). */
   private readonly scroll = new AutoScroll((at) => this.move(at));
@@ -101,13 +116,18 @@ export class Board {
     });
     this.boards.set(n.id, el);
     this.watch(n.id, el);
-    el.style.setProperty('--tsl-columns', String(n.columns));
+    const how = this.arranged.get(n.id) ?? null;
+    el.toggleAttribute('data-tsl-stacked', how === 'stack');
+    el.toggleAttribute('data-tsl-paired', how === 'pair');
+    el.style.setProperty('--tsl-columns', String(how === 'pair' ? 2 : n.columns));
+    this.watchFits(n);
+    const cells = this.drawn(n);
     el.style.setProperty('--tsl-row-height', `${n.rowHeight ?? DEFAULT_ROW_HEIGHT}px`);
     const kids: HTMLElement[] = [];
     // In the DOM in reading order, so reading and Tab follow what is seen (hueco 7).
     for (const k of readingIndices(n.cells)) {
       const id = n.children[k] as Id;
-      const cell = n.cells[k] as Cell;
+      const cell = cells[k] as Cell;
       const w = renderNode(p, id);
       place(w, cell);
       w.toggleAttribute('data-tsl-gone', !shownNode(v, l, id));
@@ -128,22 +148,153 @@ export class Board {
     return el;
   }
 
-  /** Narrow boards stack their widgets (hueco 11). */
+  /** Narrow boards stack their widgets (hueco 11), or draw them in two columns first when the app asks for it. */
   private watch(grid: Id, el: HTMLElement): void {
     if (this.observers.has(grid)) return;
     const win = this.v.winOf(el);
     const ro = new win.ResizeObserver(() => {
       const n = this.v.layout().nodes[grid];
-      const cols = n?.kind === 'grid' ? n.columns : 12;
-      el.toggleAttribute('data-tsl-stacked', el.clientWidth > 0 && el.clientWidth / cols < NARROW_COLUMN);
+      const width = el.offsetWidth;
+      if (n?.kind !== 'grid' || width === 0) return;
+      const { stackBelow, twoColumnsBelow } = this.v.options.board ?? {};
+      const stack = stackBelow !== undefined ? width < stackBelow : el.clientWidth / n.columns < NARROW_COLUMN;
+      const how: Arranged = stack ? 'stack' : twoColumnsBelow !== undefined && width < twoColumnsBelow ? 'pair' : null;
+      if (how === (this.arranged.get(grid) ?? null)) return;
+      if (this.moving) this.release();
+      this.arranged.set(grid, how);
+      this.v.invalidate();
     });
     ro.observe(el);
     this.observers.set(grid, ro);
   }
 
+  /** The board is drawn another way than its cells, too narrow for them: nothing moves by hand. */
   stacked(group: Id): boolean {
     const s = this.slot(group);
-    return !!s && !!this.el(s.grid.id)?.hasAttribute('data-tsl-stacked');
+    return !!s && (this.arranged.get(s.grid.id) ?? null) !== null;
+  }
+
+  // Fitted widgets --------------------------------------------------------
+
+  /** The cells as drawn: those of the layout, in two columns, or closed up over the widgets fitted to their content. */
+  private drawn(n: GridNode): readonly Cell[] {
+    const hidden = hiddenWidgets(n, (k) => this.v.layout().nodes[k]);
+    if (this.arranged.get(n.id) === 'pair') return pairCells(n, hidden);
+    if (!this.fitOn || this.fitHeld) return n.cells;
+    const rows = new Map<number, number>();
+    n.children.forEach((id, k) => {
+      const want = this.needs.get(id);
+      if (want !== undefined && this.fits.has(id)) rows.set(k, want);
+    });
+    return rows.size ? fitCells(n, rows, hidden) : n.cells;
+  }
+
+  /** The instance in a widget, when its type is drawn as tall as its content. */
+  private fitted(widget: Id): Id | undefined {
+    const l = this.v.layout();
+    const g = l.nodes[widget];
+    const p = g?.kind === 'tabs' ? l.nodes[g.children[0] ?? ''] : undefined;
+    if (p?.kind !== 'panel') return undefined;
+    const type = this.v.dock.state.doc.instances[p.instance]?.type;
+    return type !== undefined && this.v.dock.type(type)?.board?.fit ? p.instance : undefined;
+  }
+
+  /** Measure the fitted widgets again when what is in them changes. */
+  private watchFits(n: GridNode): void {
+    const now = new Set<Id>();
+    for (const id of n.children) {
+      const instance = this.fitted(id);
+      if (instance === undefined) continue;
+      now.add(id);
+      const { panel } = this.v.hosts.get(instance);
+      if (this.fits.get(id)?.panel === panel) continue;
+      this.fits.get(id)?.stop();
+      const win = this.v.winOf(panel);
+      const changed = (): void => this.scheduleFit();
+      const mo = new win.MutationObserver(changed);
+      mo.observe(panel, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden', 'style', 'open'] });
+      const ro = new win.ResizeObserver(changed);
+      ro.observe(panel);
+      this.fits.set(id, { panel, stop: () => (mo.disconnect(), ro.disconnect()) });
+    }
+    for (const [id, f] of this.fits) {
+      if (now.has(id) || (this.slot(id) && this.slot(id)?.grid.id !== n.id)) continue;
+      f.stop();
+      this.fits.delete(id);
+      this.needs.delete(id);
+    }
+  }
+
+  // A timer, not a frame: a page out of sight gets no frames and would keep the old rows.
+  private scheduleFit(): void {
+    if (this.fitTimer !== undefined) return;
+    this.fitTimer = setTimeout(() => {
+      this.fitTimer = undefined;
+      this.measureFits();
+    });
+  }
+
+  /** Rows each fitted widget needs for its header and all its content; drawn again when that moves something. */
+  private measureFits(): void {
+    if (this.fitHeld) return;
+    let changed = false;
+    for (const id of this.fits.keys()) {
+      const s = this.slot(id);
+      const instance = this.fitted(id);
+      const board = s && this.el(s.grid.id);
+      const group = this.v.nodeEl(id);
+      if (!board || !group || instance === undefined) continue;
+      const rec = this.v.hosts.get(instance);
+      // Out of sight, or its content still to come: as it was.
+      if (!rec.created || rec.panel.offsetHeight === 0) continue;
+      const cs = board.ownerDocument.defaultView?.getComputedStyle(board);
+      const gap = parseFloat(cs?.rowGap ?? '0') || 0;
+      const chrome = group.offsetHeight - rec.panel.offsetHeight;
+      const want = (chrome + contentHeight(rec) + gap) / (this.rowHeight(board, s.grid) + gap);
+      // A hair over a row is rounding, not content.
+      const rows = Math.ceil(want - 0.02);
+      if (this.needs.get(id) === rows) continue;
+      this.needs.set(id, rows);
+      changed = true;
+    }
+    if (changed) this.v.invalidate();
+  }
+
+  /** Fit widgets to their content, or draw every one with the rows of its cell (a presentation, a phone). */
+  setFit(on: boolean): void {
+    if (this.fitOn === on) return;
+    this.fitOn = on;
+    this.v.invalidate();
+  }
+
+  /**
+   * Draw a board with the cells it has, while something is dragged over it: the
+   * cells under the pointer are then those of the layout. `keep` stays where it is seen.
+   */
+  private hold(grid: Id, keep?: Id): void {
+    if (this.fitHeld) return;
+    this.fitHeld = true;
+    const n = this.v.layout().nodes[grid];
+    const board = this.el(grid);
+    if (!this.fitOn || !board || n?.kind !== 'grid' || !this.fits.size) return;
+    const el = keep !== undefined ? this.v.nodeEl(keep) : null;
+    const was = el?.getBoundingClientRect().top ?? 0;
+    this.v.invalidate();
+    this.v.flush();
+    if (el) board.scrollTop += el.getBoundingClientRect().top - was;
+  }
+
+  private letGo(): void {
+    if (!this.fitHeld) return;
+    this.fitHeld = false;
+    this.scheduleFit();
+    this.v.invalidate();
+  }
+
+  /** Least row height as drawn: the app's style sheet may change the one of the layout. */
+  private rowHeight(board: HTMLElement, n: GridNode): number {
+    const auto = /[\d.]+(?=px)/.exec(board.ownerDocument.defaultView?.getComputedStyle(board).gridAutoRows ?? '');
+    return auto ? parseFloat(auto[0]) : (n.rowHeight ?? DEFAULT_ROW_HEIGHT);
   }
 
   /** «column 5, row 2, 4 by 1», counted from 1. */
@@ -350,7 +501,7 @@ export class Board {
       y += t + rowGap;
     }
     const n = this.v.layout().nodes[board.dataset.tslNode ?? ''];
-    const rh = n?.kind === 'grid' ? (n.rowHeight ?? DEFAULT_ROW_HEIGHT) : DEFAULT_ROW_HEIGHT;
+    const rh = n?.kind === 'grid' ? this.rowHeight(board, n) : DEFAULT_ROW_HEIGHT;
     return { left, right, top, colStep: (width + colGap) / columns, rowTops, rowStep: rh + rowGap, rtl: this.v.rtl(), columns };
   }
 
@@ -385,6 +536,7 @@ export class Board {
     if (this.stacked(group)) return false;
     if (v.menus.isOpen) v.menus.close(false);
     this.release();
+    this.hold(s.grid.id, group);
     const m = this.metrics(board, s.grid.columns);
     const live = mode === 'resize' && v.dock.prefs().resize !== 'release';
     this.drag = {
@@ -476,6 +628,7 @@ export class Board {
     const v = this.v;
     this.drag = null;
     this.scroll.stop();
+    this.letGo();
     if (d.handed) {
       v.moveDrag.end(cancelled, e);
       return;
@@ -535,6 +688,7 @@ export class Board {
       const first = g?.kind === 'tabs' ? v.layout().nodes[g.children[0] ?? ''] : undefined;
       return first?.kind === 'panel' ? v.dock.state.doc.instances[first.instance]?.type : undefined;
     })();
+    this.hold(grid);
     const size = boardSize(typeId ? v.dock.type(typeId)?.board : undefined, n.columns);
     const m = this.metrics(board, n.columns);
     const col = Math.max(0, Math.min(n.columns - size.cols, this.colAt(m, at.clientX)));
@@ -549,6 +703,12 @@ export class Board {
     for (const d of this.drops.values()) d.hidden = true;
   }
 
+  /** A drag of something from outside the board is over. */
+  endDrops(): void {
+    this.hideDrops();
+    if (!this.drag) this.letGo();
+  }
+
   /** The widget to focus after one goes: the next in reading order, or the one before (hueco 16). */
   neighbours(group: Id): Id[] {
     const s = this.slot(group);
@@ -559,11 +719,24 @@ export class Board {
   }
 
   dispose(): void {
+    if (this.fitTimer !== undefined) clearTimeout(this.fitTimer);
+    for (const f of this.fits.values()) f.stop();
+    this.fits.clear();
     for (const ro of this.observers.values()) ro.disconnect();
     this.observers.clear();
     this.drag = null;
     this.moving = null;
   }
+}
+
+/** The height the content of a panel needs: what the panel says, or that of what is in its host. */
+function contentHeight(rec: HostRec): number {
+  const own = rec.handle?.contentHeight?.();
+  if (own !== undefined) return own;
+  const range = rec.host.ownerDocument.createRange();
+  range.selectNodeContents(rec.host);
+  const cs = rec.host.ownerDocument.defaultView?.getComputedStyle(rec.host);
+  return range.getBoundingClientRect().height + (parseFloat(cs?.paddingTop ?? '0') || 0) + (parseFloat(cs?.paddingBottom ?? '0') || 0);
 }
 
 function place(el: HTMLElement, c: Cell): void {

@@ -1969,3 +1969,15 @@ Decisiones al construir, aceptadas las tres por mykl el 2026-12-25:
 - Lo que entra de otra pestaña (`external`) no se acopla: lo guardado allí es de esa pestaña, que tiene sus ventanas abiertas. Aquí siguen saliendo flotantes, como antes. Recomendación: así, para no mover lo que otra pestaña tiene abierto
 - Una ventana con varios grupos se acopla como ya hacía «Dock»: todos sus paneles en el grupo donde cae el primero. «Reopen» rehace sus grupos y divisiones desde el apunte. Recomendación: así, sin cambiar «Dock»
 - Deshacer sin gesto el paso de volver a su sitio ya no deja la ventana flotante: vuelve a su sitio con el aviso, porque es un deshacer que no puede abrirla. Con gesto (teclado o menú), la capa DOM abre la ventana antes, como hasta ahora. Recomendación: así, por coherencia con la preferencia
+
+## 13. Tablero para MODUS (2026-12-26)
+
+Aprobado por mykl el 2026-12-26 con el diseño de la migración de MODUS a tessellae. Todo es opcional: un tablero que no lo pide sigue igual.
+
+1. `compact: 'flow'` en el nodo `grid`: cada widget sube hasta el que tiene encima en sus columnas y nunca lo salta; el movido sube también cuando los demás han hecho sitio; un widget oculto no guarda hueco. `compact: true` sigue subiendo a cualquier hueco, saltando a otros, y guarda el del oculto. Un widget empujado hacia abajo mantiene debajo a los que tenía debajo, así que ocultar y volver a mostrar deja el tablero como estaba
+2. `board: { fit: true }` en el tipo: se pinta con las filas que necesita su contenido, 3 como mínimo y las de su celda como máximo. La disposición no cambia. El panel que se desplaza da su alto con `contentHeight()`. Se vuelve a medir con un temporizador, no con un fotograma: una página que no se ve no los recibe
+3. Mientras se arrastra algo sobre el tablero se pinta con sus celdas, y el tablero se desplaza lo justo para que el widget arrastrado siga bajo el puntero
+4. Opción `board` de `mountDock`: `stackBelow` y `twoColumnsBelow`. En dos columnas, el widget de más de la mitad del ancho ocupa las dos y los demás van por parejas. Se lee en cada cambio de tamaño, así que la app puede darla con un `get`
+5. `MountedDock.openPanelMenu(anchor, instance)` y `setBoardFit(on)`
+
+Medido al construir: con `zoom` de CSS en un antecesor del dock, el arrastre del tablero falla en Chromium, Firefox y WebKit, y hay unos 40 sitios de la capa DOM que mezclan píxeles de la ventana y del elemento. No se ha arreglado: la guía (`guias/start.md`, «A board») dice que el `zoom` va en el contenido de los paneles, que es como lo hace MODUS.

@@ -58,6 +58,12 @@ export interface PanelHandle {
   afterMove?(info: MoveInfo): void;
   /** Asked before closing a document: `false` keeps it open. */
   close?(): boolean | Promise<boolean>;
+  /**
+   * The height all its content needs, in CSS px, for a board widget drawn as
+   * tall as its content (`board: { fit: true }`): for content that scrolls or
+   * fills the panel, which cannot be measured from outside.
+   */
+  contentHeight?(): number;
   /** The instance is gone or the dock unmounted. */
   dispose?(): void;
 }

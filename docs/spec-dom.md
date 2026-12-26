@@ -113,6 +113,7 @@ Paso 3 del TODO de `state.md`, a partir de `docs/prd.md`, `docs/spec.md`, `docs/
 - Puntero: asa y cabecera arrastran con hueco de destino y copia, y fuera del tablero toman los destinos de siempre; esquina de tamaño solo para el puntero (`aria-hidden`), en vivo o al soltar según la preferencia (`diseno-presentaciones.md`, 8, 10 y huecos 2 y 9)
 - Estrecho, con columnas por debajo de 40 px CSS: los widgets uno debajo de otro, sin tocar el modelo (WCAG 1.4.10; `diseno-presentaciones.md`, 8, 11)
 - Al quitar un widget, el foco va al asa del siguiente en orden de lectura, o del anterior (`diseno-presentaciones.md`, 8, hueco 16)
+- Widgets del alto de su contenido, dos columnas y anchos de apilado elegidos por la app (`diseno-presentaciones.md`, 13)
 
 ### Rejilla
 

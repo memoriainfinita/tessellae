@@ -1824,6 +1824,10 @@
   .tsl-board[data-tsl-stacked] > .tsl-group > .tsl-widget-resize {
     display: none;
   }
+  /* Too narrow for its cells: two columns, in reading order. */
+  .tsl-board[data-tsl-paired] > .tsl-group > .tsl-widget-resize {
+    display: none;
+  }
   /* Where it lands: a dashed border and a hatch, not only a fill (`prd.md`, Principios). */
   .tsl-board-drop {
     z-index: 3;

@@ -104,6 +104,7 @@ What `create` may return, all of it optional:
 | `visible(visible)` | It is shown or hidden. Hidden panels stay where they are |
 | `beforeMove(info)`, `afterMove(info)` | Around a move that loads iframes again |
 | `close()` | Asked before a document closes: `false` keeps it open. It may be a promise |
+| `contentHeight()` | The height its content needs, in px, for a board widget drawn as tall as its content |
 | `dispose()` | The panel is gone, or the dock unmounted |
 
 ## An adapter of your own

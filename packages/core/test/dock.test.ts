@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
-import { activeLayout, build, checkDocument, cmd, coverOf, groupOf, panelNode, type DispatchResult, type DockState } from '../src/index.ts';
+import { activeLayout, build, checkDocument, cmd, createDock, coverOf, groupOf, panelNode, type DispatchResult, type DockState } from '../src/index.ts';
 import { DESKTOP, flush, makeDock, memoryStorage, MOBILE, TYPES } from './helpers.ts';
 
 const layoutOf = (s: DockState) => activeLayout(s);
@@ -198,6 +198,21 @@ describe('hiding and closing', () => {
     expect(dock.prefs().pinnedTabs).toBe('row');
     applied(dock.dispatch(cmd.prefs.set({ prefs: { pinnedTabs: 'inline' } })));
     expect(dock.prefs().pinnedTabs).toBe('inline');
+  });
+
+  it('undoing a reset brings back the mark of a changed copy; undoing the first change takes it off', () => {
+    const dock = createDock({ types: [{ id: 'a', name: 'A', single: true }, { id: 'b', name: 'B', single: true }], layouts: [{ id: 'main', main: build.split('inline', [1, build.tabs(['a'])], [1, build.tabs(['b'])]) }] });
+    const mark = (): boolean => !!dock.state.doc.layouts['main']?.touched;
+    dock.dispatch(cmd.panel.hide({ instance: 'a' }));
+    expect(mark()).toBe(true);
+    dock.dispatch(cmd.layout.reset());
+    expect(mark()).toBe(false);
+    dock.dispatch(cmd.history.undo());
+    expect(mark()).toBe(true);
+    dock.dispatch(cmd.history.undo());
+    expect(mark()).toBe(false);
+    dock.dispatch(cmd.history.redo());
+    expect(mark()).toBe(true);
   });
 
   it('undo after closing a document does not bring it back', () => {
