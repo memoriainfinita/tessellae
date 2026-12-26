@@ -1,4 +1,4 @@
-/*! tessellae 0.2.1 | GPL-3.0-or-later | https://github.com/memoriainfinita/tessellae */
+/*! tessellae 0.3.0 | GPL-3.0-or-later | https://github.com/memoriainfinita/tessellae */
 var tessellae = (function(exports) {
 	Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
 	// ../core/dist/model/nodes.js
@@ -1691,6 +1691,7 @@ var tessellae = (function(exports) {
 	* (mykl, 2026-12-12) or, with `compact`, rise while there is room.
 	*/
 	function settle(grid, first, hidden = NONE) {
+		if (grid.compact === "flow") return flow(grid, first, hidden);
 		const cells = grid.cells.map((c) => clampCell(c, grid.columns));
 		const placed = [];
 		const order = readingIndices(cells).filter((i) => i !== first && !hidden.has(i));
@@ -1702,6 +1703,113 @@ var tessellae = (function(exports) {
 			placed.push(next);
 		}
 		return cells.map((c, i) => sameCell$1(c, grid.cells[i]) ? grid.cells[i] : c);
+	}
+	/**
+	* `compact: 'flow'`: each widget rises to the one above it in its columns and
+	* never past it, `first` included once the others made room, and hidden widgets
+	* hold no room: those below them close up.
+	*/
+	function flow(grid, first, hidden) {
+		let cells = grid.cells.map((c) => clampCell(c, grid.columns));
+		const pass = (from, lead) => {
+			const next = [...from];
+			const done = lead !== void 0 && next[lead] ? [lead] : [];
+			for (const i of readingIndices(from)) {
+				if (i === lead || hidden.has(i)) continue;
+				const c = from[i];
+				const above = done.filter((k) => {
+					const p = from[k];
+					return p.col < c.col + c.cols && c.col < p.col + p.cols && p.row + p.rows <= c.row;
+				});
+				const bottom = (ks) => ks.reduce((m, k) => Math.max(m, next[k].row + next[k].rows), 0);
+				let cur = {
+					...c,
+					row: bottom(above)
+				};
+				for (let hits = done.filter((k) => overlaps(cur, next[k])); hits.length; hits = done.filter((k) => overlaps(cur, next[k]))) cur = {
+					...cur,
+					row: bottom(hits)
+				};
+				next[i] = cur;
+				done.push(i);
+			}
+			return next;
+		};
+		if (first !== void 0) cells = pass(cells, first);
+		for (let guard = 0; guard < 1e3; guard++) {
+			const next = pass(cells);
+			const same = next.every((c, i) => sameCell$1(c, cells[i]));
+			cells = next;
+			if (same) break;
+		}
+		return cells.map((c, i) => sameCell$1(c, grid.cells[i]) ? grid.cells[i] : c);
+	}
+	/** Fewest rows a widget fitted to its content is drawn with, unless its cell has fewer. */
+	const FIT_MIN_ROWS = 3;
+	/**
+	* The cells as drawn when some widgets take the height of their content: each
+	* in `rows` gets those rows, never more than its cell, and on a compact board
+	* the ones below close up. The layout keeps the cells it has.
+	*/
+	function fitCells(grid, rows, hidden = NONE) {
+		const cells = grid.cells.map((c, i) => {
+			const want = rows.get(i);
+			if (want === void 0 || hidden.has(i)) return c;
+			const n = Math.min(c.rows, Math.max(3, Math.ceil(want)));
+			return n === c.rows ? c : {
+				...c,
+				rows: n
+			};
+		});
+		if (cells.every((c, i) => c === grid.cells[i])) return grid.cells;
+		return grid.compact ? settle({
+			cells,
+			columns: grid.columns,
+			compact: "flow"
+		}, void 0, hidden) : cells;
+	}
+	/**
+	* The cells of a board drawn in two columns, for a page too narrow for all of
+	* them: in reading order, a widget wider than half the board takes both, and the
+	* others go in pairs, both as tall as the taller; one left alone takes both.
+	* The layout keeps the cells it has.
+	*/
+	function pairCells(grid, hidden = NONE) {
+		const out = [...grid.cells];
+		const order = readingIndices(grid.cells).filter((i) => !hidden.has(i));
+		const wide = (i) => grid.cells[i].cols > grid.columns / 2;
+		let row = 0;
+		for (let k = 0; k < order.length; k++) {
+			const a = order[k];
+			const b = order[k + 1];
+			const { rows } = grid.cells[a];
+			if (b === void 0 || wide(a) || wide(b)) {
+				out[a] = {
+					col: 0,
+					row,
+					cols: 2,
+					rows
+				};
+				row += rows;
+				continue;
+			}
+			const tall = Math.max(rows, grid.cells[b].rows);
+			out[a] = {
+				col: 0,
+				row,
+				cols: 1,
+				rows: tall
+			};
+			out[b] = {
+				col: 1,
+				row,
+				cols: 1,
+				rows: tall
+			};
+			row += tall;
+			k++;
+		}
+		return out;
 	}
 	function sameCell$1(a, b) {
 		return !!b && a.col === b.col && a.row === b.row && a.cols === b.cols && a.rows === b.rows;
@@ -3523,7 +3631,12 @@ var tessellae = (function(exports) {
 				const grp = asGroup();
 				const g = d.need(t.grid);
 				const size = boardSize(board, g.columns);
-				const cell = clampCell(t.cell ?? firstFree(g, size.cols, size.rows), g.columns);
+				const gone = g.compact === "flow" ? hiddenWidgets(g, (k) => d.get(k)) : void 0;
+				const free = gone ? {
+					...g,
+					cells: g.cells.filter((_, i) => !gone.has(i))
+				} : g;
+				const cell = clampCell(t.cell ?? firstFree(free, size.cols, size.rows), g.columns);
 				d.insert(g.id, grp, g.children.length);
 				const after = d.need(g.id);
 				const cells = [...after.cells];
@@ -7400,7 +7513,8 @@ var tessellae = (function(exports) {
 			roots: l.roots,
 			...l.maximized !== void 0 ? { maximized: l.maximized } : {},
 			...l.focusMode ? { focusMode: true } : {},
-			...l.closed?.length ? { closed: l.closed } : {}
+			...l.closed?.length ? { closed: l.closed } : {},
+			...l.touched ? { touched: true } : {}
 		};
 	}
 	function stacksOf(h, layout) {
@@ -7451,7 +7565,11 @@ var tessellae = (function(exports) {
 		if (!current || current.id !== h.open.layout) return closed;
 		const st = stacksOf(h, current.id);
 		const top = st.past[st.past.length - 1];
-		if (!top || JSON.stringify(top.snap) !== JSON.stringify(snapshotOf(current))) return closed;
+		const shape = (s) => JSON.stringify({
+			...s,
+			touched: void 0
+		});
+		if (!top || shape(top.snap) !== shape(snapshotOf(current))) return closed;
 		return {
 			...closed,
 			stacks: {
@@ -7483,7 +7601,7 @@ var tessellae = (function(exports) {
 	*/
 	function rebase(state, env, snap, gesture, placed) {
 		const cur = activeLayout(state);
-		const { maximized: _m, focusMode: _f, closed: _c, ...keep } = cur;
+		const { maximized: _m, focusMode: _f, closed: _c, touched: _t, ...keep } = cur;
 		const base = {
 			...keep,
 			...snap,
@@ -12898,19 +13016,19 @@ var tessellae = (function(exports) {
 				run: () => v.closePanel(instance, true)
 			}];
 		}
-		/** The menu of a panel that holds a dock, from the dock's label: the one its tab, its accordion header or its widget has (`diseno-presentaciones.md`, 10, hueco 26). */
-		openHost(host, at) {
+		/** The menu of a panel from outside its header, by `anchor` if given: from the label of the dock it holds, or a button of the app. The one its tab, its accordion header or its widget has (`diseno-presentaciones.md`, 10, hueco 26). */
+		openHost(host, at, anchor) {
 			const v = this.v;
 			const h = holderOf(v.layout(), host);
 			if (h?.kind === "stack") {
 				const st = v.stacks.get(h.id);
-				if (st) this.openEntry(st.header(host), host, at);
+				if (st) this.openEntry(anchor ?? st.header(host), host, at);
 				return;
 			}
 			const g = h ? v.groups.get(h.id) : void 0;
 			if (!g) return;
-			if (g.widgetHandle) this.openWidget(g.widgetHandle, g.id, at);
-			else this.openTab(g.anchorOf(host), host, at);
+			if (g.widgetHandle) this.openWidget(anchor ?? g.widgetHandle, g.id, at);
+			else this.openTab(anchor ?? g.anchorOf(host), host, at);
 		}
 		openTab(anchor, instance, at) {
 			const v = this.v;
@@ -14670,7 +14788,7 @@ var tessellae = (function(exports) {
 			this.docks = [];
 			v.preview(null);
 			v.dragging(false);
-			v.board.hideDrops();
+			v.board.endDrops();
 		}
 		/** The copy that follows the pointer: the tab, or the group with its name and tabs; marked with a border. */
 		makeGhost(what) {
@@ -18013,6 +18131,16 @@ var tessellae = (function(exports) {
 		observers = /* @__PURE__ */ new Map();
 		drops = /* @__PURE__ */ new Map();
 		boards = /* @__PURE__ */ new Map();
+		/** How each board is drawn now, by its width. */
+		arranged = /* @__PURE__ */ new Map();
+		/** Rows the content of each fitted widget needs, by widget (`BoardHints.fit`). */
+		needs = /* @__PURE__ */ new Map();
+		/** Who looks at the content of each fitted widget. */
+		fits = /* @__PURE__ */ new Map();
+		fitOn = true;
+		/** While something is dragged over a board, it is drawn with the cells it has. */
+		fitHeld = false;
+		fitTimer;
 		/** Out of view cells come into view near the edge (`diseno-presentaciones.md`, 9, fault 4). */
 		scroll = new AutoScroll((at) => this.move(at));
 		constructor(v) {
@@ -18054,12 +18182,17 @@ var tessellae = (function(exports) {
 			});
 			this.boards.set(n.id, el);
 			this.watch(n.id, el);
-			el.style.setProperty("--tsl-columns", String(n.columns));
+			const how = this.arranged.get(n.id) ?? null;
+			el.toggleAttribute("data-tsl-stacked", how === "stack");
+			el.toggleAttribute("data-tsl-paired", how === "pair");
+			el.style.setProperty("--tsl-columns", String(how === "pair" ? 2 : n.columns));
+			this.watchFits(n);
+			const cells = this.drawn(n);
 			el.style.setProperty("--tsl-row-height", `${n.rowHeight ?? 80}px`);
 			const kids = [];
 			for (const k of readingIndices(n.cells)) {
 				const id = n.children[k];
-				const cell = n.cells[k];
+				const cell = cells[k];
 				const w = renderNode(p, id);
 				place$1(w, cell);
 				w.toggleAttribute("data-tsl-gone", !shownNode(v, l, id));
@@ -18079,20 +18212,149 @@ var tessellae = (function(exports) {
 			r.setChildren(el, kids);
 			return el;
 		}
-		/** Narrow boards stack their widgets (hueco 11). */
+		/** Narrow boards stack their widgets (hueco 11), or draw them in two columns first when the app asks for it. */
 		watch(grid, el) {
 			if (this.observers.has(grid)) return;
 			const ro = new (this.v.winOf(el)).ResizeObserver(() => {
 				const n = this.v.layout().nodes[grid];
-				const cols = n?.kind === "grid" ? n.columns : 12;
-				el.toggleAttribute("data-tsl-stacked", el.clientWidth > 0 && el.clientWidth / cols < NARROW_COLUMN);
+				const width = el.offsetWidth;
+				if (n?.kind !== "grid" || width === 0) return;
+				const { stackBelow, twoColumnsBelow } = this.v.options.board ?? {};
+				const how = (stackBelow !== void 0 ? width < stackBelow : el.clientWidth / n.columns < NARROW_COLUMN) ? "stack" : twoColumnsBelow !== void 0 && width < twoColumnsBelow ? "pair" : null;
+				if (how === (this.arranged.get(grid) ?? null)) return;
+				if (this.moving) this.release();
+				this.arranged.set(grid, how);
+				this.v.invalidate();
 			});
 			ro.observe(el);
 			this.observers.set(grid, ro);
 		}
+		/** The board is drawn another way than its cells, too narrow for them: nothing moves by hand. */
 		stacked(group) {
 			const s = this.slot(group);
-			return !!s && !!this.el(s.grid.id)?.hasAttribute("data-tsl-stacked");
+			return !!s && (this.arranged.get(s.grid.id) ?? null) !== null;
+		}
+		/** The cells as drawn: those of the layout, in two columns, or closed up over the widgets fitted to their content. */
+		drawn(n) {
+			const hidden = hiddenWidgets(n, (k) => this.v.layout().nodes[k]);
+			if (this.arranged.get(n.id) === "pair") return pairCells(n, hidden);
+			if (!this.fitOn || this.fitHeld) return n.cells;
+			const rows = /* @__PURE__ */ new Map();
+			n.children.forEach((id, k) => {
+				const want = this.needs.get(id);
+				if (want !== void 0 && this.fits.has(id)) rows.set(k, want);
+			});
+			return rows.size ? fitCells(n, rows, hidden) : n.cells;
+		}
+		/** The instance in a widget, when its type is drawn as tall as its content. */
+		fitted(widget) {
+			const l = this.v.layout();
+			const g = l.nodes[widget];
+			const p = g?.kind === "tabs" ? l.nodes[g.children[0] ?? ""] : void 0;
+			if (p?.kind !== "panel") return void 0;
+			const type = this.v.dock.state.doc.instances[p.instance]?.type;
+			return type !== void 0 && this.v.dock.type(type)?.board?.fit ? p.instance : void 0;
+		}
+		/** Measure the fitted widgets again when what is in them changes. */
+		watchFits(n) {
+			const now = /* @__PURE__ */ new Set();
+			for (const id of n.children) {
+				const instance = this.fitted(id);
+				if (instance === void 0) continue;
+				now.add(id);
+				const { panel } = this.v.hosts.get(instance);
+				if (this.fits.get(id)?.panel === panel) continue;
+				this.fits.get(id)?.stop();
+				const win = this.v.winOf(panel);
+				const changed = () => this.scheduleFit();
+				const mo = new win.MutationObserver(changed);
+				mo.observe(panel, {
+					childList: true,
+					subtree: true,
+					characterData: true,
+					attributes: true,
+					attributeFilter: [
+						"class",
+						"hidden",
+						"style",
+						"open"
+					]
+				});
+				const ro = new win.ResizeObserver(changed);
+				ro.observe(panel);
+				this.fits.set(id, {
+					panel,
+					stop: () => (mo.disconnect(), ro.disconnect())
+				});
+			}
+			for (const [id, f] of this.fits) {
+				if (now.has(id) || this.slot(id) && this.slot(id)?.grid.id !== n.id) continue;
+				f.stop();
+				this.fits.delete(id);
+				this.needs.delete(id);
+			}
+		}
+		scheduleFit() {
+			if (this.fitTimer !== void 0) return;
+			this.fitTimer = setTimeout(() => {
+				this.fitTimer = void 0;
+				this.measureFits();
+			});
+		}
+		/** Rows each fitted widget needs for its header and all its content; drawn again when that moves something. */
+		measureFits() {
+			if (this.fitHeld) return;
+			let changed = false;
+			for (const id of this.fits.keys()) {
+				const s = this.slot(id);
+				const instance = this.fitted(id);
+				const board = s && this.el(s.grid.id);
+				const group = this.v.nodeEl(id);
+				if (!board || !group || instance === void 0) continue;
+				const rec = this.v.hosts.get(instance);
+				if (!rec.created || rec.panel.offsetHeight === 0) continue;
+				const cs = board.ownerDocument.defaultView?.getComputedStyle(board);
+				const gap = parseFloat(cs?.rowGap ?? "0") || 0;
+				const want = (group.offsetHeight - rec.panel.offsetHeight + contentHeight(rec) + gap) / (this.rowHeight(board, s.grid) + gap);
+				const rows = Math.ceil(want - .02);
+				if (this.needs.get(id) === rows) continue;
+				this.needs.set(id, rows);
+				changed = true;
+			}
+			if (changed) this.v.invalidate();
+		}
+		/** Fit widgets to their content, or draw every one with the rows of its cell (a presentation, a phone). */
+		setFit(on) {
+			if (this.fitOn === on) return;
+			this.fitOn = on;
+			this.v.invalidate();
+		}
+		/**
+		* Draw a board with the cells it has, while something is dragged over it: the
+		* cells under the pointer are then those of the layout. `keep` stays where it is seen.
+		*/
+		hold(grid, keep) {
+			if (this.fitHeld) return;
+			this.fitHeld = true;
+			const n = this.v.layout().nodes[grid];
+			const board = this.el(grid);
+			if (!this.fitOn || !board || n?.kind !== "grid" || !this.fits.size) return;
+			const el = keep !== void 0 ? this.v.nodeEl(keep) : null;
+			const was = el?.getBoundingClientRect().top ?? 0;
+			this.v.invalidate();
+			this.v.flush();
+			if (el) board.scrollTop += el.getBoundingClientRect().top - was;
+		}
+		letGo() {
+			if (!this.fitHeld) return;
+			this.fitHeld = false;
+			this.scheduleFit();
+			this.v.invalidate();
+		}
+		/** Least row height as drawn: the app's style sheet may change the one of the layout. */
+		rowHeight(board, n) {
+			const auto = /[\d.]+(?=px)/.exec(board.ownerDocument.defaultView?.getComputedStyle(board).gridAutoRows ?? "");
+			return auto ? parseFloat(auto[0]) : n.rowHeight ?? 80;
 		}
 		/** «column 5, row 2, 4 by 1», counted from 1. */
 		position(group) {
@@ -18296,7 +18558,7 @@ var tessellae = (function(exports) {
 				y += t + rowGap;
 			}
 			const n = this.v.layout().nodes[board.dataset.tslNode ?? ""];
-			const rh = n?.kind === "grid" ? n.rowHeight ?? 80 : 80;
+			const rh = n?.kind === "grid" ? this.rowHeight(board, n) : 80;
 			return {
 				left,
 				right,
@@ -18339,6 +18601,7 @@ var tessellae = (function(exports) {
 			if (this.stacked(group)) return false;
 			if (v.menus.isOpen) v.menus.close(false);
 			this.release();
+			this.hold(s.grid.id, group);
 			const m = this.metrics(board, s.grid.columns);
 			const live = mode === "resize" && v.dock.prefs().resize !== "release";
 			this.drag = {
@@ -18443,6 +18706,7 @@ var tessellae = (function(exports) {
 			const v = this.v;
 			this.drag = null;
 			this.scroll.stop();
+			this.letGo();
 			if (d.handed) {
 				v.moveDrag.end(cancelled, e);
 				return;
@@ -18505,6 +18769,7 @@ var tessellae = (function(exports) {
 				const first = g?.kind === "tabs" ? v.layout().nodes[g.children[0] ?? ""] : void 0;
 				return first?.kind === "panel" ? v.dock.state.doc.instances[first.instance]?.type : void 0;
 			})();
+			this.hold(grid);
 			const size = boardSize(typeId ? v.dock.type(typeId)?.board : void 0, n.columns);
 			const m = this.metrics(board, n.columns);
 			const cell = {
@@ -18520,6 +18785,11 @@ var tessellae = (function(exports) {
 		hideDrops() {
 			for (const d of this.drops.values()) d.hidden = true;
 		}
+		/** A drag of something from outside the board is over. */
+		endDrops() {
+			this.hideDrops();
+			if (!this.drag) this.letGo();
+		}
 		/** The widget to focus after one goes: the next in reading order, or the one before (hueco 16). */
 		neighbours(group) {
 			const s = this.slot(group);
@@ -18529,12 +18799,24 @@ var tessellae = (function(exports) {
 			return [...order.slice(i + 1), ...order.slice(0, i).reverse()];
 		}
 		dispose() {
+			if (this.fitTimer !== void 0) clearTimeout(this.fitTimer);
+			for (const f of this.fits.values()) f.stop();
+			this.fits.clear();
 			for (const ro of this.observers.values()) ro.disconnect();
 			this.observers.clear();
 			this.drag = null;
 			this.moving = null;
 		}
 	};
+	/** The height the content of a panel needs: what the panel says, or that of what is in its host. */
+	function contentHeight(rec) {
+		const own = rec.handle?.contentHeight?.();
+		if (own !== void 0) return own;
+		const range = rec.host.ownerDocument.createRange();
+		range.selectNodeContents(rec.host);
+		const cs = rec.host.ownerDocument.defaultView?.getComputedStyle(rec.host);
+		return range.getBoundingClientRect().height + (parseFloat(cs?.paddingTop ?? "0") || 0) + (parseFloat(cs?.paddingBottom ?? "0") || 0);
+	}
 	function place$1(el, c) {
 		el.style.setProperty("--tsl-col", String(c.col + 1));
 		el.style.setProperty("--tsl-row", String(c.row + 1));
@@ -22283,6 +22565,7 @@ var tessellae = (function(exports) {
 			const tab = t.closest("[role=\"tab\"]");
 			const head = t.closest(".tsl-entry-bar") ? t.closest("[data-tsl=\"entry\"]") : null;
 			const instance = tab?.dataset.tslInstance ?? head?.dataset.tslInstance ?? null;
+			const own = instance ?? t.closest("[data-tsl=\"widget-handle\"]")?.dataset.tslInstance ?? null;
 			const group = t.closest(".tsl-group")?.dataset.tslNode ?? this.dock.state.view.activeGroup;
 			if (id === "panel.move" && instance && !this.dock.permits("panel.move", panelNode(this.layout(), instance)?.id)) {
 				this.announcer.say(this.messages.rejected("presentation"));
@@ -22386,8 +22669,8 @@ var tessellae = (function(exports) {
 					this.focusTab(instance);
 					return true;
 				case "panel.close":
-					if (!instance) return false;
-					this.closePanel(instance, true);
+					if (!own) return false;
+					this.closePanel(own, true);
 					return true;
 				case "panel.rename":
 					if (!instance || !tab) return false;
@@ -22397,8 +22680,8 @@ var tessellae = (function(exports) {
 					this.menuBuilders.openMove(tab, { instance });
 					return true;
 				case "window.float":
-					if (!instance) return false;
-					this.floats.float({ instance });
+					if (!own) return false;
+					this.floats.float({ instance: own });
 					return true;
 				case "window.dock": {
 					const r = outerRoot(this.layout(), t.closest("[data-tsl-window]")?.dataset.tslWindow ?? group ?? "");
@@ -22568,6 +22851,8 @@ var tessellae = (function(exports) {
 			syncWindowStyles: () => view.separate.syncStyles(),
 			layoutButton: () => view.layouts.button(),
 			openLayoutMenu: (anchor) => view.layouts.openMenu(anchor),
+			openPanelMenu: (anchor, instance) => view.menuBuilders.openHost(instance, void 0, anchor),
+			setBoardFit: (on) => view.board.setFit(on),
 			requestPersistence: () => dock.requestPersistence(),
 			restorePanels: (partial) => dock.restorePanels(partial),
 			refreshContent: () => view.hosts.refresh(),
@@ -22750,7 +23035,7 @@ var tessellae = (function(exports) {
 	}
 	/** The options that go to `mountDock` as they are: functions are read each time they are needed, the rest once. */
 	function passOn(options) {
-		const { lang, messages, stackHeadingLevel, renderers, exportName, hiddenPrefs } = options();
+		const { lang, messages, stackHeadingLevel, renderers, exportName, hiddenPrefs, board } = options();
 		return {
 			lang,
 			messages,
@@ -22758,6 +23043,7 @@ var tessellae = (function(exports) {
 			renderers,
 			exportName,
 			hiddenPrefs,
+			board,
 			get print() {
 				return options().print;
 			},
@@ -23504,6 +23790,7 @@ var tessellae = (function(exports) {
 	exports.EDGE_SIDES = EDGE_SIDES;
 	exports.Emitter = Emitter;
 	exports.FACTORY_NAME = FACTORY_NAME;
+	exports.FIT_MIN_ROWS = FIT_MIN_ROWS;
 	exports.FORMAT = FORMAT;
 	exports.LIBRARY_PREFS = LIBRARY_PREFS;
 	exports.MOBILE_LAYOUT = MOBILE_LAYOUT;
@@ -23549,6 +23836,7 @@ var tessellae = (function(exports) {
 	exports.exportPanels = exportPanels;
 	exports.factoryDocument = factoryDocument;
 	exports.firstFree = firstFree;
+	exports.fitCells = fitCells;
 	exports.fixRules = fixRules;
 	exports.fixedPresentation = fixedPresentation;
 	exports.foldedAt = foldedAt;
@@ -23558,6 +23846,7 @@ var tessellae = (function(exports) {
 	exports.freeName = freeName;
 	exports.freePresentation = freePresentation;
 	exports.groupOf = groupOf;
+	exports.hiddenWidgets = hiddenWidgets;
 	exports.holderOf = holderOf;
 	exports.hostAbove = hostAbove;
 	exports.hostChain = hostChain;
@@ -23590,6 +23879,7 @@ var tessellae = (function(exports) {
 	exports.outerRoot = outerRoot;
 	exports.overlaps = overlaps;
 	exports.ownTile = ownTile;
+	exports.pairCells = pairCells;
 	exports.panelIndex = panelIndex;
 	exports.panelNode = panelNode;
 	exports.panelsInside = panelsInside;

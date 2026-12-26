@@ -1,4 +1,4 @@
-/*! tessellae 0.2.1 | GPL-3.0-or-later | https://github.com/memoriainfinita/tessellae */
+/*! tessellae 0.3.0 | GPL-3.0-or-later | https://github.com/memoriainfinita/tessellae */
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* tessellae: neutral defaults inside @layer tessellae, so the app overrides them without fighting specificity. */
 @layer tessellae {
@@ -1823,6 +1823,10 @@
     grid-row: auto / span var(--tsl-rows, 2);
   }
   .tsl-board[data-tsl-stacked] > .tsl-group > .tsl-widget-resize {
+    display: none;
+  }
+  /* Too narrow for its cells: two columns, in reading order. */
+  .tsl-board[data-tsl-paired] > .tsl-group > .tsl-widget-resize {
     display: none;
   }
   /* Where it lands: a dashed border and a hatch, not only a fill (`prd.md`, Principios). */

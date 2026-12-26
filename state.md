@@ -1,6 +1,6 @@
 ---
 created: 2026-11-26
-last_updated: 2026-12-22
+last_updated: 2026-12-26
 ---
 
 # tessellae — state
@@ -53,6 +53,9 @@ Las 13 decisiones surgidas al construirla, aceptadas por mykl el 2026-12-13 (`do
 - Todo libre: nada de lo que dockview cobra queda fuera por ser "avanzado" (dicho por mykl el 2026-11-26: "la alternativa perfecta, para mí y para cualquiera, sin pago")
 
 ## TODO
+
+- [ ] Pruebas que fallan de vez en cuando en las pasadas enteras y solas pasan: la del nombre cortado en WebKit, ya anotada abajo, y «peeks on hover only with the preference, after its delay» en Firefox (`edges.test.ts`), vista una vez el 2026-12-26
+- [ ] `zoom` de CSS en un antecesor del dock: descuadra el arrastre y las ventanas en los tres motores (medido el 2026-12-26 en el tablero; unos 40 sitios de la capa DOM). Documentado en `docs/guias/start.md`, sin arreglar
 
 Orden de trabajo aprobado por mykl el 2026-11-26. Sin código hasta tener el diseño aprobado.
 

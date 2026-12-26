@@ -4,6 +4,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-26
+
+### Added
+
+- Boards with `compact: 'flow'`: a widget rises to the one above it and never past it, the widget moved rises too once the others made room, and a hidden widget leaves no gap. Shown again it goes back to its cell, and the others go down in their order. `compact: true` stays as it was.
+- `board: { fit: true }` in a panel type: its widget is drawn as tall as its content, up to the rows of its cell, and on a compact board the ones below close up. The layout keeps its cells. A panel whose content scrolls says its height with `contentHeight()`, new in what `create` returns. While something is dragged over it, the board is drawn with its own cells. `MountedDock.setBoardFit(on)` turns it off and on.
+- `board` in the options of `mountDock` and of every adapter: `stackBelow`, the width under which widgets go one under another, and `twoColumnsBelow`, the one under which they go in two columns.
+- `MountedDock.openPanelMenu(anchor, instance)`: the menu of a panel by a button of the app.
+- The core exports `fitCells`, `pairCells`, `hiddenWidgets` and `FIT_MIN_ROWS`, for an app that paints its own board.
+
+### Fixed
+
+- Undoing «Reset layout» keeps the layout marked as changed. It lost the mark, and the next version of the app's factory layout replaced it.
+- On the handle of a board widget, Delete takes it off the board and Alt+Shift+F floats it, as its menu says. They did nothing.
+
+### Changed
+
+- The least row height of a board can be set from the app's style sheet, with `grid-auto-rows` on `.tsl-board`: dragging follows what is drawn.
+
 ## [0.2.1] - 2026-12-25
 
 ### Added
@@ -56,7 +75,8 @@ First release. The packages are not published on npm: build them from this repos
 - The rehearsal app, published as the [live demo](https://memoriainfinita.github.io/tessellae/).
 - A [guide for users](docs/guide/README.md) and [guides for developers](docs/guias/README.md).
 
-[Unreleased]: https://github.com/memoriainfinita/tessellae/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/memoriainfinita/tessellae/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/memoriainfinita/tessellae/releases/tag/v0.3.0
 [0.2.1]: https://github.com/memoriainfinita/tessellae/releases/tag/v0.2.1
 [0.2.0]: https://github.com/memoriainfinita/tessellae/releases/tag/v0.2.0
 [0.1.0]: https://github.com/memoriainfinita/tessellae/releases/tag/v0.1.0
