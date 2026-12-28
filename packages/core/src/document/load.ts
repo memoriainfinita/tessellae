@@ -7,6 +7,7 @@ import { settleLayout } from '../model/settle.ts';
 import type { DockDocument, Id, Layout } from '../model/types.ts';
 import { windowsToFloating as layoutWindowsToFloating } from '../model/windows.ts';
 import { isClosedWindow } from '../model/closed.ts';
+import { mendDocument, shapeProblems } from './shape.ts';
 
 /** Current dock format version. */
 export const FORMAT = 1;
@@ -119,7 +120,11 @@ function syncFactories(doc: DockDocument, env: Env): DockDocument {
 export function loadDocument(raw: unknown, app: AppVersioning, env: Env): LoadResult {
   const r = migrateDocument(raw, app);
   if (!r.ok) return r;
-  return { ok: true, doc: fillWidths(syncFactories(windowsToFloating(r.doc), env), env) };
+  try {
+    return { ok: true, doc: fillWidths(syncFactories(windowsToFloating(r.doc), env), env) };
+  } catch (error) {
+    return { ok: false, reason: 'checks', error };
+  }
 }
 
 /**
@@ -164,6 +169,9 @@ export function migrateDocument(raw: unknown, app: AppVersioning): LoadResult {
   }
   let problems: string[];
   try {
+    doc = mendDocument(doc);
+    problems = shapeProblems(doc);
+    if (problems.length) return { ok: false, reason: 'checks', problems };
     // Board cells that overlap or leave the columns, and what does not fit in a mosaic, are corrected, not refused
     // (`diseno-presentaciones.md`, 8, hueco 23, and 9, hueco 44).
     const settledDoc: DockDocument = { ...doc, layouts: Object.fromEntries(Object.entries(doc.layouts).map(([k, l]) => [k, isRecord(l) && isRecord(l.nodes) ? settleLayout(l as Layout) : l])) };

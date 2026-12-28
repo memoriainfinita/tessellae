@@ -8,10 +8,10 @@ import { closeBlocker, closesWith } from './commands/panel.ts';
 import { COMMANDS, type Command, type CommandType, type RejectReason } from './commands/types.ts';
 import { factoryDocument, loadDocument, type AppVersioning, type LoadFailure } from './document/load.ts';
 import { exportPanels, restorePanels, type ExportOptions, type PartialDocument } from './document/partial.ts';
-import { exportLayout, fixRules, importLayouts, layoutName, type ExportState } from './document/transfer.ts';
+import { exportLayout, fixRules, importLayouts, layoutName, type ExportState, type ImportResult } from './document/transfer.ts';
 import { mergeDocuments, mergeExternal } from './document/merge.ts';
 import { DEFAULT_WIDTHS, widthClassOf, type Env, type WidthClass } from './env.ts';
-import { Emitter } from './events.ts';
+import { Emitter, reportThrown } from './events.ts';
 import * as hist from './history.ts';
 import type { Announcement } from './messages.ts';
 import type { FactoryLayout } from './model/build.ts';
@@ -32,7 +32,11 @@ import { migrateState, typeVersion, type PanelType, type Text } from './registry
 import { baseShortcuts, effectiveShortcuts, type ShortcutDefault } from './shortcuts.ts';
 import { constraintOf, materializeSizes, resolveSizes, type Space } from './sizing.ts';
 
-/** Where the dock document is kept. The app chooses; the DOM layer offers IndexedDB. */
+/**
+ * Where the dock document is kept. The app chooses; the DOM layer offers
+ * IndexedDB. The dock writes one document at a time and waits for each promise,
+ * so each one has to settle.
+ */
 export interface StorageAdapter {
   load(): Promise<unknown>;
   save(doc: DockDocument): Promise<void>;
@@ -240,7 +244,19 @@ export interface Dock {
   /** Some panels saved apart; a host takes its dock with it, whole unless `inside` is `listed`. */
   exportPanels(instances: readonly Id[], options?: ExportOptions): PartialDocument;
   restorePanels(partial: PartialDocument): { instance: Id; group: Id | null }[];
+  /** Ends the dock. What was still to be saved is sent to the storage before this returns, or as soon as a save under way ends. */
   dispose(): void;
+}
+
+/** Waits before trying a failed save again, in ms. After them, it waits for the next change. */
+const RETRY_AFTER = [1000, 5000, 30000];
+
+/** Call later, where there are timers; returns what stops it. In Node it does not keep the process alive. */
+function later(ms: number, fn: () => void): (() => void) | undefined {
+  const g = globalThis as { setTimeout?: (fn: () => void, ms: number) => unknown; clearTimeout?: (t: unknown) => void };
+  const t = g.setTimeout?.(fn, ms);
+  (t as { unref?: () => void } | undefined)?.unref?.();
+  return t === undefined ? undefined : () => g.clearTimeout?.(t);
 }
 
 function defaultIds(): () => Id {
@@ -359,22 +375,51 @@ export function createDock(options: DockOptions): Dock {
   // Saving: grouped in a microtask, never with a gesture open, never before loading ends.
   let saveQueued = false;
   let dirty = false;
+  // One at a time: a save, or taking what another tab wrote.
+  let busy = false;
+  let outside = false;
+  let failures = 0;
+  let stopRetry: (() => void) | undefined;
+  const canSave = (): boolean => dirty && status === 'ready' && !!options.storage && (disposed || !history.open);
+
   const scheduleSave = (): void => {
     dirty = true;
-    if (!options.storage || status !== 'ready' || saveQueued || history.open || disposed) return;
+    failures = 0;
+    if (saveQueued || disposed || !canSave()) return;
     saveQueued = true;
-    void Promise.resolve().then(async () => {
+    void Promise.resolve().then(() => {
       saveQueued = false;
-      if (!dirty || history.open || disposed || !options.storage) return;
-      dirty = false;
-      const storage = options.storage;
-      const sent = state.doc;
-      try {
-        if (!storage.update) {
-          await storage.save(sent);
-          synced = sent;
-          return;
-        }
+      return work();
+    });
+  };
+
+  /** Save, and take in what another tab wrote, until nothing is left. What changes meanwhile goes in the next round. */
+  const work = async (): Promise<void> => {
+    if (busy) return;
+    busy = true;
+    try {
+      for (;;) {
+        if (outside && !disposed) {
+          outside = false;
+          await readOutside();
+        } else if (!canSave() || !(await saveNow())) break;
+      }
+    } finally {
+      busy = false;
+    }
+  };
+
+  /** False if it failed: what changed is still to be saved, and is tried again a few times. */
+  const saveNow = async (): Promise<boolean> => {
+    const storage = options.storage as StorageAdapter;
+    stopRetry?.();
+    dirty = false;
+    const sent = state.doc;
+    try {
+      if (!storage.update) {
+        await storage.save(sent);
+        synced = sent;
+      } else {
         // Merged with what another tab may have written since this one last read (`diseno-ajustes.md`, H2).
         let written = sent;
         const before = synced;
@@ -388,10 +433,16 @@ export function createDock(options: DockOptions): Dock {
         synced = written;
         // What the other tab wrote comes in, over whatever this one did meanwhile.
         if (written !== sent && !disposed) takeIn(written, sent);
-      } catch (error) {
-        events.emit('saveFailed', { error });
       }
-    });
+      failures = 0;
+      return true;
+    } catch (error) {
+      dirty = true;
+      const wait = RETRY_AFTER[failures++];
+      if (failures === 1) events.emit('saveFailed', { error });
+      if (wait !== undefined && !disposed) stopRetry = later(wait, () => void work());
+      return false;
+    }
   };
 
   /** The document last read from or written to storage: the base of each merge. */
@@ -413,8 +464,12 @@ export function createDock(options: DockOptions): Dock {
   let stopWatching: (() => void) | undefined;
   /** The shown layout another tab removed: kept while shown, gone once this tab switches away. */
   let orphan: Id | undefined;
-  const takeExternal = async (): Promise<void> => {
-    if (!options.storage || status !== 'ready' || disposed) return;
+  const takeExternal = (): void => {
+    outside = true;
+    void work();
+  };
+  const readOutside = async (): Promise<void> => {
+    if (!options.storage || status !== 'ready') return;
     let raw: unknown;
     try {
       raw = await options.storage.load();
@@ -425,7 +480,11 @@ export function createDock(options: DockOptions): Dock {
     if (!r?.ok || disposed) return;
     const base = synced;
     synced = r.doc;
-    takeIn(r.doc, base);
+    try {
+      takeIn(r.doc, base);
+    } catch (error) {
+      reportThrown(error);
+    }
   };
 
   // Persistent storage is asked once, when the user first has something of their own to lose (`diseno-ajustes.md`, B).
@@ -477,7 +536,13 @@ export function createDock(options: DockOptions): Dock {
     const next = materializeAll(settleActive(incoming, env, prev), lastViewport);
     if (next === prev) return;
     state = next;
-    for (const l of [...listeners]) l(next, prev, change);
+    for (const l of [...listeners]) {
+      try {
+        l(next, prev, change);
+      } catch (error) {
+        reportThrown(error);
+      }
+    }
     for (const m of moved) events.emit('announce', { key: 'restore.placed', params: m });
     if (save && (next.doc !== prev.doc || moved.length)) scheduleSave();
   };
@@ -499,11 +564,17 @@ export function createDock(options: DockOptions): Dock {
         let outcome: LoadOutcome = { ok: true };
         let held = false;
         if (raw !== null && raw !== undefined) {
-          const r = loadDocument(raw, app, env);
+          let r = loadDocument(raw, app, env);
           if (r.ok) {
-            setState(fromDoc(r.doc), { type: 'system', reason: 'load' }, false);
-            synced = r.doc;
-          } else {
+            // Damage the checks do not know: the state is still the factory one.
+            try {
+              setState(fromDoc(r.doc), { type: 'system', reason: 'load' }, false);
+              synced = r.doc;
+            } catch (error) {
+              r = { ok: false, reason: 'checks', error };
+            }
+          }
+          if (!r.ok) {
             try {
               await storage.backup(raw, r.reason);
             } catch (error) {
@@ -524,7 +595,7 @@ export function createDock(options: DockOptions): Dock {
         // Nothing stored, or the factory document over what could not be read: both tabs start from it.
         synced ??= state.doc;
         if (lastViewport) applyViewport(lastViewport);
-        if (storage.watch && !disposed) stopWatching = storage.watch(() => void takeExternal());
+        if (storage.watch && !disposed) stopWatching = storage.watch(takeExternal);
         if (storage.persisted) {
           storage.persisted().then(
             (granted) => events.emit('persisted', { granted }),
@@ -546,9 +617,16 @@ export function createDock(options: DockOptions): Dock {
   const shapeChanged = (a: Layout | undefined, b: Layout | undefined): boolean =>
     !!a && !!b && (a.nodes !== b.nodes || a.roots !== b.roots || a.maximized !== b.maximized || a.focusMode !== b.focusMode);
 
+  /** End the open gesture; what it changed can be saved now. */
+  const seal = (): void => {
+    const wasOpen = !!history.open;
+    history = hist.seal(history, activeLayout(state));
+    if (wasOpen && dirty) scheduleSave();
+  };
+
   const run = (c: Command, opts: DispatchOptions): DispatchResult => {
     const meta = COMMANDS[c.type];
-    if (opts.merge === undefined || opts.merge !== history.open?.merge) history = hist.seal(history, activeLayout(state));
+    if (opts.merge === undefined || opts.merge !== history.open?.merge) seal();
 
     if (c.type === 'history.undo' || c.type === 'history.redo') {
       if (activeLayout(state).locked) return rejected(c, 'locked');
@@ -565,7 +643,17 @@ export function createDock(options: DockOptions): Dock {
     }
 
     if (c.type === 'layout.import') {
-      const r = importLayouts(state, env, app, c.document, c.name ?? 'Imported layout');
+      let r: ImportResult;
+      let s = state;
+      try {
+        r = importLayouts(state, env, app, c.document, c.name ?? 'Imported layout');
+        if (r.ok) {
+          s = r.state;
+          for (const t of types.values()) s = migrateType(s, t);
+        }
+      } catch (error) {
+        r = { ok: false, reason: 'checks', error };
+      }
       if (!r.ok) {
         events.emit('importFailed', {
           reason: r.reason,
@@ -576,8 +664,6 @@ export function createDock(options: DockOptions): Dock {
       }
       // A good import gives something to save over what could not be read: saving resumes.
       if (status === 'failed') setStatus('ready');
-      let s = r.state;
-      for (const t of types.values()) s = migrateType(s, t);
       const first = r.layouts[0] as Id;
       const a: Announcement = { key: 'layout.import', params: { layout: first, value: s.doc.layouts[first]?.name ?? '' } };
       setState(s, c);
@@ -748,11 +834,7 @@ export function createDock(options: DockOptions): Dock {
     ready,
     events,
     history: {
-      seal() {
-        const wasOpen = !!history.open;
-        history = hist.seal(history, activeLayout(state));
-        if (wasOpen && dirty) scheduleSave();
-      },
+      seal,
       canUndo: () => hist.canUndo(history, state.view.layout),
       canRedo: () => hist.canRedo(history, state.view.layout),
     },
@@ -886,10 +968,14 @@ export function createDock(options: DockOptions): Dock {
       return r.placed;
     },
     dispose() {
+      if (disposed) return;
       disposed = true;
       stopWatching?.();
+      stopRetry?.();
       listeners.clear();
       events.clear();
+      // What is still to be saved, a gesture under way included, goes out now; after a save under way, if there is one.
+      void work();
     },
   };
   return Object.setPrototypeOf(dock, DOCK_PROTOTYPE) as Dock;

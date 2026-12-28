@@ -4,6 +4,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- `dock.dispose()` saves what was still to be saved, an open gesture included. A change right before it was lost.
+- A save that fails is tried again by itself, after 1, 5 and 30 seconds, and with the next change. Before, what changed stayed unsaved until something else changed. `saveFailed` comes once for each change, not for each try.
+- The dock writes one document at a time. With a slow storage, a preference changed and put back at once returned to the value in between, and with a storage of only `save` an older document could land over a newer one.
+- A stored document with damage in its shape (a record that is not one, a node without a field it needs) is backed up and the factory layout loads. Some of these left the dock loading for ever, and others failed later. Importing one says `importFailed` instead of throwing. Damage with an answer of its own does not refuse the document: a preference or an optional field that is not one is dropped, and a floating window without a usable rect opens where new ones do.
+- A function given to `dock.subscribe` or `dock.events.on` that throws no longer keeps the others from being called, or the change from being saved. Its error is reported as an uncaught one (`reportError`; the console where there is none).
+- Commands refuse numbers that are not one (`invalid`), and endless ones in rects and preferences. `size.grow`, `window.setRect` and others kept them, and the next load refused the document. An endless `by` still goes to the limit.
+- `indexedDbStorage` opens the database again after the browser closes it, as when the site's data is cleared. Every save failed until the page was loaded again.
+
 ## [0.3.0] - 2026-12-26
 
 ### Added

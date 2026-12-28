@@ -69,6 +69,10 @@ export function indexedDbStorage(options: IndexedDbOptions): StorageAdapter {
           d.close();
           db = null;
         };
+        // The browser closed it (its data was cleared, or its disk failed): open again next time.
+        d.onclose = () => {
+          db = null;
+        };
         resolve(d);
       };
       req.onerror = () => {

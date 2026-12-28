@@ -136,11 +136,11 @@ export function checkDocument(doc: DockDocument): string[] {
     if (layout.id !== id) problems.push(`layout key ${id} holds layout ${layout.id}`);
     for (const p of checkLayout(layout)) problems.push(`${id}: ${p}`);
     for (const n of Object.values(layout.nodes)) {
-      if (n.kind === 'panel' && !(n.instance in doc.instances)) problems.push(`${id}: unknown instance ${n.instance}`);
+      if (n.kind === 'panel' && !Object.hasOwn(doc.instances, n.instance)) problems.push(`${id}: unknown instance ${n.instance}`);
     }
   }
-  for (const [w, l] of Object.entries(doc.byWidth)) if (!(l in doc.layouts)) problems.push(`width ${w} points to missing layout ${l}`);
-  for (const l of doc.order) if (!(l in doc.layouts)) problems.push(`order lists missing layout ${l}`);
+  for (const [w, l] of Object.entries(doc.byWidth)) if (!Object.hasOwn(doc.layouts, l)) problems.push(`width ${w} points to missing layout ${l}`);
+  for (const l of doc.order) if (!Object.hasOwn(doc.layouts, l)) problems.push(`order lists missing layout ${l}`);
   if (Object.keys(doc.layouts).length === 0) problems.push('no layouts');
   return problems;
 }

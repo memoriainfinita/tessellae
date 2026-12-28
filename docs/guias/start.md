@@ -140,6 +140,10 @@ dock.events.on('loadFailed', ({ reason }) => console.warn('The saved layout coul
 dock.events.on('saveFailed', ({ error }) => console.warn('The layout could not be saved:', error));
 ```
 
+A save that fails is tried again by itself a few times, and with the next change; `saveFailed` comes once for each change. `dock.dispose()` saves what is still to be saved.
+
+A function of yours that throws, given to `dock.subscribe` or `dock.events.on`, does not stop the dock: its error is reported as an uncaught one.
+
 ## Options
 
 The same in every adapter, with the same names:

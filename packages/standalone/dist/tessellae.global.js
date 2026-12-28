@@ -2396,10 +2396,10 @@ var tessellae = (function(exports) {
 		for (const [id, layout] of Object.entries(doc.layouts)) {
 			if (layout.id !== id) problems.push(`layout key ${id} holds layout ${layout.id}`);
 			for (const p of checkLayout(layout)) problems.push(`${id}: ${p}`);
-			for (const n of Object.values(layout.nodes)) if (n.kind === "panel" && !(n.instance in doc.instances)) problems.push(`${id}: unknown instance ${n.instance}`);
+			for (const n of Object.values(layout.nodes)) if (n.kind === "panel" && !Object.hasOwn(doc.instances, n.instance)) problems.push(`${id}: unknown instance ${n.instance}`);
 		}
-		for (const [w, l] of Object.entries(doc.byWidth)) if (!(l in doc.layouts)) problems.push(`width ${w} points to missing layout ${l}`);
-		for (const l of doc.order) if (!(l in doc.layouts)) problems.push(`order lists missing layout ${l}`);
+		for (const [w, l] of Object.entries(doc.byWidth)) if (!Object.hasOwn(doc.layouts, l)) problems.push(`width ${w} points to missing layout ${l}`);
+		for (const l of doc.order) if (!Object.hasOwn(doc.layouts, l)) problems.push(`order lists missing layout ${l}`);
 		if (Object.keys(doc.layouts).length === 0) problems.push("no layouts");
 		return problems;
 	}
@@ -6650,6 +6650,14 @@ var tessellae = (function(exports) {
 		const r = layout.nodes[c.root];
 		return r?.kind === "root" && r.place.type === "window";
 	}
+	/** Numbers a command may carry without limit: how much to grow, or a place past the last one. */
+	const UNBOUNDED = /* @__PURE__ */ new Set(["by", "index"]);
+	/** True if a command carries a number that is not one, or an endless one where it would be kept. A panel's own state is its app's. */
+	function badNumber(v, key = "") {
+		if (typeof v === "number") return Number.isNaN(v) || !Number.isFinite(v) && !UNBOUNDED.has(key);
+		if (typeof v !== "object" || v === null) return false;
+		return Object.entries(v).some(([k, x]) => k !== "state" && badNumber(x, Array.isArray(v) ? key : k));
+	}
 	/**
 	* Apply one command purely: checks the lock, the gesture and the presentation,
 	* runs its reducer (which ends with the cleanup) and marks a touched factory
@@ -6658,6 +6666,7 @@ var tessellae = (function(exports) {
 	function applyCommand(state, env, c, options = {}) {
 		const meta = COMMANDS[c.type];
 		if (c.type === "history.undo" || c.type === "history.redo" || c.type === "layout.import") return reject("invalid", `${c.type} is handled by the dock`);
+		if (badNumber(c)) return reject("invalid", "not a number");
 		const before = activeLayout(state);
 		const screen = screenOnly(before, c);
 		if (before.locked && meta.layout && !meta.whenLocked && !screen) return reject("locked");
@@ -6787,6 +6796,258 @@ var tessellae = (function(exports) {
 			redo: make("history.redo")
 		}
 	};
+	// ../core/dist/prefs.js
+	/** Library defaults; the app may change any of them (the user's choices are saved as differences). */
+	const LIBRARY_PREFS = {
+		shortcuts: {},
+		peekOnHover: false,
+		peekDelay: 500,
+		dimUnfocused: false,
+		tabOverflow: "menu",
+		pinnedTabs: "row",
+		resize: "live",
+		closedWindow: "float"
+	};
+	// ../core/dist/document/shape.js
+	const isRecord$1 = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+	const isString = (v) => typeof v === "string";
+	const isBoolean = (v) => typeof v === "boolean";
+	const isNumber = (v) => typeof v === "number" && Number.isFinite(v);
+	const isStrings = (v) => Array.isArray(v) && v.every(isString);
+	const isRect = (v) => isRecord$1(v) && [
+		"x",
+		"y",
+		"width",
+		"height"
+	].every((k) => isNumber(v[k]));
+	const isCell = (v) => isRecord$1(v) && [
+		"col",
+		"row",
+		"cols",
+		"rows"
+	].every((k) => isNumber(v[k]));
+	const oneOf = (...xs) => (v) => xs.includes(v);
+	const EDGES$1 = [
+		"inline-start",
+		"inline-end",
+		"block-start",
+		"block-end"
+	];
+	/** Fields a node of each kind must have, and those it may have: without one of these it still works. */
+	const NODES = {
+		root: {
+			must: {
+				children: isStrings,
+				place: isRecord$1,
+				presentation: isString
+			},
+			may: { maximized: isString }
+		},
+		panel: {
+			must: { instance: isString },
+			may: {
+				hidden: isBoolean,
+				pinned: isBoolean
+			}
+		},
+		tabs: {
+			must: { children: isStrings },
+			may: {
+				role: oneOf("documents"),
+				zone: isString,
+				locked: isBoolean,
+				header: oneOf(...EDGES$1, "none"),
+				singleTab: isBoolean,
+				autoHide: isBoolean,
+				tabGroups: (v) => Array.isArray(v) && v.every((g) => isRecord$1(g) && isString(g.id) && isString(g.name) && isString(g.color) && isStrings(g.members))
+			}
+		},
+		split: {
+			must: {
+				children: isStrings,
+				axis: oneOf("inline", "block"),
+				sizes: Array.isArray,
+				basis: (v) => v === null || isNumber(v)
+			},
+			may: { saved: (v) => Array.isArray(v) && v.every((x) => x === null || isNumber(x)) }
+		},
+		grid: {
+			must: {
+				children: isStrings,
+				columns: (v) => isNumber(v) && v >= 1,
+				cells: (v) => Array.isArray(v) && v.every(isCell)
+			},
+			may: {
+				rowHeight: isNumber,
+				compact: (v) => isBoolean(v) || v === "flow"
+			}
+		},
+		mosaic: { must: { children: isStrings } },
+		stack: { must: {
+			children: isStrings,
+			expanded: (v) => Array.isArray(v) && v.every(isBoolean)
+		} },
+		sheet: { must: {
+			children: isStrings,
+			height: oneOf("closed", "peek", "half", "full")
+		} }
+	};
+	const ORIGINS = {
+		group: {
+			group: isString,
+			index: isNumber
+		},
+		beside: {
+			node: isString,
+			axis: oneOf("inline", "block"),
+			side: oneOf("start", "end")
+		},
+		zone: { zone: isString },
+		root: { root: isString },
+		stack: {
+			stack: isString,
+			index: isNumber
+		},
+		cell: {
+			grid: isString,
+			cell: isCell
+		},
+		tile: {
+			mosaic: isString,
+			index: isNumber
+		}
+	};
+	const fits = (v, tests) => Object.entries(tests).every(([k, test]) => test(v[k]));
+	function isOrigin(v) {
+		if (!isRecord$1(v) || !isString(v.kind) || !Object.hasOwn(ORIGINS, v.kind)) return false;
+		if (v.near !== void 0 && !(isRecord$1(v.near) && isString(v.near.group) && oneOf("start", "end")(v.near.side))) return false;
+		if (v.share !== void 0 && !isNumber(v.share)) return false;
+		return fits(v, ORIGINS[v.kind]);
+	}
+	function placeProblem(p) {
+		if (p.type === "main" || p.type === "sheet" || p.type === "window") return void 0;
+		if (p.type === "floating") return isRect(p.rect) && isNumber(p.z) ? void 0 : "rect or order";
+		if (p.type === "edge") return EDGES$1.includes(p.side) && (p.size === void 0 || isNumber(p.size)) ? void 0 : "side or size";
+		if (p.type === "nested") return isString(p.host) ? void 0 : "host";
+		return "type";
+	}
+	/** What is wrong in the shape of a document; empty when every field holds what it should. */
+	function shapeProblems(doc) {
+		const problems = [];
+		for (const [id, i] of Object.entries(doc.instances)) if (!isRecord$1(i) || !isString(i.type) || !isNumber(i.stateVersion)) problems.push(`instance ${id} is not a record of one`);
+		for (const [id, l] of Object.entries(doc.layouts)) {
+			if (!isRecord$1(l) || !isRecord$1(l.nodes) || !isStrings(l.roots) || !isRecord$1(l.active) || !Object.values(l.active).every(isString)) {
+				problems.push(`layout ${id} is not a layout`);
+				continue;
+			}
+			if (l.origin !== void 0 && !(isRecord$1(l.origin) && isString(l.origin.factory) && isNumber(l.origin.version))) problems.push(`layout ${id} has an invalid origin`);
+			for (const [key, n] of Object.entries(l.nodes)) {
+				const kind = isRecord$1(n) && isString(n.kind) && Object.hasOwn(NODES, n.kind) ? NODES[n.kind] : void 0;
+				if (!isRecord$1(n) || !kind || n.id !== key || !(n.parent === null || isString(n.parent))) {
+					problems.push(`${id}: node ${key} is not a node`);
+					continue;
+				}
+				for (const [k, test] of Object.entries(kind.must)) if (!test(n[k])) problems.push(`${id}: ${String(n.kind)} ${key} has an invalid ${k}`);
+				const wrong = n.kind === "root" && isRecord$1(n.place) ? placeProblem(n.place) : void 0;
+				if (wrong) problems.push(`${id}: root ${key} has an invalid place (${wrong})`);
+			}
+		}
+		return problems;
+	}
+	/** A record without the optional fields that do not hold what they should. */
+	function mendFields(r, may) {
+		const bad = Object.keys(may).filter((k) => r[k] !== void 0 && !may[k](r[k]));
+		return bad.length ? Object.fromEntries(Object.entries(r).filter(([k]) => !bad.includes(k))) : r;
+	}
+	/** A place without what cannot be used in it: a rect that is not one, an origin that says nothing. */
+	function mendPlace(p) {
+		let out = p;
+		const drop = (k) => {
+			const { [k]: _gone, ...rest } = out;
+			out = rest;
+		};
+		if (p.origin !== void 0 && !isOrigin(p.origin)) drop("origin");
+		if (p.type === "floating") {
+			if (!isRect(p.rect)) out = {
+				...out,
+				rect: DEFAULT_FLOAT
+			};
+			if (!isNumber(p.z)) out = {
+				...out,
+				z: 0
+			};
+			if (p.window !== void 0) {
+				if (!isRecord$1(p.window)) drop("window");
+				else if (p.window.rect !== void 0 && !isRect(p.window.rect)) {
+					const { rect: _r, ...rest } = p.window;
+					out = {
+						...out,
+						window: rest
+					};
+				}
+			}
+		}
+		if (p.type === "window") {
+			for (const k of ["rect", "floating"]) if (p[k] !== void 0 && !isRect(p[k])) drop(k);
+		}
+		if (p.type === "edge" && p.size !== void 0 && !isNumber(p.size)) drop("size");
+		return out;
+	}
+	const PREFS = {
+		shortcuts: isRecord$1,
+		peekOnHover: isBoolean,
+		peekDelay: isNumber,
+		dimUnfocused: isBoolean,
+		tabOverflow: oneOf("menu", "wrap", "scroll"),
+		pinnedTabs: oneOf("row", "inline"),
+		resize: oneOf("live", "release"),
+		closedWindow: oneOf("float", "place")
+	};
+	/** The preferences that hold what they should: one that does not goes back to its default. */
+	function mendPrefs(prefs) {
+		const out = {};
+		for (const [k, v] of Object.entries(prefs)) {
+			if (Object.hasOwn(PREFS, k) && !PREFS[k](v)) continue;
+			out[k] = k === "shortcuts" ? Object.fromEntries(Object.entries(v).filter(([, keys]) => keys === null || isStrings(keys))) : v;
+		}
+		return Object.keys(out).length === Object.keys(prefs).length && Object.entries(out).every(([k, v]) => v === prefs[k] || k === "shortcuts" && Object.keys(v).length === Object.keys(prefs[k]).length) ? prefs : out;
+	}
+	/**
+	* A document without the damage that has an answer of its own: a preference
+	* or an optional field that is not one is dropped, and a window whose rect is
+	* not one opens where new ones do. The rest is for `shapeProblems`.
+	*/
+	function mendDocument(doc) {
+		const instances = { ...doc.instances };
+		for (const [id, i] of Object.entries(instances)) if (isRecord$1(i)) instances[id] = mendFields(i, { title: isString });
+		const layouts = { ...doc.layouts };
+		for (const [id, l] of Object.entries(layouts)) {
+			if (!isRecord$1(l) || !isRecord$1(l.nodes)) continue;
+			const nodes = { ...l.nodes };
+			for (const [key, n] of Object.entries(nodes)) {
+				if (!isRecord$1(n) || !isString(n.kind) || !Object.hasOwn(NODES, n.kind)) continue;
+				const node = mendFields(n, NODES[n.kind].may ?? {});
+				const place = n.kind === "root" && isRecord$1(n.place) ? mendPlace(n.place) : n.place;
+				nodes[key] = place === n.place ? node : {
+					...node,
+					place
+				};
+			}
+			layouts[id] = {
+				...mendFields(l, {
+					name: isString,
+					maximized: isString
+				}),
+				nodes
+			};
+		}
+		return {
+			...doc,
+			instances,
+			layouts,
+			prefs: mendPrefs(doc.prefs)
+		};
+	}
 	// ../core/dist/document/load.js
 	/** Current dock format version. */
 	const FORMAT = 1;
@@ -6897,10 +7158,18 @@ var tessellae = (function(exports) {
 	function loadDocument(raw, app, env) {
 		const r = migrateDocument(raw, app);
 		if (!r.ok) return r;
-		return {
-			ok: true,
-			doc: fillWidths(syncFactories(windowsToFloating(r.doc), env), env)
-		};
+		try {
+			return {
+				ok: true,
+				doc: fillWidths(syncFactories(windowsToFloating(r.doc), env), env)
+			};
+		} catch (error) {
+			return {
+				ok: false,
+				reason: "checks",
+				error
+			};
+		}
 	}
 	/**
 	* The shape check, both migration chains and the checks, without what loading
@@ -6970,6 +7239,13 @@ var tessellae = (function(exports) {
 		}
 		let problems;
 		try {
+			doc = mendDocument(doc);
+			problems = shapeProblems(doc);
+			if (problems.length) return {
+				ok: false,
+				reason: "checks",
+				problems
+			};
 			doc = {
 				...doc,
 				layouts: Object.fromEntries(Object.entries(doc.layouts).map(([k, l]) => [k, isRecord(l) && isRecord(l.nodes) ? settleLayout(l) : l]))
@@ -7478,6 +7754,15 @@ var tessellae = (function(exports) {
 		return widths[widths.length - 1]?.id ?? "expanded";
 	}
 	// ../core/dist/events.js
+	/**
+	* An app's function threw: its error is reported as an uncaught one, and the
+	* dock goes on with the other functions and with saving.
+	*/
+	function reportThrown(error) {
+		const g = globalThis;
+		if (g.reportError) g.reportError(error);
+		else g.console?.error(error);
+	}
 	/** Minimal typed emitter. */
 	var Emitter = class {
 		handlers = /* @__PURE__ */ new Map();
@@ -7491,7 +7776,11 @@ var tessellae = (function(exports) {
 			return () => set.delete(fn);
 		}
 		emit(name, payload) {
-			for (const fn of this.handlers.get(name) ?? []) fn(payload);
+			for (const fn of [...this.handlers.get(name) ?? []]) try {
+				fn(payload);
+			} catch (error) {
+				reportThrown(error);
+			}
 		}
 		clear() {
 			this.handlers.clear();
@@ -7731,18 +8020,6 @@ var tessellae = (function(exports) {
 			command: entry.command
 		};
 	}
-	// ../core/dist/prefs.js
-	/** Library defaults; the app may change any of them (the user's choices are saved as differences). */
-	const LIBRARY_PREFS = {
-		shortcuts: {},
-		peekOnHover: false,
-		peekDelay: 500,
-		dimUnfocused: false,
-		tabOverflow: "menu",
-		pinnedTabs: "row",
-		resize: "live",
-		closedWindow: "float"
-	};
 	// ../core/dist/shortcuts.js
 	/**
 	* Key map as data. A chord is `Mod+Mod+Key`, with the key as a
@@ -8032,6 +8309,19 @@ var tessellae = (function(exports) {
 		return out;
 	}
 	// ../core/dist/dock.js
+	/** Waits before trying a failed save again, in ms. After them, it waits for the next change. */
+	const RETRY_AFTER = [
+		1e3,
+		5e3,
+		3e4
+	];
+	/** Call later, where there are timers; returns what stops it. In Node it does not keep the process alive. */
+	function later(ms, fn) {
+		const g = globalThis;
+		const t = g.setTimeout?.(fn, ms);
+		t?.unref?.();
+		return t === void 0 ? void 0 : () => g.clearTimeout?.(t);
+	}
 	function defaultIds() {
 		const c = globalThis.crypto;
 		let n = 0;
@@ -8163,22 +8453,45 @@ var tessellae = (function(exports) {
 		let state = fromDoc(factoryDocument(app, env));
 		let saveQueued = false;
 		let dirty = false;
+		let busy = false;
+		let outside = false;
+		let failures = 0;
+		let stopRetry;
+		const canSave = () => dirty && status === "ready" && !!options.storage && (disposed || !history.open);
 		const scheduleSave = () => {
 			dirty = true;
-			if (!options.storage || status !== "ready" || saveQueued || history.open || disposed) return;
+			failures = 0;
+			if (saveQueued || disposed || !canSave()) return;
 			saveQueued = true;
-			Promise.resolve().then(async () => {
+			Promise.resolve().then(() => {
 				saveQueued = false;
-				if (!dirty || history.open || disposed || !options.storage) return;
-				dirty = false;
-				const storage = options.storage;
-				const sent = state.doc;
-				try {
-					if (!storage.update) {
-						await storage.save(sent);
-						synced = sent;
-						return;
-					}
+				return work();
+			});
+		};
+		/** Save, and take in what another tab wrote, until nothing is left. What changes meanwhile goes in the next round. */
+		const work = async () => {
+			if (busy) return;
+			busy = true;
+			try {
+				for (;;) if (outside && !disposed) {
+					outside = false;
+					await readOutside();
+				} else if (!canSave() || !await saveNow()) break;
+			} finally {
+				busy = false;
+			}
+		};
+		/** False if it failed: what changed is still to be saved, and is tried again a few times. */
+		const saveNow = async () => {
+			const storage = options.storage;
+			stopRetry?.();
+			dirty = false;
+			const sent = state.doc;
+			try {
+				if (!storage.update) {
+					await storage.save(sent);
+					synced = sent;
+				} else {
 					let written = sent;
 					const before = synced;
 					const shown = state.view.layout;
@@ -8190,10 +8503,16 @@ var tessellae = (function(exports) {
 					});
 					synced = written;
 					if (written !== sent && !disposed) takeIn(written, sent);
-				} catch (error) {
-					events.emit("saveFailed", { error });
 				}
-			});
+				failures = 0;
+				return true;
+			} catch (error) {
+				dirty = true;
+				const wait = RETRY_AFTER[failures++];
+				if (failures === 1) events.emit("saveFailed", { error });
+				if (wait !== void 0 && !disposed) stopRetry = later(wait, () => void work());
+				return false;
+			}
 		};
 		/** The document last read from or written to storage: the base of each merge. */
 		let synced;
@@ -8213,8 +8532,12 @@ var tessellae = (function(exports) {
 		let stopWatching;
 		/** The shown layout another tab removed: kept while shown, gone once this tab switches away. */
 		let orphan;
-		const takeExternal = async () => {
-			if (!options.storage || status !== "ready" || disposed) return;
+		const takeExternal = () => {
+			outside = true;
+			work();
+		};
+		const readOutside = async () => {
+			if (!options.storage || status !== "ready") return;
 			let raw;
 			try {
 				raw = await options.storage.load();
@@ -8225,7 +8548,11 @@ var tessellae = (function(exports) {
 			if (!r?.ok || disposed) return;
 			const base = synced;
 			synced = r.doc;
-			takeIn(r.doc, base);
+			try {
+				takeIn(r.doc, base);
+			} catch (error) {
+				reportThrown(error);
+			}
 		};
 		let persistAsked = false;
 		const askPersist = async () => {
@@ -8272,7 +8599,11 @@ var tessellae = (function(exports) {
 			const next = materializeAll(settleActive(incoming, env, prev), lastViewport);
 			if (next === prev) return;
 			state = next;
-			for (const l of [...listeners]) l(next, prev, change);
+			for (const l of [...listeners]) try {
+				l(next, prev, change);
+			} catch (error) {
+				reportThrown(error);
+			}
 			for (const m of moved) events.emit("announce", {
 				key: "restore.placed",
 				params: m
@@ -8303,14 +8634,21 @@ var tessellae = (function(exports) {
 			let outcome = { ok: true };
 			let held = false;
 			if (raw !== null && raw !== void 0) {
-				const r = loadDocument(raw, app, env);
-				if (r.ok) {
+				let r = loadDocument(raw, app, env);
+				if (r.ok) try {
 					setState(fromDoc(r.doc), {
 						type: "system",
 						reason: "load"
 					}, false);
 					synced = r.doc;
-				} else {
+				} catch (error) {
+					r = {
+						ok: false,
+						reason: "checks",
+						error
+					};
+				}
+				if (!r.ok) {
 					try {
 						await storage.backup(raw, r.reason);
 					} catch (error) {
@@ -8335,7 +8673,7 @@ var tessellae = (function(exports) {
 			setStatus(held ? "failed" : "ready");
 			synced ??= state.doc;
 			if (lastViewport) applyViewport(lastViewport);
-			if (storage.watch && !disposed) stopWatching = storage.watch(() => void takeExternal());
+			if (storage.watch && !disposed) stopWatching = storage.watch(takeExternal);
 			if (storage.persisted) storage.persisted().then((granted) => events.emit("persisted", { granted }), () => events.emit("persisted", { granted: false }));
 			return outcome;
 		})() : Promise.resolve({ ok: true });
@@ -8357,9 +8695,15 @@ var tessellae = (function(exports) {
 			};
 		};
 		const shapeChanged = (a, b) => !!a && !!b && (a.nodes !== b.nodes || a.roots !== b.roots || a.maximized !== b.maximized || a.focusMode !== b.focusMode);
+		/** End the open gesture; what it changed can be saved now. */
+		const seal$1 = () => {
+			const wasOpen = !!history.open;
+			history = seal(history, activeLayout(state));
+			if (wasOpen && dirty) scheduleSave();
+		};
 		const run = (c, opts) => {
 			const meta = COMMANDS[c.type];
-			if (opts.merge === void 0 || opts.merge !== history.open?.merge) history = seal(history, activeLayout(state));
+			if (opts.merge === void 0 || opts.merge !== history.open?.merge) seal$1();
 			if (c.type === "history.undo" || c.type === "history.redo") {
 				if (activeLayout(state).locked) return rejected(c, "locked");
 				const r = (c.type === "history.undo" ? undo : redo)(history, state, env, !!opts.gesture);
@@ -8381,7 +8725,21 @@ var tessellae = (function(exports) {
 				};
 			}
 			if (c.type === "layout.import") {
-				const r = importLayouts(state, env, app, c.document, c.name ?? "Imported layout");
+				let r;
+				let s = state;
+				try {
+					r = importLayouts(state, env, app, c.document, c.name ?? "Imported layout");
+					if (r.ok) {
+						s = r.state;
+						for (const t of types.values()) s = migrateType(s, t);
+					}
+				} catch (error) {
+					r = {
+						ok: false,
+						reason: "checks",
+						error
+					};
+				}
 				if (!r.ok) {
 					events.emit("importFailed", {
 						reason: r.reason,
@@ -8391,8 +8749,6 @@ var tessellae = (function(exports) {
 					return rejected(c, "invalid", r.reason);
 				}
 				if (status === "failed") setStatus("ready");
-				let s = r.state;
-				for (const t of types.values()) s = migrateType(s, t);
 				const first = r.layouts[0];
 				const a = {
 					key: "layout.import",
@@ -8603,11 +8959,7 @@ var tessellae = (function(exports) {
 			ready,
 			events,
 			history: {
-				seal() {
-					const wasOpen = !!history.open;
-					history = seal(history, activeLayout(state));
-					if (wasOpen && dirty) scheduleSave();
-				},
+				seal: seal$1,
 				canUndo: () => canUndo(history, state.view.layout),
 				canRedo: () => canRedo(history, state.view.layout)
 			},
@@ -8772,10 +9124,13 @@ var tessellae = (function(exports) {
 				return r.placed;
 			},
 			dispose() {
+				if (disposed) return;
 				disposed = true;
 				stopWatching?.();
+				stopRetry?.();
 				listeners.clear();
 				events.clear();
+				work();
 			}
 		};
 		return Object.setPrototypeOf(dock, DOCK_PROTOTYPE);
@@ -22909,6 +23264,9 @@ var tessellae = (function(exports) {
 					const d = req.result;
 					d.onversionchange = () => {
 						d.close();
+						db = null;
+					};
+					d.onclose = () => {
 						db = null;
 					};
 					resolve(d);

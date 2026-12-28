@@ -28,12 +28,23 @@ export interface DockEvents {
   readonly gestureRequired: { readonly command: CommandType };
   /** Migrating one instance's state failed; it stays unknown. */
   readonly migrationFailed: { readonly instance: Id; readonly type: Id; readonly error: unknown };
+  /** What changed is not saved. The dock tries again by itself, and with the next change; this comes once until something changes. */
   readonly saveFailed: { readonly error: unknown };
   readonly rejected: { readonly command: CommandType; readonly reason: RejectReason; readonly detail?: string };
 }
 
 /** Names for `dock.events.on`. */
 export type DockEventName = keyof DockEvents;
+
+/**
+ * An app's function threw: its error is reported as an uncaught one, and the
+ * dock goes on with the other functions and with saving.
+ */
+export function reportThrown(error: unknown): void {
+  const g = globalThis as { reportError?: (e: unknown) => void; console?: { error(e: unknown): void } };
+  if (g.reportError) g.reportError(error);
+  else g.console?.error(error);
+}
 
 /** Minimal typed emitter. */
 export class Emitter {
@@ -50,7 +61,13 @@ export class Emitter {
   }
 
   emit<K extends DockEventName>(name: K, payload: DockEvents[K]): void {
-    for (const fn of this.handlers.get(name) ?? []) (fn as (p: DockEvents[K]) => void)(payload);
+    for (const fn of [...(this.handlers.get(name) ?? [])]) {
+      try {
+        (fn as (p: DockEvents[K]) => void)(payload);
+      } catch (error) {
+        reportThrown(error);
+      }
+    }
   }
 
   clear(): void {

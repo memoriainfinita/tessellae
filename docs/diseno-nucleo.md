@@ -137,7 +137,7 @@ Revisión del 2026-12-12, aceptada entera por mykl.
 - Plegar recuerda el tamaño anterior (mykl)
 - Pestañas fijadas siempre delante, como regla de la limpieza (mykl; `prd.md`, Pestañas)
 - Posición de una flotante en ejes lógicos desde el inicio; la capa DOM la espeja (mykl; `prd.md`, Modelo)
-- Guardado agrupado en una microtarea, sin temporizadores (no hay `setTimeout` con `lib` ES2024), y nunca con un gesto abierto (mykl; `spec.md`, 3)
+- Guardado agrupado en una microtarea y nunca con un gesto abierto (mykl; `spec.md`, 3), de uno en uno. Desde el 2026-12-28, el que falla se reintenta a los 1, 5 y 30 s, con el `setTimeout` del entorno si lo hay, y `dispose()` guarda lo que quede, también con un gesto abierto
 - Mapa de atajos con la familia como modificador abstracto, `Dock+KeyM`: Alt+Mayús en Windows y Linux, Ctrl+Mayús en Mac. Ctrl+F6 como segunda combinación de F6. Lista de reservadas en el núcleo para el aviso del editor (mykl; `spec-dom.md`, 11)
 
 ## 4. Pruebas y versiones

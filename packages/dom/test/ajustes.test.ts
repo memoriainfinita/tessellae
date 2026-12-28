@@ -2,7 +2,7 @@
 // Saving, files, the Layout button and the settings windows (`docs/diseno-ajustes.md`).
 import axe from 'axe-core';
 import { build, cmd, createDock, type StorageAdapter, type StoredBackup } from '@tessellae/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { indexedDbStorage, mountDock } from '../src/index.ts';
 import { es } from '../src/messages-es.ts';
@@ -494,6 +494,28 @@ describe('IndexedDB storage', () => {
       const del = indexedDB.deleteDatabase(database);
       del.onsuccess = del.onerror = del.onblocked = () => r();
     });
+  });
+
+  it('opens the database again after the browser closed it', async () => {
+    const database = `tsl-test-${Math.random().toString(36).slice(2)}`;
+    const opened: IDBDatabase[] = [];
+    const real = indexedDB.open.bind(indexedDB);
+    const spy = vi.spyOn(indexedDB, 'open').mockImplementation((...args) => {
+      const req = real(...args);
+      req.addEventListener('success', () => opened.push(req.result));
+      return req;
+    });
+    const a = indexedDbStorage({ name: 'dock', database });
+    await a.save({ format: 1, n: 1 } as unknown as DockDocument);
+    // What the browser does when the site's data is cleared or its disk fails.
+    opened[0]!.close();
+    opened[0]!.dispatchEvent(new Event('close'));
+    await a.save({ format: 1, n: 2 } as unknown as DockDocument);
+    expect(await a.load()).toEqual({ format: 1, n: 2 });
+    expect(opened).toHaveLength(2);
+    spy.mockRestore();
+    opened[1]!.close();
+    indexedDB.deleteDatabase(database);
   });
 
   it('the dock takes another tab’s change and keeps what it shows', async () => {

@@ -158,6 +158,16 @@ export function screenOnly(layout: Layout, c: Command): boolean {
   return r?.kind === 'root' && r.place.type === 'window';
 }
 
+/** Numbers a command may carry without limit: how much to grow, or a place past the last one. */
+const UNBOUNDED: ReadonlySet<string> = new Set(['by', 'index']);
+
+/** True if a command carries a number that is not one, or an endless one where it would be kept. A panel's own state is its app's. */
+function badNumber(v: unknown, key = ''): boolean {
+  if (typeof v === 'number') return Number.isNaN(v) || (!Number.isFinite(v) && !UNBOUNDED.has(key));
+  if (typeof v !== 'object' || v === null) return false;
+  return Object.entries(v).some(([k, x]) => k !== 'state' && badNumber(x, Array.isArray(v) ? key : k));
+}
+
 /**
  * Apply one command purely: checks the lock, the gesture and the presentation,
  * runs its reducer (which ends with the cleanup) and marks a touched factory
@@ -168,6 +178,7 @@ export function applyCommand(state: DockState, env: Env, c: Command, options: Ap
   if (c.type === 'history.undo' || c.type === 'history.redo' || c.type === 'layout.import') {
     return reject('invalid', `${c.type} is handled by the dock`);
   }
+  if (badNumber(c)) return reject('invalid', 'not a number');
   const before = activeLayout(state);
   const screen = screenOnly(before, c);
   if (before.locked && meta.layout && !meta.whenLocked && !screen) return reject('locked');
