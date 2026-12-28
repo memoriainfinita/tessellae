@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-28
+
 ### Fixed
 
 - `dock.dispose()` saves what was still to be saved, an open gesture included. A change right before it was lost.
@@ -85,7 +87,8 @@ First release. The packages are not published on npm: build them from this repos
 - The rehearsal app, published as the [live demo](https://memoriainfinita.github.io/tessellae/).
 - A [guide for users](docs/guide/README.md) and [guides for developers](docs/guias/README.md).
 
-[Unreleased]: https://github.com/memoriainfinita/tessellae/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/memoriainfinita/tessellae/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/memoriainfinita/tessellae/releases/tag/v0.3.1
 [0.3.0]: https://github.com/memoriainfinita/tessellae/releases/tag/v0.3.0
 [0.2.1]: https://github.com/memoriainfinita/tessellae/releases/tag/v0.2.1
 [0.2.0]: https://github.com/memoriainfinita/tessellae/releases/tag/v0.2.0

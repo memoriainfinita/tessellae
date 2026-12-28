@@ -1,4 +1,4 @@
-/*! tessellae 0.3.0 | GPL-3.0-or-later | https://github.com/memoriainfinita/tessellae */
+/*! tessellae 0.3.1 | GPL-3.0-or-later | https://github.com/memoriainfinita/tessellae */
 // ../core/dist/model/nodes.js
 /** Children of a node; empty for panels. */
 function childrenOf(node) {

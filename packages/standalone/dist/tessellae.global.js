@@ -1,4 +1,4 @@
-/*! tessellae 0.3.0 | GPL-3.0-or-later | https://github.com/memoriainfinita/tessellae */
+/*! tessellae 0.3.1 | GPL-3.0-or-later | https://github.com/memoriainfinita/tessellae */
 var tessellae = (function(exports) {
 	Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
 	// ../core/dist/model/nodes.js
